@@ -1,0 +1,52 @@
+name: 反例 / 缺陷
+description: 红队反例或缺陷报告（契约/规则/统计改动必须先写失败测试）
+title: "[bug] "
+labels: ["type:bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 范围
+      options:
+        - Harness 核心（runtime / workspace / events / replay）
+        - 证据台账 / Verifier / Reviewer / Gate
+        - 工具与统计（csv / stats / 工具注册）
+        - 工作台 UI / 导出 / 响应式
+        - 演示数据 / 语料来源与哈希
+        - 文档口径 / 构建 / CI
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: 最小复现输入
+      description: 使用演示/公开材料，不要贴隐私原文
+      placeholder: "mission / artifact / CSV 片段 / 操作步骤…"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果（含依据）
+      placeholder: "应判 needs_evidence / blocker；依据：docs/contracts.md 第 3 节…"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      placeholder: "当前输出 / 截图 / 测试名"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 环境与版本
+      placeholder: "Node 24 / Chrome xx；commit 或 release 哈希"
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 红队检查
+      options:
+        - label: 已在 tests/redteam/ 写最小失败测试
+        - label: 若属于已知下界，请改为在 docs/qa/ 记录并说明不是缺陷

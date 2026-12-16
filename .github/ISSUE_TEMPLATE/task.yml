@@ -1,0 +1,56 @@
+name: 任务卡
+description: 为角色派发一个带验收标准的任务
+title: "T-xx [角色] "
+labels: ["type:task"]
+body:
+  - type: input
+    id: owner
+    attributes:
+      label: 负责角色
+      placeholder: "产品与用户研究 / 产品设计 / 工程 / 红队与质量 / 叙事与表达"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 目标与用户价值
+      description: 为什么做（1–2 句），对应哪个用户问题或评分维度
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: 输入
+      description: 相关文件路径、链接或上游交付
+      placeholder: "docs/00-brief.md、docs/contracts.md、上游任务号…"
+  - type: textarea
+    id: constraints
+    attributes:
+      label: 约束
+      description: 必须…；禁止…
+      placeholder: "不改 src/harness 之外文件；演示语料不得冒充真实文献；不编造数据…"
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: 交付物
+      description: 路径 + 格式
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准
+      description: 3–5 条可观察、可运行或可目视的条件
+      placeholder: "1. … 2. … 3. …"
+    validations:
+      required: true
+  - type: input
+    id: gate
+    attributes:
+      label: 依赖与 Gate
+      placeholder: "G1 之前；依赖 T-xx"
+  - type: input
+    id: reviewer
+    attributes:
+      label: 验收人
+      placeholder: "红队与质量 / 产品与用户研究 / 负责人"

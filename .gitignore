@@ -1,0 +1,13 @@
+node_modules/
+dist/
+private/
+.env*
+*.key
+*.pem
+*.log
+*.local
+release/*.tmp
+screenshots-local/
+*访谈*原件*
+*聊天原话*
+*Session*

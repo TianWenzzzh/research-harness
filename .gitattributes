@@ -1,0 +1,12 @@
+# 源码/文档可规范化；构建产物与冻结数据必须逐字节保持，避免哈希漂移
+* text=auto
+*.html -text
+*.txt -text
+*.json -text
+*.csv -text
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.mp4 binary
+*.zip binary
