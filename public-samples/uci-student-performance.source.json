@@ -1,0 +1,127 @@
+{
+  "schemaVersion": "0.1",
+  "id": "uci-student-performance",
+  "category": "real_public",
+  "title": "Student Performance",
+  "description": "葡萄牙两所中学学生的数学（mat）与葡萄牙语（por）课程成绩及人口学、社会、学校相关特征，来源为学校报告与问卷。",
+  "authors": ["Paulo Cortez"],
+  "year": 2008,
+  "repository": {
+    "name": "UCI Machine Learning Repository",
+    "datasetId": 320,
+    "landingPage": "https://archive.ics.uci.edu/dataset/320/student+performance",
+    "downloadUrl": "https://archive.ics.uci.edu/static/public/320/student+performance.zip",
+    "doi": "10.24432/C5TG7T"
+  },
+  "citation": "Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T.",
+  "paper": {
+    "title": "Using data mining to predict secondary school student performance",
+    "authors": ["P. Cortez", "A. M. G. Silva"],
+    "year": 2008,
+    "venue": "Proceedings of 5th Annual Future Business Technology Conference"
+  },
+  "license": {
+    "name": "Creative Commons Attribution 4.0 International",
+    "spdx": "CC-BY-4.0",
+    "url": "https://creativecommons.org/licenses/by/4.0/legalcode",
+    "redistributionAllowed": true,
+    "attributionRequired": true,
+    "evidenceUrl": "https://archive.ics.uci.edu/dataset/320/student+performance",
+    "note": "UCI 数据集页面写明：This dataset is licensed under a Creative Commons Attribution 4.0 International (CC BY 4.0) license. This allows for the sharing and adaptation of the datasets for any purpose, provided that the appropriate credit is given.",
+    "attribution": "Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T. Licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)."
+  },
+  "retrievedAt": "2026-12-16T08:00:04Z",
+  "verifiedAt": "2026-12-16T08:00:49Z",
+  "verification": {
+    "status": "verified",
+    "tool": "scripts/fetch_data.mjs",
+    "command": "node scripts/fetch_data.mjs fetch",
+    "offlineCommand": "node scripts/fetch_data.mjs verify",
+    "notes": "归档与嵌套 student.zip 为联网下载后离线复算；提交的 CSV/TXT 副本与清单的字节数、SHA-256、行数、列数逐项一致。"
+  },
+  "archive": {
+    "url": "https://archive.ics.uci.edu/static/public/320/student+performance.zip",
+    "fileName": "student+performance.zip",
+    "bytes": 40735,
+    "sha256": "82ae9d66437b9808df42e8c89d2bb179c46e9cfbcf06f38abc1d20b3b747e177",
+    "committed": false,
+    "note": "原始归档不提交到仓库（避免二进制大文件与重复副本），可用 fetch 命令重新下载并核对字节与 SHA-256。"
+  },
+  "nestedArchive": {
+    "parentArchive": "student+performance.zip",
+    "member": "student.zip",
+    "bytes": 20478,
+    "sha256": "4f671ae4598c20bb4e64de0f65931c98a609a52e383604e2601bd8f7e3822427",
+    "committed": false
+  },
+  "files": [
+    {
+      "path": "src/data/uci-student-performance/student-mat.csv",
+      "member": "student-mat.csv",
+      "role": "primary_demo_dataset",
+      "description": "数学课程（mat）学生记录，分号分隔，含表头；G3 为最终成绩（0–20 分制）。",
+      "bytes": 56993,
+      "sha256": "e47f9ee225e1ee6e69b7564e6dac7123e80b8486677fe111f351964cef5dec80",
+      "rows": 395,
+      "columns": 33,
+      "delimiter": ";",
+      "committed": true
+    },
+    {
+      "path": "src/data/uci-student-performance/student-por.csv",
+      "member": "student-por.csv",
+      "role": "secondary_dataset",
+      "description": "葡萄牙语课程（por）学生记录，分号分隔，含表头；与数学课程有 382 名重叠学生（见 student.txt）。",
+      "bytes": 93220,
+      "sha256": "a7594a11d7771c0efe1a740824e0e833da9c4cad07c39a9766a874575563fb3f",
+      "rows": 649,
+      "columns": 33,
+      "delimiter": ";",
+      "committed": true
+    },
+    {
+      "path": "src/data/uci-student-performance/student.txt",
+      "member": "student.txt",
+      "role": "data_dictionary",
+      "description": "原作者提供的变量说明（属性含义、取值范围与两文件重叠学生说明）。",
+      "bytes": 3206,
+      "sha256": "f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1",
+      "committed": true
+    }
+  ],
+  "notCommitted": [
+    {
+      "member": ".student.zip_old",
+      "from": "outer_archive",
+      "bytes": 20029,
+      "sha256": "2ae5dfb455cec7f01ba4ea30d02db72836ea8a71269bd82a781835641fd2e9d4",
+      "reason": "外层归档中的旧版成员，与演示无关，不纳入数据副本。"
+    },
+    {
+      "member": "student-merge.R",
+      "from": "nested_archive",
+      "bytes": 269,
+      "sha256": "a04f4ef19551c319428f642269c125faa21c521045946beead1c32e656269d31",
+      "reason": "原作者提供的 R 合并脚本；本项目运行时为纯 JS，不需要该文件，不纳入数据副本。"
+    }
+  ],
+  "limitations": [
+    "观察性数据：仅支持相关/关联分析，不能推断因果关系。",
+    "样本来自葡萄牙两所中学（Gabriel Pereira 与 Mousinho da Silveira），不能外推到其他国家、学段或学校。",
+    "数学课程 N=395、葡萄牙语课程 N=649；据原作者 student.txt，有 382 名学生同时出现在两个数据集中，两文件不能当作独立样本合并统计。",
+    "变量包含自报问卷信息（家庭背景、学习习惯、健康等）与学校成绩记录，可能存在自报偏差与测量误差。",
+    "成绩 G1/G2/G3 为 0–20 分制（G3 为最终成绩）；UCI 页面指出 G3 与 G1/G2 强相关，解释预测结果时需谨慎。",
+    "数据无缺失值（UCI 页面标注 Has Missing Values? No），但仍需在分析产物中写明缺失值处理策略。"
+  ],
+  "privacy": {
+    "directIdentifiers": false,
+    "quasiIdentifiers": [
+      "school", "sex", "age", "address", "famsize", "Pstatus", "Medu", "Fedu",
+      "Mjob", "Fjob", "reason", "guardian", "traveltime", "studytime", "failures",
+      "schoolsup", "famsup", "paid", "activities", "nursery", "higher", "internet",
+      "romantic", "famrel", "freetime", "goout", "Dalc", "Walc", "health", "absences",
+      "G1", "G2", "G3"
+    ],
+    "note": "公开研究数据集，不含姓名、学号、联系方式等直接身份标识；仍含学校、性别、年龄、家庭背景等准标识字段，只用于聚合统计演示，不做个体推断或再识别。"
+  }
+}

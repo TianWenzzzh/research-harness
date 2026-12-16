@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scanRepository } from './privacy_scan.mjs';
+import { verifyCommittedData } from './fetch_data.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -16,7 +17,8 @@ const required = [
   'docs/roadmap.md', 'docs/ownership.md', 'docs/repo-guide.md', 'docs/team-work-spec.md',
   'docs/research/user-test-kit.md', 'docs/ideas.md',
   'docs/research/yanban-foundation-analysis.md', 'docs/research/harness-landscape-20261216.md',
-  'scripts/check.mjs', 'scripts/privacy_scan.mjs',
+  'scripts/check.mjs', 'scripts/privacy_scan.mjs', 'scripts/fetch_data.mjs',
+  'public-samples/uci-student-performance.source.json',
   'tests/unit/scaffold.test.js', '.github/workflows/ci.yml'
 ];
 for (const rel of required) if (!existsSync(join(root, rel))) problems.push(`缺少必需文件：${rel}`);
@@ -38,6 +40,16 @@ for (const rel of docsToCheck) {
 const privacy = scanRepository(root);
 if (!privacy.ok) for (const f of privacy.findings) problems.push(`隐私扫描命中：${f.file}:${f.line} ${f.kind}（${f.note}）`);
 
-const report = { ok: problems.length === 0, filesScanned: privacy.filesScanned, privacyFindings: privacy.findings.length, problems };
+// T-05：数据来源清单与内置副本必须离线可复算；未通过校验不得视为已内置。
+const dataSource = verifyCommittedData({ root });
+if (!dataSource.ok) for (const p of dataSource.problems) problems.push(`数据来源校验失败：${p}`);
+
+const report = {
+  ok: problems.length === 0,
+  filesScanned: privacy.filesScanned,
+  privacyFindings: privacy.findings.length,
+  dataSource,
+  problems
+};
 console.log(JSON.stringify(report, null, 2));
 process.exit(report.ok ? 0 : 1);
