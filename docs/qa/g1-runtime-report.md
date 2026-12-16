@@ -1,0 +1,444 @@
+# G1 真实运行时 + UI 红队验收报告（T-09 · 红队与质量）
+
+> 验收日期：2026-12-16  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本任务只写 `tests/redteam/` 与 `docs/qa/g1-runtime-report.md`）  
+> 基线：`origin/main` `ea6034c57d911a9b38a11e7a1e5a9d3897f30435`（`fix(build): normalize LF so bundle is byte-identical on Windows checkouts (#16)`）  
+> 分支：`redteam/g1-runtime`  
+> 契约/口径：`docs/contracts.md` v0.2.1 §3 不变量 #1–#17、`docs/qa/g1-redteam-plan.md`、`docs/02-evidence-protocol.md`、`docs/00-brief.md` §8、`docs/ownership.md`  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（`/opt/google/chrome/chrome`，headless + CDP，`file://` 打开 `release/study-agent.html`）  
+> 产物：`tests/redteam/g1-runtime.redteam.test.js`（20 条独立通过反例）、`tests/redteam/g1-findings-repro.mjs`（15 条故意红灯的缺陷复现，待工程修复）、`tests/redteam/g1-ui-chrome.redteam.mjs`（真实 Chrome/CDP 验收，独立脚本）；本报告。
+
+## 0. 结论（先行）
+
+| 项 | 结论 |
+|---|---|
+| **G1 结论** | **存在 1 项 blocker（RT-G1-01：导出校验入口可被陈旧/缺失 findings 绕过，在仍有 open blocker 时导出 final dossier）**；另有 **6 项 major、4 项 minor**。按 `docs/qa/g1-redteam-plan.md` §1 与本次任务要求，**blocker 修复并复验前，不应签核 G1 / 不得宣称 G1 已完成或可提交**。 |
+| **默认 UI/runtime 主流程** | **可用**：真实 Chrome 下单文件离线跑通 7 阶段 + HUMAN_GATE、三种人工动作、真实导出三文件、回放一致、320px 无溢出、键盘可操作、对比度 0 违规、0 外部请求、0 控制台/页面错误。独立 Chrome 脚本 40 项中 37 项通过；3 项失败对应 RT-G1-06/07/09（均非默认主流程阻断）。 |
+| **契约反例** | `tests/redteam/g1-runtime.redteam.test.js` 20/20 通过（独立验证既有防护）；`tests/redteam/g1-findings-repro.mjs` 15/15 失败（复现 RT-G1-01/02/03/04/05/08 的缺口，故意保持红灯；不纳入 `npm test` glob）。 |
+| **反写死** | 修改数据集后统计/主张/草稿/哈希真实变化（G3 +5 → 均值 10.415189873 → 15.415189873）；修改 CSV 后本地画像/统计真实变化；修改研究问题会改变 brief/draft 问题文本与产物哈希，但标题/范围/主张仍写死数学任务（RT-G1-06）。release 无 C2 占位与旧品牌，临时目录重建与 release 字节一致。 |
+| **证据边界** | 通过核验：仅 3 条 `real_public`（UCI `student.txt` 第 1/15/36 行逐字一致、`sourceHash` 复算一致）+ 2 条 `demo_corpus`（`sourceHash` = quote SHA-256，明标“演示语料·非真实文献”）；新建研究仅最小本地 CSV 画像；文档如实写 **真人测试 0/0、P0 未验证 0/7、G1 Gate 尚未签核**；本报告不能当作“用户可用 / 无障碍合规 / 可提交”的证明。 |
+| **修复顺序建议** | ① RT-G1-01（blocker）→ ② RT-G1-02/03/04/05（契约守卫）→ ③ RT-G1-06/07（反写死与键盘无障碍）→ ④ minors；复验命令见 §1，红队复验以 `g1-findings-repro.mjs` 转绿 + Chrome 脚本全绿为准。 |
+
+## 1. 验证命令与实际输出
+
+### 1.1 全量 Node 测试（单测 + 既有红队 + 本任务新增红队）
+
+```text
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..148
+# tests 148
+# suites 0
+# pass 148
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2474.955265
+```
+
+> 说明：148 = 基线 128 + 本任务 `g1-runtime.redteam.test.js` 20。`g1-findings-repro.mjs` / `g1-ui-chrome.redteam.mjs` 不匹配 `*.test.js` glob，故意不混入 CI 全绿口径。
+
+### 1.2 仓库检查与隐私扫描
+
+```text
+$ node scripts/check.mjs
+{
+  "ok": true,
+  "filesScanned": 94,
+  "privacyFindings": 0,
+  "dataSource": {
+    "ok": true,
+    "manifest": "public-samples/uci-student-performance.source.json",
+    "filesVerified": 3,
+    "problems": []
+  },
+  "problems": []
+}
+
+$ node scripts/privacy_scan.mjs
+{
+  "ok": true,
+  "filesScanned": 94,
+  "findings": []
+}
+```
+
+### 1.3 工程自带 `release_smoke.mjs`（只读运行，基线对照）
+
+```text
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38", "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 24, "passed": 24, "failed": 0 },
+  "expectedRuntime": { "blockers": 3, "majors": 2, "claims": 12, "evidence": 5, "findings": 5, "eventsAtGate": 41 } }
+contrast-idle-1440: 86 nodes, min 5.26
+contrast-blocked-collapsed-1440: 128 nodes, min 4.93
+contrast-blocked-drawer-open-1440: 201 nodes, min 4.93
+contrast-blocked-mobile-320: 45 nodes, min 4.93
+contrast-done-modal-mobile-320: 67 nodes, min 5.2
+```
+
+### 1.4 本任务独立 Chrome/CDP 验收（`tests/redteam/g1-ui-chrome.redteam.mjs`）
+
+```text
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+PASS A.idle-initial
+PASS contrast:idle-1440
+PASS A.run-7-phases-human-gate-blocked
+PASS A.evidence-categories-visible
+PASS A.workbench-evidence-categories-source
+PASS A.trace-seq-contiguous
+PASS A.replay-at-gate-consistent
+PASS A.override-empty-disabled-and-overridden-recorded
+PASS A.accept-edit-empty-guard-and-ready-state
+PASS contrast:ready-1440
+PASS A.export-modal-integrity
+PASS contrast:export-modal-1440
+PASS A.export-files-content-and-independent-hash
+PASS A.esc-export-modal-focus-return
+PASS A.replay-done-consistent
+PASS B.tab-order-and-focus-visible
+PASS B.keyboard-gate-tab-enter-accept
+PASS B.keyboard-gate-form-override
+PASS B.esc-cancels-gate-form
+PASS B.modal-download-reachable-by-tab
+FAIL B.export-modal-focus-trap :: {"escaped":[{"tag":"BODY","id":"","dl":null,"inside":false},{"tag":"BUTTON","id":"btnNew","dl":null,"inside":false},{"tag":"BUTTON","id":"btnWbToggle","dl":null,"inside":false}]}
+PASS C.320-idle-no-overflow-controls
+PASS contrast:idle-320
+PASS C.320-blocked-no-overflow-readable
+PASS contrast:blocked-320
+PASS C.320-drawer-no-overflow
+PASS contrast:drawer-320
+PASS C.320-drawer-esc-close
+PASS C.320-export-modal-no-overflow
+PASS contrast:export-modal-320
+PASS contrast:new-modal-1440
+FAIL D.new-research-fields-retained-after-success :: {"fields":{"q":"","csv":"","notes":""}}
+PASS D.new-research-csv-profile-and-no-persistence
+PASS D.new-research-csv-change-changes-stats
+PASS D.new-research-injection-isolated
+PASS D.demo-gate-unaffected-after-injection
+PASS E.custom-question-drives-runtime-outputs
+FAIL E.custom-question-no-hardcoded-math-title :: {"question":"完全不同的研究问题：咖啡摄入量与睡眠时长有关联吗？","previewTitleLine":"# 研究备忘：影响高中生数学成绩的关键因素（v2）","hasStudentMat":true,"analysisHasG3":true}
+PASS F.zero-console-errors
+PASS F.zero-external-requests
+
+{ "ok": false, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 40, "passed": 37, "failed": 3,
+    "failedIds": ["B.export-modal-focus-trap","D.new-research-fields-retained-after-success","E.custom-question-no-hardcoded-math-title"] } }
+```
+
+补充实测（来自同一脚本的 `private/g1-redteam/chrome-report.json`）：
+
+- **外部请求**：全程网络监听仅 5 次 `file:///…/study-agent.html` 页面加载；`https?/wss?` 0 个，非 `file/data/blob/about` 请求 0 个。
+- **错误**：`console.error/assert` 0、`Runtime.exceptionThrown` 0、`Log.entryAdded` error 0。
+- **导出文件**：下载 `research-dossier.md`（18778 字节）、`run-bundle.json`、`trace.jsonl`；独立实现 FNV-1a 64 规范 JSON 复算 `artifacts` 12 个哈希全一致；`session` 58 条事件 seq 连续；`trace.jsonl` 58 行与 `session` 一一对应；`evidence` 5 条 = 3 `real_public` + 2 `demo_corpus`；`claims` 12；`findings` 5（3 blocker：1 overridden + 2 resolved；2 major 保持 open）；`decisions` 3 = `override, accept_fix, edit`，actor 均为 `human:*` 且 reason 非空；`hashes.outputs` 与 artifacts 键/值一致；`hashes.inputs` 的 manifest / student-mat.csv / cards.json 与仓库文件 SHA-256 逐字一致。
+- **对比度（独立扫描，阈值 4.5:1，独立于工程扫描脚本）**：空态 1440（86 节点，最低 5.26）、可定稿 1440（127，5.20）、导出弹窗 1440（144，5.20）、空态 320（36，5.26）、阻断 320（45，4.93）、抽屉 320（79，4.93）、导出弹窗 320（67，5.20）、新建研究弹窗 1440（95，5.26）；全部 0 违规。**自动对比度扫描不等于读屏器/真人无障碍验收。**
+
+### 1.5 缺陷复现脚本（故意红灯，待工程修复）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+FAIL RT-G1-01a exportRunBundle 在会话仍存在 open blocker（findings 传入空数组）时必须拒绝 final dossier
+     Missing expected exception (ExportError).
+FAIL RT-G1-01b exportRunBundle 拒绝空白 reason 的 override 决策
+     Missing expected exception (ExportError).
+FAIL RT-G1-02a CheckpointStore.verify 必须检出被删空 artifactHashes 的篡改检查点
+     删空 artifactHashes 后 verify 仍返回 {"ok":true,"mismatches":[]}
+FAIL RT-G1-02b CheckpointStore.verify 必须检出 lastSeq 超出日志长度的检查点
+     lastSeq=999 时 verify 仍返回 {"ok":true,"mismatches":[]}
+FAIL RT-G1-02c verifyReplayCheckpoint 必须检出原 checkpoint 的 artifactHashes 被清空
+     清空原 checkpoint hashes 后 verifyReplayCheckpoint 仍返回 {"ok":true,"checkpointId":"ckpt-007","mismatches":[]}
+FAIL RT-G1-03a verifyClaims 必须拒绝 n=0 仍输出非空相关系数的 analysis 产物（不变量 8 / RT-STAT-01）
+     n=0 相关结果通过校验：[]
+FAIL RT-G1-03b verifyClaims 必须拒绝 n=1 仍输出非空相关系数的 analysis 产物
+     n=1 相关结果通过校验：[]
+FAIL RT-G1-03c verifyClaims 必须拒绝 status=ok 但缺少 r/pValue 的相关系数条目
+     缺少 r/pValue 的相关条目通过校验：[]
+FAIL RT-G1-04a ToolRegistry.call 不得接受调用方提供的 guard 绕过工具预算（不变量 16）
+     传入自定义 guard 后预算被绕过并成功返回：{"y":"3"}
+FAIL RT-G1-04b ToolRegistry.call 不得通过 caller-supplied session 绕过注册表自身审计日志（不变量 9/11）
+     主审计日志未记录工具调用（before=0 after=0，调用写到了外部 session）
+FAIL RT-G1-05a verifySession/export 必须拒绝 step_finished 缺少 contextRefs 的会话（不变量 12）
+     移除所有 contextRefs 后 verifySession 仍返回 pass
+FAIL RT-G1-05b verifySession/export 必须拒绝 contextRefs 含悬空 artifact/evidence/eventSeq
+     悬空 contextRefs 后 verifySession 仍返回 pass
+FAIL RT-G1-08a verifySession 遇到 null 事件应返回 fail 而不是抛 TypeError
+     Actual message: "Cannot read properties of null (reading 'refs')"
+FAIL RT-G1-08b verifySession 必须拒绝重复的 finding_created 事件
+     重复 finding_created 仍返回 pass
+FAIL RT-G1-08c verifySession 必须拒绝把 step_started 事件的 trust 篡改为 user_input（不变量 15）
+     step_started trust=user_input 仍返回 pass
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 0, "failed": 15,
+  "failedIds": ["RT-G1-01a", ..., "RT-G1-08c"] }
+```
+
+### 1.6 构建可复现与 release 校验
+
+```text
+$ sha256sum release/study-agent.html
+91ee409ed62f00baf2b63097c30a8ce65f037b934a63d0a4569f9a477b7121c6  release/study-agent.html
+$ wc -c release/study-agent.html
+461902
+```
+
+- 临时目录重建：`node scripts/build.mjs --out /tmp/.../rebuilt.html` 输出 `ok:true`，SHA-256 与 `release/study-agent.html` 一致，文件内容逐字节一致；未改动仓库内 `release/`。
+- `release` 中不包含 `研枢`、`research-archive`、`快捷追问`、`演示占位`、`设计稿占位`、`方向稿占位`，无外链 `<script src>` / `<link href="http…">` / CSS `url(http…)` / `@import`（由 `RT-G1-BOUNDARY-01` 独立断言）。
+
+## 2. 契约不变量覆盖（contracts v0.2.1 §3 #1–#17）
+
+| # | 不变量 | 独立验证结论 | 证据 / finding |
+|---|---|---|---|
+| 1 | Workspace 不可覆盖/版本链/引用固定版本 | **通过**（拒绝覆盖、版本递增、`supersedes` 链、logicalKey 代引用、未来版本 id、哈希元数据篡改） | `RT-G1-WS-01/02` |
+| 2 | Claim 引用存在性 | **通过**（缺失 evidence/artifact/logicalKey 代引用 → Verifier fail） | `RT-G1-EV-01` |
+| 3 | numberRefs 与 analysis 一致 | **通过**（错误值 fail；1e-6 容差与 90%↔0.9 归一） | `RT-G1-NUM-01` |
+| 4 | open blocker 不得定稿；override 人类 + 非空理由记 overridden | **运行时/UI 通过；导出 API 不通过（blocker）**：`exportRunBundle` 可被空/陈旧 findings 与空白 override reason 绕过；`GateManager` 本身拒绝空理由/非人类 override/非原子批量 | `RT-G1-GATE-01/02`；`g1-findings-repro RT-G1-01a/b`；RT-G1-10（边界） |
+| 5 | 回放确定性（内置任务） | **通过**（`run()` 与 `runNextStep` 一致；override/accept/edit 混合决定重放一致；篡改产物/事件被 `compareRuns` 检出） | `RT-G1-REPLAY-01`；Chrome `A.replay-*` |
+| 6 | 非 `real_public` 不得支撑 supported 文献事实 | **通过**（demo 卡 supported fail；空理由/非人类/accept_fix 不能豁免；人类带理由 override 留痕可豁免） | `RT-G1-CAT-01`；Chrome 证据卡标签 |
+| 7 | 事件 seq 严格递增；`artifact_created` 与产物一致 | **通过**（重复/跳号/从 0、缺失/悬空 artifact_created、哈希不一致均 fail） | `RT-G1-SESS-02`；Chrome trace seq |
+| 8 | 统计结果带 n 与缺失说明；禁无样本量相关 | **部分通过**：正常产物必填字段校验通过；**但 n=0/n=1 仍输出 r 与缺 r/pValue 的 `status:ok` 条目通过校验** | `RT-G1-NUM-01`；finding RT-G1-03；`g1-findings-repro RT-G1-03a/b/c` |
+| 9 | 工具调用经 ToolRegistry；不可绕权 | **部分通过**：角色白名单/schema/preTool/postTool/越权写 draft 均拦住并记事件；**但 `call()` 的 caller-supplied `guard`/`session` 可绕预算与主审计** | `RT-G1-REG-01`、`RT-G1-TOOL-01`；finding RT-G1-04；`RT-G1-04a/b` |
+| 10 | 导出 RunBundle 来源/哈希完整；否则不得 final | **部分通过**：正常导出 provenance/哈希/证据卡 sourceHash 校验通过；**导出入口未从 review 产物复核 open blocker，可绕过** | `RT-G1-PROV-01`、`RT-G1-EXPORT-01`；finding RT-G1-01 |
+| 11 | SessionLog 只追加；seq 从 1 递增；对象-事件对应 | **通过（正常路径 + 篡改/恢复）**；`verifySession` 对 null 事件抛 TypeError、重复 finding_created 未拒绝（minor） | `RT-G1-SESS-01/02`；finding RT-G1-08 |
+| 12 | ContextRefs 可追溯、无悬空引用 | **运行时通过**（6 角色与修订/定稿 ContextRefs 全部可解析；ContextAssembler 拒绝未知/越权类型）；**导出校验未校验 ContextRefs 缺失/悬空** | `RT-G1-CTX-01`；finding RT-G1-05；`RT-G1-05a/b` |
+| 13 | Checkpoint/replay/fork | **部分通过**：fork 记 `baseCheckpointId` 且不覆盖原 checkpoint；重放产物哈希一致性可检出；**`CheckpointStore.verify`/`verifyReplayCheckpoint` 对删空哈希、lastSeq 越界不报错** | `RT-G1-CKPT-01`、`RT-G1-REPLAY-01`；finding RT-G1-02；`RT-G1-02a/b/c` |
+| 14 | ToolSpec 对账/白名单/自检 | **通过**（重名/缺 handler/坏 schema/白名单未知工具/角色不匹配自检失败；非法参数、hooks 拒绝写事件） | `RT-G1-REG-01` |
+| 15 | 不可信输入隔离 | **运行时/UI 通过**（注入文本仅作数据、不改权限/Gate/事件 actor·trust；`ev-inj` 仍不 supported）；导入会话的 trust 篡改校验不足（minor） | `RT-G1-INJ-01`；Chrome `D.new-research-injection-isolated`、`D.demo-gate-unaffected-after-injection`；finding RT-G1-08 |
+| 16 | 预算与默认失败安全 | **通过（正常路径）**：配置缺失/0/负数/Infinity 拒绝；超工具/轮次预算显式 `step_failed` 并停止；**但 ToolRegistry 调用方可传 guard 绕预算** | `RT-G1-BUDGET-01`；finding RT-G1-04；`RT-G1-04a` |
+| 17 | 单写草稿 | **通过**（多写者配置拒绝；非 Synthesizer 写 draft/跨 type 接管/Reviewer 写 draft 均拒） | `RT-G1-DRAFT-01`、`RT-G1-TOOL-01` |
+
+## 3. 真实 Chrome/CDP 验收（主流程 / 导出 / 320px / 键盘 / 对比度 / 0 请求 / 0 报错）
+
+| 验收项 | 方法 | 实际结果 |
+|---|---|---|
+| 单文件离线打开 | Chrome 157 headless `file://` 打开 `release/study-agent.html` | 通过；5 次加载均为本地 `file://`；无外部资源 |
+| 7 阶段 + HUMAN_GATE 门控 | 点击/Enter 启动，轮询阶段/状态/事件 | 通过：FRAME→SCOUT→DESIGN→ANALYZE→DRAFT 完成，REVIEW `waiting`，FINALIZE 未完成；状态“等待人工 · 3 阻断”，进度 `6 / 7 完成 · 等待人工闸门`；gate rail 显示 `HUMAN_GATE（REVIEW → FINALIZE 之间）`；无自动导出 |
+| 证据与类别标注 | 页面 + 工作台证据卡子视图 + 导出 | 通过：5 张卡，3 张标“真实公开数据/文献”、2 张标“演示语料 · 非真实文献”；显示来源、引文、许可、局限、sourceHash（截断展示）；导出 Markdown 类别表一致 |
+| 三种人工动作 | 每类动作真实点击/键盘 + 状态核对 | 通过：① `带理由忽略`（override）空/纯空格禁用，填理由后 finding=`overridden`，结果条显示“不算系统通过”；② `接受修改`（accept_fix）→ `resolved`；③ `手动改写`（edit）空内容禁用，填文本后生成草稿 v2（`art-draft-v2`，`supersedes art-draft-v1`，旧 v1 保留） |
+| 导出三文件 | CDP 下载到临时目录；独立复算哈希/seq/内容 | 通过：`research-dossier.md` 18778B、`run-bundle.json`、`trace.jsonl`；细节见 §1.4；导出内容含 3 条决定与理由、改写文本、overridden 披露、局限、来源哈希；无“研枢/占位” |
+| 回放 | 阻断态与完成态点击“回放本次运行” | 通过：均显示“回放一致”；事件数 41（阻断态）/58（完成态）序列一致 |
+| 320×640 | 空态/阻断态/移动抽屉/导出弹窗 | 通过：`scrollWidth - innerWidth = 0`；关键按钮与导出按钮在视口内；finding 标题换行可读（宽度 ≥120）；抽屉宽 294px、Esc 关闭后收回；弹窗宽 ≤320、描述列宽 ≥180 |
+| 键盘 | 真实 `Input.dispatchKeyEvent` Tab/Enter/Space/Esc/Ctrl+Enter + DOM 焦点 | 部分通过：Tab 顺序可达 btnNew/工作台/问题输入/运行/单步/重置；按钮焦点 2px 主色 outline，输入框有 composer focus-within 环；Enter 启动；Tab+Enter 展开 finding 并 accept；闸门表单输入空格禁用、填理由启用、Ctrl+Enter 提交、Esc 取消；导出弹窗 Esc 关闭且焦点返回 `#btnRun`；**但 `aria-modal=true` 的导出弹窗未做 focus trap，Tab 会逃逸到 BODY/背景按钮**（RT-G1-07，README 已列为已知限制） |
+| 对比度 | 独立扫描可见文本节点 + 有效背景合成，阈值 4.5:1 | 通过：8 个状态 0 违规；最低 4.93（“等待人工处理”禁用态）、其余 ≥5.20；详见 §1.4 |
+| 0 外部请求 / 0 报错 | CDP Network/Console/Exception/Log 全程监听 | 通过：外部/非本地请求 0；console error/assert 0、page exception 0、log error 0 |
+| 新建研究（P0-5 最小） | 空问题错误、CSV 画像、改 CSV、注入、本地存储 | 通过：空问题错误“请输入研究问题（必填）”；CSV A（3 行）→ `user_provided`、3 行、缺失/统计、显式“需要补充资料/需要模型”“不上传/不保存/最小能力”；改 CSV B（4 行）后画像/统计变化；`localStorage/sessionStorage` 键为 0；`<img onerror>`/`<script>`/提示注入文本全部被转义为数据、`window.__xss` 未设置、无新增 img/script；注入后内置演示仍 6 Agent/3 blocker 不变。**但成功生成后输入框被清空（RT-G1-09）**。 |
+
+### 3.1 截图证据（`private/g1-redteam/`，按 `.gitignore` 不入库）
+
+| 文件 | 摘要 |
+|---|---|
+| `01-blocked-1440.png` | 1440×900 审稿阻断态：3 blocker + 2 major，HUMAN_GATE，无导出按钮，工作台徽标 3 |
+| `02-trace-evidence-drawer-1440.png` | 工作台展开（证据卡类别与 sourceHash 可见 / 运行轨迹） |
+| `03-ready-1440.png` | 3 个 blocker 处理完：可定稿、未自动导出、FINALIZE ready |
+| `04-export-modal-1440.png` | 导出弹窗：三文件清单、Markdown 预览、焦点在关闭按钮 |
+| `05-export-modal-keyboard-1440.png` | 键盘路径完成闸门并打开导出弹窗（Tab 到下载按钮可达） |
+| `06-idle-320.png` | 320×640 空态：无横向溢出，运行/工作台/输入可见 |
+| `07-blocked-320.png` | 320 审稿阻断态：blocker 卡片/finding 标题换行可读，无溢出 |
+| `08-drawer-320.png` | 320 移动工作台抽屉展开 |
+| `09-export-modal-320.png` | 320 导出弹窗：无溢出、下载按钮可见 |
+| `chrome-report.json` | 本脚本完整 JSON 检查记录（本地路径，不入库） |
+
+> 截图仅本地留存；仓库内只记录文字摘要与本地路径，符合团队工作规范与隐私红线。
+
+## 4. 反写死验证（仅临时目录/内存，不污染仓库）
+
+1. **修改数据集**：在临时内存副本中把 `student-mat.csv` 的 G3 全部 +5（不改仓库文件），同一 runtime 重新运行：
+   - 原分析 `summary.mean` = `10.415189873417722` → 修改后 `15.415189873417722`（精确 +5）；
+   - 对应主张文本变为“均值 = 15.42”；`art-analysis` / `art-draft-v1` 哈希改变，草稿不再含原均值；
+   - 证据 / `n=395` / 缺失 0 依据数据重新计算得出。
+2. **修改输入问题**：把问题改为“完全不同的研究问题：咖啡摄入量与睡眠时长有关联吗？”：
+   - `mission.question`、`art-mission-brief-v1`、`art-draft-v1` 的 Markdown 问题句、产物哈希均真实变化，导出预览含新问题；
+   - **但**草稿标题仍为 `# 研究备忘：影响高中生数学成绩的关键因素（v2）`，范围仍写 `student-mat（N=395）`，12 条主张/分析仍围绕 G3/studytime/higher —— 见 RT-G1-06。
+   - 另：若外部直接给 runtime 传入 100 行数据集，分析 `n=100`，但 `mission_brief`/局限仍硬编码 `N=395`（同样归入 RT-G1-06；UI 主流程目前绑定内置数据集，不暴露该入口）。
+3. **修改 CSV（新建研究）**：CSV A `id,score,hours\n1,12,3\n2,15,5\n3,,7` 与 CSV B 4 行数据 → 本地画像统计改变（UI 与 `describeNumeric` 现算），非静态文本。
+4. **C2 静态残留/硬编码导出**：release 无“研枢/占位/旧导出文件名/快捷追问/最近任务”；导出内容由 `runtime.exportRun()` 生成并与独立复算哈希/seq 一致；临时目录重建与 release 字节一致。
+5. **不可信输入**：CSV/问题/笔记/证据卡中的注入文本只作为数据；角色白名单、`ROLE_INPUT_CONTRACTS`、Gate 规则、SessionEvent actor/trust 不变（Node `RT-G1-INJ-01` + Chrome D 组）。
+
+## 5. 证据边界与来源审计（如实核验）
+
+| 检查项 | 实际结果 | 结论 |
+|---|---|---|
+| 证据卡数量与类别 | `src/data/evidence/cards.json` 共 5 张：3 `real_public`（`ev-001/002/003`）+ 2 `demo_corpus`（`ev-004/005`）；`public-samples/evidence-cards.source.json` 计数一致 | 通过 |
+| `real_public` 引文可定位 | `ev-001` = `student.txt` 第 1 行；`ev-002` = 第 15 行；`ev-003` = 第 36 行，逐字一致 | 通过 |
+| `real_public` 哈希 | 三张卡 `sourceHash` = `sha256(student.txt)` = `f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1`，与文件复算一致 | 通过 |
+| `demo_corpus` 不冒充真实 | 标题/来源含“演示语料/合成/非真实”；作者“演示语料（非真实作者）”；无 DOI/期刊；`sourceHash` = SHA-256(quote)（`f0131a65…` / `d2b15888…`）复算一致；UI 标“演示语料 · 非真实文献”，草稿主张为 `weak`（不是 `supported`）；导出 Markdown 类别表标注 `演示语料（demo_corpus）`，局限写明“不代表真实文献” | 通过 |
+| UCI 数据集来源清单 | `public-samples/uci-student-performance.source.json`：`category=real_public`、CC-BY-4.0、redistributionAllowed=true、retrievedAt/verifiedAt 存在；3 个内置文件字节/SHA-256/行数/列数复算一致（student-mat 56993B / 395×33；student-por 93220B / 649×33；student.txt 3206B） | 通过 |
+| 导出 provenance | RunBundle 的 `provenance` 与 `hashes.inputs` 含 manifest / dataset / cards.json 的真实 SHA-256；Markdown §9 列出；`verifyProvenance` 对缺 `sourceHash`/缺 provenance/非法 SHA 均 fail | 通过 |
+| 新建研究边界 | 仅本地解析 CSV 生成列画像/描述统计，标 `user_provided`，提示“需要补充资料/需要模型”“不上传/不保存”；没有伪装完整 7 阶段或编造证据/引用 | 通过 |
+| 文档口径（真人测试 / G1） | `docs/product/acceptance.md`：真人测试人数 = 0、P0 验收尚未执行、未验证 0/7、未执行（0/0）；`README.md`：真人测试仍为 0、自定义研究仅最小本地能力、G1 Gate 尚未签核、未提交比赛；无“首创/第一/保证/世界顶尖/全面领先”等夸大词 | 通过（见 RT-G1-11 的文档时效 note） |
+| 隐私与仓库卫生 | `node scripts/privacy_scan.mjs`：filesScanned 94 / findings []；`private/` 被 `.gitignore` 忽略；本报告与测试未写入真实个人信息/Session/密钥 | 通过 |
+| 当前不能宣称 | 正式 G1 Gate 签核、用户可用/无障碍合规、真人 5 秒/60 秒测试、可提交比赛 —— **均未完成/不得宣称**；真人测试仍 **0/0**；本报告仅为红队独立验收记录 | 必须如实 |
+
+> 文档时效观察（RT-G1-11）：`docs/qa/data-provenance-checklist.md` §5 仍写“`src/data/` 不存在、UCI 未拉取”为 2026-12-16 首次审计快照，已落后于当前 5 卡 + UCI 落地；下次 T-04 更新应改为本次审计结果（不阻断 G1）。
+
+## 6. Findings（按 `docs/qa/g1-redteam-plan.md` §1 格式）
+
+> 严重级别口径沿用 `docs/qa/pr7-verification.md` §0：默认/正常路径即可触发或直接命中 blocker 判定项为 blocker；需显式错误输入/跨层组合或 API 防御纵深缺口为 major；不影响不变量的文案/健壮性/UX 为 minor。**未因进度降低任何级别**。
+
+### RT-G1-01 · **blocker** · 导出校验入口可被陈旧/缺失 findings 绕过：open blocker 未清仍导出 final dossier；空白 reason 的 override 仍可导出
+
+- **对应不变量**：`docs/contracts.md` §3 #4（open blocker 不得定稿/override 必须非空理由）、#10（导出 final dossier 前校验）；`g1-redteam-plan.md` §1 blocker 判定“open blocker 未清仍可定稿/导出”。
+- **位置**：`src/harness/export.js:327-388`（`exportRunBundle` 的 openBlockers 只看调用方传入的 `findings`：`:342-347`；未看 `workspace`/review 产物中的 findings，也未校验 `mission.status`/`decisions`）；`src/harness/verifier.js:387-535`（`verifySession` 不校验 finding 当前状态与 review 产物/gate_decided 的一致性）。
+- **复现输入**：`node tests/redteam/g1-findings-repro.mjs` 的 `RT-G1-01a/b`；核心最小复现：
+
+```js
+const { runtime, inputs } = createBuiltInRuntime({ root, clock });
+const at = runtime.run(); // status=waiting_human，review 产物内仍有 3 个 open blocker
+exportRunBundle({
+  mission: at.mission, sessionEvents: at.session, checkpoints: at.checkpoints,
+  workspace: runtime.workspace, evidenceCards: at.evidenceCards, claims: at.claims,
+  findings: [], decisions: [], inputHashes: inputs.inputHashes,
+  limitations: at.limitations, engineVersion: at.engineVersion,
+  provenance: at.provenance, extraIds: ['ds-uci-student-mat', 'gate-01']
+});
+// 实际未抛 ExportError，返回 bundle（mission.status='waiting_human'，findings=[]，Markdown 研究报告）
+```
+
+  另：先合法 override 完成并导出，再仅把导出包中某条 `override` 的 `reason`（及对应 `gate_decided` payload）改成 `'   '` 后调用 `exportRunBundle`，仍成功导出。
+- **期望 vs 实际**：期望导出入口从 `workspace` 的 review 产物/SessionLog 复核：存在 open blocker 或 `mission.status !== 'done'` 时抛 `ExportError`；override 决策必须非空 reason 且记录为 `overridden`。实际仅信任调用方 `findings`/`decisions`，传入 `[]` 或空白 reason 即绕过并返回 final dossier 文本。
+- **说明**：默认 UI（`openExportModal` 检查 `snap().status==='done'` 与 `openBlockers()`）与 `runtime.exportRun()`（`status!=='done'` 抛 `NOT_DONE`）路径当前拦截；缺陷在于公共导出校验入口未 fail-safe，任何调用方传入陈旧/被裁剪 findings 或篡改决策即绕过硬门禁。
+- **建议补的失败测试**：`tests/redteam/g1-findings-repro.mjs` RT-G1-01a（open blocker + `findings:[]` 必须抛 `ExportError`）、RT-G1-01b（空白 override reason 必须抛 `ExportError`）；转绿后并入 `g1-runtime.redteam.test.js`。另建议导出前校验 `mission.status==='done'`、从 review artifact 汇总 finding 并与 `findings` 对齐、对每个 decision 调 `validateGateDecision`。
+- **状态**：open
+
+### RT-G1-02 · **major** · Checkpoint 篡改检测不全：删空 `artifactHashes` / `lastSeq` 越界仍 `verify ok`；回放 checkpoint 校验同样接受清空哈希
+
+- **对应不变量**：`docs/contracts.md` §3 #13（Checkpoint `artifactHashes` 必须与对应版本一致；`lastSeq`/完成步骤记录可复算）、#5（回放一致性）；`g1-redteam-plan.md` RT-CKPT-01（篡改 checkpoint 哈希、`lastSeq` 超出日志必须失败）。
+- **位置**：`src/harness/session.js:271-284`（`CheckpointStore.verify` 只遍历 `checkpoint.artifactHashes` 的键，空对象天然通过；不接收/校验 session 的 `lastSeq`）；`src/harness/replay.js:129-155`（`verifyReplayCheckpoint` 同样只遍历原 checkpoint 的键，清空即通过）。
+- **复现输入**：`node tests/redteam/g1-findings-repro.mjs` 的 `RT-G1-02a/b/c`：
+
+```js
+// 1) 删空哈希
+const tampered = { ...cp, artifactHashes: {} };
+store.verify(tampered, ws); // 实际 { ok: true, mismatches: [] }
+// 2) lastSeq 越界
+store.verify({ ...cp, lastSeq: 999 }, ws); // 实际 { ok: true, mismatches: [] }
+// 3) 原 checkpoint 哈希被清空
+verifyReplayCheckpoint({ ...snap, checkpoints: [{ ...cp, artifactHashes: {} }] }, snap, cp.id);
+// 实际 { ok: true, mismatches: [] }
+```
+
+- **期望 vs 实际**：期望 `verify` 要求 checkpoint 的 `artifactHashes` 与 workspace 当前对应版本集合逐键相等（含“缺失键”），并校验 `lastSeq <= session.lastSeq`（或传入 session 校验）；`verifyReplayCheckpoint` 至少要求原 checkpoint 的非空哈希集合全部存在/匹配。实际缺失键与越界 `lastSeq` 均被忽略。
+- **建议补的失败测试**：`g1-findings-repro.mjs` RT-G1-02a/b/c；并将“错误哈希/额外未知 artifactId”作为对照组保留。
+- **状态**：open
+
+### RT-G1-03 · **major** · 统计校验放过 n=0/n=1 的相关系数与缺 r/pValue 的 `status:ok` 条目
+
+- **对应不变量**：`docs/contracts.md` §3 #8（统计结果必须携带 `n` 与缺失值处理说明；禁止输出无样本量的相关系数）；`g1-redteam-plan.md` RT-STAT-01（`n = 0` 或 `n = 1` 仍输出相关系数应拒绝）。
+- **位置**：`src/harness/verifier.js:123-171`（`verifyAnalysisArtifacts` 的 `correlations` 检查仅要求 `entry.n` 为整数和 `missingStrategy` 非空，`:143-153`）；`src/harness/stats.js:196`（正确实现本身在 `n<2` 返回 `insufficient_n`，但 verifier 未校验导入/篡改产物）。
+- **复现输入**：`node tests/redteam/g1-findings-repro.mjs` 的 `RT-G1-03a/b/c`：构造 `analysis` 产物 `correlations.G2 = { r:0.99, pValue:0.01, n:0 (或 1), status:'ok', missingStrategy:'pairwise_complete' }`，`summary.n` 同步为 0/1，claim `supported` + `numberRefs` 引用 `correlations.G2.r`；`verifyClaims` 返回 `pass`。另 `status:'ok'` 但删除 r/pValue 也返回 `pass`。
+- **期望 vs 实际**：期望 `verifyAnalysisArtifacts`/`verifyClaims` 对 `n < 2`（或 `status:'ok'` 但 `r`/`pValue` 非有限数字）报 `fail`（如 `stat_insufficient_n` / `stat_correlation_invalid`）。实际仅检查“有整数 n 与字符串 missingStrategy”。
+- **建议补的失败测试**：`g1-findings-repro.mjs` RT-G1-03a/b/c；正常统计产物（n=395）回归保持 pass。
+- **状态**：open
+
+### RT-G1-04 · **major** · `ToolRegistry.call` 允许调用方传入 `guard`/`session` 覆盖：绕过工具预算与主审计日志
+
+- **对应不变量**：`docs/contracts.md` §3 #9（工具调用必须经 Registry 并留审计）、#16（工具调用预算超限必须停止/显式失败）、#11（SessionLog 记录）；默认失败安全/complete mediation。
+- **位置**：`src/harness/tools.js:339-352`（`const session = callSession ?? this.#session; const guard = callGuard ?? this.#guard;`）；`:357-376`（`record` 写入调用方传入的 session）；`:407-414`（budget 用调用方传入的 guard）。
+- **复现输入**：`node tests/redteam/g1-findings-repro.mjs` 的 `RT-G1-04a/b`：
+
+```js
+const guard = new RuntimeGuard({ maxRetriesPerStep: 0, maxToolCallsPerRun: 1, maxTurns: 1 });
+const tr = new ToolRegistry({ guard, roles: { scout: { allowedTools: ['echo'] } } });
+// ...register echo...
+tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '1' } }); // 用掉唯一预算
+tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '2' } }); // 正确抛 TOOL_BUDGET_EXCEEDED
+tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '3' },
+  guard: { consumeToolCall() { return 1; } } }); // 实际成功返回 { y: '3' }
+// 审计覆盖：主 session 的 size 不增加，事件写到外部 fake session
+```
+
+- **期望 vs 实际**：期望 Registry 始终使用构造时的受控 guard/session（或明确拒绝调用级覆盖），任何调用都消耗预算并写入注册表绑定的 SessionLog；对传入 replaceable session/guard 应拒绝或忽略。实际调用方可直接替换，预算/审计被绕过（角色白名单/preTool/outTool/schema 仍生效）。
+- **建议补的失败测试**：`g1-findings-repro.mjs` RT-G1-04a/b；建议断言即使传入 `guard`/`session` 字段也不得覆盖（或抛出 `INVALID_CALL`），且主 session 事件数 +1。
+- **状态**：open
+
+### RT-G1-05 · **major** · ContextRefs 未被导出/会话校验：缺少 `contextRefs` 或悬空引用仍 `verifySession pass`
+
+- **对应不变量**：`docs/contracts.md` §3 #12（每个角色执行必须产生 `ContextRefs`；引用必须存在；否则校验失败）；`g1-redteam-plan.md` RT-CTX-01。
+- **位置**：`src/harness/verifier.js:387-535`（`verifySession` 未读取/校验 `step_finished.payload.contextRefs`，也未校验角色执行覆盖）；`src/harness/export.js:348-356`（导出前只调 `verifySession`/`verifyClaims`/`verifyProvenance`，没有 ContextRefs 校验）。
+- **复现输入**：`node tests/redteam/g1-findings-repro.mjs` 的 `RT-G1-05a/b`：取内置流程到闸门的 session，删除所有 `step_finished.payload.contextRefs`，或改成 `{ roleId:'conductor', artifactIds:['art-ghost-v1'], evidenceIds:['ev-ghost'], eventSeqs:[9999] }`，调用 `verifySession` 均返回 `pass`。
+- **期望 vs 实际**：期望 `verifySession`（及导出前）对每个 `step_finished` / 角色执行校验 `contextRefs` 存在、`roleId` 合法、所有 artifact/evidence/eventSeq 可解析；缺失或悬空报 `context_refs_missing` / `context_refs_unresolved`。实际完全不检查。运行时自身 ContextRefs 正常（`RT-G1-CTX-01` 通过），缺陷在校验/导出入口。
+- **建议补的失败测试**：`g1-findings-repro.mjs` RT-G1-05a/b；正常运行时上下文回归保持 pass。
+- **状态**：open
+
+### RT-G1-06 · **major** · 反写死不完整：任意研究问题只改问题句，草稿标题/范围/主张/分析仍写死数学任务；外部改数据集行数仍写死 N=395
+
+- **对应**：`docs/00-brief.md` §7 P0-1/`docs/product/acceptance.md` A1-04（改变输入或演示变异数据可观察到对应产物变化）、任务卡“反写死验证；确认无硬编码导出内容”；证据口径（不让用户误以为回答了其问题）。
+- **位置**：`src/ui/app.js:112-116`（`createRuntime` 只覆盖 `mission.question`，`scope/nonGoals/deliverable` 仍取 `BUILT_IN_INPUTS.mission`）；`src/harness/agents.js:361-371`（`renderDraftMarkdown` 标题写死“影响高中生数学成绩的关键因素”，范围写死“student-mat（N=395）”；`:242-359` 主张固定 G2/studytime/failures/higher 与待审稿句子）；`src/harness/demo-inputs.js:28-59`（built-in mission 范围/非目标写死）；`src/harness/agents.js:93-95` 与 `125-128` 局限/伦理写死 N=395/数学课程。
+- **复现输入**：
+  1. UI（Chrome 脚本 `E.custom-question-no-hardcoded-math-title`）：把问题改为“完全不同的研究问题：咖啡摄入量与睡眠时长有关联吗？”→ 跑完流程 → 导出预览：
+
+```text
+question: 完全不同的研究问题：咖啡摄入量与睡眠时长有关联吗？
+previewTitleLine: # 研究备忘：影响高中生数学成绩的关键因素（v2）
+hasStudentMat: true
+analysisHasG3: true
+（12 条主张仍围绕 G3 / studytime / higher，分析仍是 UCI student-mat n=395）
+```
+
+  2. Node：把内置 CSV 截为 100 行传入 `ResearchRuntime` → 分析 `n=100`，但 `mission_brief` 与局限仍含硬编码 `N=395`；把 G3 全部 +5 时统计/主张/哈希真实变化（正常）。
+- **期望 vs 实际**：期望（任一）① 对任意问题明确在前端提示“完整 7 阶段仅绑定内置 UCI 数学任务，问题输入只改任务标题/简报”，且草稿标题/范围不冒用无关问题；或 ② 让标题/范围/局限/主张由输入数据与问题生成，数据集行数变化时 N 等数字同步。实际只改问题句，其余写死“数学成绩/student-mat/N=395”。
+- **建议补的失败测试**：Chrome 脚本 `E.custom-question-no-hardcoded-math-title`（已红灯）；Node 新增：截断数据集 100 行后 `brief.payload.limitations`/导出的 `N=395` 动态为 100，或断言 UI 显示固定内置任务提示。
+- **状态**：open
+
+### RT-G1-07 · **major** · 导出弹窗（`aria-modal="true"`）无焦点陷阱：键盘 Tab 可逃逸到背景控件
+
+- **对应**：`docs/product/acceptance.md` A6-04（键盘可完成流程、焦点可见）与 c2-spec §9.2/§6 弹窗无障碍；README.md:57 已列为已知限制（“未做完整 focus trap”）。
+- **位置**：`src/ui/app.js:1504-1533`（渲染 `role="dialog" aria-modal="true"` 的弹窗）、`:2061-2086`（keydown 只处理 Esc/Enter/Ctrl+Enter，无 Tab 循环/背景 inert）；`src/ui/template.html:105`。
+- **复现输入**：Chrome 脚本 `B.export-modal-focus-trap`：完成闸门 → 打开导出弹窗 → 焦点在 `#btnCloseModal` → 连续 `Tab` 16 次；实际焦点序列逃逸到 `BODY`、`#btnNew`、`#btnWbToggle`（背景仍可聚焦/可操作）；下载按钮与 Esc 返回触发按钮正常。
+- **期望 vs 实际**：期望弹窗打开时焦点限制在弹窗内（或背景 `inert`），关闭后返回触发按钮。实际无陷阱，键盘/读屏用户可能离开对话框并操作背景（含“新建研究”）。
+- **建议补的失败测试**：Chrome 脚本 `B.export-modal-focus-trap`（已记录 3 个逃逸元素）；修复后断言 16 次 Tab 全程 `closest('#exportModal')`。
+- **状态**：open（已知限制，但仍是真实无障碍缺陷，不因 README 声明而关闭）
+
+### RT-G1-08 · **minor** · `verifySession` 健壮性/一致性边界：null 事件抛 TypeError；重复 `finding_created` 与 trust 篡改未拒绝
+
+- **对应不变量**：`docs/contracts.md` §3 #11（事件-对象对应/seq 校验）、#15（SessionEvent actor/trust 不被覆盖）；`g1-redteam-plan.md` RT-SESS/RT-INJ。
+- **位置**：`src/harness/verifier.js:401-445`（缺失 `isPlainObject(event)` 防护，`:443-445` 直接访问 `event.refs`）；`:493-508`（无重复 finding_created 检测、不比对 payload severity/status 与 finding；也不校验 step/actor 的 trust 策略）。
+- **复现输入**：`g1-findings-repro.mjs` RT-G1-08a/b/c：`verifySession({ sessionEvents: [null] })` 抛 `TypeError: Cannot read properties of null (reading 'refs')`；复制 `finding_created` 事件并重排 seq 后仍 pass；把某 `step_started` 的 `trust` 改为 `user_input` 仍 pass。
+- **期望 vs 实际**：期望 `verifySession` 对畸形事件返回 `status:'fail'` 不崩溃；重复 `finding_created` 报错；非系统事件类型不得带 `user_input` 等非预期 trust（或至少暴露不一致）。实际 null 崩溃，其余静默 pass。正常运行时 SessionLog 不可变且 trust 正确（`RT-G1-SESS-01`、`RT-G1-INJ-01` 通过），影响主要在导入/篡改会话的校验防线。
+- **建议补的失败测试**：`g1-findings-repro.mjs` RT-G1-08a/b/c；修复后并入主测试。
+- **状态**：open
+
+### RT-G1-09 · **minor** · 新建研究成功生成后清空问题/CSV/笔记输入框，继续改 CSV 重试会报“请输入研究问题（必填）”
+
+- **对应**：P0-5 最小新建研究可用性（A5-05 边界输入；非契约不变量）。
+- **位置**：`src/ui/app.js:1678-1721`（`renderNewModal` 每次重新 `innerHTML`，textarea 无 value 绑定）、`:1732-1794`（`submitNewResearch` 仅在错误分支调 `restoreNewFields`，`:1742/1755/1761`；成功分支 `:1793` 未恢复）。
+- **复现输入**：Chrome 脚本 `D.new-research-fields-retained-after-success`：新建研究输入问题+CSV+笔记，点击“生成基础产物（本地）”成功显示结果后读取 `#newQuestion/#newCsv/#newNotes` → 均为空字符串；只改 CSV 再点提交 → 触发“请输入研究问题（必填）”而不是更新画像。
+- **期望 vs 实际**：期望成功渲染结果时保留用户输入（错误分支已保留），便于修改后重试；或清空时明确提示。实际静默清空。
+- **建议补的失败测试**：Chrome 脚本 `D.new-research-fields-retained-after-success`（已红灯）。
+- **状态**：open
+
+### RT-G1-10 · **minor** · 闸门 API 边界语义：`accept_fix`/`edit` 不要求 `human:*` actor；`edit` 可无 `editedText` 通过 API（UI 侧已拦截）
+
+- **对应不变量**：`docs/contracts.md` §3 #4 / `GateDecision` 语义；`gate-decision.actor` 示例 `human:owner`，UI 规约“人工闸门三种人工动作”；契约仅明文要求 `override` 人类 + 理由。
+- **位置**：`src/harness/gates.js:68-112`（只有 `action==='override'` 检查 `actor.startsWith('human:')` 与 reason；`:101-103` 仅校验 `editedText` 类型，不要求 edit 必填）、`:217-225`（`#apply` 直接置 resolved）。
+- **复现输入**：`GateManager` 加载 open blocker，调用 `decide({gateId:'gate-01', findingId:'fnd-001', action:'accept_fix', actor:'agent:synthesizer', reason:''})` 成功；`decide({..., action:'edit', actor:'human:owner', reason:''})`（无 `editedText`）成功。UI（`app.js:1922-1932`）在页面层禁用了空 edit 文本并使用 `human:owner`。
+- **期望 vs 实际**：期望与产品/契约确认：是否为所有 GateDecision 统一要求 `human:*`（或明确编辑动作 reason 可空），并为 `edit` 规定非空 `editedText`（或文档明确 runtime 会自动回退改写）；当前 API 边界与 UI 口径不一致，导入/脚本调用可产生非人类 accept_fix 或空 edit。
+- **建议补的失败测试**：若确认统一人工动作：`GateManager` 测试断言 `accept_fix`/`edit` 非 `human:*` 抛 `NON_HUMAN_*`、`edit` 缺 `editedText` 抛 `MISSING_EDITED_TEXT`；先更新 `docs/contracts.md` 并会签。
+- **状态**：open（待产品/契约裁定）
+
+### RT-G1-11 · **minor** · 文档时效：`data-provenance-checklist.md` §5 仍写“无 src/data、UCI 未拉取”；README 写“通过红队”需随本次 findings 更新
+
+- **位置**：`docs/qa/data-provenance-checklist.md:116-127`；`README.md:4`、`:25`、`:57`。
+- **复现输入**：`grep -n "不存在" docs/qa/data-provenance-checklist.md`；对照当前 `src/data/`（3 个 UCI 文件 + 5 张卡）与本次 findings。
+- **期望 vs 实际**：期望清单快照注明“已由 T-05/T-08 落地并由 T-09 复核”，README 的“已通过红队”改为“既有断言通过；T-09 存在 1 blocker/6 major/4 minor 待修”或修复后再写通过。实际清单仍为首次审计快照；README 概述未反映本次红队结果。属文档口径/时效问题，不阻断代码不变量。
+- **建议补的失败测试**：非代码；在 `tests/redteam/repo-invariants.redteam.test.js` 可补文档一致性断言（数据落地后清单不得再写“不存在/UCI 未拉取”）。
+- **状态**：open
+
+## 7. 非缺陷观察与正向确认
+
+- `Workspace`（不可覆盖/新版本新 id/`supersedes`/单写草稿）、`SessionLog`（append-only/冻结/seq）、`ContextAssembler`（类型/角色/引用校验）、`ToolRegistry` 自检与 pre/post hooks（正常调用路径）、`RuntimeGuard` 配置与超限 `step_failed`、`verifyClaims` 引用/数字/类别/来源主路径、`verifyProvenance`、正常导出链与回放一致性均通过独立反例。
+- 真实 Chrome：`release/study-agent.html` 单文件离线可用、0 外部请求/0 报错、320px 无横向溢出、对比度最低 4.93（≥4.5）、键盘主路径可完成并焦点可见（除 RT-G1-07 弹窗焦点陷阱）。
+- 证据卡/数据来源实际哈希与引文一致；`demo_corpus` 未冒充真实文献；新建研究只作本地最小画像且无持久化/上传；注入文本只作数据。
+- 测试全绿不等于用户可用/无障碍合规：本次未做读屏器（NVDA/VoiceOver）人工走查、未做真人 5 秒/60 秒测试（仍 0/0）；自动对比度扫描与自动化检查不能替代人工无障碍与用户验证。
+
+## 8. 签核与交接
+
+| 角色 | 对象 | 结论 | 日期 | 证据 |
+|---|---|---|---|---|
+| 红队与质量 | G1 `release/study-agent.html`（基线 `ea6034c`） | **不通过（存在 blocker）**：RT-G1-01 blocker；RT-G1-02/03/04/05/06/07 major；RT-G1-08/09/10/11 minor。核心 UI 主流程可跑通但导出门禁/校验缺口需先修。 | 2026-12-16 | 本报告 §1–§6；`tests/redteam/g1-runtime.redteam.test.js`、`tests/redteam/g1-findings-repro.mjs`、`tests/redteam/g1-ui-chrome.redteam.mjs`；截图本地 `private/g1-redteam/` |
+
+**交接/下一步**：
+
+1. 团队助理：按本报告建工程修复任务卡，**blocker RT-G1-01 优先**；修复后由红队复验 `node tests/redteam/g1-findings-repro.mjs`（目标 15/15 转绿）与 Chrome 脚本（目标 40/40），再更新本报告 finding 状态；工程不得删改红队断言求绿。
+2. 工程修复建议（仅建议，红队未改产品代码）：① `exportRunBundle` 从 review 产物/工作区核对 open blocker、`mission.status==='done'`、逐条验证 `GateDecision`；② `CheckpointStore.verify`/`verifyReplayCheckpoint` 要求哈希集合完全一致并校验 `lastSeq`；③ `verifyAnalysisArtifacts` 拒绝 `n<2` 的相关系数与缺 r/pValue；④ `ToolRegistry.call` 禁用/忽略调用级 session/guard 覆盖；⑤ `verifySession` 校验 ContextRefs、finding_created 唯一性与 trust 策略并防 null；⑥ 明确问题输入与内置任务边界/去写死标题与 N=395；⑦ 导出弹窗加 focus trap；⑧ 新建研究成功保留输入。
+3. 产品/设计：确认 RT-G1-10 的契约边界（accept_fix/edit 是否统一人类 actor、edit 是否必填 editedText），更新 `docs/product/acceptance.md` 的 P0 证据状态（当前仍如实为 0/7、真人 0/0，不得提前勾选）。
+4. 不得据本报告宣称：G1 Gate 已签核、用户可用、无障碍合规、真人测试完成或比赛可提交；对外与 Gate 决策仍由负责人本人执行。
