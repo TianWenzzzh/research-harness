@@ -27,6 +27,11 @@ function toPosix(p) {
   return p.split('\\').join('/');
 }
 
+// 构建输出统一 LF，保证 Windows（CRLF 工作区）与 Linux 构建逐字节一致。
+function normalizeNewlines(text) {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 function resolveImport(fromId, spec) {
   if (spec.startsWith('node:')) {
     throw new Error(`浏览器单文件不得依赖 Node 内置模块：${fromId} -> ${spec}`);
@@ -107,7 +112,7 @@ function buildBundle() {
     if (seen.has(id)) continue;
     seen.add(id);
     if (id === DATA_MODULE_ID) continue;
-    const source = readFileSync(join(root, id), 'utf8');
+    const source = normalizeNewlines(readFileSync(join(root, id), 'utf8'));
     const imported = new Set();
     const wrapped = transformModule(source, id, imported);
     modules.set(id, wrapped);
@@ -139,8 +144,8 @@ function buildBundle() {
 
 function main() {
   const args = parseArgs(process.argv.slice(2));
-  const template = readFileSync(join(root, 'src/ui/template.html'), 'utf8');
-  const css = readFileSync(join(root, 'src/ui/styles.css'), 'utf8');
+  const template = normalizeNewlines(readFileSync(join(root, 'src/ui/template.html'), 'utf8'));
+  const css = normalizeNewlines(readFileSync(join(root, 'src/ui/styles.css'), 'utf8'));
   const { bundle, moduleIds, inputs } = buildBundle();
 
   const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
