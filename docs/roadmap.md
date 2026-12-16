@@ -21,7 +21,7 @@
 - [ ] Agent Team 首条指令：只出角色草案 + 72h 任务板 + 决策卡，不先改文件（见 `docs/repo-guide.md`）。
 
 ### 12/17 · M0：底座契约与数据/语料冻结
-- 工程：搭 `src/harness/` 骨架：`events / workspace / tools / runtime / verifier / stats / csv`；先写契约测试（红队反例同步）。
+- 工程：搭 `src/harness/` 骨架：`events / session / workspace / context / tools / guards / runtime / verifier / stats / csv`；先写契约测试（红队反例同步），至少覆盖：SessionLog 只追加、ContextRefs 可追溯、ToolRegistry 对账与 pre/post hooks、预算上限、非法状态转移拒绝、不可信输入隔离。
 - 产品/研究：定稿 PRD v1（用户、P0 验收、5 秒/60 秒脚本）；补齐 `docs/research/user-test-kit.md`。
 - 数据/语料：拉取并校验 UCI Student Performance 数据集来源/许可证/字节/哈希；准备 3–6 张证据卡（真实或明确标演示语料），写 `public-samples/` 来源 JSON；**任何未校验的内容不得写成已内置**。
 - 设计：出 2 个有区分度的视觉方向（各 1 页离线 HTML 或规格稿），供 5 秒测试与选择。

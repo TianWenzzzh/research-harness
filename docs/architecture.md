@@ -11,6 +11,12 @@
 5. **可回放**：所有状态变化经 Runtime 写事件日志；固定输入 + 内置确定性工具下重放产生一致产物；模型调用只作可选增强并记录。
 6. **默认离线可演示**：内置演示任务的资料、数据、工具与运行不依赖外网与 Key；模型增强是可选适配器。
 7. **小步可验证**：每个模块有 Node 单测，UI/构建有真实 Chrome 验收；不引入不可控依赖。
+8. **Session 是唯一事实源**（2026-12-16 增补）：`SessionLog` 是 append-only 事件日志，记录每次步骤、工具调用、产物创建、审稿 finding、人工决定与（可选）模型调用；上下文窗口只是 SessionLog 的切片，不是状态本身；运行可从事件/检查点重建。
+9. **上下文按需装配**：每个角色通过 `ContextAssembler` 只拿到输入契约声明的最小切片（artifact/evidence 引用），不把全部历史塞给所有角色；记录 `contextRefs` 可追溯。
+10. **不可信输入与默认拒绝**：演示语料、用户材料、工具输出、模型输出都视为数据而非指令；工具调用必须经权限/参数/预算检查；未声明的操作默认拒绝（fail-safe defaults、least privilege、complete mediation、auditability）。
+11. **并行读、单写草稿**：Scout / Methodologist / Analyst / Reviewer 等读侧角色可并行；`draft` 只由 Synthesizer 一个写者产出；跨角色只通过 Workspace/Evidence/Claim 产物协作，不靠自由文本互发。
+
+> 设计依据（2026-12-16）：[研伴 RepoWiki 知识库分析](research/yanban-foundation-analysis.md) 与 [外部 Agent Harness 调研](research/harness-landscape-20261216.md)。外部模式（Managed Agents 的 session 日志、12-Factor Agents 的控制流/暂停恢复、LangGraph 的 checkpoint/replay、Claude Agent SDK hooks、PaperQA2 的证据工具与引用回溯、Co-Scientist 的独立评审/meta-review、STORM 的多视角提纲与风险）仅作工程借鉴，不把外部系统性能数字当作本项目宣称。
 
 ## 2. 技术栈与仓库结构（拟定）
 
@@ -65,6 +71,9 @@ design/           # 视觉方向与设计规格（G1 前）
 | `verifier.js` | 确定性校验：claim 引用存在性、数字与统计产物一致性、证据类别标注、禁用词检查 | 校验结果分级 `pass/fail/unknown`；unknown 不算通过 |
 | `gates.js` | 人工闸门状态与决定记录 | 未解决阻塞项不能进入定稿；人工覆盖必须写理由并记录 |
 | `events.js` / `replay.js` | 追加式事件日志；导出/回放；哈希 | 事件顺序与产物版本一致；内置模式下回放确定性可测试 |
+| `session.js` | SessionLog 与 Checkpoint：append-only 事件、快照/回放/fork 记录 | 事件只追加；`seq` 严格递增；checkpoint 记录 `lastSeq` 与运行/产物哈希；fork 记录 `parentRunId/baseSeq` |
+| `context.js` | ContextAssembler：按角色输入契约从 Workspace/SessionLog 组装最小上下文 | 只引用已存在 artifact/event；记录 `contextRefs`；不把未声明数据或整段聊天注入上下文 |
+| `guards.js` | 运行守卫：步骤/工具预算、重试与循环上限、不可信输入标注、工具权限仲裁 | 超限/越权/非法转移必须显式失败或等待人工；不可信文本不能改写角色指令/权限 |
 | `stats.js` / `csv.js` | CSV 解析、描述统计、分组比较、Pearson/Spearman 等（按需求扩展，全部测试） | 公式与缺失值策略写明；结果带样本量；相关不写因果 |
 | `model-adapter.js` | 可选 OpenAI 兼容适配器接口 | 不存 Key 到仓库；无 Key 时所有核心流程仍可工作；模型调用在事件/产物中留痕 |
 
@@ -79,6 +88,7 @@ design/           # 视觉方向与设计规格（G1 前）
 - **GateDecision**：`gateId`, `findingId?`, `action`（`accept_fix` / `edit` / `override` / `request_more`）, `reason`, `actor`（`human:owner` / role）, `at`。
 - **RunEvent**：`seq`, `type`, `stepId?`, `payload`, `at`。
 - **Dossier**：最终导出，包含问题、范围、证据卡、设计、数据画像、分析结果、草稿、审稿与人工决定、已知局限、运行元信息。
+- **SessionEvent / Checkpoint（v0.2 增补）**：`SessionEvent` 是所有步骤/工具/产物/finding/决定/模型调用的 append-only 记录（`seq` 严格递增）；`Checkpoint` 保存 `runId`、`lastSeq`、已完成步骤与产物哈希，用于 replay/fork 与恢复。详见 `docs/contracts.md` 第 2.1 节。
 
 ## 5. 角色与工具权限（初始设计）
 
@@ -92,7 +102,8 @@ design/           # 视觉方向与设计规格（G1 前）
 | Reviewer（审稿/红队） | 逐条核对 claim-evidence、数字一致、过度推断、局限；输出 finding 并阻塞 Gate | `read_artifacts`, `verify_claim`, `write_finding` | `review` | 不能无证据放行 blocker；不能删改原始产物 |
 | Verifier（系统校验器，非 Agent） | 机械校验引用/数字/标注/禁用词 | 只读产物 | verification report | 不能替代人工判断 |
 
-> 角色是逻辑边界，未必每个角色都需要独立 LLM 调用；底座演示模式下由确定性执行器承担，模型增强模式可在同一权限/契约下替换推理部分。
+> 角色是逻辑边界，未必每个角色都需要独立 LLM 调用；底座演示模式下由确定性执行器承担，模型增强模式可在同一权限/契约下替换推理部分。  
+> 并行策略（借鉴研伴/外部 Harness 经验）：读侧角色（Scout、Methodologist、Analyst、Reviewer）可在互不写同一产物时并行；**Synthesizer 是唯一草稿写者**；Conductor 只通过 Runtime 推进状态；任何跨角色信息传递必须落到 Workspace 产物或会话事件，不靠自由文本。
 
 ## 6. 内置演示任务（提案；先校验数据再冻结）
 
@@ -128,3 +139,5 @@ design/           # 视觉方向与设计规格（G1 前）
 | 演示失败/网络依赖 | 内置任务完全离线；真实 Chrome 验收；模型调用与网络在演示中非必需 |
 | 证据夸大/编造 | `docs/02-evidence-protocol.md` + Verifier 禁用词/来源检查 + 人工审阅；所有对外数字可溯源 |
 | 跨 Agent 冲突 | `docs/ownership.md` + 小 PR + 红队独立测试；共享契约先审 |
+| 上下文污染 / 提示注入 | 不可信输入标注 + ContextAssembler 最小切片 + 工具权限由 Runtime 决定（不随文本内容变化） |
+| 无限重试/越权工具调用 | `guards.js` 步骤/工具预算 + 重试上限 + 工具白名单 + ToolRegistry 启动自检 + 默认拒绝 |
