@@ -25,13 +25,93 @@
 - [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）
 - [ ] 真人测试、发布候选、官方材料与提交（提交由负责人本人执行）
 
+## 底座骨架用法（T-03）
+
+`src/harness/` 已实现契约 v0.2 的底座骨架（纯 ES Modules、零外部依赖、无 DOM / 网络 / LLM）：
+
+- `hash.js`：规范 JSON（键排序）+ FNV-1a 64 内容哈希（`fnv1a64:<16位十六进制>`）与深冻结工具
+- `session.js`：`SessionLog`（只追加事件，`seq` 从 1 连续递增，事件与 payload 深冻结，`fromEvents` 校验恢复）；`CheckpointStore`（`create` / `fork` / `verify`，记录 `lastSeq`、`completedStepIds`、`artifactHashes` 与 `baseCheckpointId`）
+- `workspace.js`：类型化产物仓库（版本、`supersedes`、内容哈希、`sourceIds` 引用校验、`draft` 单写者、可选写 `artifact_created` 事件）
+- `tools.js`：`ToolRegistry`（注册校验 / `selfCheck()` 对账、角色白名单、JSON Schema 子集校验、`preTool` / `postTool` hooks、每次调用写 `tool_called` 事件）
+- `guards.js`：`StepStateMachine`（合法转移与非法转移拒绝，可写步骤事件）；`RuntimeGuard`（每步重试上限、每运行工具调用预算、最大轮次，必须在配置中显式声明）
+
+尚未实现（后续任务）：`runtime.js`、`context.js`、`verifier.js`、`stats.js`、`csv.js`、`replay.js`、`model-adapter.js` 与 `src/ui/`。
+
+### 约定
+
+- 产物版本：同一产物 id 再次写入不会覆盖旧版本，会自动递增版本号生成 `<base>-v<N>`，并设置 `supersedes` 指向上一版本；显式 `version` 与递增结果冲突时抛 `VERSION_CONFLICT`。
+- 产物哈希：`computeArtifactHash` 对 `{ type, version, producedBy, toolIds, sourceIds, payload }` 的规范 JSON 做 FNV-1a 64（不含 `id`、`createdAt`、`supersedes`）。
+- `sourceIds` 只能引用已存在的产物或经 `workspace.registerExternalId(id)` / `externalIds` 登记的外部 id（如证据卡 `ev-001`），否则抛 `UNKNOWN_REFERENCE`。
+- `draft` 类型默认只允许 `synthesizer` 写入，可在 `new Workspace({ draftWriters: ['...'] })` 显式配置单一授权角色。
+- `RuntimeGuard` 三项预算 `maxRetriesPerStep`、`maxToolCallsPerRun`（>=1）、`maxTurns`（>=1）缺一即抛 `INVALID_GUARD_CONFIG`；超限抛 `GuardError`（`RETRY_LIMIT_EXCEEDED` / `TOOL_BUDGET_EXCEEDED` / `TURN_BUDGET_EXCEEDED`），不静默继续；由后续 `runtime.js` 捕获并写 `step_failed` / `gate_waiting` 事件。
+- `src/harness/` 使用 ES Modules（`src/harness/package.json` 为 `"type": "module"`）；`tests/unit/` 仍可用 CommonJS `require` 加载（需 Node >= 22.12；CI 使用 Node 24）。
+
+### 测试
+
+```bash
+node --test "tests/unit/*.test.js"
+node scripts/check.mjs
+node scripts/privacy_scan.mjs
+```
+
+### 最小用法
+
+```js
+import { SessionLog, CheckpointStore } from './src/harness/session.js';
+import { Workspace } from './src/harness/workspace.js';
+import { ToolRegistry } from './src/harness/tools.js';
+import { RuntimeGuard, StepStateMachine } from './src/harness/guards.js';
+
+const session = new SessionLog();
+const workspace = new Workspace({ session });
+const guard = new RuntimeGuard({ maxRetriesPerStep: 1, maxToolCallsPerRun: 20, maxTurns: 50 });
+const tools = new ToolRegistry({ session, guard, roles: { scout: { allowedTools: ['search_evidence'] } } });
+
+tools.register({
+  name: 'search_evidence',
+  description: '从演示语料检索证据卡',
+  inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false },
+  outputSchema: { type: 'object', properties: { items: { type: 'array', items: { type: 'string' } } }, required: ['items'], additionalProperties: false },
+  allowedRoles: ['scout'],
+  deterministic: true,
+  handler: ({ query }) => ({ items: [`demo:${query}`] }),
+  preTool: (call) => ({ ok: call.args.query.length > 0, reason: 'query 不能为空' })
+});
+tools.selfCheck();
+
+const hits = tools.call({ toolName: 'search_evidence', roleId: 'scout', args: { query: '学习时间' } });
+const evidence = workspace.writeArtifact({
+  id: 'art-evidence-v1', type: 'evidence_set', producedBy: 'scout',
+  toolIds: ['search_evidence'], sourceIds: [], payload: { items: hits.items }
+});
+const draft = workspace.writeArtifact({
+  id: 'art-draft-v1', type: 'draft', producedBy: 'synthesizer',
+  toolIds: ['write_artifact'], sourceIds: [evidence.id], payload: { markdown: '# 初稿' }
+});
+// 再次写入同一 id：版本递增为 v2，旧版本保留
+const draftV2 = workspace.writeArtifact({
+  id: 'art-draft-v1', type: 'draft', producedBy: 'synthesizer',
+  toolIds: ['write_artifact'], sourceIds: [evidence.id], payload: { markdown: '# 修订稿' }
+});
+
+const checkpoints = new CheckpointStore();
+const cp = checkpoints.create({ runId: 'run-001', session, workspace, completedStepIds: [] });
+checkpoints.verify(cp, workspace); // { ok: true, mismatches: [] }
+
+const steps = new StepStateMachine();
+steps.addStep('scout');
+steps.transition('scout', 'ready');
+steps.transition('scout', 'running', { session, actor: 'conductor' });
+steps.transition('scout', 'done', { session, actor: 'conductor' });
+```
+
 ## 文档导航
 
 - [docs/00-brief.md](docs/00-brief.md)：产品简报（用户、问题、范围、红线）
 - [docs/01-rubric-map.md](docs/01-rubric-map.md)：评分映射与证据计划
 - [docs/02-evidence-protocol.md](docs/02-evidence-protocol.md)：证据口径
 - [docs/architecture.md](docs/architecture.md)：Harness 分层、数据模型与演示任务构想
-- [docs/contracts.md](docs/contracts.md)：核心对象契约草案（v0.1）
+- [docs/contracts.md](docs/contracts.md)：核心对象契约草案（v0.2）
 - [docs/roadmap.md](docs/roadmap.md)：9 天时间盒与 Gate
 - [docs/03-decisions.md](docs/03-decisions.md)：决策记录
 - [docs/ownership.md](docs/ownership.md)：目录所有权

@@ -150,6 +150,7 @@ test('CheckpointStore：记录 lastSeq / completedStepIds / artifactHashes 且�
     producedBy: 'analyst',
     payload: { n: 395, mean: 10.4 }
   }));
+  const a1v2 = workspace.writeArtifact(baseArtifact({ payload: { question: '演示问题 v2', variables: ['G3'] } }));
   session.append({ type: 'step_finished', actor: 'conductor', trust: 'system', stepId: 'design' });
 
   const store = new CheckpointStore({ clock: fixedClock });
@@ -161,6 +162,8 @@ test('CheckpointStore：记录 lastSeq / completedStepIds / artifactHashes 且�
   assert.deepEqual(cp.artifactHashes, workspace.artifactHashes());
   assert.equal(cp.artifactHashes[a1.id], a1.hash);
   assert.equal(cp.artifactHashes[a2.id], a2.hash);
+  assert.equal(cp.artifactHashes[a1v2.id], a1v2.hash);
+  assert.equal(cp.artifactHashes[a1v2.id] !== cp.artifactHashes[a1.id], true);
   assert.equal(cp.createdAt, fixedClock());
   assert.ok(Object.isFrozen(cp));
   assert.ok(Object.isFrozen(cp.artifactHashes));
