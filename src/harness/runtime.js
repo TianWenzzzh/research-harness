@@ -10,6 +10,7 @@ import { GateManager, GateError } from './gates.js';
 import { createBuiltInToolset } from './toolset.js';
 import { exportRunBundle, ExportError } from './export.js';
 import { verifyClaims, verifyProvenance, verifySession } from './verifier.js';
+import { parseCsv } from './csv.js';
 import {
   runFrameAgent,
   runScoutAgent,
@@ -59,6 +60,7 @@ export class ResearchRuntime {
   #mission;
   #initialMission;
   #dataset;
+  #datasetMeta;
   #provenance;
   #inputHashes;
   #extraLimitations;
@@ -105,12 +107,41 @@ export class ResearchRuntime {
     if (typeof clock !== 'function') throw new RuntimeError('INVALID_CONFIG', 'clock 必须是函数');
 
     this.#options = { evidenceSource, scoutQuery, scoutLimit };
-    this.#initialMission = clone(mission);
-    this.#mission = clone(mission);
     this.#dataset = dataset;
+    let parsedDataset = null;
+    try {
+      parsedDataset = parseCsv(dataset.csvText, { delimiter: dataset.delimiter || ';' });
+    } catch {
+      parsedDataset = null;
+    }
+    const actualRowCount = parsedDataset ? parsedDataset.rowCount : (Number.isInteger(dataset.rowCountExpected) ? dataset.rowCountExpected : null);
+    const actualColumnCount = parsedDataset ? parsedDataset.columnCount : (Number.isInteger(dataset.columnCountExpected) ? dataset.columnCountExpected : null);
+    const expectedRowCount = Number.isInteger(dataset.rowCountExpected) ? dataset.rowCountExpected : null;
+    this.#datasetMeta = {
+      name: dataset.name,
+      id: dataset.id,
+      rowCount: actualRowCount,
+      rowCountExpected: expectedRowCount,
+      columnCount: actualColumnCount,
+      columns: parsedDataset ? parsedDataset.columns : [],
+      provenance: clone(dataset.provenance ?? null)
+    };
+    const normalizedMission = clone(mission);
+    if (Number.isInteger(actualRowCount) && Array.isArray(normalizedMission.scope)) {
+      normalizedMission.scope = normalizedMission.scope.map((line) => typeof line === 'string'
+        ? line.replace(/N=\d+/g, `N=${actualRowCount}`)
+        : line);
+    }
+    this.#initialMission = normalizedMission;
+    this.#mission = clone(normalizedMission);
     this.#provenance = provenance ? clone(provenance) : null;
     this.#inputHashes = { ...inputHashes };
     this.#extraLimitations = [...extraLimitations];
+    if (expectedRowCount !== null && Number.isInteger(actualRowCount) && expectedRowCount !== actualRowCount) {
+      const expectedPattern = new RegExp(`N=${expectedRowCount}(?!\\d)`);
+      this.#extraLimitations = this.#extraLimitations.filter((lim) => typeof lim !== 'string' || !expectedPattern.test(lim));
+      this.#extraLimitations.push(`本次运行时数据集副本行数 N=${actualRowCount} 与来源清单登记行数（${expectedRowCount} 行）不一致；统计按实际数据重新计算，来源清单仅描述原始数据。`);
+    }
     this.#clock = clock;
     this.#runId = runId;
     this.#catalogEvidenceCards = clone(evidenceCards ?? []);
@@ -263,13 +294,7 @@ export class ResearchRuntime {
         task: {
           mission: this.#initialMission,
           phases: [...PHASES],
-          datasetMeta: {
-            name: dataset.name,
-            id: dataset.id,
-            rowCountExpected: dataset.rowCountExpected ?? null,
-            columnCountExpected: dataset.columnCountExpected ?? null,
-            provenance: clone(dataset.provenance ?? null)
-          },
+          datasetMeta: clone(this.#datasetMeta),
           datasetName: dataset.name,
           datasetRefId: dataset.id ?? dataset.name,
           evidenceSource: this.#options.evidenceSource,
@@ -709,11 +734,16 @@ export class ResearchRuntime {
     for (const lim of this.#extraLimitations) push(lim);
     push('相关不等于因果：全部统计结果来自观察性数据。');
     push('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
+    const meta = this.#datasetMeta;
+    const mismatchRows = meta && Number.isInteger(meta.rowCount) && Number.isInteger(meta.rowCountExpected) && meta.rowCount !== meta.rowCountExpected;
     for (const card of this.#currentEvidenceCards()) {
       if (card.category !== 'real_public') {
         push(`证据卡 ${card.id} 类别为 ${card.category}（非真实公开文献/数据），仅用于演示机制。`);
       }
-      if (card.limitations) push(card.limitations);
+      if (card.limitations) {
+        if (mismatchRows && typeof card.limitations === 'string' && new RegExp(`N=${meta.rowCountExpected}(?!\\d)`).test(card.limitations)) continue;
+        push(card.limitations);
+      }
     }
     return limits;
   }

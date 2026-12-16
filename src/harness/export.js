@@ -4,6 +4,7 @@
 
 import { CATEGORY_LABELS } from './evidence.js';
 import { verifyClaims, verifyProvenance, verifySession } from './verifier.js';
+import { validateGateDecision } from './gates.js';
 
 export const SCHEMA_VERSION = '0.2.1';
 
@@ -320,9 +321,140 @@ export function serializeRunBundle(bundle) {
   return `${JSON.stringify(bundle, null, 2)}\n`;
 }
 
+function latestReviewArtifact(workspace) {
+  const reviews = workspace.list().filter((a) => a && a.type === 'review');
+  if (reviews.length === 0) return null;
+  return [...reviews].sort((a, b) => a.version - b.version).at(-1);
+}
+
+function toFindingMap(list) {
+  const map = new Map();
+  if (!Array.isArray(list)) return map;
+  for (const f of list) if (f && typeof f.id === 'string') map.set(f.id, f);
+  return map;
+}
+
+function extractDecisionFromEvent(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return null;
+  if (payload.decision && typeof payload.decision === 'object' && !Array.isArray(payload.decision)) return payload.decision;
+  return payload;
+}
+
+/** 导出前独立复核：最新 review 产物、mission 状态、findings 对齐、GateDecision 与 gate_decided 记录。 */
+function verifyExportGate({ mission, workspace, sessionEvents, findings, decisions }) {
+  if (mission.status !== 'done') {
+    throw new ExportError('MISSION_NOT_DONE', `任务状态为 ${String(mission.status)}，仅 done 状态可导出 final dossier`);
+  }
+  const review = latestReviewArtifact(workspace);
+  if (!review || !review.payload || !Array.isArray(review.payload.findings)) {
+    throw new ExportError('REVIEW_MISSING', '缺少最新 review 产物，无法独立复核 open blocker 与人工决定');
+  }
+  const reviewFindings = review.payload.findings;
+  const reviewOpenBlockers = reviewFindings.filter((f) => f && f.severity === 'blocker' && f.status === 'open');
+  if (reviewOpenBlockers.length > 0) {
+    throw new ExportError('OPEN_BLOCKER', `review 产物存在 open blocker（${reviewOpenBlockers.map((f) => f.id).join(', ')}），不得导出定稿档案`, {
+      blockers: reviewOpenBlockers.map((f) => f.id)
+    });
+  }
+  if (!Array.isArray(findings)) {
+    throw new ExportError('FINDINGS_MISMATCH', 'findings 必须是数组，且与最新 review 产物一致');
+  }
+  const reviewMap = toFindingMap(reviewFindings);
+  const callerMap = toFindingMap(findings);
+  if (callerMap.size !== findings.length || callerMap.size !== reviewMap.size) {
+    throw new ExportError('FINDINGS_MISMATCH', '调用方 findings 与最新 review 产物数量不一致或含重复 id');
+  }
+  for (const [id, expected] of reviewMap) {
+    const actual = callerMap.get(id);
+    if (!actual) {
+      throw new ExportError('FINDINGS_MISMATCH', `调用方 findings 缺少 review 产物中的 finding：${id}`);
+    }
+    for (const field of ['severity', 'status', 'category', 'claimId']) {
+      if ((actual[field] ?? null) !== (expected[field] ?? null)) {
+        throw new ExportError('FINDINGS_MISMATCH', `finding ${id} 的 ${field} 与最新 review 产物不一致`, {
+          findingId: id,
+          field,
+          expected: expected[field] ?? null,
+          actual: actual[field] ?? null
+        });
+      }
+    }
+  }
+
+  if (!Array.isArray(decisions)) {
+    throw new ExportError('INVALID_GATE_DECISION', 'decisions 必须是数组');
+  }
+  const validateDecision = (raw, label) => {
+    try {
+      return validateGateDecision(raw, { findings: reviewFindings });
+    } catch (err) {
+      throw new ExportError('INVALID_GATE_DECISION', `${label} 校验失败：${err && err.message ? err.message : String(err)}`, {
+        code: err && err.code ? err.code : null
+      });
+    }
+  };
+  for (const decision of decisions) validateDecision(decision, 'GateDecision');
+
+  const events = Array.isArray(sessionEvents) ? sessionEvents : [];
+  const gateEvents = events.filter((e) => e && e.type === 'gate_decided');
+  for (const event of gateEvents) {
+    const payload = event.payload && typeof event.payload === 'object' ? event.payload : {};
+    const payloadDecision = {
+      gateId: payload.gateId ?? event.gateId,
+      ...(payload.findingId === null || payload.findingId === undefined ? {} : { findingId: payload.findingId }),
+      action: payload.action,
+      reason: payload.reason,
+      actor: payload.actor,
+      ...(payload.editedText !== undefined ? { editedText: payload.editedText } : {})
+    };
+    validateDecision(payloadDecision, `gate_decided seq=${String(event.seq)} payload`);
+    const embedded = extractDecisionFromEvent(payload);
+    if (embedded && embedded !== payload) validateDecision(embedded, `gate_decided seq=${String(event.seq)} decision`);
+    if (embedded) {
+      for (const key of ['action', 'actor', 'reason']) {
+        if (embedded[key] !== payload[key]) {
+          throw new ExportError('INVALID_GATE_DECISION', `gate_decided seq=${String(event.seq)} payload 与内嵌 decision 的 ${key} 不一致`);
+        }
+      }
+    }
+  }
+
+  for (const finding of reviewFindings) {
+    if (!finding) continue;
+    const matching = decisions.filter((d) => d && d.findingId === finding.id);
+    if (finding.status === 'overridden') {
+      const validOverride = matching.some((d) => d.action === 'override'
+        && typeof d.actor === 'string' && d.actor.startsWith('human:')
+        && typeof d.reason === 'string' && d.reason.trim() !== ''
+        && gateEvents.some((event) => decisionMatches(event, d)));
+      if (!validOverride) {
+        throw new ExportError('OVERRIDE_EVIDENCE_MISSING', `finding ${finding.id} 标记为 overridden 但缺少有效人类 override 理由与 gate_decided 记录`);
+      }
+    } else if (finding.status === 'resolved') {
+      const validResolved = matching.some((d) => (d.action === 'accept_fix' || d.action === 'edit')
+        && gateEvents.some((event) => decisionMatches(event, d)));
+      if (!validResolved) {
+        throw new ExportError('GATE_EVIDENCE_MISSING', `finding ${finding.id} 标记为 resolved 但缺少对应 accept_fix/edit 决定与 gate_decided 记录`);
+      }
+    }
+  }
+}
+
+function decisionMatches(event, decision) {
+  const payload = event.payload && typeof event.payload === 'object' ? event.payload : {};
+  const d = extractDecisionFromEvent(payload);
+  if (!d || typeof d !== 'object') return false;
+  if (d.action !== decision.action) return false;
+  if ((d.findingId ?? null) !== (decision.findingId ?? null)) return false;
+  if (d.actor !== decision.actor) return false;
+  return (d.reason ?? '') === (decision.reason ?? '');
+}
+
 /**
  * 强制校验后导出 RunBundle + Markdown。
- * 条件：无 open blocker；SessionLog 事件一致；claims/analysis 校验通过；证据卡来源/哈希完整。
+ * 条件：mission done；workspace 最新 review 无 open blocker；findings 与 review 对齐；
+ * GateDecision/gate_decided 复核（override 需人类 + 非空理由）；SessionLog 事件/ContextRefs 一致；
+ * claims/analysis 校验通过；证据卡来源/哈希完整。
  */
 export function exportRunBundle({
   mission,
@@ -339,12 +471,15 @@ export function exportRunBundle({
   provenance = null,
   extraIds = ['ds-uci-student-mat', 'gate-01']
 } = {}) {
-  const openBlockers = findings.filter((f) => f.severity === 'blocker' && f.status === 'open');
+  if (!mission || typeof mission !== 'object') throw new ExportError('INVALID_INPUT', 'exportRunBundle 需要 mission');
+  if (!workspace || typeof workspace.list !== 'function') throw new ExportError('INVALID_INPUT', 'exportRunBundle 需要 workspace');
+  const openBlockers = findings.filter((f) => f && f.severity === 'blocker' && f.status === 'open');
   if (openBlockers.length > 0) {
     throw new ExportError('OPEN_BLOCKER', `存在 open blocker（${openBlockers.map((f) => f.id).join(', ')}），不得导出定稿档案`, {
       blockers: openBlockers.map((f) => f.id)
     });
   }
+  verifyExportGate({ mission, workspace, sessionEvents, findings, decisions });
   const sessionReport = verifySession({
     sessionEvents,
     workspace,

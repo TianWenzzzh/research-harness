@@ -267,18 +267,46 @@ export class CheckpointStore {
     return Object.freeze(this.#order.map((id) => this.#checkpoints.get(id)));
   }
 
-  /** 校验检查点记录的 artifactHashes 与 workspace 中对应版本一致。 */
+  /**
+   * 校验检查点：artifactHashes 必须与 checkpoint.lastSeq 时点的产物集合逐键一致
+   * （缺失键/额外键/错误哈希均报错），且 lastSeq 不得超出 SessionLog 事件上界。
+   */
   verify(checkpointOrId, workspace) {
     const checkpoint = typeof checkpointOrId === 'string' ? this.#checkpoints.get(checkpointOrId) : checkpointOrId;
     if (!checkpoint) throw new CheckpointError('UNKNOWN_CHECKPOINT', `检查点不存在：${String(checkpointOrId)}`);
     if (!workspace || typeof workspace.artifactHashes !== 'function') {
       throw new CheckpointError('INVALID_CHECKPOINT', 'workspace 必须提供 artifactHashes()');
     }
-    const current = workspace.artifactHashes();
     const mismatches = [];
-    for (const [artifactId, expected] of Object.entries(checkpoint.artifactHashes)) {
-      const actual = Object.prototype.hasOwnProperty.call(current, artifactId) ? current[artifactId] : null;
-      if (actual !== expected) mismatches.push({ artifactId, expected, actual });
+    if (!isPlainObject(checkpoint.artifactHashes)) {
+      mismatches.push({ reason: 'invalid_artifact_hashes', expected: 'object', actual: typeof checkpoint.artifactHashes });
+    }
+    if (!Number.isInteger(checkpoint.lastSeq) || checkpoint.lastSeq < 0) {
+      mismatches.push({ reason: 'invalid_lastSeq', expected: 'non-negative integer', actual: checkpoint.lastSeq });
+    } else {
+      const sessionLastSeq = Number.isInteger(workspace.sessionLastSeq) ? workspace.sessionLastSeq : null;
+      if (sessionLastSeq !== null && checkpoint.lastSeq > sessionLastSeq) {
+        mismatches.push({ reason: 'lastSeq_out_of_range', expected: sessionLastSeq, actual: checkpoint.lastSeq });
+      }
+    }
+    if (isPlainObject(checkpoint.artifactHashes)) {
+      const expectedHashes = typeof workspace.artifactHashesUpToSeq === 'function' && Number.isInteger(checkpoint.lastSeq)
+        ? workspace.artifactHashesUpToSeq(checkpoint.lastSeq)
+        : null;
+      const basis = expectedHashes ?? workspace.artifactHashes();
+      for (const [artifactId, expected] of Object.entries(basis)) {
+        if (!Object.prototype.hasOwnProperty.call(checkpoint.artifactHashes, artifactId)) {
+          mismatches.push({ artifactId, expected, actual: null, reason: 'missing_hash' });
+          continue;
+        }
+        const actual = checkpoint.artifactHashes[artifactId];
+        if (actual !== expected) mismatches.push({ artifactId, expected, actual });
+      }
+      for (const [artifactId, actual] of Object.entries(checkpoint.artifactHashes)) {
+        if (!Object.prototype.hasOwnProperty.call(basis, artifactId)) {
+          mismatches.push({ artifactId, expected: null, actual, reason: 'unexpected_hash' });
+        }
+      }
     }
     return { ok: mismatches.length === 0, mismatches };
   }

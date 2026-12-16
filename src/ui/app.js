@@ -111,7 +111,10 @@ const view = {
 
 function createRuntime(question) {
   const q = (typeof question === 'string' && question.trim()) ? question.trim() : DEFAULT_QUESTION;
-  const mission = { ...BUILT_IN_INPUTS.mission, question: q };
+  const baseMission = BUILT_IN_INPUTS.mission;
+  const mission = q === DEFAULT_QUESTION
+    ? { ...baseMission, question: q }
+    : { ...baseMission, question: q, title: `研究任务：${q}` };
   return new ResearchRuntime({ ...BUILT_IN_INPUTS, mission });
 }
 
@@ -1791,6 +1794,7 @@ function submitNewResearch() {
     view.newModalResult = { question: q, hasCsv: false, hasNotes: !!notes };
   }
   renderNewModal();
+  restoreNewFields(rawQ, rawCsv, rawNotes);
 }
 
 // ---------------- 重置 ----------------
@@ -2059,6 +2063,43 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      const activeModal = view.modalOpen
+        ? document.getElementById('exportModal')
+        : (view.newModalOpen ? document.getElementById('newModal') : null);
+      if (activeModal) {
+        const focusables = $$('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', activeModal)
+          .filter((el) => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0);
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const currentIndex = focusables.indexOf(document.activeElement);
+          if (currentIndex === -1) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+            return;
+          }
+          if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+            return;
+          }
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+            return;
+          }
+          if (e.shiftKey || document.activeElement !== first) {
+            const nextIndex = e.shiftKey ? currentIndex - 1 : currentIndex + 1;
+            if (nextIndex >= 0 && nextIndex < focusables.length) {
+              e.preventDefault();
+              focusables[nextIndex].focus();
+              return;
+            }
+          }
+        }
+      }
+    }
     if (e.key === 'Escape') {
       if (view.modalOpen) { closeExportModal(); return; }
       if (view.newModalOpen) { closeNewModal(); return; }

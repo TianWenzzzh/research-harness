@@ -342,13 +342,12 @@ export class ToolRegistry {
       toolName,
       roleId,
       args: rawArgs,
-      actor,
-      session: callSession,
-      guard: callGuard
+      actor
     } = options;
     const args = rawArgs === undefined ? {} : rawArgs;
-    const session = callSession ?? this.#session;
-    const guard = callGuard ?? this.#guard;
+    // 审计与预算只能使用注册表构造时绑定的 session/guard；调用方传入的覆盖字段一律忽略。
+    const session = this.#session;
+    const guard = this.#guard;
     const eventActor = typeof actor === 'string' && actor.trim() !== ''
       ? actor
       : (typeof roleId === 'string' && roleId.trim() !== '' ? roleId : 'system');

@@ -74,6 +74,7 @@ export class Workspace {
   #draftWriter;
   #session;
   #clock;
+  #creationSeqs = new Map();
 
   constructor({ session = null, draftWriters = ['synthesizer'], externalIds = [], clock } = {}) {
     if (session !== null && (typeof session !== 'object' || typeof session.append !== 'function')) {
@@ -257,7 +258,7 @@ export class Workspace {
     const artifact = deepFreeze({ ...content, hash });
 
     if (this.#session) {
-      this.#session.append({
+      const createdEvent = this.#session.append({
         type: 'artifact_created',
         actor: producedBy,
         trust: 'system',
@@ -271,6 +272,7 @@ export class Workspace {
           supersedes: artifact.supersedes ?? null
         }
       });
+      this.#creationSeqs.set(artifact.id, createdEvent.seq);
     }
 
     this.#artifacts.set(artifact.id, artifact);
@@ -318,6 +320,26 @@ export class Workspace {
   artifactHashes() {
     const hashes = {};
     for (const id of this.#order) hashes[id] = this.#artifacts.get(id).hash;
+    return hashes;
+  }
+
+  /** 当前绑定 SessionLog 的最后事件 seq（未绑定 session 时为 null）。 */
+  get sessionLastSeq() {
+    return this.#session && Number.isInteger(this.#session.lastSeq) ? this.#session.lastSeq : null;
+  }
+
+  /**
+   * 返回事件 seq <= maxSeq 时已创建的产物哈希集合（用于校验历史 checkpoint 的完整产物集合）。
+   * 未绑定 SessionLog 或无法确定创建 seq 时返回 null。
+   */
+  artifactHashesUpToSeq(maxSeq) {
+    if (!this.#session || !Number.isInteger(maxSeq) || maxSeq < 0) return null;
+    const hashes = {};
+    for (const id of this.#order) {
+      const seq = this.#creationSeqs.get(id);
+      if (seq === undefined) return null;
+      if (seq <= maxSeq) hashes[id] = this.#artifacts.get(id).hash;
+    }
     return hashes;
   }
 

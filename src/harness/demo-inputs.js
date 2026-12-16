@@ -25,13 +25,13 @@ export function sha256Hex(buf) {
   return createHash('sha256').update(buf).digest('hex');
 }
 
-function buildMission({ evidenceSource, cardsPath }) {
+function buildMission({ evidenceSource, cardsPath, rowCount }) {
   return {
     id: 'mission-demo-math-factors',
     title: '影响高中生数学成绩的关键因素（Study Agent 内置演示任务）',
     question: '在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？',
     scope: [
-      '使用已校验的 UCI Student Performance 数学课程数据（student-mat.csv，N=395）做确定性描述统计、Pearson 相关与分组均值比较',
+      `使用已校验的 UCI Student Performance 数学课程数据（student-mat.csv，N=${rowCount}）做确定性描述统计、Pearson 相关与分组均值比较`,
       '证据卡按真实公开/演示语料等类别标注；草稿每条事实与数字主张可追溯到证据卡或分析产物',
       '审稿后必须经过 REVIEW 与 FINALIZE 之间的人工闸门决定，再生成研究档案与可回放 RunBundle'
     ],
@@ -209,7 +209,7 @@ export function loadBuiltInDemoInputs({ root, evidenceCards: evidenceCardsOverri
   }
 
   return {
-    mission: buildMission({ evidenceSource, cardsPath: EVIDENCE_CARDS_REL }),
+    mission: buildMission({ evidenceSource, cardsPath: EVIDENCE_CARDS_REL, rowCount: parsed.rowCount }),
     dataset,
     evidenceCards,
     evidenceSource,
