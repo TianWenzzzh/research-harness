@@ -1,0 +1,180 @@
+{
+  "schemaVersion": "0.1",
+  "id": "evidence-cards-demo",
+  "task": "T-08",
+  "owner": "产品与用户研究",
+  "generatedAt": "2026-12-16",
+  "status": "frozen_for_g1",
+  "runtimePath": "src/data/evidence/cards.json",
+  "sourceBasis": {
+    "candidateDoc": "docs/research/evidence-card-sources-20261216.md",
+    "verifiedDataManifest": "public-samples/uci-student-performance.source.json",
+    "verifiedDataDictionary": {
+      "path": "src/data/uci-student-performance/student.txt",
+      "sha256": "f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1",
+      "verifiedBy": "T-05（node scripts/fetch_data.mjs verify 离线复算）"
+    },
+    "offlineOnly": true,
+    "note": "本轮不联网，只使用仓库已有来源与已校验材料。真实公开卡片的引文取自已提交且 SHA-256 已校验的 UCI 数据字典 student.txt；未取得可核对全文/原文片段/许可的候选不升级为 real_public、不编造引文，记录在 candidateDisposition。"
+  },
+  "counts": {
+    "total": 5,
+    "real_public": 3,
+    "demo_corpus": 2,
+    "verifiedRealPublicSources": 1
+  },
+  "candidateDisposition": [
+    {
+      "candidate": "CAND-01",
+      "status": "promoted",
+      "cards": ["ev-001", "ev-002", "ev-003"],
+      "reason": "UCI Student Performance 数据集已由 T-05 下载、校验并提交副本（public-samples/uci-student-performance.source.json；CC BY 4.0；文件 SHA-256 已离线复算），数据字典 student.txt 可逐字引用并定位。"
+    },
+    {
+      "candidate": "CAND-02",
+      "status": "not_promoted",
+      "cards": [],
+      "reason": "本轮不联网，仓库内只有 UCI 页面记录的书目元数据，未取得论文全文或可定位原文片段，也未核对引用条款；按候选文档 §3.4 不补造引文，暂不收录为 real_public，待联网核验后另行 PR。"
+    },
+    {
+      "candidate": "CAND-03",
+      "status": "not_promoted",
+      "cards": [],
+      "reason": "本轮不联网，未取得可引用原文片段、页码/章节与 OECD 使用条款核对记录；按候选文档 §3.4 不补造引文，暂不收录。"
+    },
+    {
+      "candidate": "CAND-04",
+      "status": "not_promoted",
+      "cards": [],
+      "reason": "本轮不联网，未保存页面快照与 SHA-256，未完成 EEF 使用条款与页面数值上下文核对；按候选文档 §3.4 不补造引文，暂不收录。"
+    },
+    {
+      "candidate": "CAND-05",
+      "status": "promoted",
+      "cards": ["ev-004"],
+      "reason": "合成演示语料，明确标 demo_corpus（非真实文献），仅用于演示类别门控与 weak/needs_evidence。"
+    },
+    {
+      "candidate": "CAND-06",
+      "status": "promoted",
+      "cards": ["ev-005"],
+      "reason": "合成演示语料，明确标 demo_corpus（非真实文献），仅用于演示仅背景/弱相关与待补充。"
+    }
+  ],
+  "cards": [
+    {
+      "id": "ev-001",
+      "title": "UCI Student Performance 数据集：数学与葡萄牙语课程学生记录",
+      "authors": "Paulo Cortez；UCI Machine Learning Repository",
+      "year": "2008",
+      "source": "UCI Machine Learning Repository — Student Performance（DOI: 10.24432/C5TG7T；https://archive.ics.uci.edu/dataset/320/student+performance）",
+      "url": "https://archive.ics.uci.edu/dataset/320/student+performance",
+      "quote": "# Attributes for both student-mat.csv (Math course) and student-por.csv (Portuguese language course) datasets:",
+      "category": "real_public",
+      "relevance": "high",
+      "limitations": "观察性数据，只能支持相关/描述分析，不能推断因果；样本来自葡萄牙两所中学（Gabriel Pereira 与 Mousinho da Silveira），不能外推到其他国家、学段或学校；数学 N=395、葡萄牙语 N=649，且据数据字典有 382 名学生同时出现在两份数据集中，不能当作独立样本合并统计。",
+      "license": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）；署名：Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licenseSpdx": "CC-BY-4.0",
+      "redistributable": true,
+      "retrievedAt": "2026-12-16T08:00:04Z",
+      "sourceHash": "f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1",
+      "sourceHashAlgorithm": "sha-256",
+      "sourceHashTarget": "src/data/uci-student-performance/student.txt",
+      "sourceLocator": "src/data/uci-student-performance/student.txt 第 1 行（数据字典，随数据集归档）",
+      "quoteType": "verbatim",
+      "checkedBy": "产品与用户研究（T-08）",
+      "checkedAt": "2026-12-16"
+    },
+    {
+      "id": "ev-002",
+      "title": "UCI 数据字典：每周学习时间（studytime）编码",
+      "authors": "Paulo Cortez；UCI Machine Learning Repository",
+      "year": "2008",
+      "source": "UCI Machine Learning Repository — Student Performance（DOI: 10.24432/C5TG7T；https://archive.ics.uci.edu/dataset/320/student+performance）",
+      "url": "https://archive.ics.uci.edu/dataset/320/student+performance",
+      "quote": "14 studytime - weekly study time (numeric: 1 - <2 hours, 2 - 2 to 5 hours, 3 - 5 to 10 hours, or 4 - >10 hours)",
+      "category": "real_public",
+      "relevance": "medium",
+      "limitations": "自报问卷信息，存在自报偏差与测量误差；studytime 为序数编码（1–4 档），只能用于分组/相关等描述分析，不等于因果证据；样本仅限葡萄牙两所中学。",
+      "license": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）；署名：Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licenseSpdx": "CC-BY-4.0",
+      "redistributable": true,
+      "retrievedAt": "2026-12-16T08:00:04Z",
+      "sourceHash": "f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1",
+      "sourceHashAlgorithm": "sha-256",
+      "sourceHashTarget": "src/data/uci-student-performance/student.txt",
+      "sourceLocator": "src/data/uci-student-performance/student.txt 第 15 行",
+      "quoteType": "verbatim",
+      "checkedBy": "产品与用户研究（T-08）",
+      "checkedAt": "2026-12-16"
+    },
+    {
+      "id": "ev-003",
+      "title": "UCI 数据字典：G3 最终成绩（0–20 分制，输出目标）",
+      "authors": "Paulo Cortez；UCI Machine Learning Repository",
+      "year": "2008",
+      "source": "UCI Machine Learning Repository — Student Performance（DOI: 10.24432/C5TG7T；https://archive.ics.uci.edu/dataset/320/student+performance）",
+      "url": "https://archive.ics.uci.edu/dataset/320/student+performance",
+      "quote": "32 G3 - final grade (numeric: from 0 to 20, output target)",
+      "category": "real_public",
+      "relevance": "high",
+      "limitations": "G3 为最终成绩（0–20 分制），G1/G2 为前两期成绩；UCI 页面说明 G3 与 G1/G2 强相关，用其解释成绩差异时需说明其特殊性；观察性数据不能推断因果，也不能外推到其他学校或国家。",
+      "license": "CC BY 4.0（https://creativecommons.org/licenses/by/4.0/）；署名：Cortez, P. (2008). Student Performance [Dataset]. UCI Machine Learning Repository. https://doi.org/10.24432/C5TG7T",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "licenseSpdx": "CC-BY-4.0",
+      "redistributable": true,
+      "retrievedAt": "2026-12-16T08:00:04Z",
+      "sourceHash": "f8d3e734e237071312790ca667330c66d75e706317f8d5e2125c479d70e962c1",
+      "sourceHashAlgorithm": "sha-256",
+      "sourceHashTarget": "src/data/uci-student-performance/student.txt",
+      "sourceLocator": "src/data/uci-student-performance/student.txt 第 36 行",
+      "quoteType": "verbatim",
+      "checkedBy": "产品与用户研究（T-08）",
+      "checkedAt": "2026-12-16"
+    },
+    {
+      "id": "ev-004",
+      "title": "【演示语料·非真实文献】学习时间与数学成绩示例摘录（合成）",
+      "authors": "演示语料（非真实作者）",
+      "year": "—",
+      "source": "Study Agent 演示语料（合成；非公开文献、非真实研究）",
+      "url": null,
+      "quote": "【合成演示文本，不是真实论文】在一组虚构的示例学生数据中，每周学习时间较长的学生数学成绩平均较高；该差异不能说明因果关系，也可能受其他未观察因素影响。",
+      "category": "demo_corpus",
+      "relevance": "weak",
+      "limitations": "合成文本，不来自任何真实研究；不可作为文献引用；不可写成“研究表明”；仅用于演示类别门控与 weak/needs_evidence。",
+      "license": "项目内合成演示语料（非公开文献；仅用于本演示，不得作为真实文献引用）",
+      "retrievedAt": "2026-12-16",
+      "sourceHash": "f0131a65fed0c7bbd9e1bf7d567bc9266dfd8bd406d58ffec8ded86aec090f44",
+      "sourceHashAlgorithm": "sha-256",
+      "sourceHashTarget": "quote",
+      "sourceLocator": "本卡片 quote 字段全文（合成文本）",
+      "quoteType": "synthetic",
+      "checkedBy": "产品与用户研究（T-08）",
+      "checkedAt": "2026-12-16"
+    },
+    {
+      "id": "ev-005",
+      "title": "【演示语料·非真实文献】家庭支持与数学学习示例摘录（合成）",
+      "authors": "演示语料（非真实作者）",
+      "year": "—",
+      "source": "Study Agent 演示语料（合成；非公开文献、非真实研究）",
+      "url": null,
+      "quote": "【合成演示文本，不是真实论文】在一份虚构的示例问卷中，部分学生报告家庭提供了学习空间与鼓励，其数学成绩与未报告者存在差异；该示例未控制其他变量，不能用于判断原因。",
+      "category": "demo_corpus",
+      "relevance": "background",
+      "limitations": "合成文本，不来自任何真实研究；不可作为文献引用；不可写成“研究表明”；仅用于演示仅背景/弱相关与“待补充”。",
+      "license": "项目内合成演示语料（非公开文献；仅用于本演示，不得作为真实文献引用）",
+      "retrievedAt": "2026-12-16",
+      "sourceHash": "d2b158880a584f75662db8668d34f5738f0340e40331ad40264565e079f69346",
+      "sourceHashAlgorithm": "sha-256",
+      "sourceHashTarget": "quote",
+      "sourceLocator": "本卡片 quote 字段全文（合成文本）",
+      "quoteType": "synthetic",
+      "checkedBy": "产品与用户研究（T-08）",
+      "checkedAt": "2026-12-16"
+    }
+  ]
+}

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study Agent · Brand Mark Exploration</title>
+<title>Study Agent · Brand Mark（方案 A 已选定，方案 B 归档停用）</title>
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; }
@@ -44,19 +44,23 @@
   .marks svg { display: block; }
   .note { padding: 13px 18px 16px; font-size: 12px; color: #64748b; line-height: 1.65; border-top: 1px solid #eef2f6; }
   .note b { color: #334155; font-weight: 600; }
+  .tag.selected { background: #ecfdf3; color: #067647; border: 1px solid #a6e3c2; }
+  .card.archived { opacity: .58; }
+  .card.archived .surface { filter: grayscale(1); }
+  .card.archived .tag { color: #b42318; background: #fef3f2; }
   .footer { margin-top: 18px; font-size: 12px; color: #64748b; line-height: 1.7; }
   @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } body { padding: 22px 14px 36px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <p class="kicker">Study Agent · Brand Mark Exploration</p>
-  <h1>Study Agent 标识方案（对标 DeepSeek-Harness 展示语言）</h1>
-  <p class="lede">两案共享同一套字标与「HARNESS」框形角标：小写无衬线字标、单色可继承、无渐变/无外链。左侧为深色界面效果，右侧为浅色界面效果。请选一个作为 Study Agent 的正式标识。</p>
+  <p class="kicker">Study Agent · Brand Mark（D014 / D015）</p>
+  <h1>Study Agent 标识：方案 A「S-Loop 双节点」已选定</h1>
+  <p class="lede">两案共享同一套字标与「HARNESS」框形角标：小写无衬线字标、单色可继承、无渐变/无外链。按 D015，<b>方案 A「S-Loop 双节点」为正式生产标识</b>（规范文件 <code>logo-mark.svg</code>），<b>方案 B 归档停用</b>，保留作历史记录，不用于 UI / README / PRD / 导出。</p>
 
   <div class="grid">
     <section class="card">
-      <div class="cardHead"><h2>方案 A · S-Loop 双节点</h2><span class="tag">推荐 · 最像前沿 AI 产品</span></div>
+      <div class="cardHead"><h2>方案 A · S-Loop 双节点</h2><span class="tag selected">已选定 · 生产标识（D015）</span></div>
       <div class="surface dark">
         <span class="lockup">
           <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg>
@@ -84,8 +88,8 @@
       <div class="note"><b>寓意：</b>一条 S 形协作回路 + 两端节点（研究员与 Agent），像「HARNESS」一样把研究过程串起来。单色、无细节依赖，小尺寸也清晰。</div>
     </section>
 
-    <section class="card">
-      <div class="cardHead"><h2>方案 B · Book Node 书页节点</h2><span class="tag">学习科研语义更直接</span></div>
+    <section class="card archived">
+      <div class="cardHead"><h2>方案 B · Book Node 书页节点</h2><span class="tag">归档停用 · 不用于生产（D015）</span></div>
       <div class="surface dark">
         <span class="lockup">
           <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 11.8c-4.2-3.1-9.2-3.5-13.2-1.9v18.3c4-1.6 9-1.2 13.2 1.9 4.2-3.1 9.2-3.5 13.2-1.9V9.9c-4-1.6-9-1.2-13.2 1.9Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M20 11.8v18.3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="20.6" r="3.1" fill="currentColor"/></svg>
@@ -114,7 +118,7 @@
     </section>
   </div>
 
-  <p class="footer">使用规范建议：主组合为 [mark] study agent [HARNESS]；浅色底用 #0F172A，深色底用 #F8FAFC；主色仅可用蓝/深青或黑白，不加渐变与阴影；单独图标用于 favicon/侧栏折叠，最小 16–18px；四周留白 ≥ 图标高度的 1/4。选定后删除另一方案，并把字标与角标写入设计 tokens。</p>
+  <p class="footer">正式规范（D014 / D015）：主组合为 [mark] study agent [HARNESS]，副标可用“科研协作 Harness”；浅色底 #0F172A，深色底 #F8FAFC；单色 currentColor，不加渐变与阴影；单独图标用于 favicon / 侧栏折叠，最小 16–18px；四周留白 ≥ 图标高度的 1/4。正式文件 <code>design/brand/logo-mark.svg</code>（源自方案 A）；<code>logo-mark-b.svg</code> 只做归档停用标注、不删除，不得用于生产。字标/角标已写入 <code>design/tokens.json</code> 与 <code>design/c2-spec.md</code>。</p>
 </div>
 </body>
 </html>
