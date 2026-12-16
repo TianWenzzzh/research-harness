@@ -13,8 +13,9 @@ const required = [
   'README.md', '.gitignore', '.gitattributes', 'package.json',
   'docs/00-brief.md', 'docs/01-rubric-map.md', 'docs/02-evidence-protocol.md',
   'docs/03-decisions.md', 'docs/architecture.md', 'docs/contracts.md',
-  'docs/roadmap.md', 'docs/ownership.md', 'docs/repo-guide.md',
+  'docs/roadmap.md', 'docs/ownership.md', 'docs/repo-guide.md', 'docs/team-work-spec.md',
   'docs/research/user-test-kit.md', 'docs/ideas.md',
+  'docs/research/yanban-foundation-analysis.md', 'docs/research/harness-landscape-20261216.md',
   'scripts/check.mjs', 'scripts/privacy_scan.mjs',
   'tests/unit/scaffold.test.js', '.github/workflows/ci.yml'
 ];

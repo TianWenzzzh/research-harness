@@ -48,6 +48,17 @@ test('不把未拉取的数据/文献写成已内置', () => {
   assert.doesNotMatch(brief, /已内置 UCI/);
 });
 
+test('团队工作规范覆盖 4 个首期角色与配置阶段边界', () => {
+  const s = read('docs/team-work-spec.md');
+  for (const role of ['团队助理 Super Agent', '产品与用户研究', '产品设计', '工程', '红队与质量']) {
+    assert.match(s, new RegExp(role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  }
+  assert.match(s, /首期不创建“叙事与表达”/);
+  assert.match(s, /配置阶段/);
+  assert.match(s, /不要.*创建 Flow|不创建 Flow/);
+  assert.match(s, /protect-main/);
+});
+
 test('知识库与外部 Harness 研究已落库并驱动契约 v0.2', () => {
   const y = read('docs/research/yanban-foundation-analysis.md');
   assert.match(y, /研伴_RepoWiki知识库_20261201\.zip/);
