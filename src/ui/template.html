@@ -31,7 +31,7 @@
     </div>
     <ul class="agent-list" id="agentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
 
-    <div class="side-foot" id="sideFoot">Study Agent · 离线运行 · 0 模型调用<br>数据与语料类别在卡片内逐项标注</div>
+    <div class="side-foot" id="sideFoot">Study Agent · 离线运行 · 0 模型调用<br>数据与语料类别在卡片内逐项标注<br>已知限制：未做完整焦点陷阱与读屏器人工走查；自动对比度扫描不等于无障碍合规</div>
   </aside>
 
   <div class="center" id="center">
@@ -43,7 +43,6 @@
       </div>
       <div class="topbar-right">
         <span class="chip" id="statusChip" aria-live="polite"><i class="dot"></i><span>待运行</span></span>
-        <button type="button" class="btn ghost sm" id="btnReset" title="重置演示（演示辅助）">重置演示</button>
         <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench"><span class="wt-ico" aria-hidden="true">▤</span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
       </div>
     </header>
@@ -67,11 +66,6 @@
 
     <footer class="composer" id="composer" aria-label="任务输入与运行控制">
       <div class="composer-inner">
-        <div class="quick-row" id="quickRow" aria-label="示例问题">
-          <span class="quick-label">示例问题</span>
-          <span id="quickChips"></span>
-          <span class="composer-hint">Enter 运行 · Shift+Enter 换行</span>
-        </div>
         <div class="input-row">
           <textarea id="questionInput" rows="1" aria-label="研究问题" placeholder="输入研究问题…" spellcheck="false"></textarea>
         </div>
@@ -79,9 +73,16 @@
           <div class="control-left">
             <button type="button" class="btn primary" id="btnRun">▶ 运行</button>
             <button type="button" class="btn" id="btnPause">暂停</button>
-            <button type="button" class="btn" id="btnStep">单步</button>
           </div>
-          <span class="composer-meta">内置演示 · 离线 · 0 模型调用</span>
+          <div class="control-right">
+            <span class="composer-hint">Enter 运行 · Shift+Enter 换行</span>
+            <span class="demo-aux-group" role="group" aria-label="演示辅助">
+              <span class="demo-aux-label">演示辅助</span>
+              <button type="button" class="link-btn aux-link" id="btnStep" title="演示/调试辅助：单步推进阶段">单步</button>
+              <button type="button" class="link-btn aux-link" id="btnReset" title="演示辅助：重置内置演示任务">重置演示</button>
+            </span>
+            <span class="composer-meta">内置演示 · 离线 · 0 模型调用</span>
+          </div>
         </div>
       </div>
     </footer>

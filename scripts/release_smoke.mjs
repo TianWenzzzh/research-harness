@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createBuiltInRuntime } from '../src/harness/demo.js';
+import { computeArtifactHash } from '../src/harness/workspace.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
@@ -394,6 +395,33 @@ async function main() {
         await waitFor(`Boolean(document.querySelector('.finding[data-finding="${id}"] .finding-body'))`, `展开 finding ${id}`);
       }
     }
+    async function gateFormMetrics() {
+      return evaluate(`(() => {
+        const stream = document.getElementById('stream');
+        const form = document.getElementById('gateForm');
+        const conf = document.getElementById('gateConfirm');
+        const ta = document.getElementById('gateText');
+        if (!stream || !form || !conf || !ta) return null;
+        const s = stream.getBoundingClientRect();
+        const f = form.getBoundingClientRect();
+        const c = conf.getBoundingClientRect();
+        const t = ta.getBoundingClientRect();
+        const hx = c.left + c.width / 2;
+        const hy = c.top + c.height / 2;
+        const hit = document.elementFromPoint(hx, hy);
+        return {
+          stream: { top: s.top, bottom: s.bottom },
+          form: { top: f.top, bottom: f.bottom, height: f.height },
+          confirm: { top: c.top, bottom: c.bottom },
+          textarea: { top: t.top, bottom: t.bottom },
+          viewport: { w: innerWidth, h: innerHeight },
+          scrollTop: stream.scrollTop,
+          hitId: hit ? (hit.id || null) : null,
+          hitInsideConfirm: !!hit && (hit.id === 'gateConfirm' || !!hit.closest('#gateConfirm')),
+          bottomGap: Number((s.bottom - Math.max(f.bottom, c.bottom)).toFixed(1))
+        };
+      })()`);
+    }
     async function setTextArea(selector, value) {
       await evaluate(`(() => {
         const el = document.querySelector(${JSON.stringify(selector)});
@@ -423,6 +451,79 @@ async function main() {
     const expectedEvidenceCount = expectedAtGate.evidenceCards.length;
     const expectedEventsAtGate = expectedAtGate.session.length;
     const expectedFindingsCount = expectedAtGate.findings.length;
+
+    // 与 UI 走查完全相同的三条人工决定（用于校验真实导出文件与 runtime 一致）
+    const expectedDecisions = [
+      {
+        gateId: 'gate-01',
+        findingId: expectedBlockers[0].id,
+        action: 'override',
+        actor: 'human:owner',
+        reason: '仅作课程示例保留原文，并在局限中说明（人工覆盖）'
+      },
+      {
+        gateId: 'gate-01',
+        findingId: expectedBlockers[1].id,
+        action: 'accept_fix',
+        actor: 'human:owner',
+        reason: '采纳 Reviewer 建议改写（工作台人工闸门）'
+      },
+      {
+        gateId: 'gate-01',
+        findingId: expectedBlockers[2].id,
+        action: 'edit',
+        actor: 'human:owner',
+        reason: '人工改写为审慎表述（工作台人工闸门）',
+        editedText: '学习时间与最终数学成绩仅为观察性关联，不能推断因果关系。'
+      }
+    ];
+    const expectedDoneRun = (() => {
+      const { runtime } = createBuiltInRuntime({ root });
+      runtime.run();
+      for (const d of expectedDecisions) runtime.applyGateDecisions([{ ...d }]);
+      const exported = runtime.exportRun();
+      return { bundle: exported.bundle, markdown: exported.markdown };
+    })();
+
+    // 跨引擎（Node vs Chrome V8）个别 Math 函数可能有 1 ulp 浮点差异；这里核对结构与可复算哈希，
+    // 规范化哈希一致性由页面内“回放本次运行”在浏览器同引擎下验证。
+    function exportMatchesRuntime(expected, actual) {
+      const stripAt = (d) => ({ gateId: d.gateId, findingId: d.findingId ?? null, action: d.action, actor: d.actor, reason: d.reason, editedText: d.editedText ?? null });
+      const artifactsRecomputable = actual.artifacts.every((a) => {
+        try { return computeArtifactHash(a) === a.hash; } catch { return false; }
+      });
+      const artifactsMetaOk = JSON.stringify(actual.artifacts.map((a) => ({
+        id: a.id, logicalKey: a.logicalKey, type: a.type, version: a.version,
+        supersedes: a.supersedes ?? null, producedBy: a.producedBy, sourceIds: a.sourceIds, toolIds: a.toolIds
+      }))) === JSON.stringify(expected.artifacts.map((a) => ({
+        id: a.id, logicalKey: a.logicalKey, type: a.type, version: a.version,
+        supersedes: a.supersedes ?? null, producedBy: a.producedBy, sourceIds: a.sourceIds, toolIds: a.toolIds
+      })));
+      const decisionsOk = JSON.stringify(actual.decisions.map(stripAt)) === JSON.stringify(expected.decisions.map(stripAt));
+      const findingsOk = JSON.stringify(actual.findings.map((f) => ({
+        id: f.id, claimId: f.claimId ?? null, severity: f.severity, category: f.category, status: f.status
+      }))) === JSON.stringify(expected.findings.map((f) => ({
+        id: f.id, claimId: f.claimId ?? null, severity: f.severity, category: f.category, status: f.status
+      })));
+      const claimsOk = JSON.stringify(actual.claims.map((c) => ({
+        id: c.id, text: c.text, verification: c.verification, evidenceIds: c.evidenceIds, artifactIds: c.artifactIds, section: c.section
+      }))) === JSON.stringify(expected.claims.map((c) => ({
+        id: c.id, text: c.text, verification: c.verification, evidenceIds: c.evidenceIds, artifactIds: c.artifactIds, section: c.section
+      })));
+      const sessionShapeOk = actual.session.length === expected.session.length &&
+        actual.session.every((e, i) => {
+          const x = expected.session[i];
+          return e.seq === x.seq && e.type === x.type && e.actor === x.actor &&
+            (e.stepId ?? '') === (x.stepId ?? '') && e.trust === x.trust &&
+            e.refs.join(',') === x.refs.join(',');
+        });
+      const hashKeysOk = JSON.stringify(Object.keys(actual.hashes.outputs)) === JSON.stringify(Object.keys(expected.hashes.outputs));
+      const ok = actual.schemaVersion === expected.schemaVersion &&
+        actual.engineVersion === expected.engineVersion &&
+        actual.mission.question === expected.mission.question &&
+        artifactsRecomputable && artifactsMetaOk && decisionsOk && findingsOk && claimsOk && sessionShapeOk && hashKeysOk;
+      return { ok, detail: { artifactsRecomputable, artifactsMetaOk, decisionsOk, findingsOk, claimsOk, sessionShapeOk, hashKeysOk } };
+    }
 
     // ---------- 1. 1440×900 初始状态 ----------
     await loadPage(1440, 900);
@@ -470,6 +571,12 @@ async function main() {
         progressText: document.getElementById('progressText').textContent,
         hasFollowButton: !!document.getElementById('btnFollow'),
         hasQuickFollowup: document.body.innerText.includes('快捷追问'),
+        hasSampleQuestion: document.body.innerText.includes('示例问题'),
+        hasQuickRow: !!document.querySelector('.quick-row, #quickChips'),
+        auxGroupText: document.querySelector('.demo-aux-group')?.textContent.replace(/\s+/g, ' ').trim() || '',
+        resetInTopbar: !!document.querySelector('.topbar #btnReset'),
+        resetInAux: !!document.querySelector('.demo-aux-group #btnReset'),
+        stepInAux: !!document.querySelector('.demo-aux-group #btnStep'),
         recentItems: document.querySelectorAll('.recent-item').length,
         statusChip: document.getElementById('statusChip').textContent.trim()
       })`);
@@ -478,6 +585,9 @@ async function main() {
         info.inputValue.includes('数学成绩') && info.agents === 6 && info.stages === 7 && info.gateRail.includes('HUMAN_GATE') &&
         info.gateRail.includes('REVIEW') && info.gateRail.includes('FINALIZE') &&
         info.progressText === '0 / 7 完成' && info.hasFollowButton === false && info.hasQuickFollowup === false &&
+        info.hasSampleQuestion === false && info.hasQuickRow === false &&
+        info.auxGroupText.includes('演示辅助') && info.auxGroupText.includes('单步') && info.auxGroupText.includes('重置演示') &&
+        info.resetInTopbar === false && info.resetInAux === true && info.stepInAux === true &&
         info.recentItems === 0 && info.statusChip.includes('待运行');
       return { ok, detail: info };
     });
@@ -486,11 +596,31 @@ async function main() {
       const sels = ['#taskTitle', '#stages', '#agentList .agent-row', '#questionInput', '#btnRun', '#btnWbToggle', '.brand'];
       const state = {};
       for (const s of sels) state[s] = await inViewport(s);
-      const ok = Object.values(state).every(Boolean);
-      return { ok, detail: state };
+      const ov = await overflow();
+      const ok = Object.values(state).every(Boolean) && ov.doc <= 0 && ov.body <= 0;
+      return { ok, detail: { ...state, overflow: ov } };
     });
 
     await contrast('idle-1440');
+
+    await test('idle-artifacts-no-duplicate-pending', async () => {
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, '空态工作台展开');
+      await click('#wbtab-artifacts');
+      const info = await evaluate(`({
+        rows: document.querySelectorAll('#wbPanel .artifact-row').length,
+        metas: Array.from(document.querySelectorAll('#wbPanel .artifact-row .a-meta')).map((e) => e.textContent.trim()),
+        states: Array.from(document.querySelectorAll('#wbPanel .artifact-row .art-state')).map((e) => e.textContent.trim()),
+        rowTexts: Array.from(document.querySelectorAll('#wbPanel .artifact-row')).map((r) => r.textContent)
+      })`);
+      await click('#btnWbClose');
+      await waitFor(`document.getElementById('app').classList.contains('wb-closed')`, '空态工作台收起');
+      const ok = info.rows === 7 &&
+        info.metas.every((m) => m === '—') &&
+        info.states.every((s) => s === '待生成') &&
+        info.rowTexts.every((t) => (t.match(/待生成/g) || []).length === 1);
+      return { ok, detail: info };
+    });
 
     // ---------- 2. 运行 → 审稿阻断 ----------
     await test('run-to-review-blocked-from-runtime', async () => {
@@ -526,8 +656,15 @@ async function main() {
         hasMajorHint: document.body.innerText.includes('提示 major'),
         hasBlockerLabel: document.body.innerText.includes('阻断 blocker'),
         activeWbTab: document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab'),
-        hasExportButtonWhileBlocked: !!document.querySelector('[data-download]')
+        hasExportButtonWhileBlocked: !!document.querySelector('[data-download]'),
+        reviewRowOrder: Array.from(document.querySelectorAll('#streamInner [data-card="review"] .review-row')).map((r) => ({
+          blocker: r.textContent.includes('阻断 blocker'),
+          major: r.textContent.includes('提示 major')
+        })),
+        gateOrder: Array.from(document.querySelectorAll('#gateCard .finding')).map((f) => f.getAttribute('data-severity'))
       })`);
+      const reviewFirst3Blocker = info.reviewRowOrder.slice(0, 3).every((r) => r.blocker) && info.reviewRowOrder.slice(3).every((r) => r.major);
+      const gateFirst3Blocker = info.gateOrder.slice(0, 3).every((s) => s === 'blocker') && info.gateOrder.slice(3).every((s) => s === 'major');
       const ok = info.statusChip.includes(`等待人工 · ${expectedBlockers.length} 阻断`) &&
         info.progressText.startsWith('6 / 7 完成') && info.progressText.includes('等待人工闸门') &&
         info.stage6Class.includes('waiting') && info.stage7Class.includes('ready') === false &&
@@ -542,8 +679,9 @@ async function main() {
         info.findingRows === expectedFindingsCount && info.gateFindings === expectedFindingsCount &&
         info.reviewerStatus === 'waiting' && info.synthesizerStatus === 'done' && info.analystStatus === 'done' &&
         info.hasRealLabel && info.hasDemoLabel && info.hasN395 && info.hasMajorHint && info.hasBlockerLabel &&
-        info.activeWbTab === 'gate' && info.hasExportButtonWhileBlocked === false;
-      return { ok, detail: { ...info, expected: { blockers: expectedBlockers.length, evidence: expectedEvidenceCount, claims: expectedClaimsCount, findings: expectedFindingsCount } } };
+        info.activeWbTab === 'gate' && info.hasExportButtonWhileBlocked === false &&
+        reviewFirst3Blocker && gateFirst3Blocker;
+      return { ok, detail: { ...info, ordering: { reviewFirst3Blocker, gateFirst3Blocker }, expected: { blockers: expectedBlockers.length, evidence: expectedEvidenceCount, claims: expectedClaimsCount, findings: expectedFindingsCount } } };
     });
 
     await contrast('blocked-collapsed-1440');
@@ -560,11 +698,15 @@ async function main() {
         allTabsFocusable: Array.from(document.querySelectorAll('.wb-tab')).every((b) => b.tabIndex === 0),
         gateSummary: document.querySelector('#wbPanel .wb-summary')?.textContent,
         findingCards: document.querySelectorAll('#wbPanel .finding-card').length,
+        gatePanelSeverities: Array.from(document.querySelectorAll('#wbPanel .finding-card')).map((c) => c.getAttribute('data-severity')),
         width: document.getElementById('workbench').getBoundingClientRect().width
       })`);
+      const gatePanelOrderOk = opened.gatePanelSeverities.slice(0, 3).every((s) => s === 'blocker') &&
+        opened.gatePanelSeverities.slice(3).every((s) => s === 'major');
       const ok1 = opened.wbClosed === false && opened.expanded === 'true' && opened.activeTab === 'gate' &&
         opened.tabCount === 4 && opened.allTabsFocusable && opened.findingCards === expectedFindingsCount &&
-        opened.gateSummary.includes(`阻断项已处理 0 / ${expectedBlockers.length}`) && Math.round(opened.width) === 348;
+        opened.gateSummary.includes(`阻断项已处理 0 / ${expectedBlockers.length}`) && Math.round(opened.width) === 348 &&
+        gatePanelOrderOk;
 
       await click('#wbtab-evidence');
       await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'evidence'`, '切到证据与主张');
@@ -656,6 +798,7 @@ async function main() {
         hint: document.getElementById('gateHint')?.textContent,
         badge: document.getElementById('wbBadge').textContent
       })`);
+      const ignoreFormMetrics = await gateFormMetrics();
       await evaluate(`(() => { const b = document.querySelector('[data-gate-confirm][data-finding="${b0.id}"]'); if (b) b.click(); return true; })()`); // 按钮 disabled，不应产生决定
       await sleep(80);
       const stillBlocked = await text('#statusChip');
@@ -689,6 +832,7 @@ async function main() {
       await expandFinding(b2.id);
       await click(`[data-gate-action="rewrite"][data-finding="${b2.id}"]`);
       await waitFor(`Boolean(document.getElementById('gateText'))`, '打开 edit 表单');
+      const editFormMetrics = await gateFormMetrics();
       const editBefore = await evaluate(`({ disabled: document.getElementById('gateConfirm').disabled })`);
       await setTextArea('#gateText', '学习时间与最终数学成绩仅为观察性关联，不能推断因果关系。');
       const editTyped = await evaluate(`({ disabled: document.getElementById('gateConfirm').disabled })`);
@@ -711,7 +855,12 @@ async function main() {
         findingStatuses: ${JSON.stringify(expectedBlockers.map((b) => b.id))}.map((id) => ({ id, status: document.querySelector('.finding[data-finding="' + id + '"]')?.getAttribute('data-status') })),
         majorOpen: Array.from(document.querySelectorAll('#gateCard .finding')).filter((el) => el.getAttribute('data-severity') === 'major' && el.getAttribute('data-status') === 'open').length
       })`);
+      const formVisibleOk = (m) => !!m && m.form.top >= m.stream.top - 1 && m.form.bottom <= m.stream.bottom - 7 &&
+        m.confirm.bottom <= m.stream.bottom - 7 && m.confirm.top >= m.stream.top &&
+        m.textarea.top >= m.stream.top && m.textarea.bottom <= m.stream.bottom - 7 &&
+        m.hitInsideConfirm === true;
       const ok = before.disabled === true && before.hint && before.hint.includes('不能为空') &&
+        formVisibleOk(ignoreFormMetrics) && formVisibleOk(editFormMetrics) &&
         stillBlocked.includes('等待人工') && before.badge === String(expectedBlockers.length) &&
         afterType.disabled === false &&
         afterOverride.findingStatus === 'overridden' && afterOverride.gateResult.includes('不算系统通过') &&
@@ -729,7 +878,7 @@ async function main() {
         ready.finalizeCard.includes('提示项保持 open 披露') &&
         ready.findingStatuses.every((f) => f.status !== 'open') &&
         ready.majorOpen === expectedMajors.length;
-      return { ok, detail: { before, afterOverride, afterAccept, editBefore, editTyped, ready: { statusChip: ready.statusChip, progressText: ready.progressText, stage7Class: ready.stage7Class, findingStatuses: ready.findingStatuses, majorOpen: ready.majorOpen }, expectedMajors: expectedMajors.length } };
+      return { ok, detail: { before, ignoreFormMetrics, editFormMetrics, afterOverride, afterAccept, editBefore, editTyped, ready: { statusChip: ready.statusChip, progressText: ready.progressText, stage7Class: ready.stage7Class, findingStatuses: ready.findingStatuses, majorOpen: ready.majorOpen }, expectedMajors: expectedMajors.length } };
     });
 
     // ---------- 5. 校验器 / 证据台账状态（解决后） ----------
@@ -781,6 +930,8 @@ async function main() {
         stage7Class: document.querySelector('#stages .stage[data-phase="FINALIZE"]')?.className,
         badgeHidden: document.getElementById('wbBadge').hidden,
         runText: document.getElementById('btnRun').textContent.trim(),
+        subtitle: document.querySelector('#exportModal .modal-sub')?.textContent || '',
+        modalText: document.getElementById('exportModal').innerText,
         hasPlaceholder: document.body.innerText.includes('研究档案（演示占位）') || document.body.innerText.includes('导出 Markdown（占位）')
       })`);
       const fnNames = modal.manifest;
@@ -789,7 +940,7 @@ async function main() {
         modal.preview.includes('# Study Agent 研究档案') && modal.preview.includes('人工覆盖') &&
         modal.previewTabindex === '0' && modal.statusChip.includes('已完成') && modal.progressText === '7 / 7 完成' &&
         modal.stage7Class.includes('done') && modal.badgeHidden === true && modal.runText.includes('重新运行') &&
-        modal.hasPlaceholder === false;
+        modal.hasPlaceholder === false && modal.modalText.includes('占位') === false && modal.subtitle.includes('本地生成');
 
       for (const name of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl']) {
         await click(`[data-download="${name}"]`);
@@ -805,7 +956,9 @@ async function main() {
       const blockersHandled = bundle.findings.filter((f) => f.severity === 'blocker').every((f) => f.status !== 'open');
       const seqOk = bundle.session.every((e, i) => e.seq === i + 1);
       const traceSeqOk = traceLines.length === bundle.session.length && traceLines.every((e, i) => e.seq === i + 1);
+      const exportCompare = exportMatchesRuntime(expectedDoneRun.bundle, bundle);
       const okFiles = md.includes('# Study Agent 研究档案') && md.includes('人工覆盖') && md.includes('不伪装成系统通过') && md.includes('overridden') &&
+        md.includes(expectedDecisions[0].reason) && md.includes(expectedDecisions[2].editedText) &&
         !md.includes('研枢') && !md.includes('演示占位') &&
         bundle.schemaVersion === '0.2.1' && typeof bundle.engineVersion === 'string' &&
         bundle.artifacts.some((a) => a.id === 'art-draft-v2') &&
@@ -820,6 +973,7 @@ async function main() {
         bundle.hashes && typeof bundle.hashes.outputs['art-draft-v2'] === 'string' &&
         Array.isArray(bundle.limitations) && bundle.limitations.length > 0 &&
         seqOk && traceSeqOk &&
+        exportCompare.ok === true &&
         !JSON.stringify(bundle).includes('研枢');
 
       // Esc 关闭并返回焦点到触发按钮
@@ -829,7 +983,7 @@ async function main() {
       const focusAfter = await evaluate(`({ id: document.activeElement?.id, isExportBtn: !!document.activeElement?.hasAttribute('data-export'), tag: document.activeElement?.tagName })`);
       const okFocus = focusAfter.id === 'btnRun' || focusAfter.isExportBtn === true;
 
-      return { ok: okModal && okFiles && okFocus, detail: { modal: { title: modal.title, manifest: fnNames, activeId: modal.activeId, statusChip: modal.statusChip, progressText: modal.progressText }, actions, majorOpen, sequenceOk: seqOk && traceSeqOk, focusAfter, mdBytes: md.length, bundleArtifacts: bundle.artifacts.length } };
+      return { ok: okModal && okFiles && okFocus, detail: { modal: { title: modal.title, manifest: fnNames, activeId: modal.activeId, statusChip: modal.statusChip, progressText: modal.progressText, subtitle: modal.subtitle }, actions, majorOpen, sequenceOk: seqOk && traceSeqOk, exportMatchesRuntime: exportCompare, focusAfter, mdBytes: md.length, bundleArtifacts: bundle.artifacts.length } };
     });
 
     await test('done-state-replay-consistent', async () => {
@@ -852,8 +1006,26 @@ async function main() {
       const sels = ['#taskTitle', '#stages', '#agentList .agent-row', '#questionInput', '#btnRun', '#btnWbToggle', '.brand'];
       const state = {};
       for (const s of sels) state[s] = await inViewport(s);
-      const ok = Object.values(state).every(Boolean);
-      return { ok, detail: state };
+      const ov = await overflow();
+      const ok = Object.values(state).every(Boolean) && ov.doc <= 0 && ov.body <= 0;
+      return { ok, detail: { ...state, overflow: ov } };
+    });
+
+    await test('b1-gate-form-visible-1366x768', async () => {
+      await click('#btnRun');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '1366 阻塞态', 15000);
+      const b0 = expectedBlockers[0];
+      await expandFinding(b0.id);
+      await click(`[data-gate-action="rewrite"][data-finding="${b0.id}"]`);
+      await waitFor(`Boolean(document.getElementById('gateText'))`, '1366 改写表单');
+      const metrics = await gateFormMetrics();
+      const ok = !!metrics && metrics.form.top >= metrics.stream.top - 1 &&
+        metrics.form.bottom <= metrics.stream.bottom - 7 &&
+        metrics.confirm.bottom <= metrics.stream.bottom - 7 && metrics.confirm.top >= metrics.stream.top &&
+        metrics.textarea.top >= metrics.stream.top && metrics.textarea.bottom <= metrics.stream.bottom - 7 &&
+        metrics.hitInsideConfirm === true && metrics.bottomGap >= 7;
+      if (ok) await click('[data-gate-cancel]');
+      return { ok, detail: { viewport: '1366x768', metrics } };
     });
 
     await test('pause-continue-and-single-step-drive-runtime', async () => {
@@ -890,10 +1062,34 @@ async function main() {
       return { ok, detail: { afterStep, afterPause, afterStep2 } };
     });
 
+    await test('running-disabled-transition-contrast', async () => {
+      await loadPage(1440, 900);
+      await click('#btnRun');
+      const immediate = await evaluate(`(${pageContrastScan.toString()})()`);
+      await sleep(45);
+      const mid = await evaluate(`(${pageContrastScan.toString()})()`);
+      await sleep(140);
+      const steady = await evaluate(`(${pageContrastScan.toString()})()`);
+      const btn = await evaluate(`(() => { const b = document.getElementById('btnRun'); const st = getComputedStyle(b); return { disabled: b.disabled, text: b.textContent.trim(), color: st.color, bg: st.backgroundColor }; })()`);
+      await click('#btnPause');
+      const ok = immediate.violationCount === 0 && mid.violationCount === 0 && steady.violationCount === 0 &&
+        btn.disabled === true && btn.text.includes('运行中');
+      return {
+        ok,
+        detail: {
+          immediate: { nodes: immediate.nodes, minRatio: immediate.minRatio, violations: immediate.violations },
+          mid: { nodes: mid.nodes, minRatio: mid.minRatio, violations: mid.violations },
+          steady: { nodes: steady.nodes, minRatio: steady.minRatio, violations: steady.violations },
+          btn
+        }
+      };
+    });
+
     // ---------- 8. 新建研究（P0-5 最小） ----------
     await test('new-research-minimal-local', async () => {
       await click('#btnNew');
       await waitFor(`!document.getElementById('newModal').hidden`, '新建研究弹窗');
+      const modalText = await text('#newModal');
       // 空问题
       await click('#newSubmit');
       await waitFor(`Boolean(document.querySelector('#newModal .form-error'))`, '空问题错误');
@@ -904,10 +1100,11 @@ async function main() {
       await waitFor(`Boolean(document.getElementById('localResult'))`, '本地基础产物');
       const res = await text('#localResult');
       const ok = err.includes('请输入研究问题') && res.includes('user_provided') && res.includes('3 行') &&
-        res.includes('score') && res.includes('需要补充') && res.includes('不上传');
+        res.includes('score') && res.includes('需要补充') && res.includes('不上传') &&
+        res.includes('最小能力') && modalText.includes('最小能力') && modalText.includes('不调用模型') && modalText.includes('不上传');
       await click('#newCancel');
       await waitFor(`document.getElementById('newModal').hidden`, '关闭新建研究弹窗');
-      return { ok, detail: { err, result: res.slice(0, 200) } };
+      return { ok, detail: { err, modalSub: modalText.slice(0, 240), result: res.slice(0, 200) } };
     });
 
     // ---------- 9. 320×640 无横向溢出与关键操作 ----------
@@ -932,8 +1129,21 @@ async function main() {
         toggleVisible: (() => { const r = document.getElementById('btnWbToggle').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; })(),
         toggleText: document.getElementById('btnWbToggle').textContent.replace(/\\s+/g, ' ').trim(),
         progressScrollable: (() => { const el = document.querySelector('.progress-scroll'); return el.scrollWidth >= el.clientWidth; })(),
-        stagesMinWidth: getComputedStyle(document.getElementById('stages')).minWidth
+        stagesMinWidth: getComputedStyle(document.getElementById('stages')).minWidth,
+        titleWidth: Math.round(document.getElementById('taskTitle').getBoundingClientRect().width),
+        titleText: document.getElementById('taskTitle').textContent,
+        findingTitles: Array.from(document.querySelectorAll('#gateCard .finding-head .f-title')).map((e) => ({
+          w: Math.round(e.getBoundingClientRect().width),
+          h: Math.round(e.getBoundingClientRect().height),
+          text: e.textContent,
+          whiteSpace: getComputedStyle(e).whiteSpace
+        }))
       })`);
+      const mobileReadable = blocked.titleWidth >= 150 && blocked.titleText.includes('数学成绩') &&
+        blocked.findingTitles.length === expectedFindingsCount &&
+        blocked.findingTitles.every((f) => f.w >= 120 && f.h > 0 && f.text.includes('clm-')) &&
+        blocked.findingTitles.some((f) => f.text.includes('overreach')) &&
+        blocked.findingTitles.every((f) => f.whiteSpace === 'normal');
       // 打开移动工作台覆盖抽屉
       await click('#btnWbToggle');
       await waitFor(`document.getElementById('workbench').getBoundingClientRect().right <= innerWidth + 1 && document.getElementById('workbench').classList.contains('open')`, '移动抽屉滑出');
@@ -947,15 +1157,75 @@ async function main() {
       await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
       await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
       await waitFor(`!document.getElementById('workbench').classList.contains('open')`, 'Esc 关闭移动抽屉');
+      await waitFor(`document.getElementById('workbench').getBoundingClientRect().left >= innerWidth - 1`, '移动抽屉完全收起');
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible &&
         blocked.overflow <= 0 && blocked.bodyOverflow <= 0 && blocked.badge === String(expectedBlockers.length) && blocked.badgeHidden === false &&
         blocked.toggleVisible && blocked.toggleText.includes('工作台') && blocked.progressScrollable &&
+        mobileReadable &&
         drawer.overflow <= 0 && drawer.width <= 370 && drawer.scrim && drawer.expanded === 'true';
-      return { ok, detail: { idle, blocked, drawer } };
+      return { ok, detail: { idle, blocked: { ...blocked, mobileReadable }, drawer } };
     });
 
     await contrast('blocked-mobile-320');
+
+    await test('mobile-320-done-export-manifest-and-contrast', async () => {
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '320 保持阻断态');
+      const firstBlocker = expectedBlockers[0];
+      await expandFinding(firstBlocker.id);
+      await click(`[data-gate-action="rewrite"][data-finding="${firstBlocker.id}"]`);
+      await waitFor(`Boolean(document.getElementById('gateText'))`, '320 改写表单');
+      const m320 = await gateFormMetrics();
+      const formOk320 = !!m320 && m320.form.top >= m320.stream.top - 1 &&
+        m320.form.bottom <= m320.stream.bottom - 7 &&
+        m320.confirm.bottom <= m320.stream.bottom - 7 && m320.confirm.top >= m320.stream.top &&
+        m320.textarea.top >= m320.stream.top && m320.textarea.bottom <= m320.stream.bottom - 7 &&
+        m320.hitInsideConfirm === true && m320.bottomGap >= 7;
+      await click('[data-gate-cancel]');
+      for (const b of expectedBlockers) {
+        await expandFinding(b.id);
+        await click(`[data-gate-action="accept"][data-finding="${b.id}"]`);
+        await waitFor(`document.querySelector('.finding[data-finding="${b.id}"]')?.getAttribute('data-status') === 'resolved'`, `320 accept ${b.id}`, 8000);
+      }
+      await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, '320 可定稿', 15000);
+      await click('#btnRun');
+      await waitFor(`!document.getElementById('exportModal').hidden`, '320 导出弹窗打开');
+      const info = await evaluate(`({
+        overflow: document.documentElement.scrollWidth - window.innerWidth,
+        bodyOverflow: document.body.scrollWidth - window.innerWidth,
+        modalWidth: Math.round(document.querySelector('#exportModal .modal').getBoundingClientRect().width),
+        descWidths: Array.from(document.querySelectorAll('#exportModal .manifest .m-desc')).map((e) => Math.round(e.getBoundingClientRect().width)),
+        liHeights: Array.from(document.querySelectorAll('#exportModal .manifest li')).map((e) => Math.round(e.getBoundingClientRect().height)),
+        descWrap: getComputedStyle(document.querySelector('#exportModal .manifest .m-desc')).whiteSpace,
+        subtitle: document.querySelector('#exportModal .modal-sub')?.textContent || '',
+        modalText: document.getElementById('exportModal').innerText,
+        activeId: document.activeElement?.id
+      })`);
+      const scan = await evaluate(`(${pageContrastScan.toString()})()`);
+      check('contrast-done-modal-mobile-320', scan.violationCount === 0 && scan.nodes > 0, {
+        nodes: scan.nodes,
+        minRatio: scan.minRatio,
+        violations: scan.violations
+      });
+      const ok = formOk320 && info.overflow <= 0 && info.bodyOverflow <= 0 && info.modalWidth <= 320 &&
+        info.descWidths.length === 3 && info.descWidths.every((w) => w >= 180) &&
+        info.liHeights.every((h) => h > 0 && h < 140) &&
+        info.descWrap === 'normal' && info.modalText.includes('占位') === false &&
+        info.subtitle.includes('本地生成') && info.activeId === 'btnCloseModal' &&
+        scan.violationCount === 0;
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
+      await waitFor(`document.getElementById('exportModal').hidden`, 'Esc 关闭 320 导出弹窗');
+      return {
+        ok,
+        detail: {
+          ...info,
+          modalText: undefined,
+          mobileForm: { formOk320, metrics: m320 },
+          contrast: { nodes: scan.nodes, minRatio: scan.minRatio, violations: scan.violations }
+        }
+      };
+    });
 
     // ---------- 10. 无 console error / 无外部请求 ----------
     await test('zero-console-errors-and-zero-external-requests', async () => {

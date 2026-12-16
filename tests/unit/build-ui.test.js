@@ -62,10 +62,10 @@ test('build.mjs：单文件内联数据/运行时，可复现、零外部依赖/
   for (const id of ['btnRun', 'btnPause', 'btnStep', 'btnWbToggle', 'wbBadge', 'workbench', 'gateRail', 'questionInput', 'exportModal', 'newModal']) {
     assert.ok(html.includes(`id="${id}"`), `缺少工作台要素 #${id}`);
   }
-  for (const needle of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl', '回放本次运行', 'HUMAN_GATE']) {
+  for (const needle of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl', '回放本次运行', 'HUMAN_GATE', 'demo-aux-group', '演示辅助', '最小能力', '已知限制']) {
     assert.ok(html.includes(needle), `单文件产物缺少：${needle}`);
   }
-  for (const removed of ['research-archive', '快捷追问', 'btnFollow', '最近任务', '演示占位', '设计稿占位', '方向稿占位']) {
+  for (const removed of ['research-archive', '快捷追问', 'btnFollow', '最近任务', '演示占位', '设计稿占位', '方向稿占位', '示例问题', '占位']) {
     assert.equal(html.includes(removed), false, `C2 占位/非 P0 元素未按 c2-spec 清理：${removed}`);
   }
 
@@ -82,4 +82,17 @@ test('release_smoke.mjs 存在且使用真实 Chrome/CDP 与 file:// 打开单�
   assert.ok(source.includes('Runtime.exceptionThrown'));
   assert.ok(source.includes('Network.requestWillBeSent'));
   assert.ok(source.includes('pageContrastScan'));
+});
+
+test('设计规格已回写 gate-rail（m6）与演示辅助降级（m4）', () => {
+  const tokens = JSON.parse(fs.readFileSync(path.join(root, 'design/tokens.json'), 'utf8'));
+  assert.ok(tokens.layout.progress.gateRail);
+  assert.equal(tokens.layout.progress.gateRail.heightPx, 14);
+  assert.equal(tokens.layout.progress.gateRail.marginTopPx, 6);
+  assert.equal(tokens.layout.progress.gateRail.marginTopCompactPx, 5);
+  assert.equal(tokens.layout.progress.gateRail.dotSizePx, 6);
+  assert.ok(tokens.layout.composer.demoAux);
+  const spec = fs.readFileSync(path.join(root, 'design/c2-spec.md'), 'utf8');
+  assert.ok(spec.includes('HUMAN_GATE 门控行（gate-rail）'));
+  assert.ok(spec.includes('演示辅助'));
 });

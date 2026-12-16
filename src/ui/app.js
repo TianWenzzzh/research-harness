@@ -68,11 +68,6 @@ const CATEGORY_ZH = {
 
 const RELEVANCE_ZH = { high: '高', medium: '中', background: '背景', weak: '弱' };
 
-const SAMPLE_QUESTIONS = [
-  BUILT_IN_INPUTS.mission.question,
-  '学习时间、缺勤与最终数学成绩 G3 的关联有多强？'
-];
-
 // 每阶段真实 runtime 步骤之间的让出间隔（非预计算、非假结果；仅用于让阶段推进可观察、可暂停、可单步）
 const STEP_YIELD_MS = 140;
 
@@ -141,12 +136,23 @@ function latestArtifact(type) {
   return [...list].sort((a, b) => a.version - b.version).at(-1);
 }
 
+const SEVERITY_ORDER = { blocker: 0, major: 1, minor: 2 };
+
+function sortedFindings(findings = snap()?.findings || []) {
+  return [...(findings || [])].sort((a, b) => {
+    const sa = Object.prototype.hasOwnProperty.call(SEVERITY_ORDER, a.severity) ? SEVERITY_ORDER[a.severity] : 9;
+    const sb = Object.prototype.hasOwnProperty.call(SEVERITY_ORDER, b.severity) ? SEVERITY_ORDER[b.severity] : 9;
+    if (sa !== sb) return sa - sb;
+    return String(a.id).localeCompare(String(b.id));
+  });
+}
+
 function openBlockers() {
-  return (snap()?.findings || []).filter((f) => f.severity === 'blocker' && f.status === 'open');
+  return sortedFindings().filter((f) => f.severity === 'blocker' && f.status === 'open');
 }
 
 function openBlockersIn(findings) {
-  return (findings || []).filter((f) => f.severity === 'blocker' && f.status === 'open');
+  return sortedFindings(findings).filter((f) => f.severity === 'blocker' && f.status === 'open');
 }
 
 function phaseDoneCount() {
@@ -218,7 +224,7 @@ function findingSeverityTagClass(f) {
 }
 
 function findingsForClaim(claimId) {
-  return (snap()?.findings || []).filter((f) => f.claimId === claimId);
+  return sortedFindings().filter((f) => f.claimId === claimId);
 }
 
 function claimStatusInfo(c) {
@@ -677,7 +683,7 @@ function draftCardHTML() {
 function reviewCardHTML() {
   const review = latestArtifact('review');
   if (!review) return '';
-  const findings = snap()?.findings || [];
+  const findings = sortedFindings();
   const open = openBlockers();
   const rows = findings.map((f) => {
     const info = findingStatusInfo(f);
@@ -714,7 +720,7 @@ function findingBlockHTML(f) {
     tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
     `<span class="ref-chip">${esc(f.id)}</span>` +
     `<span class="f-title">${esc(CATEGORY_ZH[f.category] || f.category)}${f.claimId ? ` · ${esc(f.claimId)}` : ''}</span>` +
-    tagHtml(info.label, info.cls) +
+    `<span class="tag f-status ${info.cls}">${esc(info.label)}</span>` +
     `<span class="f-caret" aria-hidden="true">${expanded ? '▲' : '▼'}</span></button>`;
   if (expanded) {
     h += `<div class="finding-body" id="fb-${esc(f.id)}">` +
@@ -752,7 +758,7 @@ function findingBlockHTML(f) {
 
 function gateCardHTML() {
   if (!latestArtifact('review')) return '';
-  const findings = snap()?.findings || [];
+  const findings = sortedFindings();
   const open = openBlockers();
   const chip = open.length > 0 ? chipHtml(`等待你决定 · ${open.length} 阻断`, 'danger') : chipHtml('人工闸门已完成', 'ok');
   const intro = open.length > 0
@@ -1005,7 +1011,7 @@ function artifactsPanelHTML(items) {
     const ids = a.artifacts.map((x) => x.id).join(', ');
     return `<button type="button" class="artifact-row" data-artifact="${esc(a.key)}" aria-pressed="${sel ? 'true' : 'false'}"${a.ready ? '' : ' disabled'}>` +
       `<span class="art-ico" aria-hidden="true">${esc(a.short)}</span>` +
-      `<span class="art-main"><span class="a-name">${esc(a.name)}</span><span class="a-meta">${esc(a.ready ? `${ids} · ${a.producer || '—'}` : '待生成')}</span></span>` +
+      `<span class="art-main"><span class="a-name">${esc(a.name)}</span><span class="a-meta">${esc(a.ready ? `${ids} · ${a.producer || '—'}` : '—')}</span></span>` +
       `<span class="art-state ${a.ready ? 'done' : 'pending'}">${a.ready ? '已生成' : (a.key === 'dossier' && view.uiPhase === 'ready' ? '待定稿' : '待生成')}</span></button>`;
   }).join('');
   const sel = items.find((a) => a.key === view.selectedArtifact && a.ready);
@@ -1091,7 +1097,7 @@ function gatePanelHTML() {
   if (!latestArtifact('review')) {
     return '<div class="wb-empty">Reviewer 会在阶段 06 检查无依据、过度推断与数字不一致。<br>发现阻断项后，在这里查看状态并定位到对话流中的人工闸门卡。</div>';
   }
-  const findings = s.findings || [];
+  const findings = sortedFindings();
   const blockers = findings.filter((f) => f.severity === 'blocker');
   const open = openBlockersIn(findings);
   const handled = blockers.length - open.length;
@@ -1205,13 +1211,6 @@ function renderComposer() {
   }
 }
 
-function renderQuickChips() {
-  const wrap = $('#quickChips');
-  wrap.innerHTML = SAMPLE_QUESTIONS.map((q, i) =>
-    `<button type="button" class="quick-chip" data-question-example="${i}" title="${esc(q)}">${esc(truncate(q, 26))}</button>`
-  ).join('');
-}
-
 // ---------------- 渲染：布局 / 总控 ----------------
 
 function isMobile() {
@@ -1310,7 +1309,7 @@ function enterBlocked() {
   view.currentStepId = null;
   view.wbTab = 'gate';
   const open = openBlockersIn(s.findings);
-  view.expandedFinding = open.length ? open[0].id : (s.findings[0]?.id || null);
+  view.expandedFinding = open.length ? open[0].id : (sortedFindings(s.findings)[0]?.id || null);
   if (open.length && open[0].claimId) view.selectedClaim = open[0].claimId;
   view.gateForm = null;
   view.keepScroll = false;
@@ -1516,7 +1515,7 @@ function renderExportModalIfOpen() {
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">×</button></div>` +
-    `<p class="modal-sub">以下文件由 Study Agent 确定性运行时（schemaVersion ${esc(bundle.schemaVersion)} · engine ${esc(bundle.engineVersion)}）生成；点击按钮下载真实文件，不使用占位。</p>` +
+    `<p class="modal-sub">以下文件由 Study Agent 运行时在本地生成（schemaVersion ${esc(bundle.schemaVersion)} · engine ${esc(bundle.engineVersion)}）；点击按钮下载。</p>` +
     `<ul class="manifest">` +
     `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown · 含问题/范围、证据、设计、分析、草稿、审稿、人工决定、局限</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">RunBundle · mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations</span>${tagHtml('真实导出', 'ok')}</li>` +
@@ -1601,6 +1600,26 @@ function runReplay() {
 
 // ---------------- 人工闸门交互 ----------------
 
+function ensureGateFormVisible() {
+  const stream = $('#stream');
+  const form = document.getElementById('gateForm');
+  if (!stream || !form) return;
+  const margin = 8;
+  const sRect = stream.getBoundingClientRect();
+  const fRect = form.getBoundingClientRect();
+  if (fRect.height <= 0) return;
+  const available = sRect.height - margin * 2;
+  let delta = 0;
+  if (fRect.height >= available) {
+    delta = fRect.top - (sRect.top + margin);
+  } else if (fRect.bottom > sRect.bottom - margin) {
+    delta = fRect.bottom - (sRect.bottom - margin);
+  } else if (fRect.top < sRect.top + margin) {
+    delta = fRect.top - (sRect.top + margin);
+  }
+  if (delta !== 0) stream.scrollTop += delta;
+}
+
 function locateGate(findingId) {
   if (!latestArtifact('review')) return;
   if (findingId) {
@@ -1684,12 +1703,12 @@ function renderNewModal() {
       body = `<p>${tagHtml('用户材料 user_provided', 'demo')} 已记录研究问题。</p>` +
         `<p class="warn-note">需要补充资料或数据（可粘贴 CSV 进行本地数据画像），完整检索/审稿/定稿需要模型（模型适配器为 P1）；当前不会编造证据或引用。可关闭后使用内置演示任务运行完整 7 阶段。</p>`;
     }
-    resultHTML = `<div class="local-result" id="localResult"><h3>本地基础产物：${esc(r.question)}</h3>${body}</div>`;
+    resultHTML = `<div class="local-result" id="localResult"><h3>本地基础产物（最小能力）：${esc(r.question)}</h3>${body}</div>`;
   }
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">` +
-    `<div class="modal-head"><h2 id="newTitle">新建研究</h2>` +
+    `<div class="modal-head"><h2 id="newTitle">新建研究 · 本地数据画像（最小能力）</h2>` +
     `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">×</button></div>` +
-    `<p class="modal-sub">输入研究问题，可选粘贴本地 CSV / 资料；全部在浏览器本地处理，不上传、不持久化。离线版本不调用模型，无法完成处会明确标注“需要补充资料/需要模型”。</p>` +
+    `<p class="modal-sub">当前为最小本地能力（P0-5）：输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；资料/笔记仅本地接收。全部在浏览器本地处理，不上传、不持久化、不调用模型；不执行完整检索、证据链、审稿与导出，无法完成处会明确标注“需要补充资料/需要模型”。</p>` +
     (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
     `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
     `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
@@ -1819,8 +1838,7 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
       '[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
-      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],' +
-      '[data-question-example],[data-close-export]'
+      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay]'
     );
     if (!target) return;
 
@@ -1888,7 +1906,10 @@ function bindEvents() {
       view.keepScroll = true;
       renderStream();
       const ta = document.getElementById('gateText');
-      if (ta) ta.focus();
+      if (ta) {
+        try { ta.focus({ preventScroll: true }); } catch { ta.focus(); }
+      }
+      ensureGateFormVisible();
       updateGateConfirmState();
       return;
     }
@@ -1982,27 +2003,6 @@ function bindEvents() {
     }
     if (target.hasAttribute('data-replay')) {
       runReplay();
-      return;
-    }
-    if (target.hasAttribute('data-question-example')) {
-      const idx = Number(target.getAttribute('data-question-example'));
-      const q = SAMPLE_QUESTIONS[idx];
-      if (!q) return;
-      const input = $('#questionInput');
-      if (input.disabled) { showToast('当前任务运行中，重置或重新运行后可更换研究问题'); return; }
-      input.value = q;
-      if (view.uiPhase === 'idle') {
-        view.question = q;
-        renderTopbar();
-        const pq = document.getElementById('planQuestion');
-        if (pq) pq.textContent = q;
-      }
-      autoSizeInput();
-      input.focus();
-      return;
-    }
-    if (target.hasAttribute('data-close-export')) {
-      closeExportModal();
       return;
     }
   });
@@ -2137,7 +2137,6 @@ function init() {
   view.lastMobile = isMobile();
   const input = $('#questionInput');
   input.value = DEFAULT_QUESTION;
-  renderQuickChips();
   bindEvents();
   renderAll();
   autoSizeInput();

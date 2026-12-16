@@ -74,7 +74,7 @@
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
     border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
     border-radius:var(--radius-xs);padding:7px 12px;font-size:12.5px;font-weight:600;
-    line-height:1.2;white-space:nowrap;transition:background .15s,border-color .15s,box-shadow .15s;
+    line-height:1.2;white-space:nowrap;transition:box-shadow .15s;
   }
   .btn:hover:not(:disabled){background:var(--surface-3)}
   .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:var(--shadow-xs)}
@@ -339,13 +339,7 @@
     border-radius:12px;box-shadow:var(--shadow-md);padding:9px 11px 10px;
   }
   .composer-inner:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(29,78,216,.12),var(--shadow-md)}
-  .quick-row{display:flex;align-items:center;gap:5px;overflow-x:auto;padding-bottom:7px;scrollbar-width:none}
-  .quick-row::-webkit-scrollbar{display:none}
-  .quick-label{font-size:10.5px;font-weight:700;color:var(--muted);flex:none;letter-spacing:.03em}
-  #quickChips{display:inline-flex;align-items:center;gap:5px;flex:none}
-  .quick-chip{flex:none;font-size:11px;line-height:1.5;padding:2px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface-2);color:var(--text-2);white-space:nowrap}
-  .quick-chip:hover{border-color:var(--primary-line);background:var(--primary-soft);color:var(--primary)}
-  .composer-hint{margin-left:auto;font-size:10px;color:var(--muted);flex:none;white-space:nowrap;padding-left:8px}
+  .composer-hint{font-size:10px;color:var(--muted);white-space:nowrap}
   .input-row{display:flex;gap:7px;align-items:flex-end}
   .input-row textarea{
     flex:1;min-width:0;border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 10px;
@@ -356,6 +350,12 @@
   .control-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
   .control-left{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .control-left .btn.primary{padding:8px 14px}
+  .control-right{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin-left:auto}
+  .demo-aux-group{display:inline-flex;align-items:center;gap:6px;padding-left:8px;border-left:1px solid var(--border)}
+  .demo-aux-label{font-size:10px;font-weight:600;color:var(--muted);white-space:nowrap}
+  .link-btn.aux-link{font-size:11px;font-weight:600;color:var(--text-2)}
+  .link-btn.aux-link:hover:not(:disabled){color:var(--text);text-decoration:underline}
+  .link-btn.aux-link:disabled{color:var(--muted);text-decoration:none}
   .composer-meta{font-size:10.5px;color:var(--muted);white-space:nowrap}
 
   /* ---------- right workbench drawer ---------- */
@@ -530,6 +530,7 @@
     .composer-inner{padding:7px 7px 8px;border-radius:10px}
     .composer-hint{display:none}
     .composer-meta{display:none}
+    #btnReset{display:none}
     .input-row textarea{font-size:13px;padding:8px 9px}
     .msg{gap:7px}
     .scope-grid{grid-template-columns:minmax(0,1fr)}
@@ -540,7 +541,10 @@
   @media (max-width:420px){
     .wb-tab{padding:7px 6px 8px;font-size:11.5px}
     .wb-tab .cnt{display:none}
-    .topbar{gap:6px}
+    .topbar{flex-wrap:wrap;gap:6px;row-gap:6px;padding:8px 10px}
+    .topbar .icon-btn{order:1}
+    .topbar .title-wrap{order:2;flex:1 1 0;min-width:0}
+    .topbar .topbar-right{order:3;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap}
     .topbar h1{font-size:13px}
     .chip{font-size:10.5px;padding:2px 6px}
     .btn{padding:6px 9px;font-size:12px}
@@ -550,13 +554,20 @@
     .stage-name{font-size:9.5px}
     .composer-inner{padding:6px}
     .composer .btn{padding:6px 9px;font-size:12px}
-    .quick-label{display:none}
     .f-actions .btn{flex:1 1 auto}
+    .finding-head{flex-wrap:wrap;row-gap:3px;align-items:flex-start}
+    .finding-head > .tag:not(.f-status){order:0}
+    .finding-head .ref-chip{order:1}
+    .finding-head .f-status{order:2}
+    .finding-head .f-caret{order:3;margin-left:auto}
+    .finding-head .f-title{order:4;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;word-break:break-word;line-height:1.45}
     .msg > .avatar{display:none}
     .gate-rail{font-size:9.5px}
     .alert{flex-wrap:wrap}
-    .manifest li{flex-wrap:wrap}
-    .manifest .m-desc{white-space:normal}
+    .manifest li{flex-wrap:wrap;row-gap:3px;align-items:flex-start}
+    .manifest .m-name{order:0}
+    .manifest .tag{order:1}
+    .manifest .m-desc{order:2;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip}
     .modal-foot .btn{flex:1 1 auto}
   }
   @media (prefers-reduced-motion:reduce){
