@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Study Agent · 科研协作 Harness</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23ffffff'/%3E%3Cpath d='M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5' fill='none' stroke='%230F172A' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='33.6' cy='9.5' r='2.4' fill='%230F172A'/%3E%3Ccircle cx='6.4' cy='35.5' r='2.4' fill='%230F172A'/%3E%3C/svg%3E">
+<style>
+/*__STYLES__*/
+</style>
+</head>
+<body>
+<div class="app wb-closed" id="app">
+
+  <aside class="sidebar" id="sidebar" aria-label="导航与科研 Agent 列表">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
+      <div class="brand-text">
+        <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></div>
+        <div class="brand-sub">科研协作 Harness</div>
+      </div>
+    </div>
+    <button type="button" class="btn new-btn block" id="btnNew">
+      <span class="plus" aria-hidden="true">＋</span><span>新建研究</span>
+    </button>
+
+    <div class="side-head">
+      <span class="t">科研 Agent</span>
+      <span class="c">6 个角色</span>
+    </div>
+    <ul class="agent-list" id="agentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
+
+    <div class="side-foot" id="sideFoot">Study Agent · 离线运行 · 0 模型调用<br>数据与语料类别在卡片内逐项标注<br>已知限制：未做完整焦点陷阱与读屏器人工走查；自动对比度扫描不等于无障碍合规</div>
+  </aside>
+
+  <div class="center" id="center">
+    <header class="topbar">
+      <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航">☰</button>
+      <div class="title-wrap">
+        <h1 id="taskTitle">Study Agent</h1>
+        <p class="task-meta" id="taskMeta"></p>
+      </div>
+      <div class="topbar-right">
+        <span class="chip" id="statusChip" aria-live="polite"><i class="dot"></i><span>待运行</span></span>
+        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench"><span class="wt-ico" aria-hidden="true">▤</span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span class="pt">研究流程 · 7 阶段</span>
+        <span class="ps" id="progressText">0 / 7 完成</span>
+      </div>
+      <div class="progress-scroll">
+        <ol class="stages" id="stages" aria-label="7 阶段进度"></ol>
+      </div>
+      <div class="gate-rail" id="gateRail" aria-live="polite"></div>
+    </div>
+
+    <div class="alert-slot" id="alertSlot"></div>
+
+    <main class="stream" id="stream" aria-label="对话与任务流">
+      <div class="stream-inner" id="streamInner"></div>
+    </main>
+
+    <footer class="composer" id="composer" aria-label="任务输入与运行控制">
+      <div class="composer-inner">
+        <div class="input-row">
+          <textarea id="questionInput" rows="1" aria-label="研究问题" placeholder="输入研究问题…" spellcheck="false"></textarea>
+        </div>
+        <div class="control-row">
+          <div class="control-left">
+            <button type="button" class="btn primary" id="btnRun">▶ 运行</button>
+            <button type="button" class="btn" id="btnPause">暂停</button>
+          </div>
+          <div class="control-right">
+            <span class="composer-hint">Enter 运行 · Shift+Enter 换行</span>
+            <span class="demo-aux-group" role="group" aria-label="演示辅助">
+              <span class="demo-aux-label">演示辅助</span>
+              <button type="button" class="link-btn aux-link" id="btnStep" title="演示/调试辅助：单步推进阶段">单步</button>
+              <button type="button" class="link-btn aux-link" id="btnReset" title="演示辅助：重置内置演示任务">重置演示</button>
+            </span>
+            <span class="composer-meta">内置演示 · 离线 · 0 模型调用</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <aside class="workbench" id="workbench" aria-label="工作台抽屉">
+    <div class="wb-head">
+      <div class="wb-title-row">
+        <h2>工作台</h2>
+        <span class="wb-sub" id="wbSub">产物与依据</span>
+        <button type="button" class="wb-close" id="btnWbClose" aria-label="收起工作台" title="收起工作台">×</button>
+      </div>
+      <div class="wb-tabs" id="wbTabs" role="tablist" aria-label="工作台视图"></div>
+    </div>
+    <div class="wb-panel" id="wbPanel" role="tabpanel"></div>
+  </aside>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="modal-backdrop" id="exportModal" hidden></div>
+<div class="modal-backdrop" id="newModal" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!--__APP_SCRIPT__-->
+</body>
+</html>

@@ -1,7 +1,7 @@
 # Study Agent · 科研协作 Harness
 
 > **先做好科研 Agent 底座，再做好全流程的科研协作 Harness。**  
-> 状态：G0 方向重启中（2026-12-16）。当前仓库只有简报、架构、契约草案与协作骨架；还没有产品原型与发布候选。**未提交比赛、未发帖、未公开部署。**
+> 状态：G1 可点原型阶段（2026-12-16）。纯 JS Harness 底座、内置演示任务与单文件工作台 `release/study-agent.html` 已落地并通过 Node 单测/红队与真实 Chrome 验收脚本；**真人测试仍为 0**，自定义研究仅最小本地能力，G1 Gate 尚未签核。**未提交比赛、未发帖、未公开部署。**
 
 ## 一句话
 
@@ -22,7 +22,7 @@
 - [x] 新仓库骨架与简报 / 架构 / 路线图 / 契约草案
 - [ ] 负责人确认工作名与首期演示任务（G0）
 - [ ] M0 科研 Agent 底座（纯 JS 运行时 + 测试）
-- [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）
+- [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）—— 单文件工作台（T-07B）与 Chrome 验收已交付，待设计复验/真人测试与 Gate 签核
 - [ ] 真人测试、发布候选、官方材料与提交（提交由负责人本人执行）
 
 ## 底座用法（T-03 / T-06）
@@ -44,7 +44,17 @@
 - `replay.js` / `export.js`：规范化产物/事件一致性比较与 checkpoint 复算；`run-bundle.json` + `research-dossier.md` 导出（导出前强制校验无 open blocker、Session/主张/来源完整）
 - `demo.js` / `demo-inputs.js`：内置演示任务（真实 UCI student-mat 395 行统计、来源校验与证据卡消费）
 
-尚未实现（后续任务）：`model-adapter.js`、`src/ui/`、`scripts/build.mjs`、`scripts/release_smoke.mjs`。
+尚未实现（后续任务）：`model-adapter.js`（P1 可选模型适配器）。
+
+### 单文件工作台（T-07B · C2 对话优先）
+
+`src/ui/` 已按 C2「对话优先」实现生产工作台，`node scripts/build.mjs` 产出单文件 `release/study-agent.html`：构建期把已校验数据/证据卡内联为浏览器模块，并打包纯 JS Harness 运行时；浏览器不依赖 `fs` / `crypto` 等 Node 模块，零外部请求、零外部字体/图片、零模型调用。
+
+- 真实绑定 T-06 runtime/事件/产物：7 阶段（`FRAME→…→FINALIZE`，`HUMAN_GATE` 位于 `REVIEW→FINALIZE` 之间）、6 个 Agent 实时状态、协作流卡片、人工闸门（`accept_fix` / `edit` / `override`）与回放。
+- 人工闸门：`override` 必须填写非空理由并记为 `overridden`（不算系统通过）；存在 open blocker 时禁止定稿与导出；审稿发现展示按 `blocker → major → minor` 排序。
+- 导出：`research-dossier.md`、`run-bundle.json`、`trace.jsonl` 均为由 runtime `exportRun()` 生成的真实文件下载（非占位）。
+- **新建研究（当前仅为 P0-5 最小本地能力）**：只解析粘贴的 CSV 生成列画像/描述统计（`user_provided` 标签，仅本地内存、不上传、不持久化）；不执行完整自定义研究的证据检索、证据链草稿、审稿与档案导出，无法完成处明确显示“需要补充资料/需要模型”（模型适配器为 P1）。完整 7 阶段当前只绑定内置演示任务，不能把该入口误解为完整自定义研究。
+- **已知限制**：未做完整 focus trap（弹窗/抽屉打开时背景仍可被 Tab 聚焦）；未做读屏器（NVDA/VoiceOver）人工走查；自动对比度扫描不等于无障碍合规；真人 5 秒/60 秒测试仍为 0；不联网、不调用模型。
 
 ### 内置演示运行
 
@@ -52,6 +62,10 @@
 node scripts/run_demo.mjs --out release/demo
 node scripts/run_demo.mjs --gate override --reason "人工确认保留原句并标注局限"
 node scripts/run_demo.mjs --gate edit
+
+# 单文件构建与真实 Chrome/CDP 验收
+node scripts/build.mjs
+node scripts/release_smoke.mjs
 ```
 
 ### 约定
@@ -66,7 +80,9 @@ node scripts/run_demo.mjs --gate edit
 ### 测试
 
 ```bash
-node --test "tests/unit/*.test.js"
+node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+node scripts/build.mjs
+node scripts/release_smoke.mjs
 node scripts/check.mjs
 node scripts/privacy_scan.mjs
 ```
