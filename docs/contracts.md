@@ -95,7 +95,8 @@ interface GateDecision {
   findingId?: string;
   action: 'accept_fix' | 'edit' | 'override' | 'request_more';
   reason: string;
-  actor: string;           // 如 'human:owner'
+  actor: string;           // 如 'human:owner'；人工闸门 UI/验收脚本统一使用 human:*
+  editedText?: string;     // edit 动作应提供非空改写文本；缺失/空白时 runtime 回退为确定性改写
   at: string;
 }
 
@@ -195,5 +196,14 @@ node scripts/check.mjs
 node scripts/privacy_scan.mjs
 node scripts/release_smoke.mjs
 ```
+
+### 3.1 GateDecision API 边界（T-09 RT-G1-10 澄清，待红队确认）
+
+- **所有决策**：`actor` 必须为非空字符串；`gateId` 必须为非空字符串；`findings` 状态变更与 `gate_decided` 事件必须一一对应且可复核。
+- **`override`**：必须同时满足 `actor` 以 `human:` 开头且 `reason` 去除空白后非空（`GateManager` 强制，错误码 `NON_HUMAN_OVERRIDE` / `MISSING_REASON`）；finding 记录为 `overridden`，不得记为 `resolved`。导出前校验（`exportRunBundle`）会从 workspace 最新 `review` 产物与 SessionLog `gate_decided` 独立复核该约束。
+- **`accept_fix` / `edit`**：`GateManager` 当前要求非空 `actor`（不强制 `human:` 前缀）与字符串 `reason`（可空）；人工闸门 UI 与仓库验收脚本统一使用 `human:*` 与非空 `reason`。`edit` 应提供非空 `editedText`（UI 禁用空内容提交）；若通过底层 API 传入的 `edit` 缺少非空 `editedText`，runtime 不会编造人工文本，而是回退到与 `accept_fix` 相同的确定性改写路径。
+- **`request_more`**：不改变 finding 状态（保持 `open`），仍停留 `HUMAN_GATE`。
+- **`dismiss`**（独立 API）：必须 `human:*` + 非空 `reason`，记录为 `dismissed_with_reason`。
+- **待红队确认**：是否将 `accept_fix` / `edit` 的 `actor` 强制为 `human:*`，以及是否将 `edit` 的非空 `editedText` 提升为 `GateManager` 硬校验（而非仅 UI/文档约束）。确认前不改变既有契约语义。
 
 > 当前已落地 `tests/unit/`、`tests/redteam/` 与 `scripts/check.mjs`、`scripts/privacy_scan.mjs`；`build.mjs`、`release_smoke.mjs` 由后续任务按路线图补齐并同步 README。
