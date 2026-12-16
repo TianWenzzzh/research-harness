@@ -27,11 +27,11 @@
 
 ## 底座骨架用法（T-03）
 
-`src/harness/` 已实现契约 v0.2 的底座骨架（纯 ES Modules、零外部依赖、无 DOM / 网络 / LLM）：
+`src/harness/` 已实现契约 v0.2.1 的底座骨架（纯 ES Modules、零外部依赖、无 DOM / 网络 / LLM）：
 
 - `hash.js`：规范 JSON（键排序）+ FNV-1a 64 内容哈希（`fnv1a64:<16位十六进制>`）与深冻结工具
 - `session.js`：`SessionLog`（只追加事件，`seq` 从 1 连续递增，事件与 payload 深冻结，`fromEvents` 校验恢复）；`CheckpointStore`（`create` / `fork` / `verify`，记录 `lastSeq`、`completedStepIds`、`artifactHashes` 与 `baseCheckpointId`）
-- `workspace.js`：类型化产物仓库（版本、`supersedes`、内容哈希、`sourceIds` 引用校验、`draft` 单写者、可选写 `artifact_created` 事件）
+- `workspace.js`：类型化产物仓库（不可变记录 + 新版本新 id：稳定 `logicalKey`、递增 `version`、唯一 `id`；`supersedes` 链；禁止覆盖已有记录；内容哈希；`sourceIds` 固定到具体版本 id；`draft` 单写者；可选写 `artifact_created` 事件）
 - `tools.js`：`ToolRegistry`（注册校验 / `selfCheck()` 对账、角色白名单、JSON Schema 子集校验、`preTool` / `postTool` hooks、每次调用写 `tool_called` 事件）
 - `guards.js`：`StepStateMachine`（合法转移与非法转移拒绝，可写步骤事件）；`RuntimeGuard`（每步重试上限、每运行工具调用预算、最大轮次，必须在配置中显式声明）
 
@@ -39,9 +39,9 @@
 
 ### 约定
 
-- 产物版本：同一产物 id 再次写入不会覆盖旧版本，会自动递增版本号生成 `<base>-v<N>`，并设置 `supersedes` 指向上一版本；显式 `version` 与递增结果冲突时抛 `VERSION_CONFLICT`。
-- 产物哈希：`computeArtifactHash` 对 `{ type, version, producedBy, toolIds, sourceIds, payload }` 的规范 JSON 做 FNV-1a 64（不含 `id`、`createdAt`、`supersedes`）。
-- `sourceIds` 只能引用已存在的产物或经 `workspace.registerExternalId(id)` / `externalIds` 登记的外部 id（如证据卡 `ev-001`），否则抛 `UNKNOWN_REFERENCE`。
+- 产物版本（契约 v0.2.1 / D011）：`writeArtifact` 以稳定 `logicalKey` 标识同一产物，自动为每个新版本生成唯一 id `<logicalKey>-v<version>`，`version` 从 1 严格递增，`supersedes` 指向上一版本的具体 id；已有记录不可变，显式传入已存在的 `id` 抛 `OVERWRITE_FORBIDDEN`，显式 `id` 与派生结果不一致抛 `ID_MISMATCH`，显式 `version` 与递增结果冲突抛 `VERSION_CONFLICT`，`supersedes` 不是上一版本抛 `SUPERSEDES_MISMATCH`。
+- 产物哈希：`computeArtifactHash` 对 `{ type, version, producedBy, toolIds, sourceIds, payload }` 的规范 JSON 做 FNV-1a 64（不含 `id`、`logicalKey`、`createdAt`、`supersedes`）。
+- 所有引用固定到具体版本 id：`sourceIds` 只能引用已存在的产物版本 id 或经 `workspace.registerExternalId(id)` / `externalIds` 登记的外部 id（如证据卡 `ev-001`），不能使用 `logicalKey` 代替，否则抛 `UNKNOWN_REFERENCE`。`lineage()` / `latest()` 仅用于查询，可接受 `logicalKey` 或具体版本 id。
 - `draft` 类型默认只允许 `synthesizer` 写入，可在 `new Workspace({ draftWriters: ['...'] })` 显式配置单一授权角色。
 - `RuntimeGuard` 三项预算 `maxRetriesPerStep`、`maxToolCallsPerRun`（>=1）、`maxTurns`（>=1）缺一即抛 `INVALID_GUARD_CONFIG`；超限抛 `GuardError`（`RETRY_LIMIT_EXCEEDED` / `TOOL_BUDGET_EXCEEDED` / `TURN_BUDGET_EXCEEDED`），不静默继续；由后续 `runtime.js` 捕获并写 `step_failed` / `gate_waiting` 事件。
 - `src/harness/` 使用 ES Modules（`src/harness/package.json` 为 `"type": "module"`）；`tests/unit/` 仍可用 CommonJS `require` 加载（需 Node >= 22.12；CI 使用 Node 24）。
@@ -81,18 +81,18 @@ tools.selfCheck();
 
 const hits = tools.call({ toolName: 'search_evidence', roleId: 'scout', args: { query: '学习时间' } });
 const evidence = workspace.writeArtifact({
-  id: 'art-evidence-v1', type: 'evidence_set', producedBy: 'scout',
+  logicalKey: 'art-evidence', type: 'evidence_set', producedBy: 'scout',
   toolIds: ['search_evidence'], sourceIds: [], payload: { items: hits.items }
-});
+}); // id = 'art-evidence-v1'
 const draft = workspace.writeArtifact({
-  id: 'art-draft-v1', type: 'draft', producedBy: 'synthesizer',
+  logicalKey: 'art-draft', type: 'draft', producedBy: 'synthesizer',
   toolIds: ['write_artifact'], sourceIds: [evidence.id], payload: { markdown: '# 初稿' }
-});
-// 再次写入同一 id：版本递增为 v2，旧版本保留
+}); // id = 'art-draft-v1'
+// 再次写入同一 logicalKey：生成新版本新 id（art-draft-v2），supersedes 指向 art-draft-v1，旧记录保留
 const draftV2 = workspace.writeArtifact({
-  id: 'art-draft-v1', type: 'draft', producedBy: 'synthesizer',
+  logicalKey: 'art-draft', type: 'draft', producedBy: 'synthesizer',
   toolIds: ['write_artifact'], sourceIds: [evidence.id], payload: { markdown: '# 修订稿' }
-});
+}); // id = 'art-draft-v2', version = 2, supersedes = 'art-draft-v1'
 
 const checkpoints = new CheckpointStore();
 const cp = checkpoints.create({ runId: 'run-001', session, workspace, completedStepIds: [] });
@@ -111,7 +111,7 @@ steps.transition('scout', 'done', { session, actor: 'conductor' });
 - [docs/01-rubric-map.md](docs/01-rubric-map.md)：评分映射与证据计划
 - [docs/02-evidence-protocol.md](docs/02-evidence-protocol.md)：证据口径
 - [docs/architecture.md](docs/architecture.md)：Harness 分层、数据模型与演示任务构想
-- [docs/contracts.md](docs/contracts.md)：核心对象契约草案（v0.2）
+- [docs/contracts.md](docs/contracts.md)：核心对象契约草案（v0.2.1）
 - [docs/roadmap.md](docs/roadmap.md)：9 天时间盒与 Gate
 - [docs/03-decisions.md](docs/03-decisions.md)：决策记录
 - [docs/ownership.md](docs/ownership.md)：目录所有权

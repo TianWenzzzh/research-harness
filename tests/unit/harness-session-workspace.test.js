@@ -1,6 +1,6 @@
 'use strict';
 // T-03 契约测试：hash / SessionLog / Checkpoint / Workspace
-// 对应 docs/contracts.md v0.2 不变量 1、7、11、13、17（hash/session/workspace 部分）。
+// 对应 docs/contracts.md v0.2.1 不变量 1、5、7、11、13、17（hash/session/workspace 部分）。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { canonicalJson, hashValue, fnv1a64 } = require('../../src/harness/hash.js');
@@ -19,7 +19,7 @@ function makeWorkspace(session, options = {}) {
 
 function baseArtifact(overrides = {}) {
   return {
-    id: 'art-protocol-v1',
+    logicalKey: 'art-protocol',
     type: 'protocol',
     producedBy: 'methodologist',
     toolIds: ['write_artifact'],
@@ -140,17 +140,19 @@ test('SessionLog.fromEvents：校验连续 seq 并可恢复等价日志', () => 
 
 // ---------- Checkpoint ----------
 
-test('CheckpointStore：记录 lastSeq / completedStepIds / artifactHashes 且可校验', () => {
+test('CheckpointStore：记录 lastSeq / completedStepIds / artifactHashes（按具体版本 id）且可校验', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const a1 = workspace.writeArtifact(baseArtifact());
   const a2 = workspace.writeArtifact(baseArtifact({
-    id: 'art-analysis-v1',
+    logicalKey: 'art-analysis',
     type: 'analysis',
     producedBy: 'analyst',
     payload: { n: 395, mean: 10.4 }
   }));
   const a1v2 = workspace.writeArtifact(baseArtifact({ payload: { question: '演示问题 v2', variables: ['G3'] } }));
+  assert.equal(a1v2.id, 'art-protocol-v2');
+  assert.equal(a1v2.supersedes, a1.id);
   session.append({ type: 'step_finished', actor: 'conductor', trust: 'system', stepId: 'design' });
 
   const store = new CheckpointStore({ clock: fixedClock });
@@ -164,6 +166,7 @@ test('CheckpointStore：记录 lastSeq / completedStepIds / artifactHashes 且�
   assert.equal(cp.artifactHashes[a2.id], a2.hash);
   assert.equal(cp.artifactHashes[a1v2.id], a1v2.hash);
   assert.equal(cp.artifactHashes[a1v2.id] !== cp.artifactHashes[a1.id], true);
+  assert.equal('art-protocol' in cp.artifactHashes, false, 'checkpoint 哈希键必须是具体版本 id');
   assert.equal(cp.createdAt, fixedClock());
   assert.ok(Object.isFrozen(cp));
   assert.ok(Object.isFrozen(cp.artifactHashes));
@@ -205,19 +208,23 @@ test('Checkpoint fork：记录 baseCheckpointId，不覆盖原检查点与原运
 
 // ---------- Workspace ----------
 
-test('Workspace：写入产物生成稳定哈希与冻结对象，哈希可复算', () => {
+test('Workspace：写入产物生成 logicalKey/version/唯一 id 与稳定哈希，哈希可复算', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const artifact = workspace.writeArtifact(baseArtifact());
 
+  assert.equal(artifact.logicalKey, 'art-protocol');
   assert.equal(artifact.id, 'art-protocol-v1');
   assert.equal(artifact.version, 1);
+  assert.equal('supersedes' in artifact, false);
   assert.equal(artifact.producedBy, 'methodologist');
   assert.equal(artifact.createdAt, fixedClock());
   assert.equal(artifact.hash, computeArtifactHash(artifact));
   assert.match(artifact.hash, /^fnv1a64:[0-9a-f]{16}$/);
   assert.equal(workspace.get(artifact.id), artifact);
   assert.equal(workspace.has(artifact.id), true);
+  assert.equal(workspace.get('art-protocol'), undefined, 'logicalKey 不是产物记录 id');
+  assert.equal(workspace.has('art-protocol'), false);
   assert.equal(workspace.verifyHash(artifact), true);
   assert.ok(Object.isFrozen(artifact));
   assert.ok(Object.isFrozen(artifact.payload));
@@ -225,11 +232,13 @@ test('Workspace：写入产物生成稳定哈希与冻结对象，哈希可复�
   assert.ok(Object.isFrozen(artifact.sourceIds));
   assert.ok(ARTIFACT_TYPES.includes('draft'));
 
-  const same = workspace.writeArtifact(baseArtifact({ id: 'art-protocol-copy-v1' }));
-  assert.equal(same.hash, artifact.hash, '相同语义内容（除 id 外）哈希一致');
+  const same = workspace.writeArtifact(baseArtifact({ logicalKey: 'art-protocol-copy' }));
+  assert.equal(same.id, 'art-protocol-copy-v1');
+  assert.notEqual(same.id, artifact.id);
+  assert.equal(same.hash, artifact.hash, '相同语义内容（除 id/logicalKey 外）哈希一致');
 });
 
-test('Workspace 不变量 1：同 id 再写入不覆盖旧版本，版本号递增且 supersedes 指向旧 id', () => {
+test('Workspace 不变量 1：不可变记录 + 新版本新 id（logicalKey/version 递增、supersedes 链、禁止覆盖）', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const v1 = workspace.writeArtifact(baseArtifact());
@@ -242,75 +251,125 @@ test('Workspace 不变量 1：同 id 再写入不覆盖旧版本，版本号递�
 
   assert.notEqual(v2.id, v1.id);
   assert.equal(v2.id, 'art-protocol-v2');
+  assert.equal(v2.logicalKey, 'art-protocol');
   assert.equal(v2.version, 2);
   assert.equal(v2.supersedes, v1.id);
   assert.notEqual(v2.hash, v1.hash);
   assert.equal(workspace.get(v1.id).hash, v1Hash);
   assert.deepEqual(workspace.get(v1.id).payload, v1Payload);
-  assert.deepEqual(workspace.lineage('art-protocol').map((a) => a.id), ['art-protocol-v1', 'art-protocol-v2']);
-  assert.equal(workspace.latest('art-protocol').id, 'art-protocol-v2');
 
-  // 显式版本号与递增结果冲突时拒绝
-  assert.throws(() => workspace.writeArtifact(baseArtifact({ version: 5 })), { code: 'VERSION_CONFLICT' });
-  // 不存在的前序版本号（首版必须为 1）
-  assert.throws(() => workspace.writeArtifact(baseArtifact({ id: 'art-new-v3', type: 'analysis', producedBy: 'analyst' })), { code: 'VERSION_CONFLICT' });
+  // 显式给出与派生一致的新版本 id / supersedes，形成链
+  const v3 = workspace.writeArtifact(baseArtifact({
+    id: 'art-protocol-v3',
+    version: 3,
+    supersedes: v2.id,
+    payload: { question: '演示问题 v3' }
+  }));
+  assert.equal(v3.id, 'art-protocol-v3');
+  assert.equal(v3.version, 3);
+  assert.equal(v3.supersedes, v2.id);
+  assert.deepEqual(workspace.lineage('art-protocol').map((a) => a.id), ['art-protocol-v1', 'art-protocol-v2', 'art-protocol-v3']);
+  assert.equal(workspace.latest('art-protocol').id, 'art-protocol-v3');
+
+  // 禁止覆盖已有记录（同 id / 同 payload 都不允许）
+  const sizeBefore = workspace.size;
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    id: v1.id,
+    payload: { hacked: true }
+  })), { code: 'OVERWRITE_FORBIDDEN' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ id: v2.id })), { code: 'OVERWRITE_FORBIDDEN' });
+  assert.equal(workspace.size, sizeBefore);
+  assert.equal(workspace.get(v1.id).hash, v1Hash);
+  assert.deepEqual(workspace.get(v1.id).payload, v1Payload);
+
+  // 显式 id 与 logicalKey/version 派生结果不一致时拒绝
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ id: 'art-protocol-v9' })), { code: 'ID_MISMATCH' });
+  // supersedes 必须指向上一版本的具体 id
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ supersedes: v1.id })), { code: 'SUPERSEDES_MISMATCH' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ supersedes: 'art-protocol' })), { code: 'UNKNOWN_REFERENCE' });
+  // 显式版本号与递增结果冲突时拒绝；不存在的前序版本号（首版必须为 1）
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ version: 9 })), { code: 'VERSION_CONFLICT' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    logicalKey: 'art-new',
+    type: 'analysis',
+    producedBy: 'analyst',
+    version: 2
+  })), { code: 'VERSION_CONFLICT' });
 });
 
-test('Workspace 引用完整性：sourceIds / supersedes 必须可解析，外部输入需显式登记', () => {
+test('Workspace 引用完整性：所有引用固定到具体版本 id，logicalKey 不可代替引用', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const protocol = workspace.writeArtifact(baseArtifact());
 
   assert.throws(() => workspace.writeArtifact(baseArtifact({
-    id: 'art-analysis-v1',
+    logicalKey: 'art-analysis',
     type: 'analysis',
     producedBy: 'analyst',
     sourceIds: ['art-missing-v1']
   })), { code: 'UNKNOWN_REFERENCE' });
 
+  // logicalKey（即使存在对应产物）不能作为引用
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    logicalKey: 'art-analysis',
+    type: 'analysis',
+    producedBy: 'analyst',
+    sourceIds: ['art-protocol']
+  })), { code: 'UNKNOWN_REFERENCE' });
+
   workspace.registerExternalId('ev-001');
   const analysis = workspace.writeArtifact(baseArtifact({
-    id: 'art-analysis-v1',
+    logicalKey: 'art-analysis',
     type: 'analysis',
     producedBy: 'analyst',
     sourceIds: [protocol.id, 'ev-001'],
     payload: { n: 395 }
   }));
+  assert.equal(analysis.id, 'art-analysis-v1');
   assert.deepEqual(analysis.sourceIds, [protocol.id, 'ev-001']);
   assert.equal(workspace.validateRefs([analysis.id, 'ev-001']), true);
+  assert.throws(() => workspace.validateRefs(['art-protocol']), { code: 'UNKNOWN_REFERENCE' });
   assert.throws(() => workspace.validateRefs(['ev-404']), { code: 'UNKNOWN_REFERENCE' });
 
   assert.throws(() => workspace.writeArtifact(baseArtifact({
-    id: 'art-protocol-v2',
     supersedes: 'art-nope-v1'
   })), { code: 'UNKNOWN_REFERENCE' });
 });
 
-test('Workspace 不变量 17：draft 仅允许单一授权写者，其他角色不能改写', () => {
+test('Workspace 不变量 17：draft 仅允许单一授权写者，其他角色不能改写/覆盖', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const draftV1 = workspace.writeArtifact(baseArtifact({
-    id: 'art-draft-v1',
+    logicalKey: 'art-draft',
     type: 'draft',
     producedBy: 'synthesizer',
     payload: { markdown: '# 初稿' }
   }));
+  assert.equal(draftV1.id, 'art-draft-v1');
   assert.equal(draftV1.version, 1);
 
   assert.throws(() => workspace.writeArtifact(baseArtifact({
-    id: 'art-draft-v1',
+    logicalKey: 'art-draft',
     type: 'draft',
     producedBy: 'reviewer',
     payload: { markdown: '# 被 Reviewer 直接改写' }
   })), { code: 'SINGLE_WRITER_VIOLATION' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    id: draftV1.id,
+    type: 'draft',
+    producedBy: 'reviewer',
+    payload: { markdown: '# 覆盖旧版本' }
+  })), { code: 'SINGLE_WRITER_VIOLATION' });
   assert.equal(workspace.get(draftV1.id).payload.markdown, '# 初稿');
+  assert.equal(workspace.size, 1);
 
   const draftV2 = workspace.writeArtifact(baseArtifact({
-    id: 'art-draft-v1',
+    logicalKey: 'art-draft',
     type: 'draft',
     producedBy: 'synthesizer',
     payload: { markdown: '# 修订稿' }
   }));
+  assert.equal(draftV2.id, 'art-draft-v2');
   assert.equal(draftV2.version, 2);
   assert.equal(draftV2.supersedes, draftV1.id);
   assert.equal(workspace.get(draftV1.id).payload.markdown, '# 初稿');
@@ -318,45 +377,54 @@ test('Workspace 不变量 17：draft 仅允许单一授权写者，其他角色�
   // 单一授权角色可配置
   const custom = makeWorkspace(makeSession(), { draftWriters: ['scribe'] });
   assert.throws(() => custom.writeArtifact(baseArtifact({
-    id: 'art-draft-v1', type: 'draft', producedBy: 'synthesizer', payload: {}
+    logicalKey: 'art-draft', type: 'draft', producedBy: 'synthesizer', payload: {}
   })), { code: 'SINGLE_WRITER_VIOLATION' });
   const ok = custom.writeArtifact(baseArtifact({
-    id: 'art-draft-v1', type: 'draft', producedBy: 'scribe', payload: {}
+    logicalKey: 'art-draft', type: 'draft', producedBy: 'scribe', payload: {}
   }));
+  assert.equal(ok.id, 'art-draft-v1');
   assert.equal(ok.type, 'draft');
 
-  // 非草稿产物不受单写限制
+  // 非草稿产物不受单写限制，引用草稿必须用具体版本 id
   const review = workspace.writeArtifact(baseArtifact({
-    id: 'art-review-v1',
+    logicalKey: 'art-review',
     type: 'review',
     producedBy: 'reviewer',
     sourceIds: [draftV1.id],
     payload: { findings: [] }
   }));
   assert.equal(review.producedBy, 'reviewer');
+  assert.deepEqual(review.sourceIds, ['art-draft-v1']);
 });
 
-test('Workspace 与 SessionLog 联动：artifact_created 事件引用可解析且哈希/版本一致', () => {
+test('Workspace 与 SessionLog 联动：artifact_created 事件引用具体版本 id 且哈希/版本一致', () => {
   const session = makeSession();
   const workspace = makeWorkspace(session);
   const a1 = workspace.writeArtifact(baseArtifact());
   const a2 = workspace.writeArtifact(baseArtifact({ payload: { changed: true } }));
+  assert.equal(a2.id, 'art-protocol-v2');
+  assert.equal(a2.supersedes, a1.id);
 
   const created = session.events.filter((e) => e.type === 'artifact_created');
   assert.equal(created.length, 2);
   for (const ev of created) {
     const artifact = workspace.get(ev.refs[0]);
-    assert.ok(artifact, '事件 refs 必须能解析到产物');
+    assert.ok(artifact, '事件 refs 必须能解析到具体版本产物');
     assert.equal(ev.payload.artifactId, artifact.id);
+    assert.equal(ev.payload.logicalKey, artifact.logicalKey);
     assert.equal(ev.payload.version, artifact.version);
     assert.equal(ev.payload.hash, artifact.hash);
+    assert.equal(ev.payload.supersedes, artifact.supersedes ?? null);
     assert.equal(ev.actor, artifact.producedBy);
     assert.equal(ev.trust, 'system');
     assert.equal(session.events.filter((e) => e.seq === ev.seq).length, 1);
   }
   assert.equal(created[0].refs[0], a1.id);
   assert.equal(created[1].refs[0], a2.id);
+  assert.equal(created[0].payload.supersedes, null);
+  assert.equal(created[1].payload.supersedes, a1.id);
   assert.equal(created[1].payload.hash, a2.hash);
+  assert.equal(created.some((ev) => ev.refs.includes('art-protocol')), false, '事件 refs 不使用 logicalKey');
 
   const store = new CheckpointStore({ clock: fixedClock });
   const cp = store.create({ runId: 'run-001', session, workspace, completedStepIds: [] });
@@ -364,10 +432,46 @@ test('Workspace 与 SessionLog 联动：artifact_created 事件引用可解析�
   assert.equal(store.verify(cp, workspace).ok, true);
 });
 
-test('Workspace 校验非法输入：类型、ID、payload', () => {
+test('Workspace 回放一致：相同输入与时钟生成相同的产物记录、哈希与事件', () => {
+  const run = () => {
+    const session = makeSession();
+    const workspace = makeWorkspace(session);
+    workspace.registerExternalId('ev-001');
+    const a1 = workspace.writeArtifact(baseArtifact());
+    const a2 = workspace.writeArtifact(baseArtifact({ payload: { question: '演示问题 v2', variables: ['G3'] } }));
+    const a3 = workspace.writeArtifact(baseArtifact({
+      logicalKey: 'art-analysis',
+      type: 'analysis',
+      producedBy: 'analyst',
+      sourceIds: [a1.id, 'ev-001'],
+      payload: { n: 395, mean: 10.4 }
+    }));
+    assert.equal(a2.supersedes, a1.id);
+    assert.equal(a3.sourceIds[0], 'art-protocol-v1');
+    return {
+      artifacts: workspace.list(),
+      hashes: workspace.artifactHashes(),
+      events: session.toJSON()
+    };
+  };
+  const r1 = run();
+  const r2 = run();
+  assert.deepEqual(r1, r2);
+  assert.deepEqual(r1.artifacts.map((a) => [a.logicalKey, a.version, a.id, a.supersedes ?? null]), [
+    ['art-protocol', 1, 'art-protocol-v1', null],
+    ['art-protocol', 2, 'art-protocol-v2', 'art-protocol-v1'],
+    ['art-analysis', 1, 'art-analysis-v1', null]
+  ]);
+  assert.equal(r1.artifacts[2].sourceIds[0], 'art-protocol-v1');
+});
+
+test('Workspace 校验非法输入：logicalKey/type/id/payload', () => {
   const workspace = makeWorkspace(makeSession());
-  assert.throws(() => workspace.writeArtifact(baseArtifact({ type: 'not_a_type' })), { code: 'INVALID_ARTIFACT' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ logicalKey: undefined })), { code: 'INVALID_ARTIFACT' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ logicalKey: 'Bad Key' })), { code: 'INVALID_ARTIFACT' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ logicalKey: 'art-x-v1' })), { code: 'INVALID_ARTIFACT' });
   assert.throws(() => workspace.writeArtifact(baseArtifact({ id: 'Bad ID' })), { code: 'INVALID_ARTIFACT' });
+  assert.throws(() => workspace.writeArtifact(baseArtifact({ type: 'not_a_type' })), { code: 'INVALID_ARTIFACT' });
   assert.throws(() => workspace.writeArtifact(baseArtifact({ producedBy: '' })), { code: 'INVALID_ARTIFACT' });
   assert.throws(() => workspace.writeArtifact(baseArtifact({ payload: { bad: Number.NaN } })), { code: 'INVALID_PAYLOAD' });
   const circular = {};

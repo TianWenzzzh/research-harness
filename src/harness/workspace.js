@@ -1,5 +1,5 @@
-// 类型化产物仓库：版本、哈希、引用校验、draft 单写者。
-// 契约见 docs/contracts.md v0.2 第 2 节、不变量 1、7、9、17。
+// 类型化产物仓库：不可变记录 + 新版本新 id、哈希、引用校验、draft 单写者。
+// 契约见 docs/contracts.md v0.2.1 第 2 节、不变量 1、5、7、9、11、13、17（决策 D011）。
 
 import { canonicalJson, deepFreeze, hashValue } from './hash.js';
 
@@ -16,7 +16,7 @@ export const ARTIFACT_TYPES = Object.freeze([
 ]);
 
 export const HASH_ALGORITHM = 'fnv1a64';
-const ID_PATTERN = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
+const KEY_PATTERN = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const VERSION_SUFFIX = /^(.*)-v([1-9]\d*)$/;
 
 export class WorkspaceError extends Error {
@@ -36,12 +36,6 @@ function isPlainObject(value) {
 
 function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.trim() !== '');
-}
-
-function splitVersionedId(id) {
-  const match = VERSION_SUFFIX.exec(id);
-  if (!match) return { base: id, explicitVersion: null };
-  return { base: match[1], explicitVersion: Number(match[2]) };
 }
 
 /** 产物内容哈希：对 {type, version, producedBy, toolIds, sourceIds, payload} 做规范 JSON 的 FNV-1a 64。 */
@@ -92,6 +86,7 @@ export class Workspace {
     return this;
   }
 
+  /** 引用必须固定到具体版本 id 或已登记的外部 id；logicalKey 不能替代引用。 */
   validateRefs(ids) {
     if (!Array.isArray(ids)) throw new WorkspaceError('INVALID_ARTIFACT', '引用必须是数组');
     for (const id of ids) {
@@ -99,6 +94,9 @@ export class Workspace {
         throw new WorkspaceError('INVALID_ARTIFACT', '引用 id 必须是非空字符串');
       }
       if (!this.#artifacts.has(id) && !this.#externalIds.has(id)) {
+        if (this.#lineages.has(id)) {
+          throw new WorkspaceError('UNKNOWN_REFERENCE', `引用必须固定到具体版本 id，不能使用 logicalKey：${id}`, { id });
+        }
         throw new WorkspaceError('UNKNOWN_REFERENCE', `引用不存在：${id}`, { id });
       }
     }
@@ -106,12 +104,15 @@ export class Workspace {
   }
 
   /**
-   * 写入产物。不覆盖已有版本：同一产物再次写入时版本号递增、生成新 id 且 supersedes 指向旧 id。
-   * 若调用方显式给出 version，则必须等于自动递增结果，否则拒绝。
+   * 写入产物（不可变记录 + 新版本新 id）。
+   * - logicalKey 稳定；同一 logicalKey 再次写入时 version 严格递增，并生成新 id `<logicalKey>-v<version>`
+   * - supersedes 指向上一版本的具体版本 id；首版省略
+   * - 禁止覆盖已有记录：显式传入已存在的 id 直接拒绝
    */
   writeArtifact(input) {
     if (!isPlainObject(input)) throw new WorkspaceError('INVALID_ARTIFACT', '产物入参必须是普通对象');
     const {
+      logicalKey,
       id,
       type,
       producedBy,
@@ -122,7 +123,10 @@ export class Workspace {
       version
     } = input;
 
-    if (typeof id !== 'string' || !ID_PATTERN.test(id)) {
+    if (typeof logicalKey !== 'string' || !KEY_PATTERN.test(logicalKey) || VERSION_SUFFIX.test(logicalKey)) {
+      throw new WorkspaceError('INVALID_ARTIFACT', `logicalKey 不合法（不得带 -vN 版本后缀）：${String(logicalKey)}`);
+    }
+    if (id !== undefined && (typeof id !== 'string' || !KEY_PATTERN.test(id))) {
       throw new WorkspaceError('INVALID_ARTIFACT', `产物 id 不合法：${String(id)}`);
     }
     if (!ARTIFACT_TYPES.includes(type)) {
@@ -152,52 +156,54 @@ export class Workspace {
     this.validateRefs(sourceIds);
     if (supersedes !== undefined) {
       if (typeof supersedes !== 'string' || !this.#artifacts.has(supersedes)) {
-        throw new WorkspaceError('UNKNOWN_REFERENCE', `supersedes 指向的产物不存在：${String(supersedes)}`, { id: supersedes });
+        const hint = typeof supersedes === 'string' && this.#lineages.has(supersedes)
+          ? 'supersedes 必须指向具体版本 id，不能使用 logicalKey'
+          : 'supersedes 指向的产物不存在';
+        throw new WorkspaceError('UNKNOWN_REFERENCE', `${hint}：${String(supersedes)}`, { id: supersedes });
       }
     }
 
-    const { base, explicitVersion } = splitVersionedId(id);
-    const existingIds = this.#lineages.get(base) ?? [];
-    const latest = existingIds.length > 0 ? this.#artifacts.get(existingIds[existingIds.length - 1]) : null;
-    let artifactId;
-    let resolvedVersion;
-    let resolvedSupersedes;
+    // 禁止覆盖：显式 id 已存在时直接失败（即使内容相同也不覆盖）
+    if (id !== undefined && this.#artifacts.has(id)) {
+      throw new WorkspaceError('OVERWRITE_FORBIDDEN', `禁止覆盖已有产物记录：${id}（新版本必须生成新 id）`, { id });
+    }
 
+    const existingIds = this.#lineages.get(logicalKey) ?? [];
+    const latest = existingIds.length > 0 ? this.#artifacts.get(existingIds[existingIds.length - 1]) : null;
+    const nextVersion = latest ? latest.version + 1 : 1;
+    if (version !== undefined && (!Number.isInteger(version) || version !== nextVersion)) {
+      throw new WorkspaceError('VERSION_CONFLICT', `版本号冲突：期望 ${nextVersion}，收到 ${String(version)}`);
+    }
+    const expectedId = `${logicalKey}-v${nextVersion}`;
+    if (id !== undefined && id !== expectedId) {
+      throw new WorkspaceError('ID_MISMATCH', `显式 id 必须等于 ${expectedId}，收到 ${id}`, { id, expectedId });
+    }
+    if (this.#artifacts.has(expectedId)) {
+      throw new WorkspaceError('OVERWRITE_FORBIDDEN', `禁止覆盖已有产物记录：${expectedId}`, { id: expectedId });
+    }
+
+    let resolvedSupersedes;
     if (!latest) {
-      const requestedVersion = version !== undefined ? version : (explicitVersion ?? 1);
-      if (!Number.isInteger(requestedVersion) || requestedVersion !== 1) {
-        throw new WorkspaceError('VERSION_CONFLICT', `新产物首版必须为版本 1，收到：${String(requestedVersion)}`);
-      }
       if (supersedes !== undefined) {
-        throw new WorkspaceError('SUPERSEDES_MISMATCH', '新产物不能设置 supersedes（应引用同一产物的上一版本）');
+        throw new WorkspaceError('SUPERSEDES_MISMATCH', '首版不能设置 supersedes', { supersedes });
       }
-      artifactId = id;
-      resolvedVersion = 1;
     } else {
-      const nextVersion = latest.version + 1;
-      if (version !== undefined && version !== nextVersion) {
-        throw new WorkspaceError('VERSION_CONFLICT', `版本号冲突：期望 ${nextVersion}，收到 ${String(version)}`);
-      }
-      if (explicitVersion !== null && explicitVersion > nextVersion) {
-        throw new WorkspaceError('VERSION_CONFLICT', `版本号冲突：期望 ${nextVersion}，收到 ${explicitVersion}`);
-      }
       if (supersedes !== undefined && supersedes !== latest.id) {
-        throw new WorkspaceError('SUPERSEDES_MISMATCH', `supersedes 必须指向上一版本 ${latest.id}`);
+        throw new WorkspaceError('SUPERSEDES_MISMATCH', `supersedes 必须指向上一版本 ${latest.id}`, {
+          supersedes,
+          expected: latest.id
+        });
       }
-      resolvedVersion = nextVersion;
       resolvedSupersedes = latest.id;
-      artifactId = explicitVersion === nextVersion ? id : `${base}-v${nextVersion}`;
-      if (this.#artifacts.has(artifactId)) {
-        throw new WorkspaceError('VERSION_CONFLICT', `产物版本已存在：${artifactId}`);
-      }
     }
 
     const frozenToolIds = deepFreeze([...toolIds]);
     const frozenSourceIds = deepFreeze([...sourceIds]);
     const content = {
-      id: artifactId,
+      id: expectedId,
+      logicalKey,
       type,
-      version: resolvedVersion,
+      version: nextVersion,
       producedBy,
       toolIds: frozenToolIds,
       sourceIds: frozenSourceIds,
@@ -217,6 +223,7 @@ export class Workspace {
         refs: [artifact.id, ...artifact.sourceIds],
         payload: {
           artifactId: artifact.id,
+          logicalKey: artifact.logicalKey,
           type: artifact.type,
           version: artifact.version,
           hash: artifact.hash,
@@ -227,9 +234,9 @@ export class Workspace {
 
     this.#artifacts.set(artifact.id, artifact);
     this.#order.push(artifact.id);
-    const lineage = this.#lineages.get(base) ?? [];
+    const lineage = this.#lineages.get(logicalKey) ?? [];
     lineage.push(artifact.id);
-    this.#lineages.set(base, lineage);
+    this.#lineages.set(logicalKey, lineage);
     return artifact;
   }
 
@@ -250,16 +257,20 @@ export class Workspace {
     return Object.freeze(type === undefined ? all : all.filter((a) => a.type === type));
   }
 
-  /** 返回某产物谱系的全部版本（按版本顺序）。入参可以是产物 id 或逻辑 base id。 */
-  lineage(idOrBase) {
-    if (typeof idOrBase !== 'string') return Object.freeze([]);
-    const { base } = splitVersionedId(idOrBase);
-    const ids = this.#lineages.get(base) ?? this.#lineages.get(idOrBase) ?? [];
+  /** 返回某产物谱系的全部版本（按版本顺序）。入参可以是具体版本 id 或 logicalKey（仅用于查询）。 */
+  lineage(keyOrId) {
+    if (typeof keyOrId !== 'string') return Object.freeze([]);
+    let key = keyOrId;
+    if (!this.#lineages.has(key)) {
+      const artifact = this.#artifacts.get(key);
+      if (artifact) key = artifact.logicalKey;
+    }
+    const ids = this.#lineages.get(key) ?? [];
     return Object.freeze(ids.map((id) => this.#artifacts.get(id)));
   }
 
-  latest(idOrBase) {
-    const versions = this.lineage(idOrBase);
+  latest(keyOrId) {
+    const versions = this.lineage(keyOrId);
     return versions.length > 0 ? versions[versions.length - 1] : undefined;
   }
 
