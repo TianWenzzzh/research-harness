@@ -1,8 +1,8 @@
 # 研枢 PRD v1（T-01）
 
-> 版本：v1.0 · 2026-12-16 · 负责：产品与用户研究（T-01，P0）  
+> 版本：v1.1 · 2026-12-16 · 负责：产品与用户研究（T-01，P0）  
 > 状态：G0/G1 草案；工作名「研枢」暂定（D005）、首期演示任务（D007）待负责人 G0 确认。**截至本版：产品代码=未开始，可点原型=未开始，真人测试=0；全部 P0=未验证。**  
-> 事实源：`docs/00-brief.md`、`docs/01-rubric-map.md`、`docs/02-evidence-protocol.md`、`docs/contracts.md`（v0.2）、`docs/roadmap.md`。冲突时以 Brief/契约为准并回写本文件；逐项核验见 [acceptance.md](acceptance.md)。
+> 事实源：`docs/00-brief.md`、`docs/01-rubric-map.md`、`docs/02-evidence-protocol.md`、`docs/03-decisions.md`（含 D010/D011）、`docs/contracts.md`（当前 v0.2；D011 将更新至 v0.2.1）、`docs/roadmap.md`。冲突时以 Brief/裁定/契约为准并回写本文件；逐项核验见 [acceptance.md](acceptance.md)。
 
 ## 1. 用户与问题
 
@@ -23,19 +23,20 @@
 - **首期演示任务**：高中生数学成绩影响因素（拟用 UCI Student Performance 公开数据集，D007 待确认）。**来源/许可证/哈希校验完成前不得写成已内置**；证据卡候选见 `docs/research/evidence-card-sources-20261216.md`。
 - **边界**：观察性数据只做到相关/分组等描述与预先声明的分析，不写因果；不联网核实文献真伪；模型仅 P1 可选增强。
 
-## 3. 主流程（7 个用户可见阶段）
+## 3. 主流程（7 阶段：FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE）
 
-| # | 阶段 | 用户看到什么 | 关键产物 | 人在哪里介入 |
+| # | 阶段（契约阶段键） | 用户看到什么 | 关键产物 | 人在哪里介入 |
 |---|---|---|---|---|
-| 1 | 界定问题 | 研究问题、范围、不回答什么、交付物 | mission_brief | 可确认/编辑任务简报 |
-| 2 | 证据侦察 | 证据卡：来源、原文片段、类别（真实/演示语料等）、相关性 | evidence_set | 无依据显示“待补充” |
-| 3 | 研究设计 | 变量、指标、分析计划、局限 | protocol | 可选确认计划 |
-| 4 | 数据分析 | 数据画像、描述统计/分组/相关等，均带样本量 n 与缺失处理 | dataset_profile、analysis | — |
-| 5 | 证据链草稿 | 分节草稿；每条事实/数字主张挂引用或标 needs_evidence | claim_ledger、draft | — |
-| 6 | 审稿与闸门 | Reviewer/Verifier finding（blocker/major/minor）与建议动作 | review、gate 决定 | **必须**：采纳修改 / 手动改写 / 带理由忽略 |
-| 7 | 定稿与导出 | 研究档案 Markdown + JSON bundle + 轨迹/回放 | dossier | 可回放、导出 |
+| 1 | 界定问题 `FRAME` | 研究问题、范围、不回答什么、交付物 | mission_brief | 可确认/编辑任务简报 |
+| 2 | 证据侦察 `SCOUT` | 证据卡：来源、原文片段、类别（真实/演示语料等）、相关性 | evidence_set | 无依据显示“待补充” |
+| 3 | 研究设计 `DESIGN` | 变量、指标、分析计划、局限 | protocol | 可选确认计划 |
+| 4 | 数据分析 `ANALYZE` | 数据画像、描述统计/分组/相关等，均带样本量 n 与缺失处理 | dataset_profile、analysis | — |
+| 5 | 证据链草稿 `DRAFT` | 分节草稿；每条事实/数字主张挂引用或标 needs_evidence | claim_ledger、draft | — |
+| 6 | 审稿 `REVIEW` | Reviewer/Verifier finding（blocker/major/minor）与建议动作 | review（finding 清单与建议动作） | **必须**：REVIEW 后进入 REVIEW 与 FINALIZE 之间的 `HUMAN_GATE` 门控等待人工处理 finding（采纳修改 / 手动改写 / 带理由忽略） |
+| 7 | 定稿与导出 `FINALIZE` | 研究档案 Markdown + JSON bundle + 轨迹/回放 | dossier、gate 决定 | 可回放、导出 |
 
-> 契约枚举将人工闸门单列为 `HUMAN_GATE`；产品对用户呈现合并为“审稿与闸门”，共 7 个用户可见阶段（与 Brief §3.2 一致）。
+> 阶段口径依据 **D010**（负责人裁定，2026-12-16）：7 阶段统一为 `FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`；`HUMAN_GATE` 是 `REVIEW` 与 `FINALIZE` 之间的门控等待状态/门控节点（runtime 可表达为 step/phase 状态），**不另算第 8 阶段**。UI 阶段轨展示 7 个阶段，闸门等待状态挂在 REVIEW→FINALIZE 之间呈现。  
+> 产物版本语义依据 **D011**（负责人裁定，2026-12-16）：采用“不可变记录 + 新版本新 id”——稳定 `logicalKey` + 递增 `version` + 唯一 `id`；`supersedes` 指向上一版本 id；禁止覆盖已有记录；所有引用固定到具体版本 id（`docs/contracts.md` 由工程更新至 v0.2.1）。
 
 ## 4. P0（必须能演示）
 
@@ -43,9 +44,9 @@
 
 | 编号 | P0 能力 | 可观察验收标准 |
 |---|---|---|
-| P0-1 | 内置演示任务 7 阶段真实跑通 | 离线打开页面点击运行后，7 个阶段状态依次由待运行变为完成；每阶段产物可点开且非空；审稿阶段出现 ≥1 条 blocker finding；全程不依赖网络/模型 Key/多进程，产物由运行时代码现算而非静态截图。 |
+| P0-1 | 内置演示任务 7 阶段真实跑通 | 离线打开页面点击运行后，7 个阶段（`FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`）状态依次由待运行变为完成；REVIEW 与 FINALIZE 之间出现 `HUMAN_GATE` 门控等待状态（如 waiting_human，可表达为 step/phase 状态），人工处理后进入 FINALIZE；每阶段产物可点开且非空；REVIEW 阶段出现 ≥1 条 blocker finding；全程不依赖网络/模型 Key/多进程，产物由运行时代码现算而非静态截图。 |
 | P0-2 | 证据卡与主张台账 | 草稿中每条数字/事实主张带引用编号；点击可回到对应证据卡或分析产物；无依据主张显示 needs_evidence/unsupported 且被 Reviewer 标出；引用不存在的 ID 时 Verifier 返回 fail（红队反例验证）。 |
-| P0-3 | 人工闸门交互与留痕 | 闸门显示 finding 与建议动作；可执行 采纳修改 / 手动改写 / 带理由忽略；选择忽略而不填理由不能提交；决定写入运行轨迹并生成新草稿版本；存在 open blocker 时不能定稿（带理由 override 记为 overridden）。 |
+| P0-3 | 人工闸门交互与留痕 | 在 REVIEW 与 FINALIZE 之间的 `HUMAN_GATE` 门控中显示 finding 与建议动作；可执行 采纳修改 / 手动改写 / 带理由忽略；选择忽略而不填理由不能提交；决定写入运行轨迹并生成新草稿版本（按 D011：稳定 logicalKey + 递增 version + 新唯一 id，旧记录不可覆盖）；存在 open blocker 时不能离开 `HUMAN_GATE` 定稿（带理由 override 记为 overridden）。 |
 | P0-4 | 运行轨迹、回放与导出 | 轨迹按 seq 展示事件；回放内置任务后产物规范化哈希与首次一致；导出包含 `research-dossier.md` 与 `run-bundle.json`（mission、events、artifacts、evidence、claims、findings、decisions、hashes、limitations）。 |
 | P0-5 | 新建任务（最小） | 用户输入自己的研究问题并粘贴 CSV/资料，无需模型 Key 可产出基础产物（任务简报、数据画像、描述统计、带引用草稿或明确占位）；无法完成处明确显示“需要补充资料/需要模型”，不伪造引用或统计结果。 |
 | P0-6 | 离线与基础可用性 | 断网、单文件/静态站点可直接打开；0 console error、0 外部请求；320px 与桌面宽度均可用；键盘可完成“运行→闸门→导出”；文本对比度达到 WCAG AA 基线（自动检查+人工走查，不宣称无障碍合规）。 |
