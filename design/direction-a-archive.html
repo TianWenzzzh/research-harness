@@ -1,0 +1,1754 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>研枢 · 方向 A「纸面档案」视觉方向稿（离线可点原型）</title>
+<style>
+  :root{
+    --paper:#f2ecdf;
+    --paper-deep:#e9e0cd;
+    --surface:#fbf7ee;
+    --surface-raised:#fffdf7;
+    --ink:#241f1a;
+    --ink-soft:#463d33;
+    --muted:#685e50;
+    --line:#d6cbb6;
+    --line-strong:#b6a88e;
+    --accent:#9c3526;
+    --accent-deep:#7e291d;
+    --accent-wash:#f3dfd9;
+    --ok:#285c42;
+    --ok-wash:#dfece3;
+    --warn:#7a5310;
+    --warn-wash:#f3e6cd;
+    --danger:#9c2f26;
+    --danger-wash:#f6dfda;
+    --info:#2b5468;
+    --info-wash:#dfe9ee;
+    --focus:#1d5f8a;
+    --shadow:0 1px 0 rgba(36,31,26,.05), 0 14px 34px -26px rgba(36,31,26,.55);
+    --serif:"Noto Serif CJK SC","Source Han Serif SC","Songti SC","STSong","SimSun",Georgia,"Times New Roman",serif;
+    --sans:"Noto Sans CJK SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Source Han Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"SFMono-Regular","JetBrains Mono","Cascadia Mono",Consolas,"Liberation Mono",Menlo,"Noto Sans Mono CJK SC",monospace;
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:15px;
+    line-height:1.65;
+    background-color:var(--paper);
+    background-image:radial-gradient(rgba(36,31,26,.045) .7px, transparent .7px);
+    background-size:4px 4px;
+    -webkit-font-smoothing:antialiased;
+  }
+  [hidden]{display:none !important}
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .gate-head h1[tabindex="-1"]:focus,#wbAlert[tabindex="-1"]:focus{outline:none}
+  .skip-link{
+    position:absolute;left:12px;top:-48px;z-index:60;
+    background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:2px;text-decoration:none;
+  }
+  .skip-link:focus{top:8px}
+  .mono{font-family:var(--mono);font-size:.82em;letter-spacing:.01em}
+  .eyebrow{
+    font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin:0 0 10px;
+  }
+  .draft-bar{
+    background:var(--ink);color:#f2ecdf;font-size:.74rem;line-height:1.5;
+    padding:6px 16px;display:flex;gap:10px;justify-content:center;align-items:center;text-align:center;flex-wrap:wrap;
+  }
+  .draft-bar strong{font-weight:600;letter-spacing:.04em}
+  .draft-bar .dot{width:6px;height:6px;border-radius:50%;background:#d9a04a;display:inline-block;flex:none}
+
+  /* ---------- masthead ---------- */
+  .masthead{
+    max-width:1320px;margin:0 auto;padding:14px 24px 12px;
+    display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+    border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex;align-items:baseline;gap:10px;text-decoration:none;margin-right:auto}
+  .brand-mark{
+    width:34px;height:34px;border:1.5px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;
+    font-family:var(--serif);font-weight:700;font-size:18px;background:var(--surface-raised);flex:none;
+    box-shadow:3px 3px 0 var(--accent);transform:translate(-1px,-1px);
+  }
+  .brand-name{font-family:var(--serif);font-weight:700;font-size:21px;letter-spacing:.06em}
+  .brand-sub{font-size:.72rem;color:var(--muted);letter-spacing:.08em}
+  .proto-nav{display:flex;align-items:center;gap:2px;background:var(--paper-deep);border:1px solid var(--line);padding:3px;border-radius:3px;flex-wrap:wrap}
+  .proto-nav button{
+    border:0;background:transparent;padding:6px 12px;border-radius:2px;font-size:.82rem;color:var(--ink-soft);min-height:34px;
+  }
+  .proto-nav button[aria-current="true"]{background:var(--surface-raised);color:var(--ink);font-weight:600;box-shadow:0 1px 0 var(--line)}
+  .ghost-btn{
+    border:1px solid var(--line-strong);background:transparent;padding:6px 12px;border-radius:2px;font-size:.82rem;min-height:34px;color:var(--ink-soft);
+  }
+  .ghost-btn:hover{background:var(--surface)}
+
+  /* ---------- shared layout ---------- */
+  .wrap{max-width:1320px;margin:0 auto;padding:0 24px}
+  .screen{padding-bottom:56px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:2px;
+    padding:10px 18px;font-weight:600;font-size:.92rem;border:1px solid transparent;min-height:44px;
+    transition:background-color .16s ease, border-color .16s ease, color .16s ease, transform .16s ease;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn-primary{background:var(--accent);color:#fff8ef;border-color:var(--accent-deep);box-shadow:2px 2px 0 var(--ink)}
+  .btn-primary:hover{background:var(--accent-deep)}
+  .btn-primary:disabled{background:var(--line-strong);border-color:var(--line-strong);color:var(--surface);box-shadow:none;cursor:not-allowed}
+  .btn-secondary{background:var(--surface-raised);color:var(--ink);border-color:var(--ink)}
+  .btn-secondary:hover{background:var(--surface)}
+  .btn-quiet{background:transparent;color:var(--ink-soft);border-color:var(--line-strong)}
+  .btn-quiet:hover{background:var(--surface)}
+  .btn-small{padding:5px 11px;min-height:34px;font-size:.8rem;font-weight:500;box-shadow:none}
+  .btn-danger-quiet{background:transparent;border-color:#c99a92;color:var(--danger)}
+  .btn-danger-quiet:hover{background:var(--danger-wash)}
+  .btn-ok{background:var(--ok);color:#f4fbf6;border-color:#1e4833}
+  .btn-ok:hover{background:#1f4b34}
+  .tag{
+    display:inline-flex;align-items:center;gap:5px;font-size:.72rem;font-weight:600;line-height:1.4;
+    padding:2px 8px;border:1px solid var(--line-strong);border-radius:2px;background:var(--surface);color:var(--ink-soft);
+    white-space:nowrap;
+  }
+  .tag-demo{background:var(--warn-wash);border-color:#c7a663;color:var(--warn)}
+  .tag-ok{background:var(--ok-wash);border-color:#8eb09b;color:var(--ok)}
+  .tag-warn{background:var(--warn-wash);border-color:#c7a663;color:var(--warn)}
+  .tag-danger{background:var(--danger-wash);border-color:#cf9a91;color:var(--danger)}
+  .tag-info{background:var(--info-wash);border-color:#9bb8c6;color:var(--info)}
+  .seal{
+    display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.78rem;letter-spacing:.08em;
+    padding:4px 12px;border:2px double currentColor;border-radius:2px;transform:rotate(-1.2deg);white-space:nowrap;
+  }
+  .seal-danger{color:var(--danger);background:var(--danger-wash)}
+  .seal-ok{color:var(--ok);background:var(--ok-wash)}
+  .seal-warn{color:var(--warn);background:var(--warn-wash)}
+  .note-line{font-size:.78rem;color:var(--muted);line-height:1.55}
+
+  /* ---------- landing ---------- */
+  .hero{padding-top:38px;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);gap:44px;align-items:start}
+  .hero h1{
+    font-family:var(--serif);font-weight:700;font-size:clamp(1.85rem,3.6vw,3.05rem);
+    line-height:1.3;letter-spacing:.01em;margin:0 0 18px;
+  }
+  .hero h1 em{font-style:normal;color:var(--accent);border-bottom:2px solid rgba(156,53,38,.35);padding-bottom:1px}
+  .lede{font-size:1.02rem;color:var(--ink-soft);max-width:56ch;margin:0 0 22px}
+  .trust-row{display:flex;flex-wrap:wrap;gap:8px 10px;margin:0 0 24px;padding:0;list-style:none}
+  .trust-row li{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--ink-soft)}
+  .trust-row li::before{content:"";width:6px;height:6px;background:var(--accent);display:inline-block;flex:none;transform:rotate(45deg)}
+  .ask-card{
+    background:var(--surface-raised);border:1px solid var(--line-strong);border-top:3px solid var(--ink);
+    padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;
+  }
+  .ask-card::after{
+    content:"研究任务卡 · MISSION";position:absolute;top:-11px;right:14px;background:var(--ink);color:var(--surface);
+    font-family:var(--mono);font-size:.62rem;letter-spacing:.1em;padding:2px 8px;
+  }
+  .field-label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+  .field-label .edit-hint{font-weight:400;font-family:var(--mono);font-size:.68rem;letter-spacing:.04em}
+  .question-input{
+    width:100%;border:0;border-bottom:2px solid var(--ink);background:transparent;
+    font-family:var(--serif);font-size:1.22rem;font-weight:700;line-height:1.45;padding:8px 2px 10px;color:var(--ink);
+  }
+  .question-input:hover{background:rgba(255,253,247,.7)}
+  .question-input:focus{outline:2px solid var(--focus);outline-offset:3px;background:var(--surface-raised)}
+  .field-hint{margin:8px 0 14px;font-size:.76rem;color:var(--muted);line-height:1.55}
+  .cta-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .run-panel{border:1px dashed var(--line-strong);background:var(--surface);padding:12px 14px;margin-top:14px}
+  .run-panel .run-head{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:.82rem;font-weight:600}
+  .run-bar{height:6px;background:var(--paper-deep);margin:10px 0 8px;overflow:hidden;border:1px solid var(--line)}
+  .run-bar span{display:block;height:100%;width:0%;background:var(--accent);transition:width .22s linear}
+  .run-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:5px}
+  .run-steps li{font-size:.72rem;padding:1px 7px;border:1px solid var(--line);color:var(--muted);background:var(--surface-raised)}
+  .run-steps li[data-state="active"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+  .run-steps li[data-state="done"]{border-color:#9ab5a3;color:var(--ok);background:var(--ok-wash)}
+
+  .hero-side{display:grid;gap:18px}
+  .index-card,.excerpt-card{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);padding:16px 18px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .card-title{font-family:var(--serif);font-weight:700;font-size:1.02rem;margin:0}
+  .stage-index{list-style:none;margin:0;padding:0;counter-reset:st}
+  .stage-index li{
+    display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:baseline;
+    padding:7px 0;border-bottom:1px solid var(--line);font-size:.88rem;
+  }
+  .stage-index li:last-child{border-bottom:0}
+  .stage-index .num{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+  .stage-index .role{display:block;font-size:.7rem;color:var(--muted);line-height:1.4}
+  .stage-index .st{font-size:.7rem;font-weight:600;letter-spacing:.02em}
+  .st-done{color:var(--ok)}
+  .st-wait{color:var(--danger)}
+  .st-pending{color:var(--muted)}
+  .excerpt-card{background:var(--surface-raised);border-left:3px solid var(--danger)}
+  .excerpt-quote{font-family:var(--serif);font-size:1rem;font-weight:700;line-height:1.55;margin:6px 0 8px}
+  .excerpt-quote mark{background:var(--danger-wash);color:var(--danger);padding:0 2px}
+  .excerpt-finding{font-size:.82rem;color:var(--ink-soft);margin:0 0 10px}
+  .excerpt-finding strong{color:var(--danger)}
+  .hero-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--line);background:var(--surface);margin-top:26px}
+  .hero-facts div{padding:14px 16px;border-right:1px solid var(--line)}
+  .hero-facts div:last-child{border-right:0}
+  .hero-facts b{display:block;font-family:var(--serif);font-size:1rem;margin-bottom:2px}
+  .hero-facts span{font-size:.78rem;color:var(--muted);line-height:1.5;display:block}
+
+  /* ---------- workbench ---------- */
+  .alert-banner{
+    margin:18px 0 0;background:var(--danger-wash);border:1px solid #cf9a91;border-left:4px solid var(--danger);
+    padding:11px 16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  }
+  .alert-banner p{margin:0;font-size:.88rem}
+  .alert-banner strong{color:var(--danger)}
+  .alert-banner.ok{background:var(--ok-wash);border-color:#8eb09b;border-left-color:var(--ok)}
+  .alert-banner.ok strong{color:var(--ok)}
+  .wb-grid{
+    margin-top:18px;display:grid;grid-template-columns:220px minmax(0,1fr) 310px;gap:20px;align-items:start;
+  }
+  .rail{
+    border:1px solid var(--line);background:var(--surface);padding:14px 14px 12px;position:sticky;top:12px;min-width:0;
+  }
+  .rail h2,.inspector h2{font-family:var(--mono);font-size:.68rem;letter-spacing:.12em;color:var(--muted);margin:0 0 10px;font-weight:600}
+  .rail-list{list-style:none;margin:0 0 14px;padding:0}
+  .rail-item{
+    width:100%;text-align:left;display:grid;grid-template-columns:24px minmax(0,1fr);gap:8px;
+    padding:8px 8px;border:0;border-left:2px solid transparent;background:transparent;border-radius:2px;
+  }
+  .rail-item:hover{background:var(--paper)}
+  .rail-item[aria-current="step"]{background:var(--paper);border-left-color:var(--ink)}
+  .rail-item .n{font-family:var(--mono);font-size:.72rem;color:var(--muted);padding-top:2px}
+  .rail-item .t{display:block;font-weight:600;font-size:.86rem;line-height:1.4}
+  .rail-item .r{display:block;font-size:.72rem;color:var(--muted);line-height:1.45}
+  .rail-item .s{display:inline-block;margin-top:3px;font-size:.68rem;font-weight:600}
+  .rail-item[data-status="waiting_human"] .s{color:var(--danger)}
+  .rail-item[data-status="done"] .s{color:var(--ok)}
+  .rail-item[data-status="pending"] .s{color:var(--muted)}
+  .rail-item[data-status="running"] .s{color:var(--warn)}
+  .run-stats{border-top:1px solid var(--line);padding-top:10px;font-size:.74rem;color:var(--muted);line-height:1.7}
+  .run-stats b{color:var(--ink-soft);font-weight:600}
+
+  .canvas{border:1px solid var(--line);background:var(--surface);min-width:0;box-shadow:var(--shadow)}
+  .tabs{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--paper-deep);overflow-x:auto}
+  .tabs button{
+    border:0;background:transparent;padding:10px 14px;font-size:.82rem;color:var(--ink-soft);
+    border-bottom:2px solid transparent;white-space:nowrap;min-height:42px;
+  }
+  .tabs button:hover{background:rgba(255,253,247,.55)}
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+  .tab-count{font-family:var(--mono);font-size:.68rem;margin-left:4px;color:var(--muted)}
+  .tab-count.danger{color:var(--danger);font-weight:700}
+  .panel{padding:22px 24px 26px;min-width:0}
+  .panel-head{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;margin-bottom:6px}
+  .panel-title{font-family:var(--serif);font-size:1.28rem;font-weight:700;margin:0}
+  .panel-meta{font-size:.76rem;color:var(--muted);margin:2px 0 0}
+  .demo-note{
+    margin:12px 0 16px;padding:7px 11px;border:1px dashed #c7a663;background:#fbf3e2;
+    font-size:.76rem;color:var(--warn);display:flex;gap:8px;align-items:flex-start;line-height:1.5;
+  }
+  .demo-note::before{content:"演示占位";font-family:var(--mono);font-size:.66rem;font-weight:700;border:1px solid #c7a663;padding:0 5px;flex:none;margin-top:1px}
+
+  /* draft */
+  .draft-paper{max-width:70ch;margin:0 auto;padding:4px 0}
+  .draft-title{font-family:var(--serif);font-size:1.5rem;line-height:1.4;margin:0 0 6px}
+  .draft-byline{font-size:.76rem;color:var(--muted);margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .draft-paper h3{font-family:var(--serif);font-size:1.02rem;margin:22px 0 8px;padding-left:10px;border-left:3px solid var(--ink)}
+  .claim{
+    display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;
+    padding:8px 10px 8px 12px;margin:5px 0;border-radius:2px;position:relative;
+  }
+  .claim:hover{background:var(--paper);border-color:var(--line)}
+  .claim[aria-pressed="true"]{background:var(--surface-raised);border-color:var(--line-strong);box-shadow:inset 0 0 0 1px var(--line)}
+  .claim .claim-text{font-family:var(--serif);font-size:.98rem;line-height:1.7;display:block}
+  .claim .claim-foot{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:6px}
+  .claim-flag{font-family:var(--mono);font-size:.64rem;font-weight:700;letter-spacing:.04em;padding:2px 6px;border:1px solid currentColor;border-radius:2px}
+  .claim-flag.ok{color:var(--ok)}
+  .claim-flag.weak{color:var(--warn)}
+  .claim-flag.danger{color:var(--danger);background:var(--danger-wash)}
+  .claim-flag.overridden{color:var(--warn);background:var(--warn-wash)}
+  .ref-chip{
+    font-family:var(--mono);font-size:.66rem;padding:1px 6px;border:1px solid var(--line-strong);
+    background:var(--surface);color:var(--ink-soft);border-radius:2px;
+  }
+  .claim.danger{background:#fdf3f0;border-left-color:var(--danger)}
+  .claim.danger[aria-pressed="true"]{border-color:#cf9a91;border-left-color:var(--danger)}
+  .claim.overridden{background:#fcf6e9;border-left-color:var(--warn)}
+  .claim.fixed .claim-text{text-decoration:none}
+  .claim .edited-mark{font-size:.7rem;color:var(--ok);font-weight:600}
+
+  /* evidence cards */
+  .card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .evidence-card{border:1px solid var(--line);background:var(--surface-raised);padding:13px 14px;min-width:0}
+  .evidence-head{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px}
+  .evidence-card h4{font-family:var(--serif);font-size:.98rem;margin:0;line-height:1.45}
+  .evidence-quote{font-size:.86rem;color:var(--ink-soft);margin:6px 0 8px;padding-left:10px;border-left:2px solid var(--line-strong)}
+  .evidence-meta{font-size:.72rem;color:var(--muted);line-height:1.6}
+  .kv-table{width:100%;border-collapse:collapse;font-size:.84rem}
+  .kv-table th,.kv-table td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  .kv-table th{background:var(--paper-deep);font-weight:600;font-size:.76rem;white-space:nowrap}
+  .table-scroll{overflow-x:auto;max-width:100%}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+  .stat-card{border:1px solid var(--line);background:var(--surface-raised);padding:11px 12px}
+  .stat-card .k{font-size:.72rem;color:var(--muted);display:block;line-height:1.4}
+  .stat-card .v{font-family:var(--mono);font-size:1.28rem;font-weight:700;display:block;margin-top:2px}
+  .stat-card .v small{font-size:.62rem;font-weight:600;color:var(--warn);margin-left:3px}
+  .callout{border:1px solid #c7a663;background:var(--warn-wash);padding:10px 12px;font-size:.82rem;color:#5d3f0a;margin:12px 0;line-height:1.6}
+  .callout strong{font-weight:700}
+  .finding-row{border:1px solid var(--line);background:var(--surface-raised);padding:12px 14px;margin:10px 0}
+  .finding-row.blocker{border-left:3px solid var(--danger)}
+  .finding-row.minor{border-left:3px solid var(--line-strong)}
+  .finding-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:5px}
+  .finding-row p{margin:4px 0;font-size:.86rem}
+  .trace{list-style:none;margin:0;padding:0;border-left:1px solid var(--line);margin-left:8px}
+  .trace li{position:relative;padding:0 0 12px 16px;font-size:.8rem}
+  .trace li::before{content:"";position:absolute;left:-4px;top:7px;width:7px;height:7px;border-radius:50%;background:var(--surface);border:1.5px solid var(--ink-soft)}
+  .trace li[data-kind="blocker"]::before{border-color:var(--danger);background:var(--danger)}
+  .trace li[data-kind="done"]::before{border-color:var(--ok);background:var(--ok)}
+  .trace .seq{font-family:var(--mono);font-size:.68rem;color:var(--muted);margin-right:6px}
+  .trace .ev-type{font-family:var(--mono);font-size:.72rem;font-weight:700;margin-right:6px}
+  .trace .ev-actor{font-size:.7rem;border:1px solid var(--line-strong);padding:0 5px;border-radius:2px;background:var(--surface);white-space:nowrap}
+  .trace .ev-detail{display:block;color:var(--ink-soft);margin-top:2px}
+
+  /* inspector */
+  .inspector{border:1px solid var(--line);background:var(--surface);padding:14px;position:sticky;top:12px;min-width:0}
+  .insp-empty{font-size:.8rem;color:var(--muted)}
+  .insp-block{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+  .insp-block:first-of-type{border-top:0;padding-top:0;margin-top:0}
+  .insp-label{font-family:var(--mono);font-size:.64rem;letter-spacing:.1em;color:var(--muted);margin:0 0 5px;font-weight:600}
+  .insp-claim{font-family:var(--serif);font-size:.92rem;font-weight:700;line-height:1.6;margin:0}
+  .insp-ev{border:1px solid var(--line);background:var(--surface-raised);padding:8px 9px;margin:6px 0;font-size:.78rem;line-height:1.55}
+  .insp-ev .id{font-family:var(--mono);font-size:.68rem;color:var(--muted);display:block}
+  .insp-ev b{display:block;font-weight:600;margin:1px 0 2px}
+  .insp-finding{background:var(--danger-wash);border:1px solid #cf9a91;padding:8px 9px;font-size:.78rem;color:#6d231c;line-height:1.55;margin-top:6px}
+  .insp-finding.overridden{background:var(--warn-wash);border-color:#c7a663;color:var(--warn)}
+  .insp-finding.ok{background:var(--ok-wash);border-color:#8eb09b;color:var(--ok)}
+  .inspector .btn{width:100%;margin-top:10px}
+
+  /* ---------- gate screen ---------- */
+  .gate-head{padding:28px 0 6px;display:flex;justify-content:space-between;gap:20px;align-items:flex-end;flex-wrap:wrap}
+  .gate-head h1{font-family:var(--serif);font-size:clamp(1.55rem,2.8vw,2.2rem);margin:0 0 6px;line-height:1.3}
+  .gate-head p{margin:0;color:var(--ink-soft);max-width:68ch;font-size:.94rem}
+  .gate-status-strip{
+    display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    border:1px solid var(--line-strong);background:var(--surface-raised);padding:12px 16px;margin:16px 0 18px;
+  }
+  .gate-status-strip.blocked{border-left:4px solid var(--danger)}
+  .gate-status-strip.cleared{border-left:4px solid var(--ok);background:#f6faf5}
+  .gate-status-main{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .gate-status-main strong{font-size:.96rem}
+  .progress-dots{display:inline-flex;gap:5px;align-items:center}
+  .progress-dots i{width:22px;height:8px;border:1px solid var(--line-strong);background:var(--surface);display:block}
+  .progress-dots i.on{background:var(--ok);border-color:var(--ok)}
+  .progress-dots i.override{background:var(--warn);border-color:var(--warn)}
+  .gate-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+  .gate-list{display:grid;gap:14px}
+  .finding-card{border:1px solid var(--line-strong);background:var(--surface-raised);box-shadow:var(--shadow)}
+  .finding-card.is-resolved{border-color:#9ab5a3}
+  .finding-card.is-overridden{border-color:#c7a663}
+  .finding-card-head{padding:13px 18px 11px;border-bottom:1px solid var(--line);background:var(--surface);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .finding-card-head .fid{font-family:var(--mono);font-size:.72rem;color:var(--muted);margin-left:auto}
+  .finding-card-body{padding:16px 18px 18px}
+  .finding-title{font-family:var(--serif);font-size:1.08rem;font-weight:700;margin:0 0 8px}
+  .finding-quote{margin:0 0 10px;padding:9px 12px;background:var(--paper);border-left:3px solid var(--danger);font-family:var(--serif);font-size:.95rem;line-height:1.65}
+  .finding-msg{margin:0 0 10px;font-size:.9rem;color:var(--ink-soft)}
+  .suggest-box{border:1px dashed var(--line-strong);background:var(--surface);padding:10px 12px;font-size:.86rem;margin:0 0 12px;line-height:1.6}
+  .suggest-box b{font-family:var(--mono);font-size:.66rem;letter-spacing:.08em;color:var(--muted);display:block;margin-bottom:3px}
+  .action-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .decision-form{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+  .decision-form label{display:block;font-size:.8rem;font-weight:600;margin-bottom:5px}
+  .decision-form textarea{
+    width:100%;min-height:84px;resize:vertical;border:1px solid var(--line-strong);background:var(--surface-raised);
+    padding:9px 11px;border-radius:2px;line-height:1.6;font-size:.9rem;
+  }
+  .decision-form textarea:focus{outline:2px solid var(--focus);outline-offset:1px}
+  .form-hint{font-size:.74rem;color:var(--muted);margin:5px 0 9px}
+  .form-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .decision-result{margin-top:12px;padding:11px 13px;border:1px solid;font-size:.86rem;line-height:1.65}
+  .decision-result.ok{background:var(--ok-wash);border-color:#8eb09b;color:#1e4a35}
+  .decision-result.override{background:var(--warn-wash);border-color:#c7a663;color:#5d3f0a}
+  .decision-result b{display:block;margin-bottom:2px}
+  .decision-result .after-text{font-family:var(--serif);display:block;margin-top:4px;font-weight:600}
+  .gate-side{display:grid;gap:14px;position:sticky;top:12px}
+  .side-card{border:1px solid var(--line);background:var(--surface);padding:14px 15px}
+  .side-card h3{font-family:var(--serif);font-size:.98rem;margin:0 0 8px}
+  .rule-list{margin:0;padding-left:18px;font-size:.8rem;color:var(--ink-soft);line-height:1.7}
+  .rule-list li{margin-bottom:3px}
+  .side-card.locked{background:var(--surface)}
+  .finalize-state{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.88rem;margin-bottom:8px}
+  .finalize-state.blocked{color:var(--danger)}
+  .finalize-state.cleared{color:var(--ok)}
+  .decisions-list{list-style:none;margin:0;padding:0;font-size:.78rem;display:grid;gap:8px}
+  .decisions-list li{border-left:2px solid var(--line-strong);padding:2px 0 2px 9px;line-height:1.55}
+  .decisions-list li.override{border-left-color:var(--warn)}
+  .decisions-list li.ok{border-left-color:var(--ok)}
+  .decisions-empty{font-size:.78rem;color:var(--muted);margin:0}
+
+  /* dialog & toast */
+  dialog{
+    border:1px solid var(--line-strong);background:var(--surface-raised);padding:0;max-width:min(620px,calc(100vw - 24px));
+    width:100%;box-shadow:0 30px 70px -30px rgba(20,15,10,.6);color:var(--ink);
+  }
+  dialog::backdrop{background:rgba(28,23,18,.48)}
+  .dialog-head{padding:16px 20px 12px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+  .dialog-head > div{min-width:0}
+  .dialog-head .btn{flex:none;white-space:nowrap;align-self:flex-start}
+  .dialog-head h2{font-family:var(--serif);font-size:1.2rem;margin:0 0 3px}
+  .dialog-head p{margin:0;font-size:.78rem;color:var(--muted)}
+  .dialog-body{padding:16px 20px 20px;max-height:70vh;overflow:auto}
+  .manifest{list-style:none;margin:0 0 14px;padding:0;border-top:1px solid var(--line)}
+  .manifest li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.84rem}
+  .manifest .k{color:var(--muted)}
+  .manifest .v{font-weight:600;text-align:right}
+  .dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(12px);
+    background:var(--ink);color:#f7f0e2;padding:10px 16px;font-size:.82rem;border-radius:2px;
+    box-shadow:0 16px 32px -16px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;
+    max-width:calc(100vw - 28px);z-index:70;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .page-foot{border-top:1px solid var(--line);margin-top:10px;padding:16px 24px 26px;font-size:.74rem;color:var(--muted)}
+  .page-foot .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:1120px){
+    .wb-grid{grid-template-columns:200px minmax(0,1fr)}
+    .inspector{grid-column:1 / -1;position:static}
+    .gate-grid{grid-template-columns:minmax(0,1fr) 280px}
+  }
+  @media (max-width:900px){
+    .hero{grid-template-columns:1fr;gap:26px;padding-top:26px}
+    .wb-grid{grid-template-columns:minmax(0,1fr)}
+    .rail{position:static;max-width:100%}
+    .rail-list{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x proximity;max-width:100%;min-width:0}
+    .rail-list li{flex:0 0 172px;min-width:0;scroll-snap-align:start}
+    .rail-item{width:100%;height:100%;border:1px solid var(--line);border-left-width:3px;background:var(--surface-raised)}
+    .gate-grid{grid-template-columns:1fr}
+    .gate-side{position:static}
+    .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    body{font-size:14.5px}
+    .wrap{padding:0 14px}
+    .masthead{padding:10px 14px;gap:10px}
+    .draft-bar{padding:6px 12px;font-size:.7rem}
+    .brand-sub{display:none}
+    .proto-nav{order:3;width:100%;justify-content:space-between}
+    .proto-nav button{flex:1;padding:6px 6px;font-size:.78rem}
+    .ghost-btn{order:2}
+    .hero h1{font-size:clamp(1.6rem,7.4vw,2rem)}
+    .ask-card{padding:15px 13px}
+    .question-input{font-size:1.05rem}
+    .cta-row .btn{width:100%}
+    .hero-facts{grid-template-columns:1fr}
+    .hero-facts div{border-right:0;border-bottom:1px solid var(--line)}
+    .hero-facts div:last-child{border-bottom:0}
+    .panel{padding:16px 14px 20px}
+    .card-grid{grid-template-columns:1fr}
+    .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .draft-title{font-size:1.25rem}
+    .finding-card-head{padding:11px 13px 9px}
+    .finding-card-body{padding:13px}
+    .gate-head{padding-top:20px}
+    .gate-status-strip{padding:11px 12px}
+    .dialog-head,.dialog-body{padding-left:14px;padding-right:14px}
+    .manifest li{flex-direction:column;gap:2px}
+    .manifest .v{text-align:left}
+    .rail-list li{flex-basis:156px}
+    .side-card{padding:12px 13px}
+  }
+  @media (min-width:641px) and (max-width:760px){
+    .card-grid{grid-template-columns:1fr}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition-duration:.01ms !important;animation-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+
+<div class="draft-bar" role="note">
+  <span class="dot" aria-hidden="true"></span>
+  <span><strong>设计方向稿 A · 纸面档案</strong> — 静态演示占位内容，非真实运行结果、非真实文献/数据；最终方向待负责人 5 秒测试后确定</span>
+</div>
+
+<header class="masthead">
+  <a class="brand" href="#" id="brandHome" aria-label="研枢 · 返回首屏">
+    <span class="brand-mark" aria-hidden="true">枢</span>
+    <span>
+      <span class="brand-name">研枢</span>
+      <span class="brand-sub">科研协作 Harness · 视觉方向 A</span>
+    </span>
+  </a>
+  <nav class="proto-nav" aria-label="原型页面切换">
+    <button type="button" data-go="landing" aria-current="true">① 首屏</button>
+    <button type="button" data-go="workbench">② 工作台结果</button>
+    <button type="button" data-go="gate">③ 审稿闸门</button>
+  </nav>
+  <button type="button" class="ghost-btn" id="btnReset">重置演示</button>
+</header>
+
+<main id="main" class="wrap">
+
+  <!-- ============ SCREEN 1: LANDING ============ -->
+  <section class="screen" id="screen-landing" data-screen="landing" aria-label="首屏">
+    <div class="hero">
+      <div>
+        <p class="eyebrow">科研协作 Harness · 给本科生 / 研究生</p>
+        <h1>不是一个 AI 帮你写完，<br>而是一支<em>可审计</em>的科研团队陪你做完。</h1>
+        <p class="lede">输入一个研究问题：6 个分工明确的科研角色在同一个工作区里查证据、做确定性统计、写带引用的草稿、互相审稿；关键处由你拍板。每一步都有产物、有依据、可回放。</p>
+        <ul class="trust-row" aria-label="产品要点">
+          <li>7 个阶段完整闭环</li>
+          <li>每条主张可回查依据</li>
+          <li>审稿阻断由你处理</li>
+          <li>离线可跑，无需模型 Key</li>
+        </ul>
+
+        <div class="ask-card">
+          <div class="field-label">
+            <label for="questionInput">研究问题 · 可编辑</label>
+            <span class="edit-hint">EDITABLE</span>
+          </div>
+          <input class="question-input" id="questionInput" type="text" value="影响高中生数学成绩的关键因素是什么？" autocomplete="off" spellcheck="false">
+          <p class="field-hint">默认填入内置演示任务；也可以改成你自己的课程论文 / 开题问题（方向稿中仅作输入版式示意）。</p>
+          <div class="cta-row">
+            <button type="button" class="btn btn-primary" id="btnStart">运行内置演示任务 →</button>
+            <button type="button" class="btn btn-quiet" id="btnPeek">先看工作台结果</button>
+          </div>
+          <div class="run-panel" id="runPanel" hidden aria-live="polite">
+            <div class="run-head">
+              <span id="runHeadline">正在运行内置演示任务…</span>
+              <button type="button" class="btn btn-quiet btn-small" id="btnSkipRun">跳到结果</button>
+            </div>
+            <div class="run-bar" role="progressbar" aria-label="演示任务运行进度" aria-valuemin="0" aria-valuemax="7" aria-valuenow="0" id="runBar"><span></span></div>
+            <ol class="run-steps" id="runSteps">
+              <li data-step="1">界定问题</li>
+              <li data-step="2">证据侦察</li>
+              <li data-step="3">研究设计</li>
+              <li data-step="4">数据分析</li>
+              <li data-step="5">证据链草稿</li>
+              <li data-step="6">审稿与闸门</li>
+              <li data-step="7">定稿与导出</li>
+            </ol>
+            <p class="note-line" style="margin:8px 0 0">方向稿演示动画：真实运行时由 Harness 底座按阶段执行，结果与事件逐条落盘。</p>
+          </div>
+        </div>
+      </div>
+
+      <aside class="hero-side" aria-label="工作台内容预览">
+        <div class="index-card">
+          <div class="card-head">
+            <h2 class="card-title">一次研究任务，7 个阶段</h2>
+            <span class="tag tag-demo">演示任务预览</span>
+          </div>
+          <ol class="stage-index">
+            <li><span class="num">01</span><span>界定问题<span class="role">Conductor 编排</span></span><span class="st st-done">完成</span></li>
+            <li><span class="num">02</span><span>证据侦察<span class="role">Scout 证据侦察</span></span><span class="st st-done">完成</span></li>
+            <li><span class="num">03</span><span>研究设计<span class="role">Methodologist 研究设计</span></span><span class="st st-done">完成</span></li>
+            <li><span class="num">04</span><span>数据分析<span class="role">Analyst 数据分析</span></span><span class="st st-done">完成</span></li>
+            <li><span class="num">05</span><span>证据链草稿<span class="role">Synthesizer 草稿</span></span><span class="st st-done">完成</span></li>
+            <li><span class="num">06</span><span>审稿与闸门<span class="role">Reviewer 审稿 · 人工确认</span></span><span class="st st-wait">待人工</span></li>
+            <li><span class="num">07</span><span>定稿与导出<span class="role">Conductor 编排</span></span><span class="st st-pending">待运行</span></li>
+          </ol>
+        </div>
+        <div class="excerpt-card">
+          <div class="card-head" style="margin-bottom:4px">
+            <h2 class="card-title">审稿 Agent 会拦下什么？</h2>
+            <span class="tag tag-danger">阻断示例</span>
+          </div>
+          <p class="excerpt-quote">“因此，学习时间越长，数学成绩就<mark>一定会</mark>越高。”</p>
+          <p class="excerpt-finding"><strong>阻断 · 过度推断：</strong>把“弱正相关”写成了“一定会”，观察性数据不能推断因果。是否修改、如何改写，由你在闸门里决定并留痕。</p>
+          <span class="note-line">方向稿中的主张与证据卡均为演示占位，不是真实研究结论。</span>
+        </div>
+      </aside>
+    </div>
+
+    <div class="hero-facts" aria-label="设计要点">
+      <div><b>有分工</b><span>6 个角色各管一段，只通过工作区里的类型化产物协作。</span></div>
+      <div><b>有证据</b><span>草稿里每条事实/数字主张都能点回证据卡或统计产物。</span></div>
+      <div><b>有人把关</b><span>审稿阻断不会悄悄放行；接受、改写或带理由忽略都会写进记录。</span></div>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 2: WORKBENCH ============ -->
+  <section class="screen" id="screen-workbench" data-screen="workbench" aria-label="工作台结果" hidden>
+    <div class="alert-banner" id="wbAlert" tabindex="-1">
+      <p><strong>审稿阻断 · 需要你拍板：</strong>Reviewer 拦下 2 条主张（1 条过度推断、1 条无依据），定稿已暂停。</p>
+      <button type="button" class="btn btn-primary btn-small" data-go="gate">去处理审稿意见 →</button>
+    </div>
+
+    <div class="wb-grid">
+      <!-- Stage rail -->
+      <aside class="rail" aria-label="阶段轨">
+        <h2>阶段轨 STAGES</h2>
+        <ol class="rail-list" id="railList">
+          <li><button type="button" class="rail-item" data-stage="1" data-status="done" data-target="tab-design"><span class="n">01</span><span><span class="t">界定问题</span><span class="r">Conductor 编排</span><span class="s">完成</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="2" data-status="done" data-target="tab-evidence"><span class="n">02</span><span><span class="t">证据侦察</span><span class="r">Scout 证据侦察</span><span class="s">完成</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="3" data-status="done" data-target="tab-design"><span class="n">03</span><span><span class="t">研究设计</span><span class="r">Methodologist 研究设计</span><span class="s">完成</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="4" data-status="done" data-target="tab-analysis"><span class="n">04</span><span><span class="t">数据分析</span><span class="r">Analyst 数据分析</span><span class="s">完成</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="5" data-status="done" data-target="tab-draft"><span class="n">05</span><span><span class="t">证据链草稿</span><span class="r">Synthesizer 草稿</span><span class="s">完成</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="6" data-status="waiting_human" data-target="tab-review" aria-current="step"><span class="n">06</span><span><span class="t">审稿与闸门</span><span class="r">Reviewer 审稿 · 人工确认</span><span class="s">待人工 · 2 阻断</span></span></button></li>
+          <li><button type="button" class="rail-item" data-stage="7" data-status="pending" data-target="tab-draft"><span class="n">07</span><span><span class="t">定稿与导出</span><span class="r">Conductor 编排</span><span class="s">待运行</span></span></button></li>
+        </ol>
+        <div class="run-stats">
+          <div>运行事件 <b id="statEvents">17</b> 条</div>
+          <div>产物 <b>6</b> 个 · 证据卡 <b>4</b> 张（演示占位）</div>
+          <div>主张 <b>6</b> 条 · 阻断 <b id="statBlockers">2</b> 条</div>
+        </div>
+      </aside>
+
+      <!-- Canvas -->
+      <div class="canvas" aria-label="产物画布">
+        <div class="tabs" role="tablist" aria-label="产物与视图">
+          <button type="button" role="tab" id="tab-draft" aria-controls="panel-draft" aria-selected="true" data-tab="draft">草稿<span class="tab-count">6 主张</span></button>
+          <button type="button" role="tab" id="tab-evidence" aria-controls="panel-evidence" aria-selected="false" tabindex="-1" data-tab="evidence">证据卡<span class="tab-count">4</span></button>
+          <button type="button" role="tab" id="tab-design" aria-controls="panel-design" aria-selected="false" tabindex="-1" data-tab="design">研究设计</button>
+          <button type="button" role="tab" id="tab-analysis" aria-controls="panel-analysis" aria-selected="false" tabindex="-1" data-tab="analysis">数据分析</button>
+          <button type="button" role="tab" id="tab-review" aria-controls="panel-review" aria-selected="false" tabindex="-1" data-tab="review">审稿意见<span class="tab-count danger" id="tabReviewCount">2 阻断</span></button>
+          <button type="button" role="tab" id="tab-trace" aria-controls="panel-trace" aria-selected="false" tabindex="-1" data-tab="trace">运行轨迹</button>
+        </div>
+
+        <!-- Draft panel -->
+        <div class="panel" role="tabpanel" id="panel-draft" aria-labelledby="tab-draft">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">证据链草稿 v1</h2>
+              <p class="panel-meta">Synthesizer 草稿 · 6 条主张 · 点击任意主张查看它的证据与审稿状态</p>
+            </div>
+            <span class="tag tag-info">草稿只由 Synthesizer 写</span>
+          </div>
+          <div class="demo-note">本页所有任务、证据卡、数值均为版式占位（演示语料 / 非真实统计结果），用于展示“主张 → 依据”的阅读与核对方式；真实内容将在 G1 由运行时生成。</div>
+
+          <article class="draft-paper" aria-label="草稿正文">
+            <h3 class="draft-title" style="border:0;padding:0">影响高中生数学成绩的关键因素：研究备忘（演示占位）</h3>
+            <p class="draft-byline">草稿 art-draft-v1 · 模式：内置演示（离线） · 状态：审稿阻断中</p>
+
+            <h3>摘要</h3>
+            <p style="margin:0 0 4px;font-size:.9rem;color:var(--muted)">本研究关注高中生数学成绩的相关因素，使用演示占位数据与演示语料，不推断因果。</p>
+
+            <h3>结果</h3>
+            <button type="button" class="claim" data-claim="clm-001" aria-pressed="false">
+              <span class="claim-text">在演示样本中，前测成绩与期末成绩呈强正相关（r = 0.80，演示占位）。</span>
+              <span class="claim-foot"><span class="claim-flag ok">已支持 supported</span><span class="ref-chip">clm-001</span><span class="ref-chip">ev-001</span><span class="ref-chip">art-analysis-v1</span></span>
+            </button>
+            <button type="button" class="claim" data-claim="clm-002" aria-pressed="false">
+              <span class="claim-text">缺勤次数与期末成绩呈中等负相关（r = −0.32，演示占位）。</span>
+              <span class="claim-foot"><span class="claim-flag ok">已支持 supported</span><span class="ref-chip">clm-002</span><span class="ref-chip">ev-003</span><span class="ref-chip">art-analysis-v1</span></span>
+            </button>
+            <button type="button" class="claim" data-claim="clm-003" aria-pressed="false">
+              <span class="claim-text">学习时间与期末成绩呈弱正相关（r = 0.24，演示占位）。</span>
+              <span class="claim-foot"><span class="claim-flag weak">证据较弱 weak</span><span class="ref-chip">clm-003</span><span class="ref-chip">ev-002</span><span class="ref-chip">art-analysis-v1</span></span>
+            </button>
+
+            <h3>讨论</h3>
+            <button type="button" class="claim danger" data-claim="clm-004" aria-pressed="false" id="claim-clm-004">
+              <span class="claim-text" id="claimText-clm-004">因此，学习时间越长，数学成绩就一定会越高。</span>
+              <span class="claim-foot">
+                <span class="claim-flag danger" id="claimFlag-clm-004">阻断 · 过度推断</span>
+                <span class="ref-chip">clm-004</span>
+                <span class="ref-chip">fnd-001</span>
+                <span class="edited-mark" id="claimEdited-clm-004" hidden>已按人工决定更新</span>
+              </span>
+            </button>
+            <button type="button" class="claim danger" data-claim="clm-005" aria-pressed="false" id="claim-clm-005">
+              <span class="claim-text" id="claimText-clm-005">家庭社会经济地位是决定成绩的唯一关键因素。</span>
+              <span class="claim-foot">
+                <span class="claim-flag danger" id="claimFlag-clm-005">阻断 · 无依据</span>
+                <span class="ref-chip">clm-005</span>
+                <span class="ref-chip">fnd-002</span>
+                <span class="edited-mark" id="claimEdited-clm-005" hidden>已按人工决定更新</span>
+              </span>
+            </button>
+
+            <h3>局限</h3>
+            <button type="button" class="claim" data-claim="clm-006" aria-pressed="false">
+              <span class="claim-text">本稿基于演示占位数据，样本不代表全部高中生，结果不可外推为因果结论。</span>
+              <span class="claim-foot"><span class="claim-flag weak">局限声明 limitation</span><span class="ref-chip">clm-006</span><span class="ref-chip">art-protocol-v1</span></span>
+            </button>
+          </article>
+        </div>
+
+        <!-- Evidence panel -->
+        <div class="panel" role="tabpanel" id="panel-evidence" aria-labelledby="tab-evidence" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">证据卡 · 4 张</h2>
+              <p class="panel-meta">Scout 证据侦察 · 产出 art-evidence-v1 · 类别已标注</p>
+            </div>
+            <span class="tag tag-demo">演示语料 · 非真实文献</span>
+          </div>
+          <div class="demo-note">方向稿中尚未接入真实文献或 UCI 数据集；以下卡片均为演示占位，不构成真实引用。</div>
+          <div class="card-grid">
+            <article class="evidence-card">
+              <div class="evidence-head"><h4>ev-001 · 前测表现与后续成绩</h4><span class="tag tag-demo">演示语料</span></div>
+              <p class="evidence-quote">“演示占位文本：先前学业表现与后续成绩往往同向变化；仅为机制示意，不代表真实研究结论。”</p>
+              <div class="evidence-meta">来源：演示语料占位（非真实文献）<br>类别：demo_corpus · 相关性：高<br>局限：不可作为文献依据引用</div>
+            </article>
+            <article class="evidence-card">
+              <div class="evidence-head"><h4>ev-002 · 学习时间与成绩</h4><span class="tag tag-demo">演示语料</span></div>
+              <p class="evidence-quote">“演示占位文本：学习时间与成绩可能弱相关，并受多种因素共同影响。”</p>
+              <div class="evidence-meta">来源：演示语料占位（非真实文献）<br>类别：demo_corpus · 相关性：中<br>局限：仅支持弱相关描述，不支持因果</div>
+            </article>
+            <article class="evidence-card">
+              <div class="evidence-head"><h4>ev-003 · 缺勤与成绩</h4><span class="tag tag-demo">演示语料</span></div>
+              <p class="evidence-quote">“演示占位文本：缺勤较多往往伴随更低成绩，但不可据此推断因果。”</p>
+              <div class="evidence-meta">来源：演示语料占位（非真实文献）<br>类别：demo_corpus · 相关性：中<br>局限：观察性数据，不能推断因果</div>
+            </article>
+            <article class="evidence-card">
+              <div class="evidence-head"><h4>ev-004 · 家庭背景与成绩</h4><span class="tag tag-demo">演示语料</span></div>
+              <p class="evidence-quote">“演示占位文本：家庭背景因素复杂，本演示未测量该变量。”</p>
+              <div class="evidence-meta">来源：演示语料占位（非真实文献）<br>类别：demo_corpus · 相关性：背景<br>局限：仅背景资料，不支持“唯一关键因素”结论</div>
+            </article>
+          </div>
+        </div>
+
+        <!-- Design panel -->
+        <div class="panel" role="tabpanel" id="panel-design" aria-labelledby="tab-design" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">研究设计 · art-protocol-v1</h2>
+              <p class="panel-meta">Methodologist 研究设计 · 变量、分析计划与局限</p>
+            </div>
+            <span class="tag tag-demo">演示占位</span>
+          </div>
+          <div class="demo-note">演示占位的研究设计示例，用于展示变量表与分析计划的结构；真实字段以校验后的数据为准。</div>
+          <div class="table-scroll">
+            <table class="kv-table">
+              <thead><tr><th>项</th><th>内容（演示占位）</th><th>说明</th></tr></thead>
+              <tbody>
+                <tr><th>研究问题</th><td>影响高中生数学成绩的关键因素是什么？</td><td>相关性描述，不承诺因果</td></tr>
+                <tr><th>目标变量</th><td>期末成绩（G3）</td><td>数值型</td></tr>
+                <tr><th>候选变量</th><td>前测成绩（G1/G2）、学习时间、缺勤次数、失败次数</td><td>变量清单待数据校验后冻结</td></tr>
+                <tr><th>分析计划</th><td>描述统计 + Pearson 相关 + 分组对比</td><td>每项结果必须带样本量 n 与缺失处理说明</td></tr>
+                <tr><th>缺失策略</th><td>逐项报告缺失计数；不静默填补</td><td>由确定性工具执行</td></tr>
+                <tr><th>局限</th><td>观察性数据、样本范围有限、不可外推因果</td><td>写入草稿与最终档案</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout"><strong>不变量提示：</strong>统计结果必须带样本量 n；从相关到因果的推断会被 Reviewer 阻断。</div>
+        </div>
+
+        <!-- Analysis panel -->
+        <div class="panel" role="tabpanel" id="panel-analysis" aria-labelledby="tab-analysis" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">数据分析 · art-analysis-v1</h2>
+              <p class="panel-meta">Analyst 数据分析 · 确定性工具 compute_stats 产出</p>
+            </div>
+            <span class="tag tag-demo">演示占位数值</span>
+          </div>
+          <div class="demo-note">下方所有数值均为版式占位（非真实统计结果）；真实运行将由代码对校验后的数据现算，并附样本量与缺失说明。</div>
+          <div class="stat-grid">
+            <div class="stat-card"><span class="k">样本量 n</span><span class="v">395<small>占位</small></span></div>
+            <div class="stat-card"><span class="k">缺失值（占位）</span><span class="v">0<small>占位</small></span></div>
+            <div class="stat-card"><span class="k">前测 ↔ 期末 r</span><span class="v">0.80<small>占位</small></span></div>
+            <div class="stat-card"><span class="k">缺勤 ↔ 期末 r</span><span class="v">−0.32<small>占位</small></span></div>
+          </div>
+          <div class="table-scroll">
+            <table class="kv-table">
+              <thead><tr><th>变量对</th><th>方法</th><th>结果（演示占位）</th><th>n</th><th>缺失处理</th></tr></thead>
+              <tbody>
+                <tr><td>前测成绩 ↔ 期末成绩</td><td>Pearson r</td><td>0.80</td><td>395（占位）</td><td>逐项报告，不填补</td></tr>
+                <tr><td>学习时间 ↔ 期末成绩</td><td>Pearson r</td><td>0.24</td><td>395（占位）</td><td>逐项报告，不填补</td></tr>
+                <tr><td>缺勤次数 ↔ 期末成绩</td><td>Pearson r</td><td>−0.32</td><td>395（占位）</td><td>逐项报告，不填补</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="callout"><strong>相关 ≠ 因果：</strong>以上均为观察性数据的相关描述；草稿中“学习时间越长成绩一定越高”的表述已被 Reviewer 标为过度推断（fnd-001）。</div>
+        </div>
+
+        <!-- Review panel -->
+        <div class="panel" role="tabpanel" id="panel-review" aria-labelledby="tab-review" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">审稿意见 · art-review-v1</h2>
+              <p class="panel-meta">Reviewer 审稿 · 2 个阻断 blocker · 1 条建议 minor</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-small" data-go="gate">打开审稿闸门 →</button>
+          </div>
+          <div class="demo-note">审稿发现由确定性规则与预置检查点生成（演示占位）；阻断项必须由人处理后才可定稿。</div>
+          <div class="finding-row blocker">
+            <div class="finding-top"><span class="tag tag-danger">阻断 blocker</span><span class="tag tag-warn">过度推断 overreach</span><span class="ref-chip">fnd-001</span><span class="ref-chip">clm-004</span></div>
+            <p><strong>问题：</strong>把“弱正相关”写成了“一定会越高”，观察性数据不能推断因果，且证据仅为演示语料。</p>
+            <p><strong>建议：</strong>改写为“在演示样本中，学习时间与期末成绩呈弱正相关（r = 0.24），不能推断为因果”。</p>
+          </div>
+          <div class="finding-row blocker">
+            <div class="finding-top"><span class="tag tag-danger">阻断 blocker</span><span class="tag tag-warn">无依据 no_evidence</span><span class="ref-chip">fnd-002</span><span class="ref-chip">clm-005</span></div>
+            <p><strong>问题：</strong>“家庭社会经济地位是唯一关键因素”没有可引用的证据卡；ev-004 仅为背景类演示语料。</p>
+            <p><strong>建议：</strong>改写为“证据不足（待补充），本稿不作结论”，或删除该主张。</p>
+          </div>
+          <div class="finding-row minor">
+            <div class="finding-top"><span class="tag">建议 minor</span><span class="ref-chip">fnd-003</span><span class="ref-chip">clm-006</span></div>
+            <p><strong>问题：</strong>局限段建议明确写出样本量与“演示占位数据”类别，避免被误读为真实研究结论。</p>
+          </div>
+        </div>
+
+        <!-- Trace panel -->
+        <div class="panel" role="tabpanel" id="panel-trace" aria-labelledby="tab-trace" hidden>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">运行轨迹 · RunEvent Log</h2>
+              <p class="panel-meta">追加式事件日志 · 可回放 · 每条事件引用对应产物/发现/闸门</p>
+            </div>
+            <span class="tag tag-info">只追加</span>
+          </div>
+          <div class="demo-note">方向稿展示固定的事件结构；真实运行时由 Harness Core 写入并支持回放（G1 实现）。</div>
+          <ol class="trace" id="traceList"></ol>
+        </div>
+      </div>
+
+      <!-- Inspector -->
+      <aside class="inspector" id="inspector" aria-label="证据与引用检查" tabindex="-1">
+        <h2>证据与引用检查 INSPECTOR</h2>
+        <div id="inspectorBody"></div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============ SCREEN 3: GATE ============ -->
+  <section class="screen" id="screen-gate" data-screen="gate" aria-label="审稿闸门" hidden>
+    <div class="gate-head">
+      <div>
+        <p class="eyebrow">人工闸门 · GATE-01 · REVIEW GATE</p>
+        <h1 tabindex="-1">审稿意见：2 条阻断项，等你拍板</h1>
+        <p>Reviewer 只负责提出问题和建议；是否修改、怎么改写、或带理由忽略，由你决定。每个决定都会写入运行记录与研究档案。</p>
+      </div>
+      <span class="seal seal-danger" id="gateSeal">阻断中</span>
+    </div>
+
+    <div class="gate-status-strip blocked" id="gateStatusStrip">
+      <div class="gate-status-main">
+        <strong id="gateStatusText">定稿状态：阻断中 — 还有 2 个阻断项未处理</strong>
+        <span class="progress-dots" id="gateDots" aria-hidden="true"><i></i><i></i></span>
+      </div>
+      <span class="note-line">规则：阻断项清零前不能定稿；人工忽略会记为「人工覆盖」，不等于系统通过。</span>
+    </div>
+
+    <div class="gate-grid">
+      <div class="gate-list" id="gateList">
+        <!-- fnd-001 -->
+        <article class="finding-card" data-finding="fnd-001">
+          <div class="finding-card-head">
+            <span class="tag tag-danger">阻断 blocker</span>
+            <span class="tag tag-warn">过度推断 overreach</span>
+            <span class="ref-chip">clm-004</span>
+            <span class="fid">fnd-001</span>
+          </div>
+          <div class="finding-card-body">
+            <h2 class="finding-title">把“相关”写成了“一定会”</h2>
+            <p class="finding-quote">“因此，学习时间越长，数学成绩就一定会越高。”</p>
+            <p class="finding-msg">观察性演示数据不能推断因果，且现有证据仅为演示语料（ev-002，相关性弱）。Reviewer 无法放行这条表述进入定稿。</p>
+            <div class="suggest-box"><b>建议改写 SUGGESTED FIX</b>在演示样本中，学习时间与期末成绩呈弱正相关（r = 0.24，演示占位），不能推断为因果。</div>
+            <div class="action-row" data-actions>
+              <button type="button" class="btn btn-secondary btn-small" data-action="accept">接受修改</button>
+              <button type="button" class="btn btn-quiet btn-small" data-action="edit">手动改写</button>
+              <button type="button" class="btn btn-danger-quiet btn-small" data-action="override">带理由忽略</button>
+            </div>
+            <div class="decision-form" data-form="edit" hidden>
+              <label for="editText-fnd-001">手动改写这条主张（必填）</label>
+              <textarea id="editText-fnd-001" data-edit-text></textarea>
+              <p class="form-hint" id="editHint-fnd-001">改写后状态记为已修复（resolved），并更新草稿 clm-004。</p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary btn-small" data-save-edit disabled>保存改写</button>
+                <button type="button" class="btn btn-quiet btn-small" data-cancel-form>取消</button>
+              </div>
+            </div>
+            <div class="decision-form" data-form="override" hidden>
+              <label for="overrideReason-fnd-001">忽略理由（必填，会写入研究档案）</label>
+              <textarea id="overrideReason-fnd-001" data-reason placeholder="例：仅用于方法演示，已在局限中说明不推断因果……"></textarea>
+              <p class="form-hint">忽略会记录为「人工覆盖 overridden」，不会被记成系统通过；草稿中会保留标记。</p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-danger-quiet btn-small" data-save-override disabled>记录忽略并覆盖</button>
+                <button type="button" class="btn btn-quiet btn-small" data-cancel-form>取消</button>
+              </div>
+            </div>
+            <div data-result></div>
+          </div>
+        </article>
+
+        <!-- fnd-002 -->
+        <article class="finding-card" data-finding="fnd-002">
+          <div class="finding-card-head">
+            <span class="tag tag-danger">阻断 blocker</span>
+            <span class="tag tag-warn">无依据 no_evidence</span>
+            <span class="ref-chip">clm-005</span>
+            <span class="fid">fnd-002</span>
+          </div>
+          <div class="finding-card-body">
+            <h2 class="finding-title">这条主张找不到可引用的证据</h2>
+            <p class="finding-quote">“家庭社会经济地位是决定成绩的唯一关键因素。”</p>
+            <p class="finding-msg">该主张没有引用任何证据卡或分析产物；ev-004 仅为背景类演示语料，明确标注不支持“唯一关键因素”这类强结论。</p>
+            <div class="suggest-box"><b>建议改写 SUGGESTED FIX</b>家庭社会经济地位与成绩的关系证据不足（待补充），本稿不作结论。</div>
+            <div class="action-row" data-actions>
+              <button type="button" class="btn btn-secondary btn-small" data-action="accept">接受修改</button>
+              <button type="button" class="btn btn-quiet btn-small" data-action="edit">手动改写</button>
+              <button type="button" class="btn btn-danger-quiet btn-small" data-action="override">带理由忽略</button>
+            </div>
+            <div class="decision-form" data-form="edit" hidden>
+              <label for="editText-fnd-002">手动改写这条主张（必填）</label>
+              <textarea id="editText-fnd-002" data-edit-text></textarea>
+              <p class="form-hint" id="editHint-fnd-002">改写后状态记为已修复（resolved），并更新草稿 clm-005。</p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-primary btn-small" data-save-edit disabled>保存改写</button>
+                <button type="button" class="btn btn-quiet btn-small" data-cancel-form>取消</button>
+              </div>
+            </div>
+            <div class="decision-form" data-form="override" hidden>
+              <label for="overrideReason-fnd-002">忽略理由（必填，会写入研究档案）</label>
+              <textarea id="overrideReason-fnd-002" data-reason placeholder="例：此条仅作为假设列出，后续会补充证据……"></textarea>
+              <p class="form-hint">忽略会记录为「人工覆盖 overridden」，不会被记成系统通过；草稿中会保留标记。</p>
+              <div class="form-actions">
+                <button type="button" class="btn btn-danger-quiet btn-small" data-save-override disabled>记录忽略并覆盖</button>
+                <button type="button" class="btn btn-quiet btn-small" data-cancel-form>取消</button>
+              </div>
+            </div>
+            <div data-result></div>
+          </div>
+        </article>
+
+        <!-- fnd-003 -->
+        <article class="finding-card" data-finding="fnd-003">
+          <div class="finding-card-head">
+            <span class="tag">建议 minor</span>
+            <span class="ref-chip">clm-006</span>
+            <span class="fid">fnd-003</span>
+          </div>
+          <div class="finding-card-body">
+            <h2 class="finding-title">局限段补充类别标注（不阻断）</h2>
+            <p class="finding-msg">建议在局限段明确样本量与“演示占位数据”类别，避免被误读为真实研究结论。该条不阻断定稿。</p>
+            <div class="action-row">
+              <button type="button" class="btn btn-quiet btn-small" id="btnMinorRead">标为已读</button>
+              <span class="note-line" id="minorReadState">尚未查看</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="gate-side" aria-label="闸门说明与定稿状态">
+        <div class="side-card">
+          <h3>这个闸门怎么判？</h3>
+          <ul class="rule-list">
+            <li>两个阻断项都处理后，才允许定稿与导出。</li>
+            <li>「接受修改」「手动改写」会记为 resolved（已修复）。</li>
+            <li>「带理由忽略」必须填写理由，记录为 overridden（人工覆盖），不会伪装成系统通过。</li>
+            <li>每个决定追加到运行事件与研究档案，可回放核查。</li>
+          </ul>
+        </div>
+
+        <div class="side-card">
+          <h3>定稿与导出</h3>
+          <div class="finalize-state blocked" id="finalizeState">
+            <span aria-hidden="true">■</span><span id="finalizeStateText">已锁定 — 还有 2 个阻断项待处理</span>
+          </div>
+          <p class="note-line" id="finalizeHint" style="margin:0 0 10px">处理完阻断项后可生成研究档案（Markdown + JSON bundle + 运行轨迹）。</p>
+          <button type="button" class="btn btn-primary" id="btnExport" style="width:100%" disabled>定稿并导出研究档案</button>
+          <button type="button" class="btn btn-quiet btn-small" id="btnReplay" style="width:100%;margin-top:8px" disabled>回放本次运行</button>
+        </div>
+
+        <div class="side-card">
+          <h3>人工决定记录</h3>
+          <p class="decisions-empty" id="decisionsEmpty">还没有人工决定。你的每一次选择都会出现在这里与事件日志中。</p>
+          <ul class="decisions-list" id="decisionsList"></ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<footer class="page-foot">
+  <div class="wrap">
+    <span>研枢 Research Harness · 设计方向稿 A「纸面档案」· 仅用于方向评审与 5 秒测试</span>
+    <span>静态占位数据，非真实实现；最终方向待负责人确认</span>
+  </div>
+</footer>
+
+<!-- Export dialog -->
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <div class="dialog-head">
+    <div>
+      <h2 id="exportTitle">研究档案已就绪（示意）</h2>
+      <p>研究问题：影响高中生数学成绩的关键因素是什么？（演示占位）</p>
+    </div>
+    <button type="button" class="btn btn-quiet btn-small" id="btnCloseExport" aria-label="关闭导出窗口">关闭</button>
+  </div>
+  <div class="dialog-body">
+    <div class="demo-note" style="margin-top:0">方向稿占位：导出内容与产物数量为界面示意；真实 Markdown / JSON bundle / 回放在 G1 由工程实现。</div>
+    <ul class="manifest">
+      <li><span class="k">研究问题与范围</span><span class="v">art-brief-v1</span></li>
+      <li><span class="k">证据卡（演示语料）</span><span class="v">4 张 · art-evidence-v1</span></li>
+      <li><span class="k">研究设计与数据画像</span><span class="v">art-protocol-v1 · art-profile-v1</span></li>
+      <li><span class="k">分析结果（演示占位数值）</span><span class="v">art-analysis-v1</span></li>
+      <li><span class="k">草稿版本</span><span class="v" id="manifestDraft">art-draft-v1 → 定稿版</span></li>
+      <li><span class="k">审稿发现</span><span class="v" id="manifestFindings">3 条（2 条已处理）</span></li>
+      <li><span class="k">人工决定</span><span class="v" id="manifestDecisions">2 条 · 含理由与时间</span></li>
+      <li><span class="k">运行事件</span><span class="v" id="manifestEvents">19 条 · 可回放</span></li>
+      <li><span class="k">已知局限</span><span class="v">演示占位数据 · 不可外推因果</span></li>
+    </ul>
+    <div class="dialog-actions">
+      <button type="button" class="btn btn-primary" data-export-action="markdown">导出 Markdown</button>
+      <button type="button" class="btn btn-secondary" data-export-action="json">导出 JSON Bundle</button>
+      <button type="button" class="btn btn-quiet" data-export-action="replay">回放本次运行</button>
+    </div>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- data (all placeholder / demo) ---------- */
+  var STAGES = {
+    1:{name:'界定问题', role:'Conductor 编排'},
+    2:{name:'证据侦察', role:'Scout 证据侦察'},
+    3:{name:'研究设计', role:'Methodologist 研究设计'},
+    4:{name:'数据分析', role:'Analyst 数据分析'},
+    5:{name:'证据链草稿', role:'Synthesizer 草稿'},
+    6:{name:'审稿与闸门', role:'Reviewer 审稿 · 人工确认'},
+    7:{name:'定稿与导出', role:'Conductor 编排'}
+  };
+
+  var EVIDENCE = {
+    'ev-001':{title:'前测表现与后续成绩（演示占位）', quote:'演示占位文本：先前学业表现与后续成绩往往同向变化；仅为机制示意。', rel:'高', cat:'演示语料 · 非真实文献'},
+    'ev-002':{title:'学习时间与成绩（演示占位）', quote:'演示占位文本：学习时间与成绩可能弱相关，并受多种因素影响。', rel:'中', cat:'演示语料 · 非真实文献'},
+    'ev-003':{title:'缺勤与成绩（演示占位）', quote:'演示占位文本：缺勤较多往往伴随更低成绩，但不可推断因果。', rel:'中', cat:'演示语料 · 非真实文献'},
+    'ev-004':{title:'家庭背景与成绩（演示占位）', quote:'演示占位文本：家庭背景因素复杂，本演示未测量该变量。', rel:'背景', cat:'演示语料 · 非真实文献'}
+  };
+
+  var INITIAL_CLAIMS = {
+    'clm-001':{section:'结果', text:'在演示样本中，前测成绩与期末成绩呈强正相关（r = 0.80，演示占位）。', verdict:'supported', refs:['ev-001','art-analysis-v1'], evidence:['ev-001'], finding:null, note:'由确定性统计产物 art-analysis-v1 支撑；r 为演示占位数值。'},
+    'clm-002':{section:'结果', text:'缺勤次数与期末成绩呈中等负相关（r = −0.32，演示占位）。', verdict:'supported', refs:['ev-003','art-analysis-v1'], evidence:['ev-003'], finding:null, note:'由 art-analysis-v1 支撑；观察性相关，不等于因果。'},
+    'clm-003':{section:'结果', text:'学习时间与期末成绩呈弱正相关（r = 0.24，演示占位）。', verdict:'weak', refs:['ev-002','art-analysis-v1'], evidence:['ev-002'], finding:null, note:'证据为演示语料且相关性弱，仅作参考，不能推因果。'},
+    'clm-004':{section:'讨论', text:'因此，学习时间越长，数学成绩就一定会越高。', verdict:'unsupported', refs:['ev-002','art-analysis-v1','fnd-001'], evidence:['ev-002'], finding:'fnd-001', note:'把弱相关写成“一定会”，超出证据能支持的范围。'},
+    'clm-005':{section:'讨论', text:'家庭社会经济地位是决定成绩的唯一关键因素。', verdict:'needs_evidence', refs:['fnd-002'], evidence:[], finding:'fnd-002', note:'没有可引用的证据卡；ev-004 仅为背景类演示语料，不支持“唯一关键因素”。'},
+    'clm-006':{section:'局限', text:'本稿基于演示占位数据，样本不代表全部高中生，结果不可外推为因果结论。', verdict:'weak', refs:['art-protocol-v1','fnd-003'], evidence:[], finding:'fnd-003', note:'局限声明，来自研究设计产物；不阻断定稿。'}
+  };
+
+  var FINDINGS = {
+    'fnd-001':{
+      id:'fnd-001', severity:'blocker', category:'过度推断 overreach', claimId:'clm-004',
+      title:'把“相关”写成了“一定会”',
+      suggestedText:'在演示样本中，学习时间与期末成绩呈弱正相关（r = 0.24，演示占位），不能推断为因果。'
+    },
+    'fnd-002':{
+      id:'fnd-002', severity:'blocker', category:'无依据 no_evidence', claimId:'clm-005',
+      title:'这条主张找不到可引用的证据',
+      suggestedText:'家庭社会经济地位与成绩的关系证据不足（待补充），本稿不作结论。'
+    }
+  };
+
+  var INITIAL_TRACE = [
+    {seq:1, type:'run_started', actor:'Conductor', detail:'内置演示任务 · 离线模式 · 研究问题：影响高中生数学成绩的关键因素是什么？', kind:'done'},
+    {seq:3, type:'step_finished', actor:'Conductor', detail:'frame 界定问题 → art-brief-v1', kind:'done'},
+    {seq:5, type:'artifact_created', actor:'Scout', detail:'art-evidence-v1 · 4 张证据卡（演示语料）', kind:'done'},
+    {seq:7, type:'artifact_created', actor:'Methodologist', detail:'art-protocol-v1 · 变量表与分析计划', kind:'done'},
+    {seq:9, type:'artifact_created', actor:'Analyst', detail:'art-analysis-v1 · n=395（演示占位数值）', kind:'done'},
+    {seq:11, type:'artifact_created', actor:'Synthesizer', detail:'art-draft-v1 · 6 条主张', kind:'done'},
+    {seq:13, type:'artifact_created', actor:'Reviewer', detail:'art-review-v1 · 3 条审稿发现', kind:'done'},
+    {seq:15, type:'finding_created', actor:'Reviewer', detail:'fnd-001 blocker · clm-004 overreach', kind:'blocker'},
+    {seq:16, type:'finding_created', actor:'Reviewer', detail:'fnd-002 blocker · clm-005 no_evidence', kind:'blocker'},
+    {seq:17, type:'gate_waiting', actor:'Conductor', detail:'gate-01 等待人工处理 2 个阻断项', kind:'blocker'}
+  ];
+
+  /* ---------- state ---------- */
+  var state = {
+    screen:'landing',
+    selectedClaim:'clm-001',
+    activeTab:'draft',
+    running:false,
+    runTimers:[],
+    minorRead:false,
+    nextSeq:18,
+    claims:null,
+    findings:null,
+    decisions:[],
+    trace:null
+  };
+
+  function cloneClaims(){
+    var out = {};
+    Object.keys(INITIAL_CLAIMS).forEach(function(k){
+      var c = INITIAL_CLAIMS[k];
+      out[k] = {section:c.section, text:c.text, verdict:c.verdict, refs:c.refs.slice(), evidence:c.evidence.slice(), finding:c.finding, note:c.note, resolution:null, edited:false};
+    });
+    return out;
+  }
+  function cloneFindings(){
+    var out = {};
+    Object.keys(FINDINGS).forEach(function(k){
+      var f = FINDINGS[k];
+      out[k] = {id:f.id, severity:f.severity, category:f.category, claimId:f.claimId, title:f.title, suggestedText:f.suggestedText, status:'open', resolutionText:null, reason:null, action:null};
+    });
+    return out;
+  }
+  function resetState(){
+    state.running = false;
+    state.runTimers.forEach(function(t){ clearTimeout(t); });
+    state.runTimers = [];
+    state.selectedClaim = 'clm-001';
+    state.activeTab = 'draft';
+    state.minorRead = false;
+    state.nextSeq = 18;
+    state.claims = cloneClaims();
+    state.findings = cloneFindings();
+    state.decisions = [];
+    state.trace = INITIAL_TRACE.map(function(e){ return {seq:e.seq, type:e.type, actor:e.actor, detail:e.detail, kind:e.kind}; });
+  }
+
+  /* ---------- elements ---------- */
+  var $ = function(sel, root){ return (root || document).querySelector(sel); };
+  var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+
+  var screens = {landing:$('#screen-landing'), workbench:$('#screen-workbench'), gate:$('#screen-gate')};
+  var navButtons = $$('.proto-nav button');
+  var toastEl = $('#toast');
+  var toastTimer = null;
+
+  function showToast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* ---------- screen navigation ---------- */
+  function go(screen, opts){
+    opts = opts || {};
+    if(screen === 'workbench' && !state.running){
+      // direct jump: ensure ready state
+      finishRunSilently();
+    }
+    if(screen === 'gate'){
+      finishRunSilently();
+    }
+    state.screen = screen;
+    Object.keys(screens).forEach(function(k){ screens[k].hidden = (k !== screen); });
+    navButtons.forEach(function(b){
+      if(b.getAttribute('data-go') === screen) b.setAttribute('aria-current','true');
+      else b.removeAttribute('aria-current');
+    });
+    if(screen === 'workbench' && !opts.keepRun){ renderWorkbench(); }
+    if(screen === 'gate'){ renderGate(); }
+    window.scrollTo(0,0);
+    if(!opts.noFocus){
+      var target = screen === 'landing' ? $('#questionInput') : (screen === 'workbench' ? $('#wbAlert') : $('#screen-gate .gate-head h1'));
+      if(target && target.focus) target.focus({preventScroll:true});
+    }
+  }
+
+  /* ---------- run animation (demo) ---------- */
+  var runPanel = $('#runPanel');
+  var runBar = $('#runBar');
+  var runHeadline = $('#runHeadline');
+  var runSteps = $$('#runSteps li');
+
+  function finishRunSilently(){
+    state.running = false;
+    state.runTimers.forEach(function(t){ clearTimeout(t); });
+    state.runTimers = [];
+    runPanel.hidden = true;
+    $('#btnStart').disabled = false;
+  }
+
+  function startRun(){
+    if(state.running) return;
+    state.running = true;
+    runPanel.hidden = false;
+    runHeadline.textContent = '正在运行内置演示任务…';
+    runBar.setAttribute('aria-valuenow','0');
+    runBar.firstElementChild.style.width = '0%';
+    runSteps.forEach(function(li){ li.removeAttribute('data-state'); });
+    $('#btnStart').disabled = true;
+    var i = 0;
+    function tick(){
+      if(i < runSteps.length){
+        var li = runSteps[i];
+        // stage 6 waits; stages 1-5 run; stage 7 blocked
+        if(i === 5){
+          runSteps.forEach(function(el, idx){ if(idx < 5) el.setAttribute('data-state','done'); });
+          li.setAttribute('data-state','active');
+          runHeadline.textContent = '阶段 6 审稿与闸门：Reviewer 发现 2 个阻断项，等待人工处理';
+          runBar.setAttribute('aria-valuenow','6');
+          runBar.firstElementChild.style.width = '85.7%';
+          i++;
+          state.runTimers.push(setTimeout(function(){
+            // stage 7 blocked
+            runHeadline.textContent = '已暂停在人工闸门 · 正在打开工作台…';
+            state.runTimers.push(setTimeout(function(){
+              state.running = false;
+              state.runTimers = [];
+              runPanel.hidden = true;
+              $('#btnStart').disabled = false;
+              go('workbench');
+            }, 520));
+          }, 620));
+          return;
+        }
+        runSteps.forEach(function(el, idx){
+          if(idx < i) el.setAttribute('data-state','done');
+          if(idx === i) el.setAttribute('data-state','active');
+        });
+        runHeadline.textContent = '正在运行：阶段 ' + (i+1) + ' · ' + STAGES[i+1].name + '（' + STAGES[i+1].role + '）';
+        runBar.setAttribute('aria-valuenow', String(i+1));
+        runBar.firstElementChild.style.width = Math.round((i+1)/7*100) + '%';
+        i++;
+        state.runTimers.push(setTimeout(tick, 360));
+      }
+    }
+    tick();
+  }
+
+  function skipRun(){
+    finishRunSilently();
+    runPanel.hidden = true;
+    $('#btnStart').disabled = false;
+    go('workbench');
+  }
+
+  /* ---------- tabs ---------- */
+  var tabButtons = $$('.tabs [role="tab"]');
+  function setTab(tabId){
+    state.activeTab = tabId;
+    tabButtons.forEach(function(b){
+      var on = b.getAttribute('data-tab') === tabId;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(b.getAttribute('aria-controls'));
+      if(panel) panel.hidden = !on;
+    });
+    // rail highlight for matching stage
+    var stageMap = {draft:5, evidence:2, design:3, analysis:4, review:6, trace:6};
+    $$('.rail-item').forEach(function(item){
+      if(Number(item.getAttribute('data-stage')) === stageMap[tabId]) item.setAttribute('aria-current','step');
+      else item.removeAttribute('aria-current');
+    });
+  }
+  tabButtons.forEach(function(b, idx){
+    b.addEventListener('click', function(){ setTab(b.getAttribute('data-tab')); });
+    b.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){
+        e.preventDefault();
+        var dir = e.key === 'ArrowRight' ? 1 : -1;
+        var next = tabButtons[(idx + dir + tabButtons.length) % tabButtons.length];
+        next.focus();
+        setTab(next.getAttribute('data-tab'));
+      }
+    });
+  });
+
+  /* ---------- workbench rendering ---------- */
+  function verdictLabel(claim){
+    if(claim.resolution === 'overridden') return {cls:'overridden', text:'人工覆盖 overridden'};
+    if(claim.resolution === 'resolved') return {cls:'ok', text:'已修复 resolved'};
+    if(claim.verdict === 'supported') return {cls:'ok', text:'已支持 supported'};
+    if(claim.verdict === 'weak') return {cls:'weak', text:'证据较弱 weak'};
+    if(claim.verdict === 'needs_evidence') return {cls:'danger', text:'阻断 · 无依据'};
+    if(claim.verdict === 'unsupported') return {cls:'danger', text:'阻断 · 过度推断'};
+    return {cls:'weak', text:claim.verdict};
+  }
+
+  function blockerCount(){
+    return Object.keys(state.findings).filter(function(k){ return state.findings[k].status === 'open'; }).length;
+  }
+
+  function renderWorkbench(){
+    // update draft claims
+    Object.keys(state.claims).forEach(function(id){
+      var c = state.claims[id];
+      var el = $('.claim[data-claim="' + id + '"]');
+      if(!el) return;
+      var textEl = el.querySelector('.claim-text');
+      if(textEl) textEl.textContent = c.text;
+      var flag = el.querySelector('.claim-flag');
+      if(flag){
+        var vl = verdictLabel(c);
+        flag.className = 'claim-flag ' + vl.cls;
+        flag.textContent = vl.text;
+      }
+      el.classList.toggle('danger', (c.verdict === 'unsupported' || c.verdict === 'needs_evidence') && c.resolution !== 'resolved' && c.resolution !== 'overridden');
+      el.classList.toggle('overridden', c.resolution === 'overridden');
+      el.classList.toggle('fixed', c.resolution === 'resolved');
+      var edited = el.querySelector('.edited-mark');
+      if(edited) edited.hidden = !(c.resolution === 'resolved' || c.resolution === 'overridden');
+      // foot refs: ensure resolution chip exists
+      var foot = el.querySelector('.claim-foot');
+      var resChip = el.querySelector('.resolution-chip');
+      if(resChip) resChip.remove();
+      if(c.resolution === 'resolved'){
+        var chip = document.createElement('span');
+        chip.className = 'ref-chip resolution-chip';
+        chip.textContent = '人工 ' + (c.resolutionAction === 'edit' ? '改写' : '接受修改') + ' · resolved';
+        foot.appendChild(chip);
+      } else if(c.resolution === 'overridden'){
+        var chip2 = document.createElement('span');
+        chip2.className = 'ref-chip resolution-chip';
+        chip2.textContent = '人工覆盖 · overridden';
+        foot.appendChild(chip2);
+      }
+    });
+    // alert banner and stats
+    var bc = blockerCount();
+    var alertEl = $('#wbAlert');
+    var reviewCountEl = $('#tabReviewCount');
+    var statBlockers = $('#statBlockers');
+    if(statBlockers) statBlockers.textContent = String(bc);
+    if(reviewCountEl){
+      reviewCountEl.textContent = bc > 0 ? (bc + ' 阻断') : '已处理';
+      reviewCountEl.classList.toggle('danger', bc > 0);
+    }
+    if(alertEl){
+      if(bc > 0){
+        alertEl.hidden = false;
+        alertEl.innerHTML = '<p><strong>审稿阻断 · 需要你拍板：</strong>Reviewer 拦下 ' + bc + ' 条主张（1 条过度推断、1 条无依据），定稿已暂停。</p><button type="button" class="btn btn-primary btn-small" data-go="gate">去处理审稿意见 →</button>';
+        bindGo(alertEl);
+      } else {
+        alertEl.hidden = false;
+        alertEl.classList.add('ok');
+        alertEl.innerHTML = '<p><strong>审稿阻断已清除：</strong>草稿可定稿并导出研究档案（人工决定已记录）。</p><button type="button" class="btn btn-ok btn-small" data-go="gate">查看决定与导出 →</button>';
+        bindGo(alertEl);
+      }
+      if(bc > 0) alertEl.classList.remove('ok');
+    }
+    // rail stage 6 status
+    var rail6 = $('.rail-item[data-stage="6"]');
+    if(rail6){
+      rail6.setAttribute('data-status', bc > 0 ? 'waiting_human' : 'done');
+      var s = rail6.querySelector('.s');
+      if(s) s.textContent = bc > 0 ? ('待人工 · ' + bc + ' 阻断') : '已处理 · 可定稿';
+    }
+    var rail7 = $('.rail-item[data-stage="7"]');
+    if(rail7){
+      rail7.setAttribute('data-status', bc > 0 ? 'pending' : 'done');
+      var s7 = rail7.querySelector('.s');
+      if(s7) s7.textContent = bc > 0 ? '待运行' : '可定稿';
+    }
+    renderInspector();
+    renderTrace();
+  }
+
+  /* ---------- inspector ---------- */
+  function renderInspector(){
+    var body = $('#inspectorBody');
+    var id = state.selectedClaim;
+    var c = state.claims[id];
+    $$('.claim').forEach(function(el){
+      el.setAttribute('aria-pressed', el.getAttribute('data-claim') === id ? 'true' : 'false');
+    });
+    if(!c){ body.innerHTML = '<p class="insp-empty">点击草稿中的任意主张，查看它的引用依据与审稿状态。</p>'; return; }
+    var vl = verdictLabel(c);
+    var html = '';
+    html += '<div class="insp-block"><p class="insp-label">选中的主张 · ' + id + ' · ' + c.section + '</p><p class="insp-claim">' + escapeHtml(c.text) + '</p>';
+    html += '<div style="margin-top:7px"><span class="tag ' + (vl.cls==='ok'?'tag-ok':(vl.cls==='danger'?'tag-danger':'tag-warn')) + '">' + vl.text + '</span></div></div>';
+    html += '<div class="insp-block"><p class="insp-label">依据 / 引用</p>';
+    if(c.evidence.length === 0 && c.id === 'clm-005'){
+      html += '<div class="insp-ev"><span class="id">无证据卡引用</span><b>证据缺失</b>ev-004 仅为背景类演示语料，未支撑该结论。</div>';
+    }
+    c.evidence.forEach(function(ev){
+      var e = EVIDENCE[ev];
+      if(!e) return;
+      html += '<div class="insp-ev"><span class="id">' + ev + ' · ' + e.cat + ' · 相关性 ' + e.rel + '</span><b>' + e.title + '</b>' + escapeHtml(e.quote) + '</div>';
+    });
+    if(c.refs.indexOf('art-analysis-v1') !== -1){
+      html += '<div class="insp-ev"><span class="id">art-analysis-v1 · 演示占位数值</span><b>统计产物</b>与主张中的数字一致（版式占位，非真实统计结果）。</div>';
+    }
+    if(c.refs.indexOf('art-protocol-v1') !== -1){
+      html += '<div class="insp-ev"><span class="id">art-protocol-v1</span><b>研究设计产物</b>包含局限与缺失值策略声明。</div>';
+    }
+    html += '</div>';
+    // finding block
+    if(c.finding && state.findings[c.finding]){
+      var f = state.findings[c.finding];
+      var fcls = f.status === 'overridden' ? 'overridden' : (f.status === 'resolved' ? 'ok' : '');
+      html += '<div class="insp-block"><p class="insp-label">审稿发现 · ' + f.id + '</p>';
+      html += '<div class="insp-finding ' + fcls + '">';
+      if(f.status === 'open'){
+        html += '<strong>' + f.category + '（处置中 blocker）</strong><br>这条主张被 Reviewer 阻断，需要你在闸门中决定：接受修改 / 手动改写 / 带理由忽略。';
+      } else if(f.status === 'resolved'){
+        html += '<strong>已修复 resolved</strong><br>人工已' + (f.action === 'edit' ? '改写' : '接受修改') + '，草稿已更新。';
+      } else if(f.status === 'overridden'){
+        html += '<strong>已人工覆盖 overridden</strong><br>理由：' + escapeHtml(f.reason || '') + '（不算系统通过）';
+      }
+      html += '</div></div>';
+    } else if(c.id === 'clm-006' && !state.minorRead){
+      html += '<div class="insp-block"><p class="insp-label">审稿发现</p><div class="insp-finding" style="background:var(--surface);border-color:var(--line);color:var(--ink-soft)">fnd-003 建议（不阻断）：建议补全样本量与演示数据类别标注。</div></div>';
+    }
+    if(c.finding && state.findings[c.finding] && state.findings[c.finding].status === 'open'){
+      html += '<button type="button" class="btn btn-primary btn-small" data-go="gate">去闸门处理这条阻断 →</button>';
+    }
+    body.innerHTML = html;
+    bindGo(body);
+  }
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(ch){
+      return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch];
+    });
+  }
+
+  function bindGo(root){
+    $$('[data-go]', root).forEach(function(btn){
+      if(btn.__goBound) return;
+      if(btn.closest('.proto-nav')) return;
+      btn.__goBound = true;
+      btn.addEventListener('click', function(){ go(btn.getAttribute('data-go')); });
+    });
+  }
+
+  /* ---------- trace ---------- */
+  function renderTrace(){
+    var list = $('#traceList');
+    if(!list) return;
+    list.innerHTML = state.trace.map(function(ev){
+      var kind = ev.kind || 'done';
+      return '<li data-kind="' + kind + '"><span class="seq">#' + String(ev.seq).padStart(3,'0') + '</span><span class="ev-type">' + ev.type + '</span><span class="ev-actor">' + ev.actor + '</span><span class="ev-detail">' + escapeHtml(ev.detail) + '</span></li>';
+    }).join('');
+    var stat = $('#statEvents');
+    if(stat) stat.textContent = String(state.trace.length ? state.trace[state.trace.length-1].seq : 0);
+  }
+
+  /* ---------- gate rendering & decisions ---------- */
+  function renderGate(){
+    var bc = blockerCount();
+    var total = Object.keys(state.findings).length;
+    var resolvedCount = total - bc;
+
+    // seal & strip
+    var seal = $('#gateSeal');
+    seal.textContent = bc > 0 ? '阻断中' : '可定稿';
+    seal.className = 'seal ' + (bc > 0 ? 'seal-danger' : 'seal-ok');
+    var strip = $('#gateStatusStrip');
+    strip.className = 'gate-status-strip ' + (bc > 0 ? 'blocked' : 'cleared');
+    $('#gateStatusText').textContent = bc > 0
+      ? ('定稿状态：阻断中 — 还有 ' + bc + ' 个阻断项未处理')
+      : '定稿状态：阻断已清除 — 可定稿并导出研究档案';
+    // dots
+    var dots = $('#gateDots');
+    dots.innerHTML = '';
+    Object.keys(state.findings).forEach(function(id){
+      var f = state.findings[id];
+      var i = document.createElement('i');
+      if(f.status === 'resolved') i.className = 'on';
+      if(f.status === 'overridden') i.className = 'override';
+      dots.appendChild(i);
+    });
+
+    // finalize card
+    var finState = $('#finalizeState');
+    finState.className = 'finalize-state ' + (bc > 0 ? 'blocked' : 'cleared');
+    finState.lastElementChild.textContent = bc > 0 ? ('已锁定 — 还有 ' + bc + ' 个阻断项待处理') : '已解锁 — 阻断已清除，可定稿与导出';
+    $('#finalizeHint').textContent = bc > 0
+      ? '处理完阻断项后可生成研究档案（Markdown + JSON bundle + 运行轨迹）。'
+      : '所有阻断项已由人工处理并留痕；可生成研究档案与回放。';
+    $('#btnExport').disabled = bc > 0;
+    $('#btnReplay').disabled = bc > 0;
+
+    // finding cards
+    Object.keys(state.findings).forEach(function(id){
+      var f = state.findings[id];
+      var card = $('.finding-card[data-finding="' + id + '"]');
+      if(!card) return;
+      card.classList.toggle('is-resolved', f.status === 'resolved');
+      card.classList.toggle('is-overridden', f.status === 'overridden');
+      var formEdit = card.querySelector('[data-form="edit"]');
+      var formOverride = card.querySelector('[data-form="override"]');
+      var actions = card.querySelector('[data-actions]');
+      var result = card.querySelector('[data-result]');
+      if(f.status === 'open'){
+        actions.hidden = false;
+        actions.querySelectorAll('button').forEach(function(b){ b.disabled = false; });
+        result.innerHTML = '';
+        // keep forms hidden until requested
+      } else {
+        actions.hidden = true;
+        formEdit.hidden = true;
+        formOverride.hidden = true;
+        var claim = state.claims[f.claimId];
+        if(f.status === 'resolved'){
+          result.innerHTML = '<div class="decision-result ok"><b>已修复 · resolved（' + (f.action === 'edit' ? '人工改写' : '接受修改建议') + '）</b>草稿中的主张已更新为：<span class="after-text">' + escapeHtml(claim.text) + '</span></div>';
+        } else {
+          result.innerHTML = '<div class="decision-result override"><b>已人工覆盖 · overridden（不是系统通过）</b>理由：' + escapeHtml(f.reason || '') + '<span class="after-text">草稿保留原文并标注「人工覆盖」：' + escapeHtml(claim.text) + '</span></div>';
+        }
+        var retry = document.createElement('button');
+        retry.type = 'button';
+        retry.className = 'btn btn-quiet btn-small';
+        retry.style.marginTop = '10px';
+        retry.textContent = '撤销决定，重新处理（原型演示）';
+        retry.addEventListener('click', function(){ reopenFinding(id); });
+        result.appendChild(retry);
+      }
+    });
+
+    // decisions list
+    var dl = $('#decisionsList');
+    var empty = $('#decisionsEmpty');
+    dl.innerHTML = '';
+    if(state.decisions.length === 0){
+      empty.hidden = false;
+    } else {
+      empty.hidden = true;
+      state.decisions.forEach(function(d){
+        var li = document.createElement('li');
+        li.className = d.action === 'override' ? 'override' : 'ok';
+        var label = d.action === 'accept_fix' ? '接受修改 → resolved' : (d.action === 'edit' ? '手动改写 → resolved' : '人工覆盖 → overridden');
+        li.innerHTML = '<b>' + escapeHtml(d.findingId) + ' · ' + label + '</b><br>actor：' + d.actor + ' · 事件 #' + String(d.seq).padStart(3,'0') + (d.reason ? '<br>理由：' + escapeHtml(d.reason) : '');
+        dl.appendChild(li);
+      });
+    }
+    // minor read state
+    $('#btnMinorRead').disabled = state.minorRead;
+    $('#minorReadState').textContent = state.minorRead ? '已查看（不阻断）' : '尚未查看';
+    renderTrace();
+  }
+
+  function reopenFinding(id){
+    var f = state.findings[id];
+    var claimId = f.claimId;
+    var initClaim = INITIAL_CLAIMS[claimId];
+    // reset claim to initial
+    state.claims[claimId] = {section:initClaim.section, text:initClaim.text, verdict:initClaim.verdict, refs:initClaim.refs.slice(), evidence:initClaim.evidence.slice(), finding:initClaim.finding, note:initClaim.note, resolution:null, edited:false};
+    f.status = 'open'; f.action = null; f.reason = null; f.resolutionText = null;
+    // remove decision records for this finding
+    state.decisions = state.decisions.filter(function(d){ return d.findingId !== id; });
+    if(blockerCount() > 0) state.finalizeLogged = false;
+    renderGate();
+    renderWorkbench();
+  }
+
+  function applyDecision(id, action, text, reason){
+    var f = state.findings[id];
+    var claim = state.claims[f.claimId];
+    if(!f || f.status !== 'open') return;
+    f.action = action;
+    if(action === 'accept_fix'){
+      f.status = 'resolved';
+      claim.text = f.suggestedText;
+      claim.resolution = 'resolved';
+      claim.resolutionAction = 'accept';
+      claim.verdict = 'supported';
+      claim.refs = claim.refs.filter(function(r){ return r !== 'fnd-001' && r !== 'fnd-002'; });
+      claim.note = '已按人工决定接受 Reviewer 建议改写。';
+      f.resolutionText = f.suggestedText;
+      addDecision(id, 'accept_fix', '接受审稿建议', '');
+    } else if(action === 'edit'){
+      f.status = 'resolved';
+      claim.text = text;
+      claim.resolution = 'resolved';
+      claim.resolutionAction = 'edit';
+      if(claim.verdict === 'unsupported' || claim.verdict === 'needs_evidence') claim.verdict = 'supported';
+      claim.refs = claim.refs.filter(function(r){ return r !== 'fnd-001' && r !== 'fnd-002'; });
+      claim.note = '已由人工手动改写。';
+      f.resolutionText = text;
+      addDecision(id, 'edit', '手动改写：' + text, '');
+    } else if(action === 'override'){
+      f.status = 'overridden';
+      claim.resolution = 'overridden';
+      claim.resolutionAction = 'override';
+      f.reason = reason;
+      addDecision(id, 'override', '保留原文（人工覆盖）', reason);
+    }
+    renderGate();
+    renderWorkbench();
+    updateExportManifest();
+  }
+
+  function addDecision(findingId, action, summary, reason){
+    var seq = state.nextSeq++;
+    var evType = 'gate_decided';
+    var detail = 'gate-01 · ' + findingId + ' · action=' + action + (reason ? ' · reason=' + reason : '');
+    state.trace.push({seq:seq, type:evType, actor:'human:owner', detail:detail, kind: action === 'override' ? 'blocker' : 'done'});
+    state.decisions.push({findingId:findingId, action:action, reason:reason, actor:'human:owner', seq:seq, summary:summary});
+    if(blockerCount() === 0 && !state.finalizeLogged){
+      state.finalizeLogged = true;
+      var seq2 = state.nextSeq++;
+      state.trace.push({seq:seq2, type:'gate_cleared', actor:'Conductor', detail:'gate-01 · 阻断项已全部由人工处理，允许进入定稿与导出', kind:'done'});
+    }
+  }
+
+  /* ---------- gate interaction wiring ---------- */
+  function initGateCards(){
+    $$('.finding-card').forEach(function(card){
+      var id = card.getAttribute('data-finding');
+      if(id === 'fnd-003' || !state.findings[id]) return; // minor handled separately
+      var actions = card.querySelector('[data-actions]');
+      var formEdit = card.querySelector('[data-form="edit"]');
+      var formOverride = card.querySelector('[data-form="override"]');
+      var editArea = card.querySelector('[data-edit-text]');
+      var reasonArea = card.querySelector('[data-reason]');
+      var saveEdit = card.querySelector('[data-save-edit]');
+      var saveOverride = card.querySelector('[data-save-override]');
+
+      actions.addEventListener('click', function(e){
+        var btn = e.target.closest('button[data-action]');
+        if(!btn) return;
+        var act = btn.getAttribute('data-action');
+        if(act === 'accept'){
+          applyDecision(id, 'accept_fix');
+        } else if(act === 'edit'){
+          formEdit.hidden = false;
+          formOverride.hidden = true;
+          editArea.value = state.claims[state.findings[id].claimId].text;
+          saveEdit.disabled = editArea.value.trim().length === 0;
+          editArea.focus();
+        } else if(act === 'override'){
+          formOverride.hidden = false;
+          formEdit.hidden = true;
+          reasonArea.value = '';
+          saveOverride.disabled = true;
+          reasonArea.focus();
+        }
+      });
+      editArea.addEventListener('input', function(){
+        saveEdit.disabled = editArea.value.trim().length === 0;
+      });
+      reasonArea.addEventListener('input', function(){
+        saveOverride.disabled = reasonArea.value.trim().length === 0;
+      });
+      saveEdit.addEventListener('click', function(){
+        var text = editArea.value.trim();
+        if(!text) return;
+        applyDecision(id, 'edit', text);
+      });
+      saveOverride.addEventListener('click', function(){
+        var reason = reasonArea.value.trim();
+        if(!reason) return;
+        applyDecision(id, 'override', null, reason);
+      });
+      $$('[data-cancel-form]', card).forEach(function(cancel){
+        cancel.addEventListener('click', function(){
+          formEdit.hidden = true;
+          formOverride.hidden = true;
+        });
+      });
+    });
+    $('#btnMinorRead').addEventListener('click', function(){
+      state.minorRead = true;
+      renderGate();
+      renderWorkbench();
+      showToast('fnd-003 已标为已读（建议项，不阻断定稿）');
+    });
+  }
+
+  /* ---------- export dialog ---------- */
+  var exportDialog = $('#exportDialog');
+  function updateExportManifest(){
+    var resolved = Object.keys(state.findings).filter(function(k){ return state.findings[k].status !== 'open'; }).length;
+    var total = Object.keys(state.findings).length;
+    var mf = $('#manifestFindings');
+    if(mf) mf.textContent = '3 条（' + resolved + ' 条已处理，1 条建议）';
+    var md = $('#manifestDecisions');
+    if(md) md.textContent = state.decisions.length + ' 条 · 含理由与事件序号';
+    var me = $('#manifestEvents');
+    if(me && state.trace.length) me.textContent = state.trace[state.trace.length-1].seq + ' 条 · 可回放';
+  }
+  function openExport(){
+    if(blockerCount() > 0) return;
+    updateExportManifest();
+    if(typeof exportDialog.showModal === 'function') exportDialog.showModal();
+    else exportDialog.setAttribute('open','');
+    $('#btnCloseExport').focus();
+  }
+  function closeExport(){
+    if(typeof exportDialog.close === 'function') exportDialog.close();
+    else exportDialog.removeAttribute('open');
+    $('#btnExport').focus();
+  }
+  $('#btnExport').addEventListener('click', openExport);
+  $('#btnReplay').addEventListener('click', function(){
+    showToast('方向稿占位：回放功能将在 G1 由运行时实现');
+  });
+  $('#btnCloseExport').addEventListener('click', closeExport);
+  exportDialog.addEventListener('click', function(e){
+    if(e.target === exportDialog) closeExport();
+  });
+  exportDialog.addEventListener('keydown', function(e){
+    if(e.key === 'Escape'){ e.preventDefault(); closeExport(); }
+  });
+  $$('[data-export-action]', exportDialog).forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var a = btn.getAttribute('data-export-action');
+      var label = a === 'markdown' ? 'Markdown 研究档案' : (a === 'json' ? 'JSON Bundle' : '本次运行回放');
+      showToast('方向稿占位：' + label + ' 将在 G1 实现；此处仅示意导出/回放入口');
+    });
+  });
+
+  /* ---------- reset ---------- */
+  function resetAll(){
+    finishRunSilently();
+    state.finalizeLogged = false;
+    resetState();
+    runPanel.hidden = true;
+    $('#btnStart').disabled = false;
+    $('#questionInput').value = '影响高中生数学成绩的关键因素是什么？';
+    setTab('draft');
+    renderWorkbench();
+    renderGate();
+    updateExportManifest();
+    go('landing');
+    showToast('已重置演示状态');
+  }
+  $('#btnReset').addEventListener('click', resetAll);
+  $('#brandHome').addEventListener('click', function(e){ e.preventDefault(); go('landing'); });
+
+  /* ---------- nav & landing wiring ---------- */
+  bindGo(document);
+  navButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var target = btn.getAttribute('data-go');
+      if(state.running && target !== 'landing') finishRunSilently();
+      go(target);
+    });
+  });
+  $('#btnStart').addEventListener('click', startRun);
+  $('#btnSkipRun').addEventListener('click', skipRun);
+  $('#btnPeek').addEventListener('click', function(){ go('workbench'); });
+
+  // claim clicks
+  document.addEventListener('click', function(e){
+    var claimEl = e.target.closest('.claim');
+    if(!claimEl) return;
+    state.selectedClaim = claimEl.getAttribute('data-claim');
+    renderInspector();
+    if(window.matchMedia && window.matchMedia('(max-width:1120px)').matches){
+      var insp = $('#inspector');
+      if(insp && insp.scrollIntoView) insp.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  });
+
+  // stage rail clicks
+  $('#railList').addEventListener('click', function(e){
+    var item = e.target.closest('.rail-item');
+    if(!item) return;
+    var stage = item.getAttribute('data-stage');
+    if(stage === '6'){ go('gate'); return; }
+    if(stage === '7'){
+      if(blockerCount() > 0){ showToast('定稿被 2 个审稿阻断项锁定：请先在审稿闸门处理'); go('gate'); }
+      else go('gate');
+      return;
+    }
+    var target = item.getAttribute('data-target');
+    if(target) setTab(target.replace('tab-',''));
+  });
+
+  // question input Enter triggers run
+  $('#questionInput').addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){ e.preventDefault(); startRun(); }
+  });
+
+  /* ---------- init ---------- */
+  resetState();
+  state.finalizeLogged = false;
+  initGateCards();
+  setTab('draft');
+  renderWorkbench();
+  renderGate();
+  updateExportManifest();
+  bindGo(document);
+})();
+</script>
+</body>
+</html>
