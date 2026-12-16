@@ -68,7 +68,7 @@ test('内置演示运行到 HUMAN_GATE：真实产出产物、stats 带 n/缺失
   assert.equal(typeof card.source, 'string');
   assert.equal(typeof card.quote, 'string');
   assert.equal(typeof card.category, 'string');
-  assert.match(card.sourceHash, /^(sha256:|fnv1a64:)/);
+  assert.match(card.sourceHash, /^(?:(?:sha256:|fnv1a64:)?[0-9a-f]{64}|fnv1a64:[0-9a-f]+)$/);
 
   // 真实 UCI 统计，与独立计算一致
   const expected = independentG3();
@@ -167,8 +167,11 @@ test('内置演示默认 accept_fix：生成新版本草稿、解决 blocker、�
     assert.match(d.at, /^\d{4}-\d{2}-\d{2}T/);
     assert.ok(d.findingId);
   }
-  assert.equal(snapshot.findings.some((f) => f.status === 'open'), false);
-  assert.equal(snapshot.findings.every((f) => f.status === 'resolved'), true);
+  // 只有 blocker 阻断定稿；T-08 演示语料（weak）产生的 major 提示不阻断，仍保持 open 作为透明说明
+  const blockerFindingsAfter = snapshot.findings.filter((f) => f.severity === 'blocker');
+  assert.ok(blockerFindingsAfter.length >= 1);
+  assert.equal(blockerFindingsAfter.every((f) => f.status === 'resolved'), true);
+  assert.equal(snapshot.findings.some((f) => f.severity === 'blocker' && f.status === 'open'), false);
 
   // 新版本新 id：草稿 v2 supersedes v1，旧记录不可覆盖
   const draftV1 = snapshot.artifacts.find((a) => a.id === 'art-draft-v1');
@@ -204,7 +207,10 @@ test('内置演示默认 accept_fix：生成新版本草稿、解决 blocker、�
   assert.equal(bundle.events.length, bundle.session.length);
   assert.equal(bundle.artifacts.length, snapshot.artifacts.length);
   assert.equal(bundle.evidence.length, snapshot.evidenceCards.length);
-  assert.equal(bundle.findings.every((f) => f.status !== 'open'), true);
+  // blocker 必须全部已处理；T-08 演示语料（weak）的 major 提示不阻断定稿，保持 open 以便透明披露
+  assert.equal(bundle.findings.filter((f) => f.severity === 'blocker').every((f) => f.status === 'resolved'), true);
+  assert.equal(bundle.findings.some((f) => f.severity === 'blocker' && f.status === 'open'), false);
+  assert.equal(bundle.findings.filter((f) => f.severity !== 'blocker').every((f) => f.status === 'open'), true);
   assert.equal(bundle.decisions.length, snapshot.decisions.length);
   assert.match(bundle.hashes.inputs['public-samples/uci-student-performance.source.json'], /^[0-9a-f]{64}$/);
   assert.match(bundle.hashes.inputs['src/data/uci-student-performance/student-mat.csv'], /^[0-9a-f]{64}$/);
@@ -291,8 +297,10 @@ test('内置演示 override：无理由/非人类被拒；带理由人类 overri
     assert.equal(d.actor, 'human:owner');
     assert.ok(d.reason.length > 0);
   }
-  assert.equal(final.findings.every((f) => f.status === 'overridden'), true);
-  assert.equal(final.findings.some((f) => f.status === 'resolved'), false);
+  const blockerIds = new Set(blockers.map((b) => b.id));
+  assert.equal(final.findings.filter((f) => blockerIds.has(f.id)).every((f) => f.status === 'overridden'), true);
+  assert.equal(final.findings.some((f) => blockerIds.has(f.id) && f.status === 'resolved'), false);
+  assert.equal(final.findings.some((f) => f.severity === 'blocker' && f.status !== 'overridden'), false);
   // override 不产生新草稿版本
   assert.equal(final.artifacts.some((a) => a.id === 'art-draft-v2'), false);
   const draft = final.artifacts.find((a) => a.logicalKey === 'art-draft' && a.version === 1);
@@ -301,7 +309,7 @@ test('内置演示 override：无理由/非人类被拒；带理由人类 overri
   const { markdown, bundle } = runtime.exportRun();
   assert.ok(markdown.includes('overridden'));
   for (const d of decisions) assert.ok(markdown.includes(d.reason));
-  assert.equal(bundle.findings.every((f) => f.status === 'overridden'), true);
+  assert.equal(bundle.findings.filter((f) => blockerIds.has(f.id)).every((f) => f.status === 'overridden'), true);
   const gateEvents = final.session.filter((e) => e.type === 'gate_decided');
   assert.equal(gateEvents.length, blockers.length);
   assert.ok(gateEvents.every((e) => e.actor.startsWith('human:')));
@@ -326,7 +334,9 @@ test('内置演示 edit：人工改写生成新版本草稿并解决 blocker，�
   const final = runtime.applyGateDecisions(decisions);
   assert.equal(final.status, 'done');
   assert.equal(final.decisions.every((d) => d.action === 'edit' && d.editedText), true);
-  assert.equal(final.findings.every((f) => f.status === 'resolved'), true);
+  const blockerIds = new Set(blockers.map((b) => b.id));
+  assert.equal(final.findings.filter((f) => blockerIds.has(f.id)).every((f) => f.status === 'resolved'), true);
+  assert.equal(final.findings.some((f) => f.severity === 'blocker' && f.status !== 'resolved'), false);
   const draftV2 = final.artifacts.find((a) => a.id === 'art-draft-v2');
   assert.ok(draftV2);
   assert.ok(draftV2.payload.markdown.includes(editedOverreach));

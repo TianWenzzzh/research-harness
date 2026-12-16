@@ -58,8 +58,17 @@ test('compareRuns 能检出产物 payload/hash 不一致', () => {
   assert.ok(cmp.differences.length > 0);
 });
 
-test('loadBuiltInDemoInputs：无 cards.json 时由真实来源清单派生证据卡，不伪造来源/结果', () => {
-  const inputs = loadBuiltInDemoInputs({ root });
+test('loadBuiltInDemoInputs：无 cards.json 时由真实来源清单派生证据卡，不伪造来源/结果', (t) => {
+  // 隔离仓库当前状态：T-08 的 cards.json 已入库，回退路径必须在没有 cards.json 的临时根上验证
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rh-t06-fallback-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  for (const rel of ['public-samples/uci-student-performance.source.json', 'src/data/uci-student-performance/student-mat.csv']) {
+    const dest = path.join(tmp, rel);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(root, rel), dest);
+  }
+  assert.equal(fs.existsSync(path.join(tmp, 'src/data/evidence/cards.json')), false);
+  const inputs = loadBuiltInDemoInputs({ root: tmp });
   assert.equal(inputs.evidenceSource, 'manifest-fallback');
   assert.ok(inputs.evidenceCards.length >= 1);
   const card = inputs.evidenceCards[0];
