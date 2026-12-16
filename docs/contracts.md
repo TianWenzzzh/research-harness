@@ -1,6 +1,7 @@
-# contracts.md · Harness 核心契约（v0.1 草案 · 2026-12-16）
+# contracts.md · Harness 核心契约（v0.2 草案 · 2026-12-16）
 
-> 状态：草案，供 G0/G1 讨论；实现前由产品/工程/红队会签。改动需记录 `docs/03-decisions.md` 并更新测试。
+> 状态：草案，供 G0/G1 讨论；实现前由产品/工程/红队会签。改动需记录 `docs/03-decisions.md` 并更新测试。  
+> v0.2 增补（2026-12-16）：吸收研伴知识库与外部 Harness 调研——SessionLog / Checkpoint / ContextAssembler / ToolSpec 与 hooks、并行读/单写草稿、不可信输入与预算守卫。依据见 `docs/research/yanban-foundation-analysis.md`、`docs/research/harness-landscape-20261216.md`。
 
 ## 1. 通用约定
 
@@ -96,11 +97,55 @@ interface RunEvent {
   at: string;
 }
 
+// ---- v0.2 增补：SessionLog / Checkpoint / Context / ToolSpec ----
+
+interface SessionEvent extends RunEvent {
+  /** 事件来源角色/系统；不得由不可信文本覆盖 */
+  actor: string;
+  /** 产生该事件的输入/产物引用（artifact/evidence/claim/gate id） */
+  refs: string[];
+  /** 标注是否来自不可信输入（用户材料/演示语料/工具/模型输出） */
+  trust: 'system' | 'user_input' | 'demo_corpus' | 'tool_output' | 'model_output';
+}
+
+interface Checkpoint {
+  id: string;
+  runId: string;
+  lastSeq: number;
+  completedStepIds: string[];
+  artifactHashes: Record<string, string>;
+  createdAt: string;
+  baseCheckpointId?: string; // fork 时记录父检查点
+}
+
+interface ContextRefs {
+  roleId: string;
+  artifactIds: string[];
+  evidenceIds: string[];
+  eventSeqs: number[];
+  /** 装配时只允许取已存在对象；不包含整段聊天或未声明数据 */
+}
+
+interface ToolSpec {
+  name: string;
+  description: string;
+  inputSchema: object;
+  outputSchema: object;
+  /** 允许调用该工具的角色/系统；空数组表示无角色可调 */
+  allowedRoles: string[];
+  deterministic: boolean;
+  /** 调用前/后的守卫（权限/参数/输出校验/审计）；返回 { ok, reason? } */
+  preTool?: (call: object) => { ok: boolean; reason?: string };
+  postTool?: (call: object, result: object) => { ok: boolean; reason?: string };
+}
+
 interface RunBundle {
-  schemaVersion: '0.1';
+  schemaVersion: '0.2';
   engineVersion: string;
   mission: Mission;
+  session: SessionEvent[];
   events: RunEvent[];
+  checkpoints: Checkpoint[];
   artifacts: Artifact[];
   evidence: EvidenceCard[];
   claims: Claim[];
@@ -123,6 +168,13 @@ interface RunBundle {
 8. 统计结果必须携带 `n`（样本量）与缺失值处理说明；禁止输出没有样本量的相关系数等。
 9. 工具调用必须通过 Tool Registry；Agent 不能绕过权限直接改 Workspace/Events。
 10. 导出的 RunBundle 中所有外部数据/语料来源具备来源字段与哈希（若文件内置），否则不得导出为 final dossier。
+11. **SessionLog 只追加**：事件一旦写入不可修改/删除；`seq` 从 1 连续递增；每个 `artifact_created` / `finding_created` / `gate_decided` 必须对应 SessionEvent 且 `refs` 可解析。
+12. **上下文装配可追溯**：每个角色执行时必须产生 `ContextRefs`；引用的 artifact/evidence/event 必须存在；未在 ContextRefs 中的大对象不得被角色当作输入读取（由测试替身校验）。
+13. **Checkpoint / replay / fork**：Checkpoint 的 `artifactHashes` 必须与对应版本一致；`replay(runId, checkpointId)` 重放内置任务后产物规范化哈希一致；`fork` 必须记录 `baseCheckpointId`，不覆盖原运行。
+14. **ToolSpec 对账**：启动/测试时校验每个 ToolSpec 的 handler 存在、名称唯一、input/output 均符合 schema；角色白名单引用未知工具直接失败；未在 allowlist 的调用被拒绝并写事件。
+15. **不可信输入隔离**：`trust !== 'system'` 的内容只能作为数据进入产物/ContextRefs，不得改变角色指令、工具权限、Gate 规则或 SessionEvent 的 `actor/trust`。
+16. **预算与默认失败安全**：每步重试上限、每运行工具调用上限与最大轮次必须在 Runtime 配置中声明；超限必须产生 `step_failed` 或 `gate_waiting`，不允许静默继续/重试。
+17. **单写草稿**：`draft` 类型产物只允许由 Synthesizer（或被显式授权的单一角色）写入；其他角色对草稿的修改只能以 finding/建议或新版本提议的形式出现，不能直接改写同一 artifact。
 
 ## 4. 验收命令（G1 起逐步补齐）
 

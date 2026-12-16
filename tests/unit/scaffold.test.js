@@ -47,3 +47,29 @@ test('不把未拉取的数据/文献写成已内置', () => {
   assert.match(brief, /拉取校验前不得写成已内置/);
   assert.doesNotMatch(brief, /已内置 UCI/);
 });
+
+test('知识库与外部 Harness 研究已落库并驱动契约 v0.2', () => {
+  const y = read('docs/research/yanban-foundation-analysis.md');
+  assert.match(y, /研伴_RepoWiki知识库_20261201\.zip/);
+  assert.match(y, /284 个文件/);
+  assert.match(y, /api\/tools\.py/);
+  assert.match(y, /R12/);
+  const h = read('docs/research/harness-landscape-20261216.md');
+  assert.match(h, /Scaling Managed Agents/);
+  assert.match(h, /PaperQA2/);
+  assert.match(h, /Co-Scientist/);
+  assert.match(h, /STORM/);
+  assert.match(h, /https:\/\/www\.anthropic\.com\/research\/managed-agents/);
+  const a = read('docs/architecture.md');
+  assert.match(a, /SessionLog/);
+  assert.match(a, /ContextAssembler/);
+  assert.match(a, /不可信输入/);
+  const c = read('docs/contracts.md');
+  assert.match(c, /v0\.2/);
+  assert.match(c, /interface SessionEvent/);
+  assert.match(c, /interface Checkpoint/);
+  assert.match(c, /interface ToolSpec/);
+  assert.match(c, /SessionLog 只追加/);
+  assert.match(c, /上下文装配可追溯/);
+  assert.match(c, /不可信输入隔离/);
+});

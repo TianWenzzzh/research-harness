@@ -51,6 +51,18 @@
 6. **审稿与闸门**：Reviewer 查找无依据主张、数字不一致、过度推断、样本/方法局限；列出问题并阻断；由人在 Gate 中逐条处理。
 7. **定稿与导出**：生成研究档案（Markdown + JSON bundle + 运行轨迹）：包含问题、证据卡、设计、分析、草稿、审稿与人工决定、已知局限。
 
+### 3.3 底座设计依据与关键不变量（2026-12-16 增补）
+
+详细依据见 [研伴 RepoWiki 知识库分析](research/yanban-foundation-analysis.md) 与 [外部 Agent Harness 调研](research/harness-landscape-20261216.md)。从两份研究吸收并冻结为底座设计约束：
+
+- **SessionLog 为唯一事实源**：append-only 事件（步骤/工具/产物/审稿/人工决定/模型调用）；上下文窗口只是切片；支持 Checkpoint 与 replay/fork。
+- **ContextAssembler**：每个角色只拿输入契约声明的最小切片（产物/证据引用），不把全部聊天/全文塞给所有角色。
+- **ToolRegistry + pre/post hooks + 预算守卫**：工具 SPEC 启动自检（借鉴研伴 `api/tools.py` 的声明—实现对账）；角色白名单；默认拒绝；步骤/工具预算与重试上限；不可信输入只作数据、不改指令/权限。
+- **并行读、单写草稿**：Scout / Methodologist / Analyst / Reviewer 可并行读/写各自产物；草稿只由 Synthesizer 写；跨角色只通过 Workspace/Evidence/Claim 产物协作。
+- **证据门控 + 人工决定留痕**：claim 无证据/数字不一致/证据类别不够 → Reviewer 出 finding（blocker 阻断定稿）；人工 override 必须写理由并记录为 `overridden`；不把模型推理当硬证据。
+- **离线演示**：内置演示任务不依赖网络/模型/多进程；测试默认断网；模型仅 P1 可选适配器且需防注入、记录调用摘要、可 mock。
+- 从研伴借鉴的具体基座经验：任务状态机 + DAG 依赖、质量门控轮次、Partner 统一技能契约、ResearchIntent 缺失字段/置信度/规则优先、状态机合法转移表、离线单测强制禁网（`OfflineRequest`）。
+
 ## 4. 与「研伴」的关系（借鉴经验，做超过研伴的新项目）
 
 研伴（旧项目，`code/yanban`）是可参考的工程资产与经验来源：Leader + 文献检索/实验设计/数据分析/论文写作/模拟审稿 Partner + MCP↔AIP 网关 + 工作台，强调 AIP 国标身份、AMP 可观测与协议互通，走的是“多服务 + 协议网关”的重工程路线。
