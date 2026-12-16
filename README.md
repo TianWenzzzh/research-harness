@@ -36,6 +36,7 @@
 - [docs/03-decisions.md](docs/03-decisions.md)：决策记录
 - [docs/ownership.md](docs/ownership.md)：目录所有权
 - [docs/repo-guide.md](docs/repo-guide.md)：仓库与 Agent Team 协作指南
+- [docs/team-work-spec.md](docs/team-work-spec.md)：Agent Team 唯一工作规范与 4 个角色设定（配置阶段用）
 - [docs/research/user-test-kit.md](docs/research/user-test-kit.md)：真人测试工具包
 
 ## 红线（对所有角色）
