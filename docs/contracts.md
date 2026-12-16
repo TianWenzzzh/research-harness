@@ -8,7 +8,7 @@
 
 - 工作流 **7 阶段**固定顺序：`FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`（D010）。`HUMAN_GATE` 是 `REVIEW` 与 `FINALIZE` 之间的门控等待状态/门控节点，可在 runtime 表达为 step/phase 状态（如 `waiting_human`）或独立门控节点，不另算第 8 阶段。
 - 所有 ID：小写前缀 + 稳定 slug/序号，例：`ev-001`、`art-protocol-v1`（Artifact 唯一版本 `id`；对应稳定 `logicalKey` 为 `art-protocol`）、`clm-003`、`fnd-002`、`gate-01`、`run-001`。
-- 所有对象不可原地篡改；修改产生新版本并保留 `parents`/`supersedes`。Artifact 采用“不可变记录 + 新版本新 id”（D011）：同一 `logicalKey` 的新版本必须递增 `version`（首版为 1）并获得新的唯一 `id`（`<logicalKey>-v<version>`），`supersedes` 指向上一版本的具体版本 `id`；禁止覆盖已有记录。所有引用（`sourceIds`、`evidenceIds`、`artifactIds`、事件 `refs`、`ContextRefs`、`numberRefs.sourceArtifactId`、`supersedes` 等）必须固定到具体版本 `id`，不得用 `logicalKey` 代替。
+- 所有对象不可原地篡改；修改产生新版本并保留 `parents`/`supersedes`。Artifact 采用“不可变记录 + 新版本新 id”（D011）：同一 `logicalKey` 的新版本必须递增 `version`（首版为 1）并获得新的唯一 `id`（`<logicalKey>-v<version>`），`supersedes` 指向上一版本的具体版本 `id`；禁止覆盖已有记录。所有 **Artifact 类引用**（`sourceIds` 中的 artifact id、`artifactIds`、事件 `refs` 中的 artifact id、`ContextRefs.artifactIds`、`numberRefs.sourceArtifactId`、`supersedes` 等）必须固定到具体版本 `id`，不得用 `logicalKey` 代替；`evidenceIds` 指向 `EvidenceCard.id`（无版本，不得强加版本 id）。
 - 状态值固定：
   - Step：`pending | ready | running | waiting_human | done | failed | skipped`
   - Verification：`pass | fail | unknown`（unknown 不算通过；不设沉默通过）
@@ -63,7 +63,7 @@ interface Artifact<T = unknown> {
   toolIds: string[];
   sourceIds: string[];     // 输入 artifact / evidence / dataset 的具体版本 id（不得用 logicalKey 代替）
   payload: T;
-  hash: string;            // 对规范化序列化的内容哈希（FNV-1a 或 SHA-256；必须标明算法）
+  hash: string;            // 对规范化序列化的内容哈希（覆盖 id/logicalKey/type/version/supersedes 等元数据；FNV-1a 或 SHA-256；必须标明算法）
   createdAt: string;
   supersedes?: string;     // 上一版本的具体版本 id；首版省略
 }
@@ -73,7 +73,7 @@ interface Claim {
   text: string;
   section: string;
   claimType: 'empirical' | 'method' | 'hypothesis' | 'limitation' | 'opinion';
-  evidenceIds: string[];
+  evidenceIds: string[];   // EvidenceCard id（无版本）
   artifactIds: string[];   // 具体版本 id
   verification: 'supported' | 'weak' | 'needs_evidence' | 'unsupported' | 'contradicted' | 'not_checked';
   note?: string;

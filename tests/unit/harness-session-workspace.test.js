@@ -235,7 +235,7 @@ test('Workspace：写入产物生成 logicalKey/version/唯一 id 与稳定哈�
   const same = workspace.writeArtifact(baseArtifact({ logicalKey: 'art-protocol-copy' }));
   assert.equal(same.id, 'art-protocol-copy-v1');
   assert.notEqual(same.id, artifact.id);
-  assert.equal(same.hash, artifact.hash, '相同语义内容（除 id/logicalKey 外）哈希一致');
+  assert.notEqual(same.hash, artifact.hash, '哈希覆盖 id/logicalKey');
 });
 
 test('Workspace 不变量 1：不可变记录 + 新版本新 id（logicalKey/version 递增、supersedes 链、禁止覆盖）', () => {
@@ -329,11 +329,29 @@ test('Workspace 引用完整性：所有引用固定到具体版本 id，logical
   assert.deepEqual(analysis.sourceIds, [protocol.id, 'ev-001']);
   assert.equal(workspace.validateRefs([analysis.id, 'ev-001']), true);
   assert.throws(() => workspace.validateRefs(['art-protocol']), { code: 'UNKNOWN_REFERENCE' });
+  assert.throws(() => workspace.validateRefs(['art-protocol-v2']), { code: 'UNKNOWN_REFERENCE' });
   assert.throws(() => workspace.validateRefs(['ev-404']), { code: 'UNKNOWN_REFERENCE' });
 
   assert.throws(() => workspace.writeArtifact(baseArtifact({
     supersedes: 'art-nope-v1'
   })), { code: 'UNKNOWN_REFERENCE' });
+
+  // F-01/F-02：externalIds / registerExternalId 不得把 logicalKey 或未来版本 id 变成合法引用
+  assert.throws(() => workspace.registerExternalId('art-protocol'), { code: 'INVALID_EXTERNAL_ID' });
+  assert.throws(() => workspace.registerExternalId('art-protocol-v2'), { code: 'INVALID_EXTERNAL_ID' });
+  const wsPreKey = makeWorkspace(null, { externalIds: ['art-protocol'] });
+  wsPreKey.writeArtifact(baseArtifact());
+  assert.throws(() => wsPreKey.validateRefs(['art-protocol']), { code: 'UNKNOWN_REFERENCE' });
+  const wsPreVersion = makeWorkspace(null, { externalIds: ['art-protocol-v1'] });
+  assert.throws(() => wsPreVersion.validateRefs(['art-protocol-v1']), { code: 'UNKNOWN_REFERENCE' });
+
+  // logicalKey 不得与合法 externalId 冲突（已登记/未来登记都不行）
+  const wsCollision = makeWorkspace(null);
+  wsCollision.registerExternalId('ev-001');
+  assert.throws(() => wsCollision.writeArtifact(baseArtifact({ logicalKey: 'ev-001' })), { code: 'INVALID_ARTIFACT' });
+  const wsCollision2 = makeWorkspace(null);
+  wsCollision2.writeArtifact(baseArtifact({ logicalKey: 'ev-001' }));
+  assert.throws(() => wsCollision2.registerExternalId('ev-001'), { code: 'INVALID_EXTERNAL_ID' });
 });
 
 test('Workspace 不变量 17：draft 仅允许单一授权写者，其他角色不能改写/覆盖', () => {
@@ -478,4 +496,57 @@ test('Workspace 校验非法输入：logicalKey/type/id/payload', () => {
   circular.self = circular;
   assert.throws(() => workspace.writeArtifact(baseArtifact({ payload: circular })), { code: 'INVALID_PAYLOAD' });
   assert.equal(workspace.list().length, 0);
+});
+
+test('Workspace F-03：draftWriters 仅允许单一授权角色，多角色/空数组配置拒绝', () => {
+  assert.throws(() => new Workspace({ clock: fixedClock, draftWriters: ['synthesizer', 'reviewer'] }), { code: 'INVALID_CONFIG' });
+  assert.throws(() => new Workspace({ clock: fixedClock, draftWriters: [] }), { code: 'INVALID_CONFIG' });
+  assert.throws(() => new Workspace({ clock: fixedClock, draftWriters: [''] }), { code: 'INVALID_CONFIG' });
+  const ok = new Workspace({ clock: fixedClock, draftWriters: ['scribe'] });
+  const artifact = ok.writeArtifact(baseArtifact({
+    logicalKey: 'art-draft', type: 'draft', producedBy: 'scribe', payload: { markdown: '# ok' }
+  }));
+  assert.equal(artifact.id, 'art-draft-v1');
+});
+
+test('Workspace F-04：draft 谱系保护不只按 type，非授权角色跨 type 追加新版本被拒', () => {
+  const workspace = makeWorkspace(makeSession());
+  const v1 = workspace.writeArtifact(baseArtifact({
+    logicalKey: 'art-draft', type: 'draft', producedBy: 'synthesizer', payload: { markdown: '# 初稿' }
+  }));
+
+  // 非授权角色改用其他 type 试图接管 draft 谱系
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    logicalKey: 'art-draft', type: 'review', producedBy: 'reviewer', payload: { markdown: '# 接管' }
+  })), { code: 'SINGLE_WRITER_VIOLATION' });
+  assert.equal(workspace.get(v1.id).payload.markdown, '# 初稿');
+  assert.equal(workspace.latest('art-draft').id, 'art-draft-v1');
+
+  // 授权写者也不能改变该谱系的 type
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    logicalKey: 'art-draft', type: 'review', producedBy: 'synthesizer', payload: { markdown: '# 变型' }
+  })), { code: 'TYPE_MISMATCH' });
+  assert.equal(workspace.size, 1);
+
+  // 普通谱系同样禁止同一 logicalKey 变更 type
+  const protocol = workspace.writeArtifact(baseArtifact());
+  assert.throws(() => workspace.writeArtifact(baseArtifact({
+    type: 'analysis', producedBy: 'analyst', payload: { n: 1 }
+  })), { code: 'TYPE_MISMATCH' });
+  const v2 = workspace.writeArtifact(baseArtifact({ type: 'protocol', payload: { question: 'v2' } }));
+  assert.equal(v2.supersedes, protocol.id);
+});
+
+test('Workspace F-05：产物哈希覆盖 id/logicalKey/supersedes，verifyHash 检出元数据篡改', () => {
+  const workspace = makeWorkspace(makeSession());
+  const v1 = workspace.writeArtifact(baseArtifact());
+  const v2 = workspace.writeArtifact(baseArtifact({ payload: { question: 'v2' } }));
+  assert.equal(workspace.verifyHash(v1), true);
+  assert.equal(workspace.verifyHash(v2), true);
+  const clone = (value) => JSON.parse(JSON.stringify(value));
+  assert.equal(workspace.verifyHash({ ...clone(v2), logicalKey: 'art-evil' }), false);
+  assert.equal(workspace.verifyHash({ ...clone(v2), supersedes: null }), false);
+  assert.equal(workspace.verifyHash({ ...clone(v2), id: 'art-protocol-v9' }), false);
+  assert.equal(workspace.verifyHash({ ...clone(v2), version: 9 }), false);
+  assert.equal(workspace.verifyHash({ ...clone(v1), supersedes: v2.id }), false);
 });

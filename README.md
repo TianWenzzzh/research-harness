@@ -39,10 +39,10 @@
 
 ### 约定
 
-- 产物版本（契约 v0.2.1 / D011）：`writeArtifact` 以稳定 `logicalKey` 标识同一产物，自动为每个新版本生成唯一 id `<logicalKey>-v<version>`，`version` 从 1 严格递增，`supersedes` 指向上一版本的具体 id；已有记录不可变，显式传入已存在的 `id` 抛 `OVERWRITE_FORBIDDEN`，显式 `id` 与派生结果不一致抛 `ID_MISMATCH`，显式 `version` 与递增结果冲突抛 `VERSION_CONFLICT`，`supersedes` 不是上一版本抛 `SUPERSEDES_MISMATCH`。
-- 产物哈希：`computeArtifactHash` 对 `{ type, version, producedBy, toolIds, sourceIds, payload }` 的规范 JSON 做 FNV-1a 64（不含 `id`、`logicalKey`、`createdAt`、`supersedes`）。
-- 所有引用固定到具体版本 id：`sourceIds` 只能引用已存在的产物版本 id 或经 `workspace.registerExternalId(id)` / `externalIds` 登记的外部 id（如证据卡 `ev-001`），不能使用 `logicalKey` 代替，否则抛 `UNKNOWN_REFERENCE`。`lineage()` / `latest()` 仅用于查询，可接受 `logicalKey` 或具体版本 id。
-- `draft` 类型默认只允许 `synthesizer` 写入，可在 `new Workspace({ draftWriters: ['...'] })` 显式配置单一授权角色。
+- 产物版本（契约 v0.2.1 / D011）：`writeArtifact` 以稳定 `logicalKey` 标识同一产物，自动为每个新版本生成唯一 id `<logicalKey>-v<version>`，`version` 从 1 严格递增，`supersedes` 指向上一版本的具体 id；同一 `logicalKey` 的 `type` 不可变更（`TYPE_MISMATCH`）；已有记录不可变，显式传入已存在的 `id` 抛 `OVERWRITE_FORBIDDEN`，显式 `id` 与派生结果不一致抛 `ID_MISMATCH`，显式 `version` 与递增结果冲突抛 `VERSION_CONFLICT`，`supersedes` 不是上一版本抛 `SUPERSEDES_MISMATCH`。
+- 产物哈希：`computeArtifactHash` 对 `{ id, logicalKey, type, version, supersedes, producedBy, toolIds, sourceIds, payload }` 的规范 JSON 做 FNV-1a 64（不含 `createdAt`）；`verifyHash` 可检出 `id`/`logicalKey`/`supersedes` 等元数据篡改。
+- 所有 Artifact 引用固定到具体版本 id：`sourceIds` 只能引用已存在的产物版本 id 或合规的非 Artifact 外部 id（如经 `workspace.registerExternalId('ev-001')` / `externalIds` 登记的证据卡 `ev-001`），不能使用 `logicalKey` 代替，否则抛 `UNKNOWN_REFERENCE`。`externalIds` / `registerExternalId` 不得登记 Artifact 命名空间（`art-` 前缀）、`-v<N>` 版本 id 形状或与已有/未来 `logicalKey` 冲突的 id（构造参数中的不合规项被忽略，`registerExternalId` 抛 `INVALID_EXTERNAL_ID`），因此无法把 logicalKey 或未来版本 id 预登记成合法引用。`lineage()` / `latest()` 仅用于查询，可接受 `logicalKey` 或具体版本 id。
+- `draft` 类型默认只允许 `synthesizer` 写入，可在 `new Workspace({ draftWriters: ['...'] })` 配置**恰好一个**授权角色（多角色或空数组抛 `INVALID_CONFIG`）；同一 `draft` 谱系的任何新版本（即使改变 `type`）都只允许该授权写者，其他角色抛 `SINGLE_WRITER_VIOLATION`。
 - `RuntimeGuard` 三项预算 `maxRetriesPerStep`、`maxToolCallsPerRun`（>=1）、`maxTurns`（>=1）缺一即抛 `INVALID_GUARD_CONFIG`；超限抛 `GuardError`（`RETRY_LIMIT_EXCEEDED` / `TOOL_BUDGET_EXCEEDED` / `TURN_BUDGET_EXCEEDED`），不静默继续；由后续 `runtime.js` 捕获并写 `step_failed` / `gate_waiting` 事件。
 - `src/harness/` 使用 ES Modules（`src/harness/package.json` 为 `"type": "module"`）；`tests/unit/` 仍可用 CommonJS `require` 加载（需 Node >= 22.12；CI 使用 Node 24）。
 

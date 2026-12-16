@@ -18,6 +18,7 @@ export const ARTIFACT_TYPES = Object.freeze([
 export const HASH_ALGORITHM = 'fnv1a64';
 const KEY_PATTERN = /^[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*$/;
 const VERSION_SUFFIX = /^(.*)-v([1-9]\d*)$/;
+const ARTIFACT_NAMESPACE_PREFIX = 'art-';
 
 export class WorkspaceError extends Error {
   constructor(code, message, details = {}) {
@@ -38,11 +39,26 @@ function isStringArray(value) {
   return Array.isArray(value) && value.every((item) => typeof item === 'string' && item.trim() !== '');
 }
 
-/** 产物内容哈希：对 {type, version, producedBy, toolIds, sourceIds, payload} 做规范 JSON 的 FNV-1a 64。 */
+/** Artifact 命名空间（logicalKey 前缀 `art-` 或 `<key>-v<version>` 版本 id 形状）保留给产物，不能作为 externalId。 */
+function isArtifactShapedId(id) {
+  return typeof id === 'string' && (id.startsWith(ARTIFACT_NAMESPACE_PREFIX) || VERSION_SUFFIX.test(id));
+}
+
+function isValidExternalId(id) {
+  return typeof id === 'string' && KEY_PATTERN.test(id) && !isArtifactShapedId(id);
+}
+
+/**
+ * 产物内容哈希：对 {id, logicalKey, type, version, supersedes, producedBy, toolIds, sourceIds, payload}
+ * 做规范 JSON 的 FNV-1a 64（不含 createdAt）。覆盖 id/logicalKey/supersedes 以便检出元数据篡改。
+ */
 export function computeArtifactHash(artifact) {
   return hashValue({
+    id: artifact.id,
+    logicalKey: artifact.logicalKey,
     type: artifact.type,
     version: artifact.version,
+    supersedes: artifact.supersedes ?? null,
     producedBy: artifact.producedBy,
     toolIds: [...artifact.toolIds],
     sourceIds: [...artifact.sourceIds],
@@ -55,7 +71,7 @@ export class Workspace {
   #order = [];
   #lineages = new Map();
   #externalIds = new Set();
-  #draftWriters;
+  #draftWriter;
   #session;
   #clock;
 
@@ -63,8 +79,8 @@ export class Workspace {
     if (session !== null && (typeof session !== 'object' || typeof session.append !== 'function')) {
       throw new WorkspaceError('INVALID_CONFIG', 'session 必须提供 append()');
     }
-    if (!Array.isArray(draftWriters) || draftWriters.length === 0 || !draftWriters.every((r) => typeof r === 'string' && r.trim() !== '')) {
-      throw new WorkspaceError('INVALID_CONFIG', 'draftWriters 必须是非空角色名数组');
+    if (!Array.isArray(draftWriters) || draftWriters.length !== 1 || typeof draftWriters[0] !== 'string' || draftWriters[0].trim() === '') {
+      throw new WorkspaceError('INVALID_CONFIG', 'draftWriters 必须且只能包含一个授权角色（单一写者）');
     }
     if (!Array.isArray(externalIds) || !isStringArray(externalIds)) {
       throw new WorkspaceError('INVALID_CONFIG', 'externalIds 必须是字符串数组');
@@ -73,32 +89,43 @@ export class Workspace {
       throw new WorkspaceError('INVALID_CONFIG', 'clock 必须是函数');
     }
     this.#session = session;
-    this.#draftWriters = new Set(draftWriters.map((r) => r.toLowerCase()));
-    this.#externalIds = new Set(externalIds);
+    this.#draftWriter = draftWriters[0].toLowerCase();
+    // 非 Artifact 外部 id 才可登记；logicalKey / artifact 版本 id 形状在构造时忽略，引用校验一律拒绝。
+    this.#externalIds = new Set(externalIds.filter(isValidExternalId));
     this.#clock = clock ?? (() => new Date().toISOString());
   }
 
+  /** 登记非 Artifact 外部 id（如证据卡 `ev-001`）；拒绝 Artifact 命名空间、版本 id 形状及与已有产物冲突的 id。 */
   registerExternalId(id) {
     if (typeof id !== 'string' || id.trim() === '') {
-      throw new WorkspaceError('INVALID_ARTIFACT', '外部引用 id 必须是非空字符串');
+      throw new WorkspaceError('INVALID_EXTERNAL_ID', '外部引用 id 必须是非空字符串');
+    }
+    if (!isValidExternalId(id)) {
+      throw new WorkspaceError('INVALID_EXTERNAL_ID', `externalId 不能使用 Artifact 命名空间或版本 id 形状：${id}`, { id });
+    }
+    if (this.#artifacts.has(id) || this.#lineages.has(id)) {
+      throw new WorkspaceError('INVALID_EXTERNAL_ID', `externalId 与已有产物/logicalKey 冲突：${id}`, { id });
     }
     this.#externalIds.add(id);
     return this;
   }
 
-  /** 引用必须固定到具体版本 id 或已登记的外部 id；logicalKey 不能替代引用。 */
+  /** 引用必须固定到已存在的具体版本 id，或指向合规的非 Artifact externalId；logicalKey 与产物版本形状 id 不可代替。 */
   validateRefs(ids) {
     if (!Array.isArray(ids)) throw new WorkspaceError('INVALID_ARTIFACT', '引用必须是数组');
     for (const id of ids) {
       if (typeof id !== 'string' || id.trim() === '') {
         throw new WorkspaceError('INVALID_ARTIFACT', '引用 id 必须是非空字符串');
       }
-      if (!this.#artifacts.has(id) && !this.#externalIds.has(id)) {
-        if (this.#lineages.has(id)) {
-          throw new WorkspaceError('UNKNOWN_REFERENCE', `引用必须固定到具体版本 id，不能使用 logicalKey：${id}`, { id });
-        }
-        throw new WorkspaceError('UNKNOWN_REFERENCE', `引用不存在：${id}`, { id });
+      if (this.#artifacts.has(id)) continue;
+      if (this.#externalIds.has(id) && isValidExternalId(id) && !this.#lineages.has(id)) continue;
+      if (this.#lineages.has(id)) {
+        throw new WorkspaceError('UNKNOWN_REFERENCE', `引用必须固定到具体版本 id，不能使用 logicalKey：${id}`, { id });
       }
+      if (isArtifactShapedId(id)) {
+        throw new WorkspaceError('UNKNOWN_REFERENCE', `引用必须指向已存在的具体版本产物 id，不能用 externalId 预登记：${id}`, { id });
+      }
+      throw new WorkspaceError('UNKNOWN_REFERENCE', `引用不存在：${id}`, { id });
     }
     return true;
   }
@@ -106,6 +133,7 @@ export class Workspace {
   /**
    * 写入产物（不可变记录 + 新版本新 id）。
    * - logicalKey 稳定；同一 logicalKey 再次写入时 version 严格递增，并生成新 id `<logicalKey>-v<version>`
+   * - 同一 logicalKey 的 type 不可变更；draft 谱系的新版本始终仅允许单一授权写者
    * - supersedes 指向上一版本的具体版本 id；首版省略
    * - 禁止覆盖已有记录：显式传入已存在的 id 直接拒绝
    */
@@ -125,6 +153,9 @@ export class Workspace {
 
     if (typeof logicalKey !== 'string' || !KEY_PATTERN.test(logicalKey) || VERSION_SUFFIX.test(logicalKey)) {
       throw new WorkspaceError('INVALID_ARTIFACT', `logicalKey 不合法（不得带 -vN 版本后缀）：${String(logicalKey)}`);
+    }
+    if (this.#externalIds.has(logicalKey)) {
+      throw new WorkspaceError('INVALID_ARTIFACT', `logicalKey 与已登记 externalId 冲突：${logicalKey}`, { logicalKey });
     }
     if (id !== undefined && (typeof id !== 'string' || !KEY_PATTERN.test(id))) {
       throw new WorkspaceError('INVALID_ARTIFACT', `产物 id 不合法：${String(id)}`);
@@ -146,10 +177,22 @@ export class Workspace {
       throw new WorkspaceError('INVALID_PAYLOAD', `payload 必须可 JSON 序列化：${err.message}`);
     }
 
-    if (type === 'draft' && !this.#draftWriters.has(producedBy.toLowerCase())) {
-      throw new WorkspaceError('SINGLE_WRITER_VIOLATION', `draft 只允许授权写者写入，收到：${producedBy}`, {
+    const existingIds = this.#lineages.get(logicalKey) ?? [];
+    const latest = existingIds.length > 0 ? this.#artifacts.get(existingIds[existingIds.length - 1]) : null;
+
+    // draft 单写者：不仅看本次 type，还覆盖已有 draft 谱系的任何新版本（防止以其他 type 接管谱系）
+    const lineageIsDraft = (latest !== null && latest.type === 'draft') || type === 'draft';
+    if (lineageIsDraft && producedBy.toLowerCase() !== this.#draftWriter) {
+      throw new WorkspaceError('SINGLE_WRITER_VIOLATION', `draft 谱系只允许授权写者 ${this.#draftWriter} 写入，收到：${producedBy}`, {
         producedBy,
-        allowedWriters: [...this.#draftWriters]
+        allowedWriter: this.#draftWriter
+      });
+    }
+    if (latest !== null && latest.type !== type) {
+      throw new WorkspaceError('TYPE_MISMATCH', `同一 logicalKey 的产物 type 不可变更：${logicalKey} 原为 ${latest.type}，收到 ${type}`, {
+        logicalKey,
+        expectedType: latest.type,
+        type
       });
     }
 
@@ -168,8 +211,6 @@ export class Workspace {
       throw new WorkspaceError('OVERWRITE_FORBIDDEN', `禁止覆盖已有产物记录：${id}（新版本必须生成新 id）`, { id });
     }
 
-    const existingIds = this.#lineages.get(logicalKey) ?? [];
-    const latest = existingIds.length > 0 ? this.#artifacts.get(existingIds[existingIds.length - 1]) : null;
     const nextVersion = latest ? latest.version + 1 : 1;
     if (version !== undefined && (!Number.isInteger(version) || version !== nextVersion)) {
       throw new WorkspaceError('VERSION_CONFLICT', `版本号冲突：期望 ${nextVersion}，收到 ${String(version)}`);
