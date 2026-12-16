@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>研枢 · C2 对话优先（设计方向稿 T-02R）</title>
+<title>Study Agent · C2 对话优先（生产方向基准 · 原 T-02R）</title>
 <style>
   :root{
     --bg:#f4f5f7;
@@ -15,6 +15,7 @@
     --text:#101828;
     --text-2:#475467;
     --muted:#5d6675;
+    --brand-ink:#0F172A;
     --primary:#1d4ed8;
     --primary-hover:#1e40af;
     --primary-soft:#eff6ff;
@@ -68,12 +69,13 @@
     overflow-y:auto;overflow-x:hidden;padding:12px 10px 10px;
   }
   .brand{display:flex;align-items:center;gap:8px;padding:2px 4px 11px}
-  .brand-mark{
-    width:26px;height:26px;border-radius:7px;background:var(--primary);color:#fff;
-    display:grid;place-items:center;font-weight:700;font-size:13px;box-shadow:var(--shadow-sm);flex:none;
-  }
-  .brand-name{font-size:14px;font-weight:700;letter-spacing:.02em;line-height:1.2}
-  .brand-sub{font-size:9.5px;color:var(--muted);letter-spacing:.03em;line-height:1.35}
+  .brand-mark{width:24px;height:24px;color:var(--brand-ink);display:block;flex:none}
+  .brand-mark svg{display:block;width:100%;height:100%}
+  .brand-text{min-width:0}
+  .brand-row{display:flex;align-items:center;gap:5px;min-width:0}
+  .brand-name{font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+  .brand-badge{font-size:7.5px;font-weight:700;letter-spacing:.08em;line-height:1;border:1px solid currentColor;border-radius:2px;padding:2px 3px;color:var(--text-2);flex:none;transform:translateY(-1px)}
+  .brand-sub{font-size:9.5px;color:var(--muted);letter-spacing:.02em;line-height:1.35;margin-top:1px}
   .btn{
     display:inline-flex;align-items:center;justify-content:center;gap:6px;
     border:1px solid var(--border-strong);background:var(--surface);color:var(--text);
@@ -161,6 +163,10 @@
   .wb-toggle:hover{background:var(--surface-3);color:var(--text)}
   .wb-toggle.active{background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary)}
   .wb-toggle .wt-ico{font-size:11px;line-height:1}
+  .wb-toggle .wb-badge{
+    display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+    background:var(--danger);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;line-height:1;
+  }
 
   .progress-wrap{padding:8px 16px 7px;border-bottom:1px solid var(--border);background:var(--surface-2);flex:none}
   .progress-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
@@ -547,10 +553,10 @@
   <!-- ============ NARROW LEFT SIDEBAR ============ -->
   <aside class="sidebar" id="sidebar" aria-label="导航与科研 Agent 列表">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true">枢</div>
-      <div>
-        <div class="brand-name">研枢</div>
-        <div class="brand-sub">Research Harness · 方向稿</div>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
+      <div class="brand-text">
+        <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></div>
+        <div class="brand-sub">科研协作 Harness</div>
       </div>
     </div>
     <button type="button" class="btn new-btn block" id="btnNew">
@@ -577,7 +583,7 @@
         <span class="rm"><span>示例占位</span><span>·</span><span>未开始</span></span>
       </button>
     </div>
-    <div class="side-foot">设计方向稿 C2 · 全部任务、证据、数值为演示占位，非真实研究结论 · 真人测试 0</div>
+    <div class="side-foot">Study Agent · C2 生产方向基准 · 全部任务、证据、数值为演示占位，非真实研究结论 · 真人测试 0</div>
   </aside>
 
   <!-- ============ CENTER (CHAT-FIRST) ============ -->
@@ -591,7 +597,7 @@
       <div class="topbar-right">
         <span class="chip" id="statusChip" aria-live="polite"><i class="dot"></i><span>待运行</span></span>
         <button type="button" class="btn ghost sm" id="btnReset">重置演示</button>
-        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="true" aria-controls="workbench"><span class="wt-ico" aria-hidden="true">▤</span><span>工作台</span></button>
+        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench"><span class="wt-ico" aria-hidden="true">▤</span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
       </div>
     </header>
 
@@ -741,7 +747,7 @@
     keepScroll:false,
     scrollToGate:false,
     toastTimer:null,
-    wbOpen:true,
+    wbOpen:false,
     mobileWbOpen:false,
     mobileAgentsOpen:false
   };
@@ -958,6 +964,17 @@
     else if(state.phase === 'done'){ text = '已完成 · 档案已生成'; cls = 'ok'; }
     chipEl.className = 'chip ' + cls;
     chipEl.innerHTML = '<i class="dot"></i><span>' + esc(text) + '</span>';
+    var pending = state.phase === 'blocked' ? openBlockers().length : 0;
+    var wbBadge = $('#wbBadge');
+    var wbToggle = $('#btnWbToggle');
+    if(wbBadge){
+      wbBadge.hidden = pending <= 0;
+      wbBadge.textContent = pending > 0 ? String(pending) : '';
+    }
+    if(wbToggle){
+      if(pending > 0) wbToggle.setAttribute('aria-label', '工作台，' + pending + ' 项待处理');
+      else wbToggle.removeAttribute('aria-label');
+    }
   }
 
   function renderProgress(){
@@ -1278,7 +1295,7 @@
     var tabHtml = '';
     tabs.forEach(function(t){
       var sel = state.wbTab === t.id;
-      tabHtml += '<button type="button" class="wb-tab" role="tab" id="wbtab-' + t.id + '" aria-selected="' + (sel ? 'true' : 'false') + '" aria-controls="wbPanel" tabindex="' + (sel ? '0' : '-1') + '" data-wb-tab="' + t.id + '">' + t.label + '<span class="cnt">' + counts[t.id] + '</span></button>';
+      tabHtml += '<button type="button" class="wb-tab" role="tab" id="wbtab-' + t.id + '" aria-selected="' + (sel ? 'true' : 'false') + '" aria-controls="wbPanel" tabindex="0" data-wb-tab="' + t.id + '">' + t.label + '<span class="cnt">' + counts[t.id] + '</span></button>';
     });
     $('#wbTabs').innerHTML = tabHtml;
     var panel = $('#wbPanel');
@@ -1815,6 +1832,7 @@
   /* ================= reset ================= */
   function resetDemo(showMsg){
     closeExportModal();
+    state.wbOpen = false;
     state.mobileWbOpen = false;
     state.mobileAgentsOpen = false;
     resetState();
@@ -1952,7 +1970,7 @@
   });
 
   /* ================= init ================= */
-  state.wbOpen = !isMobile();
+  state.wbOpen = false;
   resetState();
   $('#questionInput').value = DEFAULT_Q;
   renderAll();
