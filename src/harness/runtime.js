@@ -478,8 +478,7 @@ export class ResearchRuntime {
 
   // ---- 公共 API ----
 
-  run() {
-    if (this.#runStarted) throw new RuntimeError('ALREADY_RUN', '该 Runtime 已经启动，不能重复 run()');
+  #startRun() {
     this.#runStarted = true;
     this.#status = 'running';
     this.#mission = { ...this.#mission, status: 'running' };
@@ -498,12 +497,39 @@ export class ResearchRuntime {
       }
     });
     this.#runStartedSeq = startEvent.seq;
+  }
+
+  run() {
+    if (this.#runStarted) throw new RuntimeError('ALREADY_RUN', '该 Runtime 已经启动，不能重复 run()');
+    this.#startRun();
 
     for (const stepDef of WORKFLOW_STEPS) {
       if (stepDef.kind === 'gate') break;
       if (!this.#executePhaseStep(stepDef)) return this.snapshot();
     }
     this.#enterGate();
+    return this.snapshot();
+  }
+
+  /**
+   * 步进执行（供工作台驱动运行/暂停/单步）：每次调用启动或推进一个阶段；
+   * 前 6 个阶段完成后进入 HUMAN_GATE 等待状态。事件顺序与 run() 完全一致。
+   * 状态已到 waiting_human/done/failed 时为只读空操作。
+   */
+  runNextStep() {
+    if (!this.#runStarted) this.#startRun();
+    if (this.#status !== 'running') return this.snapshot();
+    const nextPhase = WORKFLOW_STEPS.find(
+      (s) => s.kind === 'phase' && s.id !== 'finalize' && this.#steps.statusOf(s.id) === 'pending'
+    );
+    if (nextPhase) {
+      this.#executePhaseStep(nextPhase);
+      return this.snapshot();
+    }
+    if (this.#steps.statusOf('human_gate') === 'pending') {
+      this.#enterGate();
+      return this.snapshot();
+    }
     return this.snapshot();
   }
 

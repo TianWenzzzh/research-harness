@@ -358,7 +358,7 @@ function buildClaims({ analysis, cards, analysisId, revisionContext = null }) {
   return { claims, realPublicCardIds };
 }
 
-function renderDraftMarkdown({ claims, cards, protocol, analysis, versionLabel, revisionNote }) {
+function renderDraftMarkdown({ claims, cards, protocol, analysis, versionLabel, revisionNote, question }) {
   const lines = [];
   lines.push(`# 研究备忘：影响高中生数学成绩的关键因素（${versionLabel}）`);
   lines.push('');
@@ -366,7 +366,7 @@ function renderDraftMarkdown({ claims, cards, protocol, analysis, versionLabel, 
   lines.push('');
   lines.push('## 1. 研究问题与范围');
   lines.push('');
-  lines.push('- 研究问题：在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？');
+  lines.push(`- 研究问题：${question || '在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？'}`);
   lines.push('- 范围：观察性数据的描述统计、Pearson 相关与分组均值比较；样本为公开数据集 student-mat（N=395）。');
   lines.push('- 非目标：不做因果推断、不做个体预测或再识别、不把演示语料当作真实文献。');
   lines.push('');
@@ -452,7 +452,8 @@ export function runSynthesizerAgent({ context, tools }) {
     protocol,
     analysis,
     versionLabel: 'v1',
-    revisionNote: '初稿：待 Reviewer 审稿与人工闸门处理'
+    revisionNote: '初稿：待 Reviewer 审稿与人工闸门处理',
+    question: brief.payload.question
   });
   const draft = writeArtifact(tools, 'synthesizer', {
     logicalKey: 'art-draft',
@@ -609,7 +610,8 @@ export function runSynthesizerRevision({ context, tools }) {
     protocol,
     analysis,
     versionLabel: 'v2',
-    revisionNote
+    revisionNote,
+    question: brief?.payload?.question
   });
   const draft = writeArtifact(tools, 'synthesizer', {
     logicalKey: 'art-draft',
