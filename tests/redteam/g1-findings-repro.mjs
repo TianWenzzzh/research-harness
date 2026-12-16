@@ -183,8 +183,11 @@ check('RT-G1-04a', 'ToolRegistry.call 不得接受调用方提供的 guard 绕�
   });
   tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '1' }, session });
   assert.throws(() => tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '2' }, session }), { code: 'TOOL_BUDGET_EXCEEDED' });
-  const bypass = tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '3' }, session, guard: { consumeToolCall() { return 1; } } });
-  assert.fail(`传入自定义 guard 后预算被绕过并成功返回：${JSON.stringify(bypass)}`);
+  assert.throws(
+    () => tr.call({ toolName: 'echo', roleId: 'scout', args: { x: '3' }, session, guard: { consumeToolCall() { return 1; } } }),
+    { code: 'TOOL_BUDGET_EXCEEDED' },
+    '即使调用方传入自定义 guard，也必须被注册表绑定的预算守卫以 TOOL_BUDGET_EXCEEDED 拒绝'
+  );
 });
 
 check('RT-G1-04b', 'ToolRegistry.call 不得通过 caller-supplied session 绕过注册表自身审计日志（不变量 9/11）', () => {
