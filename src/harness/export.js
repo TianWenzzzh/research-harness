@@ -1,0 +1,389 @@
+// 导出：RunBundle（机器可读）与研究档案 Markdown（人读）。
+// 导出前强制校验：无 open blocker、Session 事件一致、主张/数字校验、来源与哈希完整。
+// 对外文案统一使用 Study Agent。
+
+import { CATEGORY_LABELS } from './evidence.js';
+import { verifyClaims, verifyProvenance, verifySession } from './verifier.js';
+
+export const SCHEMA_VERSION = '0.2.1';
+
+export class ExportError extends Error {
+  constructor(code, message, details = {}) {
+    super(message);
+    this.name = 'ExportError';
+    this.code = code;
+    this.details = details;
+  }
+}
+
+function clone(value) {
+  return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+}
+
+function escapeCell(value) {
+  return String(value ?? '')
+    .replace(/\|/g, '\\|')
+    .replace(/\r?\n/g, ' ')
+    .trim();
+}
+
+function fmtNum(value, digits = 4) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return String(value ?? '—');
+  if (Number.isInteger(value)) return String(value);
+  return value.toFixed(digits);
+}
+
+function fmtP(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  if (value === 0) return '< 0.0001';
+  if (value < 0.0001) return '< 0.0001';
+  return value.toFixed(4);
+}
+
+function latestArtifactOfType(artifacts, type) {
+  const list = (artifacts ?? []).filter((a) => a.type === type);
+  if (list.length === 0) return null;
+  return [...list].sort((a, b) => a.version - b.version).at(-1);
+}
+
+/** 从运行时各部分组装符合 contracts.md v0.2.1 的 RunBundle。 */
+export function buildRunBundle({
+  mission,
+  sessionEvents,
+  checkpoints = [],
+  workspace,
+  evidenceCards = [],
+  claims = [],
+  findings = [],
+  decisions = [],
+  inputHashes = {},
+  limitations = [],
+  engineVersion,
+  provenance = null
+} = {}) {
+  if (!mission || typeof mission !== 'object') throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 mission');
+  if (!workspace || typeof workspace.list !== 'function') throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 workspace');
+  if (!Array.isArray(sessionEvents)) throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 sessionEvents');
+  if (typeof engineVersion !== 'string' || engineVersion.trim() === '') {
+    throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 engineVersion');
+  }
+  const session = clone(sessionEvents);
+  const events = session.map((event) => {
+    const out = { seq: event.seq, type: event.type };
+    if (event.stepId !== undefined) out.stepId = event.stepId;
+    out.payload = event.payload;
+    out.at = event.at;
+    return out;
+  });
+  const uniqueLimitations = [];
+  for (const item of limitations) {
+    if (typeof item === 'string' && item.trim() !== '' && !uniqueLimitations.includes(item)) {
+      uniqueLimitations.push(item);
+    }
+  }
+  const bundle = {
+    schemaVersion: SCHEMA_VERSION,
+    engineVersion,
+    mission: clone(mission),
+    session,
+    events,
+    checkpoints: clone(checkpoints),
+    artifacts: clone(workspace.list()),
+    evidence: clone(evidenceCards),
+    claims: clone(claims),
+    findings: clone(findings),
+    decisions: clone(decisions),
+    hashes: {
+      inputs: { ...inputHashes },
+      outputs: { ...workspace.artifactHashes() }
+    },
+    limitations: uniqueLimitations
+  };
+  if (provenance !== null) bundle.provenance = clone(provenance);
+  return bundle;
+}
+
+/** 将 RunBundle 渲染为人读研究档案 Markdown（确定性，无外链）。 */
+export function renderDossierMarkdown(bundle) {
+  if (!bundle || typeof bundle !== 'object') throw new ExportError('INVALID_BUNDLE', 'renderDossierMarkdown 需要 RunBundle');
+  const mission = bundle.mission ?? {};
+  const artifacts = bundle.artifacts ?? [];
+  const evidence = bundle.evidence ?? [];
+  const claims = bundle.claims ?? [];
+  const findings = bundle.findings ?? [];
+  const decisions = bundle.decisions ?? [];
+  const protocol = latestArtifactOfType(artifacts, 'protocol');
+  const datasetProfile = latestArtifactOfType(artifacts, 'dataset_profile');
+  const analysis = latestArtifactOfType(artifacts, 'analysis');
+  const draft = latestArtifactOfType(artifacts, 'draft');
+  const lines = [];
+
+  lines.push('# Study Agent 研究档案');
+  lines.push('');
+  lines.push(`> 生成引擎：${bundle.engineVersion ?? '—'} · schemaVersion：${bundle.schemaVersion ?? SCHEMA_VERSION} · 模式：${mission.mode ?? 'demo'}`);
+  lines.push('> 本档案由 Study Agent 确定性运行时生成，可回放复算；不使用外部网络或模型 Key。');
+  lines.push('');
+  lines.push('## 1. 研究问题与范围');
+  lines.push('');
+  lines.push(`- 任务：${mission.title ?? '—'}`);
+  lines.push(`- 研究问题：${mission.question ?? '—'}`);
+  lines.push(`- 范围：${(mission.scope ?? []).join('；') || '—'}`);
+  lines.push(`- 非目标：${(mission.nonGoals ?? []).join('；') || '—'}`);
+  lines.push(`- 交付物：${mission.deliverable ?? '—'}`);
+  lines.push('');
+
+  lines.push('## 2. 证据卡');
+  lines.push('');
+  if (evidence.length === 0) {
+    lines.push('（无证据卡）');
+  } else {
+    lines.push('| ID | 类别 | 相关性 | 标题 | 来源 | 原文片段 | 局限 |');
+    lines.push('|---|---|---|---|---|---|---|');
+    for (const card of evidence) {
+      const label = CATEGORY_LABELS[card.category] ?? card.category;
+      lines.push(`| ${escapeCell(card.id)} | ${escapeCell(label)}（${escapeCell(card.category)}） | ${escapeCell(card.relevance)} | ${escapeCell(card.title)} | ${escapeCell(card.source)} | ${escapeCell(card.quote)} | ${escapeCell(card.limitations ?? '—')} |`);
+    }
+  }
+  lines.push('');
+  lines.push('> 类别标注：真实公开数据/文献、演示语料、合成反例、模型生成内容、用户材料严格区分；演示/合成语料不作为真实文献结论。');
+  lines.push('');
+
+  lines.push('## 3. 研究设计');
+  lines.push('');
+  if (protocol) {
+    const p = protocol.payload ?? {};
+    lines.push(`- 设计类型：${p.design ?? '—'}（causalInference = ${String(p.causalInference ?? false)}）`);
+    lines.push(`- 目标变量：${p.target?.name ?? p.target ?? '—'}`);
+    if (p.variables) {
+      lines.push(`- 结局变量：${(p.variables.outcome ?? []).join(', ')}`);
+      lines.push(`- 前测变量：${(p.variables.pretests ?? []).join(', ')}`);
+      lines.push(`- 候选数值特征：${(p.variables.candidateNumeric ?? []).join(', ')}`);
+      lines.push(`- 候选分类特征：${(p.variables.candidateCategorical ?? []).join(', ')}`);
+    }
+    lines.push(`- 缺失值策略：${p.missingStrategy ?? '—'}`);
+    if (Array.isArray(p.analysisPlan)) {
+      lines.push('- 分析计划：');
+      for (const plan of p.analysisPlan) {
+        lines.push(`  - ${plan.id}: ${plan.method} — ${plan.description}`);
+      }
+    }
+    if (Array.isArray(p.limitations)) {
+      lines.push('- 设计与推断局限：');
+      for (const lim of p.limitations) lines.push(`  - ${lim}`);
+    }
+  } else {
+    lines.push('（无 protocol 产物）');
+  }
+  lines.push('');
+
+  lines.push('## 4. 数据画像');
+  lines.push('');
+  if (datasetProfile) {
+    const d = datasetProfile.payload ?? {};
+    lines.push(`- 数据集：${d.name ?? d.datasetId ?? '—'}；行数 ${d.rowCount ?? '—'}；列数 ${d.columnCount ?? '—'}；缺失总数 ${d.missingTotal ?? '—'}`);
+    lines.push(`- 缺失处理：${d.missingStrategy ?? '—'}`);
+    if (d.provenance) {
+      const prov = d.provenance;
+      lines.push(`- 来源清单：${prov.manifestPath ?? '—'}（SHA-256：${prov.manifestSha256 ?? '—'}）`);
+      lines.push(`- 数据文件：${prov.datasetPath ?? '—'}（SHA-256：${prov.datasetSha256 ?? '—'}）`);
+      lines.push(`- 许可证/引用：${prov.license ?? '—'}；${prov.citation ?? '—'}`);
+    }
+    if (Array.isArray(d.columns)) {
+      lines.push('');
+      lines.push('| 列名 | 类型 | 缺失数 | 唯一值数 |');
+      lines.push('|---|---|---|---|');
+      for (const col of d.columns) {
+        lines.push(`| ${escapeCell(col.name)} | ${escapeCell(col.type)} | ${escapeCell(col.missingCount)} | ${escapeCell(col.uniqueCount)} |`);
+      }
+    }
+  } else {
+    lines.push('（无 dataset_profile 产物）');
+  }
+  lines.push('');
+
+  lines.push('## 5. 分析结果');
+  lines.push('');
+  if (analysis) {
+    const a = analysis.payload ?? {};
+    const summary = a.summary ?? {};
+    lines.push(`- 总样本量 n = ${a.n ?? summary.n ?? '—'}；目标变量 ${a.target ?? summary.variable ?? '—'}；缺失处理：${a.missingStrategy ?? '—'}（${a.missingNote ?? '—'}）`);
+    lines.push(`- 描述统计：n = ${summary.n ?? '—'}，缺失 = ${summary.missing ?? '—'}，均值 = ${fmtNum(summary.mean)}，中位数 = ${fmtNum(summary.median)}，样本标准差 = ${fmtNum(summary.stdev)}，范围 [${summary.min ?? '—'}, ${summary.max ?? '—'}]`);
+    lines.push('');
+    if (a.correlations && typeof a.correlations === 'object') {
+      lines.push('| 特征 | r | p 值 | n | 缺失对数 | 状态 | 解释 |');
+      lines.push('|---|---|---|---|---|---|---|');
+      for (const [feature, c] of Object.entries(a.correlations)) {
+        lines.push(`| ${escapeCell(feature)} | ${fmtNum(c.r)} | ${fmtP(c.pValue)} | ${c.n ?? '—'} | ${c.missingPairs ?? '—'} | ${escapeCell(c.status)} | ${escapeCell(c.interpretation ?? '关联，不代表因果')} |`);
+      }
+      lines.push('');
+    }
+    if (a.groupComparisons && typeof a.groupComparisons === 'object') {
+      for (const [variable, g] of Object.entries(a.groupComparisons)) {
+        lines.push(`### 分组比较：${variable} → ${g.value ?? a.target ?? '—'}`);
+        lines.push('');
+        lines.push('| 组 | n | 缺失 | 均值 | 中位数 | 样本标准差 |');
+        lines.push('|---|---|---|---|---|---|');
+        for (const [groupName, group] of Object.entries(g.groups ?? {})) {
+          lines.push(`| ${escapeCell(groupName)} | ${group.n ?? '—'} | ${group.missing ?? '—'} | ${fmtNum(group.mean)} | ${fmtNum(group.median)} | ${fmtNum(group.stdev)} |`);
+        }
+        lines.push('');
+        lines.push(`- 缺失处理：${g.missingStrategy ?? '—'}；总行数 ${g.totalRows ?? '—'}，排除 ${g.excludedRows ?? '—'}`);
+        lines.push('');
+      }
+    }
+    lines.push('> 相关不等于因果：以上为观察性数据的描述统计与关联分析，不能推断因果关系，也不能外推到其他学校、学段或国家。');
+  } else {
+    lines.push('（无 analysis 产物）');
+  }
+  lines.push('');
+
+  lines.push('## 6. 草稿与主张台账');
+  lines.push('');
+  if (draft) {
+    lines.push(`- 最终草稿：${draft.id}（version ${draft.version}${draft.supersedes ? `，supersedes ${draft.supersedes}` : ''}）`);
+    lines.push('');
+    lines.push(draft.payload?.markdown ?? '');
+  } else {
+    lines.push('（无 draft 产物）');
+  }
+  lines.push('');
+  lines.push('### 主张台账');
+  lines.push('');
+  lines.push('| 主张 ID | 章节 | 类型 | 状态 | 证据/产物引用 | 数字引用 | 备注 |');
+  lines.push('|---|---|---|---|---|---|---|');
+  for (const claim of claims) {
+    const refs = [...(claim.evidenceIds ?? []), ...(claim.artifactIds ?? [])].join(', ') || '—';
+    const nums = (claim.numberRefs ?? []).map((n) => `${n.name}=${n.value}@${n.sourceArtifactId}${n.sourcePath ? `#${n.sourcePath}` : ''}`).join('; ') || '—';
+    lines.push(`| ${escapeCell(claim.id)} | ${escapeCell(claim.section)} | ${escapeCell(claim.claimType)} | ${escapeCell(claim.verification)} | ${escapeCell(refs)} | ${escapeCell(nums)} | ${escapeCell(claim.note ?? '—')} |`);
+  }
+  lines.push('');
+
+  lines.push('## 7. 审稿与人工决定');
+  lines.push('');
+  lines.push('### 审稿发现（findings）');
+  lines.push('');
+  if (findings.length === 0) {
+    lines.push('（无 finding）');
+  } else {
+    lines.push('| ID | 主张 | 级别 | 类别 | 状态 | 说明 | 建议动作 |');
+    lines.push('|---|---|---|---|---|---|---|');
+    for (const f of findings) {
+      lines.push(`| ${escapeCell(f.id)} | ${escapeCell(f.claimId ?? '—')} | ${escapeCell(f.severity)} | ${escapeCell(f.category)} | ${escapeCell(f.status)} | ${escapeCell(f.message)} | ${escapeCell(f.suggestedAction ?? '—')} |`);
+    }
+  }
+  lines.push('');
+  lines.push('### 人工闸门决定（GateDecision）');
+  lines.push('');
+  if (decisions.length === 0) {
+    lines.push('（无人工决定）');
+  } else {
+    lines.push('| 闸门 | finding | 动作 | actor | 时间 | 理由 | 人工改写文本 |');
+    lines.push('|---|---|---|---|---|---|---|');
+    for (const d of decisions) {
+      lines.push(`| ${escapeCell(d.gateId)} | ${escapeCell(d.findingId ?? '—')} | ${escapeCell(d.action)} | ${escapeCell(d.actor)} | ${escapeCell(d.at)} | ${escapeCell(d.reason)} | ${escapeCell(d.editedText ?? '—')} |`);
+    }
+    lines.push('');
+    lines.push('> 人工覆盖（override）明确标记为 `overridden`，不伪装成系统通过；决定与理由已写入 SessionLog。');
+  }
+  lines.push('');
+
+  lines.push('## 8. 已知局限');
+  lines.push('');
+  for (const lim of bundle.limitations ?? []) {
+    lines.push(`- ${lim}`);
+  }
+  lines.push('');
+
+  lines.push('## 9. 来源与哈希');
+  lines.push('');
+  if (bundle.provenance) {
+    const prov = bundle.provenance;
+    lines.push(`- 数据来源清单：${prov.manifestPath ?? '—'}（SHA-256：${prov.manifestSha256 ?? '—'}）`);
+    lines.push(`- 数据文件：${prov.datasetPath ?? '—'}（SHA-256：${prov.datasetSha256 ?? '—'}，${prov.datasetBytes ?? '—'} 字节）`);
+    lines.push(`- 许可证：${prov.license ?? '—'}；引用：${prov.citation ?? '—'}`);
+    lines.push(`- 证据卡来源：${prov.evidenceSource ?? '—'}${prov.evidenceCardsPath ? `（${prov.evidenceCardsPath}，SHA-256：${prov.evidenceCardsSha256}）` : ''}`);
+  }
+  for (const [file, hash] of Object.entries(bundle.hashes?.inputs ?? {})) {
+    lines.push(`- 输入 ${file}：${hash}`);
+  }
+  for (const [id, hash] of Object.entries(bundle.hashes?.outputs ?? {})) {
+    lines.push(`- 产物 ${id}：${hash}`);
+  }
+  lines.push('');
+  lines.push('---');
+  lines.push('Study Agent · 确定性回放可用 · 相关不等于因果 · 演示数据/演示语料仅用于机制演示');
+  lines.push('');
+  return lines.join('\n');
+}
+
+export function serializeRunBundle(bundle) {
+  return `${JSON.stringify(bundle, null, 2)}\n`;
+}
+
+/**
+ * 强制校验后导出 RunBundle + Markdown。
+ * 条件：无 open blocker；SessionLog 事件一致；claims/analysis 校验通过；证据卡来源/哈希完整。
+ */
+export function exportRunBundle({
+  mission,
+  sessionEvents,
+  checkpoints = [],
+  workspace,
+  evidenceCards = [],
+  claims = [],
+  findings = [],
+  decisions = [],
+  inputHashes = {},
+  limitations = [],
+  engineVersion,
+  provenance = null,
+  extraIds = ['ds-uci-student-mat', 'gate-01']
+} = {}) {
+  const openBlockers = findings.filter((f) => f.severity === 'blocker' && f.status === 'open');
+  if (openBlockers.length > 0) {
+    throw new ExportError('OPEN_BLOCKER', `存在 open blocker（${openBlockers.map((f) => f.id).join(', ')}），不得导出定稿档案`, {
+      blockers: openBlockers.map((f) => f.id)
+    });
+  }
+  const sessionReport = verifySession({
+    sessionEvents,
+    workspace,
+    evidenceCards,
+    claims,
+    findings,
+    decisions,
+    extraIds
+  });
+  const claimsReport = verifyClaims({ claims, evidenceCards, artifacts: workspace.list(), findings, decisions });
+  const provenanceReport = verifyProvenance({ evidenceCards, provenance });
+  const errors = [];
+  if (sessionReport.status !== 'pass') errors.push({ stage: 'session', failures: sessionReport.failures });
+  if (claimsReport.status !== 'pass') errors.push({ stage: 'claims', failures: claimsReport.failures });
+  if (provenanceReport.status !== 'pass') errors.push({ stage: 'provenance', failures: provenanceReport.failures });
+  if (errors.length > 0) {
+    throw new ExportError('EXPORT_BLOCKED', '导出前校验失败，拒绝导出为 final dossier', { errors });
+  }
+  const bundle = buildRunBundle({
+    mission,
+    sessionEvents,
+    checkpoints,
+    workspace,
+    evidenceCards,
+    claims,
+    findings,
+    decisions,
+    inputHashes,
+    limitations,
+    engineVersion,
+    provenance
+  });
+  const markdown = renderDossierMarkdown(bundle);
+  return {
+    bundle,
+    markdown,
+    files: {
+      'run-bundle.json': serializeRunBundle(bundle),
+      'research-dossier.md': markdown
+    }
+  };
+}

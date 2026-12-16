@@ -87,7 +87,7 @@ export class StepStateMachine {
     return Object.freeze([...STEP_TRANSITIONS[status]]);
   }
 
-  transition(stepId, to, { session = null, actor = 'system' } = {}) {
+  transition(stepId, to, { session = null, actor = 'system', eventPayload = {}, refs = [] } = {}) {
     const from = this.#requireStatus(stepId);
     assertStatus(to);
     if (!this.canTransition(from, to)) {
@@ -107,8 +107,8 @@ export class StepStateMachine {
           actor,
           trust: 'system',
           stepId,
-          refs: [],
-          payload: { from, to }
+          refs,
+          payload: { from, to, ...eventPayload }
         });
       }
     }

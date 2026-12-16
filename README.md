@@ -1,4 +1,4 @@
-# 研枢 · 科研协作 Harness（工作名，待负责人确认）
+# Study Agent · 科研协作 Harness
 
 > **先做好科研 Agent 底座，再做好全流程的科研协作 Harness。**  
 > 状态：G0 方向重启中（2026-12-16）。当前仓库只有简报、架构、契约草案与协作骨架；还没有产品原型与发布候选。**未提交比赛、未发帖、未公开部署。**
@@ -25,17 +25,34 @@
 - [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）
 - [ ] 真人测试、发布候选、官方材料与提交（提交由负责人本人执行）
 
-## 底座骨架用法（T-03）
+## 底座用法（T-03 / T-06）
 
-`src/harness/` 已实现契约 v0.2.1 的底座骨架（纯 ES Modules、零外部依赖、无 DOM / 网络 / LLM）：
+`src/harness/` 已实现契约 v0.2.1 的底座与内置演示闭环（纯 ES Modules、零外部依赖、无 DOM / 网络 / LLM；`demo-inputs.js` 为 Node 侧只读加载器）：
 
 - `hash.js`：规范 JSON（键排序）+ FNV-1a 64 内容哈希（`fnv1a64:<16位十六进制>`）与深冻结工具
 - `session.js`：`SessionLog`（只追加事件，`seq` 从 1 连续递增，事件与 payload 深冻结，`fromEvents` 校验恢复）；`CheckpointStore`（`create` / `fork` / `verify`，记录 `lastSeq`、`completedStepIds`、`artifactHashes` 与 `baseCheckpointId`）
 - `workspace.js`：类型化产物仓库（不可变记录 + 新版本新 id：稳定 `logicalKey`、递增 `version`、唯一 `id`；`supersedes` 链；禁止覆盖已有记录；内容哈希；`sourceIds` 固定到具体版本 id；`draft` 单写者；可选写 `artifact_created` 事件）
-- `tools.js`：`ToolRegistry`（注册校验 / `selfCheck()` 对账、角色白名单、JSON Schema 子集校验、`preTool` / `postTool` hooks、每次调用写 `tool_called` 事件）
+- `tools.js` / `toolset.js`：`ToolRegistry`（注册校验 / `selfCheck()` 对账、角色白名单、JSON Schema 子集校验、`preTool` / `postTool` hooks、每次调用写 `tool_called` 事件）与内置工具集（`read_evidence` / `search_evidence` / `parse_csv` / `dataset_profile` / `compute_stats` / `verify_claims` / `write_artifact`）
 - `guards.js`：`StepStateMachine`（合法转移与非法转移拒绝，可写步骤事件）；`RuntimeGuard`（每步重试上限、每运行工具调用预算、最大轮次，必须在配置中显式声明）
+- `csv.js` / `stats.js`：CSV 解析与确定性统计（描述统计、Pearson 相关与双侧 p 值、分组均值；恒带 `n` 与缺失值处理说明，相关注明不代表因果）
+- `evidence.js`：证据卡校验、类别标注与确定性检索（消费 `src/data/evidence/cards.json`；文件不存在时由已校验数据来源清单派生真实公开说明卡）
+- `context.js`：`ContextAssembler` 按角色输入契约装配最小上下文并产出可追溯 `ContextRefs`
+- `verifier.js`：引用/数字/类别/统计字段/来源哈希/Session 事件一致性校验
+- `gates.js`：`GateManager`（finding 状态机；`open` blocker 阻止定稿；`override` 必须 `human:*` + 非空理由并记 `overridden`）
+- `agents.js`：确定性角色执行器（Conductor / Scout / Methodologist / Analyst / Synthesizer / Reviewer），通过 Context + ToolRegistry 读写
+- `runtime.js`：7 阶段工作流（`FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`；`HUMAN_GATE` 为 REVIEW 与 FINALIZE 之间的门控等待状态）、checkpoint、人工决定与修订版本
+- `replay.js` / `export.js`：规范化产物/事件一致性比较与 checkpoint 复算；`run-bundle.json` + `research-dossier.md` 导出（导出前强制校验无 open blocker、Session/主张/来源完整）
+- `demo.js` / `demo-inputs.js`：内置演示任务（真实 UCI student-mat 395 行统计、来源校验与证据卡消费）
 
-尚未实现（后续任务）：`runtime.js`、`context.js`、`verifier.js`、`stats.js`、`csv.js`、`replay.js`、`model-adapter.js` 与 `src/ui/`。
+尚未实现（后续任务）：`model-adapter.js`、`src/ui/`、`scripts/build.mjs`、`scripts/release_smoke.mjs`。
+
+### 内置演示运行
+
+```bash
+node scripts/run_demo.mjs --out release/demo
+node scripts/run_demo.mjs --gate override --reason "人工确认保留原句并标注局限"
+node scripts/run_demo.mjs --gate edit
+```
 
 ### 约定
 

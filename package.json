@@ -2,7 +2,7 @@
   "name": "research-harness",
   "version": "0.0.1",
   "private": true,
-  "description": "研枢 · 科研 Agent 底座 + 全流程科研协作 Harness（TRAE 大赛学习科研赛道，开发中）",
+  "description": "Study Agent · 科研 Agent 底座 + 全流程科研协作 Harness（TRAE 大赛学习科研赛道，开发中）",
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\" \"tests/redteam/*.test.js\"",
     "check": "node scripts/check.mjs",
