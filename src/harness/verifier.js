@@ -5,6 +5,7 @@
 
 import { CATEGORIES } from './evidence.js';
 import { computeArtifactHash } from './workspace.js';
+import { ROLE_INPUT_CONTRACTS } from './context.js';
 
 export const NUMBER_TOLERANCE = Object.freeze({ absolute: 1e-6, relative: 1e-6 });
 const VERIFICATION_VALUES = Object.freeze([
@@ -148,6 +149,18 @@ export function verifyAnalysisArtifacts({ artifacts = [] } = {}) {
         }
         if (!nonEmptyString(entry.missingStrategy)) {
           fail(artifact.id, 'stat_missing_strategy', `${artifact.id} 相关结果 ${feature} 缺少缺失值处理说明`);
+        }
+        const hasNumericR = typeof entry.r === 'number' && Number.isFinite(entry.r);
+        if (Number.isInteger(entry.n) && entry.n < 2) {
+          if (entry.status === 'ok' || hasNumericR || entry.r === 0) {
+            fail(artifact.id, 'stat_insufficient_n', `${artifact.id} 相关结果 ${feature} 样本量 n=${entry.n} < 2，不得输出相关系数`);
+          }
+        }
+        if (entry.status === 'ok') {
+          const hasP = typeof entry.pValue === 'number' && Number.isFinite(entry.pValue);
+          if (!hasNumericR || !hasP) {
+            fail(artifact.id, 'stat_correlation_invalid', `${artifact.id} 相关结果 ${feature} status=ok 但缺少有效的 r/pValue`);
+          }
         }
       }
     }
@@ -404,10 +417,25 @@ export function verifySession({
   if (!eventList) {
     return { status: 'fail', failures: [{ code: 'invalid_session', message: '缺少 SessionEvent 数组' }], checkedEvents: 0 };
   }
+  const validEvents = [];
   for (let i = 0; i < eventList.length; i++) {
     const event = eventList[i];
-    if (!isPlainObject(event) || event.seq !== i + 1) {
-      fail('sequence_invalid', `事件 seq 必须从 1 连续递增：位置 ${i + 1} 实际 ${String(event?.seq)}`, { index: i });
+    if (!isPlainObject(event)) {
+      fail('invalid_event', `事件必须是普通对象：位置 ${i + 1}`, { index: i });
+      continue;
+    }
+    if (event.seq !== i + 1) {
+      fail('sequence_invalid', `事件 seq 必须从 1 连续递增：位置 ${i + 1} 实际 ${String(event.seq)}`, { index: i });
+    }
+    validEvents.push(event);
+  }
+  for (const event of validEvents) {
+    if (event.trust !== 'system') {
+      fail('trust_violation', `事件 seq=${String(event.seq)}（${String(event.type)}）trust 必须为 system，收到 ${String(event.trust)}`, {
+        seq: event.seq,
+        type: event.type,
+        trust: event.trust
+      });
     }
   }
 
@@ -440,7 +468,7 @@ export function verifySession({
   for (const d of decisionList) if (d?.gateId) known.add(d.gateId);
 
   // Refs 可解析
-  for (const event of eventList) {
+  for (const event of validEvents) {
     if (!Array.isArray(event.refs)) {
       fail('invalid_refs', `事件 seq=${event.seq} 的 refs 必须是数组`, { seq: event.seq });
       continue;
@@ -452,9 +480,58 @@ export function verifySession({
     }
   }
 
+  // ContextRefs 可追溯（不变量 12）：每个 step_finished 必须携带可解析 ContextRefs
+  const eventSeqSet = new Set(validEvents.map((e) => e.seq));
+  const validateContextRefs = (refs, seq) => {
+    if (!isPlainObject(refs)) {
+      fail('context_refs_invalid', `事件 seq=${String(seq)} 的 contextRefs 必须是对象`, { seq });
+      return;
+    }
+    if (typeof refs.roleId !== 'string' || !Object.prototype.hasOwnProperty.call(ROLE_INPUT_CONTRACTS, refs.roleId)) {
+      fail('context_refs_invalid', `事件 seq=${String(seq)} 的 contextRefs.roleId 非法：${String(refs.roleId)}`, { seq, roleId: refs.roleId });
+    }
+    for (const key of ['artifactIds', 'evidenceIds', 'eventSeqs']) {
+      if (!Array.isArray(refs[key])) {
+        fail('context_refs_invalid', `事件 seq=${String(seq)} 的 contextRefs.${key} 必须是数组`, { seq, field: key });
+      }
+    }
+    for (const id of Array.isArray(refs.artifactIds) ? refs.artifactIds : []) {
+      if (typeof id !== 'string' || !artifactMap.has(id)) {
+        fail('context_refs_unresolved', `事件 seq=${String(seq)} 的 contextRefs 引用不存在的产物：${String(id)}`, { seq, refKind: 'artifact', ref: id });
+      }
+    }
+    for (const id of Array.isArray(refs.evidenceIds) ? refs.evidenceIds : []) {
+      if (typeof id !== 'string' || !evidenceMap.has(id)) {
+        fail('context_refs_unresolved', `事件 seq=${String(seq)} 的 contextRefs 引用不存在的证据卡：${String(id)}`, { seq, refKind: 'evidence', ref: id });
+      }
+    }
+    for (const eventSeq of Array.isArray(refs.eventSeqs) ? refs.eventSeqs : []) {
+      if (!Number.isInteger(eventSeq) || !eventSeqSet.has(eventSeq)) {
+        fail('context_refs_unresolved', `事件 seq=${String(seq)} 的 contextRefs 引用不存在的事件 seq：${String(eventSeq)}`, { seq, refKind: 'eventSeq', ref: eventSeq });
+      }
+    }
+  };
+  for (const event of validEvents) {
+    if (event.type !== 'step_finished') continue;
+    const rawContextRefs = event.payload?.contextRefs;
+    if (rawContextRefs === undefined || rawContextRefs === null) {
+      fail('context_refs_missing', `step_finished 事件 seq=${String(event.seq)} 缺少 contextRefs`, { seq: event.seq });
+      continue;
+    }
+    if (Array.isArray(rawContextRefs)) {
+      if (rawContextRefs.length === 0) {
+        fail('context_refs_missing', `step_finished 事件 seq=${String(event.seq)} 的 contextRefs 为空数组`, { seq: event.seq });
+        continue;
+      }
+      for (const refs of rawContextRefs) validateContextRefs(refs, event.seq);
+    } else {
+      validateContextRefs(rawContextRefs, event.seq);
+    }
+  }
+
   // artifact_created 对应关系
   const createdCounts = new Map();
-  for (const event of eventList) {
+  for (const event of validEvents) {
     if (event.type !== 'artifact_created') continue;
     const payload = event.payload ?? {};
     const artifactId = payload.artifactId;
@@ -492,12 +569,18 @@ export function verifySession({
 
   // finding_created 对应关系
   const findingEventIds = new Set();
-  for (const event of eventList) {
+  const findingEventCounts = new Map();
+  for (const event of validEvents) {
     if (event.type !== 'finding_created') continue;
     const findingId = event.payload?.findingId;
     if (typeof findingId !== 'string' || !findingMap.has(findingId)) {
       fail('finding_event_mismatch', `finding_created 指向不存在的 finding：${String(findingId)}`, { seq: event.seq });
       continue;
+    }
+    const count = (findingEventCounts.get(findingId) ?? 0) + 1;
+    findingEventCounts.set(findingId, count);
+    if (count > 1) {
+      fail('finding_event_duplicate', `finding_created 事件重复：${findingId}`, { seq: event.seq, findingId });
     }
     findingEventIds.add(findingId);
   }
@@ -508,7 +591,7 @@ export function verifySession({
   }
 
   // gate_decided 对应关系
-  const gateEvents = eventList.filter((e) => e.type === 'gate_decided');
+  const gateEvents = validEvents.filter((e) => e.type === 'gate_decided');
   for (const decision of decisionList) {
     if (!gateEvents.some((event) => decisionMatchesEvent(decision, event))) {
       fail('gate_event_missing', `人工决定缺少对应 gate_decided 事件：${decision.action}/${String(decision.findingId)}`, {

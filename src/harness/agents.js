@@ -54,6 +54,39 @@ function writeArtifact(tools, roleId, { logicalKey, type, sourceIds = [], payloa
   });
 }
 
+const QUESTION_DOMAIN_TERMS = Object.freeze([
+  '数学', '成绩', '分数', '学业', '学生', '学习时间', '学习习惯', '缺勤', '家庭', '父母',
+  '教育', '升学', '学校', '课程', '高中生', '中学', '期末', '最终成绩',
+  'math', 'mathematics', 'grade', 'grades', 'score', 'scores', 'student', 'students',
+  'studytime', 'study time', 'school', 'academic', 'performance', 'absences',
+  'failures', 'higher', 'family', 'parents'
+]);
+
+/** 判断研究问题是否落在当前内置数据集的字段/领域范围内；无法支撑时必须显式降级。 */
+export function assessQuestionSupport(question, datasetMeta = {}) {
+  const q = typeof question === 'string' ? question.trim() : '';
+  if (q === '') return { supported: false, reason: '未提供研究问题' };
+  const lower = q.toLowerCase();
+  const columns = Array.isArray(datasetMeta.columns) ? datasetMeta.columns : [];
+  for (const col of columns) {
+    if (typeof col !== 'string' || col.length < 2) continue;
+    const escaped = col.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`).test(lower)) {
+      return { supported: true, reason: `问题命中内置数据集字段：${col}` };
+    }
+  }
+  const hit = QUESTION_DOMAIN_TERMS.find((term) => lower.includes(term));
+  if (hit) return { supported: true, reason: `问题命中内置数据领域关键词：${hit}` };
+  return { supported: false, reason: '问题主题不在当前内置数据集的字段与领域范围内' };
+}
+
+function buildReportTitle(mission, support, question) {
+  if (!support.supported) return `${question}（内置演示数据不支持，已降级说明）`;
+  const title = typeof mission.title === 'string' && mission.title.trim() !== '' ? mission.title.trim() : '';
+  if (title === '') return question || '针对所提问题的研究备忘';
+  return title.replace(/（Study Agent 内置演示任务）$/, '').trim();
+}
+
 export function findCausalOverreach(text) {
   if (typeof text !== 'string') return null;
   const paragraphs = text.split(/\r?\n/);
@@ -72,31 +105,74 @@ export function findCausalOverreach(text) {
 export function runFrameAgent({ context, tools }) {
   const task = context.task ?? {};
   const mission = task.mission ?? {};
+  const datasetMeta = task.datasetMeta ?? {};
+  const question = typeof mission.question === 'string' ? mission.question : '';
+  const support = assessQuestionSupport(question, datasetMeta);
+  const rowCount = Number.isInteger(datasetMeta.rowCount)
+    ? datasetMeta.rowCount
+    : (Number.isInteger(datasetMeta.rowCountExpected) ? datasetMeta.rowCountExpected : null);
+  const rowText = rowCount === null ? '未知' : rowCount;
+  const datasetName = datasetMeta.name
+    ?? (Array.isArray(mission.inputs?.datasets) ? mission.inputs.datasets[0] : null)
+    ?? '内置数据集';
+  const reportTitle = buildReportTitle(mission, support, question);
+  const defaultScope = [
+    `使用内置数据集 ${datasetName}（N=${rowText}）做确定性描述统计、Pearson 相关与分组均值比较`,
+    '证据卡按真实公开/演示语料等类别标注；草稿每条事实与数字主张可追溯到证据卡或分析产物',
+    '审稿后必须经过 REVIEW 与 FINALIZE 之间的人工闸门决定，再生成研究档案与可回放 RunBundle'
+  ];
+  const missionScope = Array.isArray(mission.scope) && mission.scope.length > 0
+    ? mission.scope.map((line) => (typeof line === 'string' ? line.replace(/N=\d+/g, `N=${rowText}`) : line))
+    : defaultScope;
+  const scope = support.supported
+    ? missionScope
+    : [
+      `所提研究问题“${question}”不在当前内置数据集 ${datasetName}（N=${rowText}）可支持范围内`,
+      '本次仍按固定 7 阶段运行内置数据集的确定性流程用于机制演示；草稿与主张明确标注为降级说明，不构成对该问题的回答',
+      '审稿后必须经过 REVIEW 与 FINALIZE 之间的人工闸门决定，再生成研究档案与可回放 RunBundle'
+    ];
+  const nonGoals = clone(mission.nonGoals ?? []);
+  if (!support.supported) nonGoals.push('不伪造针对所提研究问题的证据、引用或结论');
   const payload = {
     brand: 'Study Agent',
     missionId: mission.id,
-    title: mission.title,
-    question: mission.question,
-    scope: clone(mission.scope ?? []),
-    nonGoals: clone(mission.nonGoals ?? []),
+    title: support.supported ? (typeof mission.title === 'string' && mission.title.trim() !== '' ? mission.title : reportTitle) : `研究任务：${question}`,
+    reportTitle,
+    question,
+    scope,
+    nonGoals,
     deliverable: mission.deliverable,
+    dataset: {
+      name: datasetName,
+      id: datasetMeta.id ?? null,
+      rowCount,
+      columnCount: Number.isInteger(datasetMeta.columnCount) ? datasetMeta.columnCount : null
+    },
+    questionSupport: support,
     phases: clone(task.phases ?? []),
-    hypotheses: [
-      { id: 'H1', text: '学习时间与数学最终成绩存在观察性关联（非因果）', status: 'to_test' },
-      { id: 'H2', text: 'G2 前测成绩与 G3 最终成绩存在相关（描述性）', status: 'to_test' },
-      { id: 'H3', text: '家庭支持与数学成绩可能存在关联，需可核对证据检验', status: 'to_test' }
-    ],
+    hypotheses: support.supported
+      ? [
+        { id: 'H1', text: '学习时间与数学最终成绩存在观察性关联（非因果）', status: 'to_test' },
+        { id: 'H2', text: 'G2 前测成绩与 G3 最终成绩存在相关（描述性）', status: 'to_test' },
+        { id: 'H3', text: '家庭支持与数学成绩可能存在关联，需可核对证据检验', status: 'to_test' }
+      ]
+      : [
+        { id: 'H1', text: '当前内置演示数据无法直接检验该研究问题，需要补充可核对的数据与证据卡', status: 'needs_data' }
+      ],
     ethics: [
       '观察性数据仅作聚合统计，不做个体预测或再识别',
       '相关不等于因果，不输出因果结论'
     ],
     limitations: [
-      '样本来自葡萄牙两所中学数学课程（N=395），不可外推到其他国家、学段或学校',
-      'G1/G2 为前测成绩，与 G3 同属成绩记录，解释时需谨慎'
+      `样本来自内置数据集 ${datasetName}（N=${rowText}），不可外推到其他国家、学段或学校`,
+      support.supported
+        ? 'G1/G2 为前测成绩，与 G3 同属成绩记录，解释时需谨慎'
+        : `当前内置演示数据不支持回答该研究问题：${support.reason}；相关统计仅为内置数据集机制演示，不能作为该问题的结论`
     ],
     inputs: {
       datasets: clone(mission.inputs?.datasets ?? []),
       datasetName: task.datasetMeta?.name ?? null,
+      rowCount,
       evidenceSource: task.evidenceSource ?? null,
       evidenceCardCount: task.evidenceCardCount ?? 0
     },
@@ -154,8 +230,24 @@ export function runMethodologistAgent({ context, tools }) {
   const evidenceSet = latestArtifact(context, 'evidence_set');
   if (!brief || !evidenceSet) throw new Error('Methodologist 缺少 mission_brief 或 evidence_set 上下文');
   const evidenceIds = (evidenceSet.payload.cards ?? []).map((c) => c.id);
+  const support = brief.payload.questionSupport ?? { supported: true, reason: '' };
+  const dataset = brief.payload.dataset ?? {};
+  const rowText = Number.isInteger(dataset.rowCount) ? dataset.rowCount : '未知';
+  const datasetName = dataset.name ?? '内置数据集';
+  const limitations = [
+    '观察性数据：仅支持相关/关联分析，不能推断因果关系。',
+    `样本来自内置数据集 ${datasetName}（N=${rowText}），不能外推到其他国家、学段或学校。`,
+    '变量含自报问卷信息（学习习惯、家庭背景等），可能存在自报偏差与测量误差。',
+    'G1/G2 为前两期成绩，与 G3 同属成绩记录，不能当作可干预的“原因”。',
+    '有序分类变量（如 studytime 1–4）按数值计算 Pearson 相关仅作探索性描述。'
+  ];
+  if (support.supported === false) {
+    limitations.unshift(`当前研究问题不在内置演示数据支持范围内（${support.reason || '主题不匹配'}）；以下设计与统计仅演示内置数据集，不构成对该问题的回答。`);
+  }
   const payload = {
     question: brief.payload.question,
+    questionSupport: clone(support),
+    dataset: clone(dataset),
     design: 'observational_secondary_analysis',
     causalInference: false,
     target: { name: 'G3', description: '数学课程最终成绩（0–20 分制）', type: 'numeric' },
@@ -173,13 +265,7 @@ export function runMethodologistAgent({ context, tools }) {
     ],
     missingStrategy: 'pairwise_complete',
     missingNote: '相关按逐对剔除空值/非数值（不填补），分组按组内可用样本计算；每个结果都报告 n 与缺失说明',
-    limitations: [
-      '观察性数据：仅支持相关/关联分析，不能推断因果关系。',
-      '样本来自葡萄牙两所中学数学课程（N=395），不能外推到其他国家、学段或学校。',
-      '变量含自报问卷信息（学习习惯、家庭背景等），可能存在自报偏差与测量误差。',
-      'G1/G2 为前两期成绩，与 G3 同属成绩记录，不能当作可干预的“原因”。',
-      '有序分类变量（如 studytime 1–4）按数值计算 Pearson 相关仅作探索性描述。'
-    ],
+    limitations,
     evidencePolicy: '非 real_public 证据卡最多支撑 weak/needs_evidence，不得支撑 supported 文献事实结论',
     evidenceIds
   };
@@ -239,13 +325,15 @@ export function runAnalystAgent({ context, tools }) {
 
 // ---------------- DRAFT / Synthesizer ----------------
 
-function buildClaims({ analysis, cards, analysisId, revisionContext = null }) {
+function buildClaims({ analysis, cards, analysisId, brief = null, revisionContext = null }) {
   const a = analysis.payload;
   const realPublicCardIds = new Set(cards.filter((c) => c.category === 'real_public').map((c) => c.id));
   const demoCards = cards.filter((c) => c.category !== 'real_public');
   const claims = [];
   let counter = 0;
   const nextId = () => `clm-${String(++counter).padStart(3, '0')}`;
+  const support = brief?.payload?.questionSupport ?? { supported: true };
+  const degradedPrefix = support.supported === false ? '【内置演示证据，不构成对所提问题的回答】' : '';
 
   for (const card of cards) {
     const isReal = card.category === 'real_public';
@@ -253,8 +341,8 @@ function buildClaims({ analysis, cards, analysisId, revisionContext = null }) {
     claims.push({
       id: nextId(),
       text: isReal
-        ? `证据卡「${card.title}」（${label}）记录：${card.quote}`
-        : `非真实公开语料「${card.title}」（${label}）仅作背景示例，不作为真实文献结论：${card.quote}`,
+        ? `${degradedPrefix}证据卡「${card.title}」（${label}）记录：${card.quote}`
+        : `${degradedPrefix}非真实公开语料「${card.title}」（${label}）仅作背景示例，不作为真实文献结论：${card.quote}`,
       section: 'evidence',
       claimType: 'empirical',
       evidenceIds: [card.id],
@@ -354,21 +442,54 @@ function buildClaims({ analysis, cards, analysisId, revisionContext = null }) {
     numberRefs: []
   });
 
+  if (support.supported === false) {
+    const question = brief.payload.question ?? '';
+    const dataset = brief.payload.dataset ?? {};
+    const rowText = Number.isInteger(dataset.rowCount) ? dataset.rowCount : '未知';
+    const summaryObj = summary ?? {};
+    claims.push({
+      id: nextId(),
+      text: `【降级说明】所提研究问题「${question}」无法由当前内置演示数据（${dataset.name ?? '内置数据集'}，N=${rowText}）支持；以上内置演示证据与统计不构成对该问题的回答，也未伪造针对该问题的证据或结论。`,
+      section: 'limitation',
+      claimType: 'limitation',
+      evidenceIds: [],
+      artifactIds: [analysisId],
+      verification: 'weak',
+      note: `明确降级：${support.reason || '问题超出内置数据范围'}`,
+      numberRefs: Number.isInteger(summaryObj.n)
+        ? [{ name: 'summary.n', value: summaryObj.n, sourceArtifactId: analysisId, sourcePath: 'summary.n' }]
+        : []
+    });
+  }
+
   if (!revisionContext) return { claims, realPublicCardIds };
   return { claims, realPublicCardIds };
 }
 
-function renderDraftMarkdown({ claims, cards, protocol, analysis, versionLabel, revisionNote, question }) {
+function renderDraftMarkdown({ claims, cards, protocol, analysis, brief, versionLabel, revisionNote, question }) {
+  const briefPayload = brief?.payload ?? {};
+  const reportTitle = briefPayload.reportTitle
+    || (typeof briefPayload.title === 'string' && briefPayload.title.trim() !== '' ? briefPayload.title : null)
+    || question || '针对所提问题的研究备忘';
+  const dataset = briefPayload.dataset ?? {};
+  const rowText = Number.isInteger(dataset.rowCount) ? dataset.rowCount : '未知';
+  const datasetName = dataset.name ?? '内置数据集';
+  const scopeLines = Array.isArray(briefPayload.scope) && briefPayload.scope.length > 0
+    ? briefPayload.scope.join('；')
+    : `内置演示数据集 ${datasetName}（N=${rowText}）的确定性描述统计、Pearson 相关与分组均值比较`;
+  const nonGoalLines = Array.isArray(briefPayload.nonGoals) && briefPayload.nonGoals.length > 0
+    ? briefPayload.nonGoals.join('；')
+    : '不做因果推断、不做个体预测或再识别、不把演示语料当作真实文献';
   const lines = [];
-  lines.push(`# 研究备忘：影响高中生数学成绩的关键因素（${versionLabel}）`);
+  lines.push(`# 研究备忘：${reportTitle}（${versionLabel}）`);
   lines.push('');
   lines.push(`> Study Agent 内置演示任务草稿 · ${revisionNote} · 相关不等于因果`);
   lines.push('');
   lines.push('## 1. 研究问题与范围');
   lines.push('');
-  lines.push(`- 研究问题：${question || '在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？'}`);
-  lines.push('- 范围：观察性数据的描述统计、Pearson 相关与分组均值比较；样本为公开数据集 student-mat（N=395）。');
-  lines.push('- 非目标：不做因果推断、不做个体预测或再识别、不把演示语料当作真实文献。');
+  lines.push(`- 研究问题：${briefPayload.question || question || '（未提供研究问题）'}`);
+  lines.push(`- 范围：${scopeLines}`);
+  lines.push(`- 非目标：${nonGoalLines}`);
   lines.push('');
 
   const sectionBlock = (title, section) => {
@@ -426,7 +547,7 @@ export function runSynthesizerAgent({ context, tools }) {
     throw new Error('Synthesizer 上下文缺少必需产物');
   }
   const cards = clone(evidenceSet.payload.cards ?? []);
-  const { claims } = buildClaims({ analysis, cards, analysisId: analysis.id });
+  const { claims } = buildClaims({ analysis, cards, analysisId: analysis.id, brief });
   const evidenceIds = cards.map((c) => c.id);
   const ledger = writeArtifact(tools, 'synthesizer', {
     logicalKey: 'art-claim-ledger',
@@ -451,16 +572,19 @@ export function runSynthesizerAgent({ context, tools }) {
     cards,
     protocol,
     analysis,
+    brief,
     versionLabel: 'v1',
     revisionNote: '初稿：待 Reviewer 审稿与人工闸门处理',
     question: brief.payload.question
   });
+  const reportTitle = brief.payload.reportTitle
+    || (typeof brief.payload.title === 'string' && brief.payload.title.trim() !== '' ? brief.payload.title : '针对所提问题的研究备忘');
   const draft = writeArtifact(tools, 'synthesizer', {
     logicalKey: 'art-draft',
     type: 'draft',
     sourceIds: [ledger.id, evidenceSet.id, protocol.id, datasetProfile.id, analysis.id, ...evidenceIds],
     payload: {
-      title: '研究备忘：影响高中生数学成绩的关键因素',
+      title: `研究备忘：${reportTitle}`,
       versionLabel: 'v1',
       markdown,
       claimIds: claims.map((c) => c.id),
@@ -495,6 +619,7 @@ export function runSynthesizerRevision({ context, tools }) {
   const findingsById = new Map((review?.payload.findings ?? []).map((f) => [f.id, f]));
   const analysisId = analysis.id;
   const study = analysis.payload.correlations?.studytime;
+  const degradedSupport = brief?.payload?.questionSupport?.supported === false;
   let changed = false;
   const changeNotes = [];
 
@@ -521,7 +646,11 @@ export function runSynthesizerRevision({ context, tools }) {
 
     const overreachSentence = findCausalOverreach(claim.text);
     if (finding.category === 'overreach' || overreachSentence) {
-      if (study && study.status === 'ok') {
+      if (degradedSupport) {
+        claim.text = '该内置演示主张仅为观察性关联，不能推断因果关系；且内置演示数据不支持所提研究问题，不构成结论。';
+        claim.numberRefs = [];
+        claim.verification = 'weak';
+      } else if (study && study.status === 'ok') {
         claim.text = `学习时间与数学成绩存在观察性关联（r = ${fmt(study.r, 3)}，n = ${study.n}），但观察性数据不能推断因果关系。`;
         claim.numberRefs = [
           { name: 'correlations.studytime.r', value: study.r, sourceArtifactId: analysisId, sourcePath: 'correlations.studytime.r' },
@@ -542,7 +671,7 @@ export function runSynthesizerRevision({ context, tools }) {
     }
 
     if (finding.category === 'no_evidence') {
-      claim.text = `待验证假设（原主张 ${claim.id}）：该主题与数学成绩的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持，不作为研究结论。`;
+      claim.text = `待验证假设（原主张 ${claim.id}）：该主题与研究问题的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持，不作为研究结论。`;
       claim.claimType = 'hypothesis';
       claim.verification = 'needs_evidence';
       claim.section = 'open_questions';
@@ -609,16 +738,19 @@ export function runSynthesizerRevision({ context, tools }) {
     cards,
     protocol,
     analysis,
+    brief,
     versionLabel: 'v2',
     revisionNote,
     question: brief?.payload?.question
   });
+  const revisionReportTitle = brief?.payload?.reportTitle
+    || (typeof brief?.payload?.title === 'string' && brief.payload.title.trim() !== '' ? brief.payload.title : '针对所提问题的研究备忘');
   const draft = writeArtifact(tools, 'synthesizer', {
     logicalKey: 'art-draft',
     type: 'draft',
     sourceIds: [ledger.id, evidenceSet.id, protocol.id, datasetProfile.id, analysis.id, ...evidenceIds],
     payload: {
-      title: '研究备忘：影响高中生数学成绩的关键因素',
+      title: `研究备忘：${revisionReportTitle}`,
       versionLabel: 'v2',
       markdown,
       claimIds: claims.map((c) => c.id),
