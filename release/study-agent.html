@@ -29,8 +29,11 @@
     --warn-bg:#fffaeb;
     --warn-line:#f3d08a;
     --danger:#b42318;
+    --danger-hover:#912018;
     --danger-bg:#fef3f2;
     --danger-line:#f2b8b5;
+    --blocked-row-bg:#fffafa;
+    --overridden-row-bg:#fffdf5;
     --avatar-bg:#eef2f6;
     --avatar-ink:#344054;
     --shadow-xs:0 1px 2px rgba(16,24,40,.05);
@@ -59,7 +62,10 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
   /* ---------- app shell ---------- */
-  .app{display:grid;grid-template-columns:212px minmax(0,1fr) 348px;height:100vh;height:100dvh;overflow:hidden}
+  .app{display:grid;grid-template-columns:212px minmax(0,1fr) var(--wb-width,348px);height:100vh;height:100dvh;overflow:hidden;transition:grid-template-columns 120ms ease}
+  .app.resizing{transition:none}
+  body.wb-resizing{cursor:col-resize;user-select:none}
+  body.wb-resizing *{user-select:none !important}
   @media (min-width:1024px){
     .app.wb-closed{grid-template-columns:212px minmax(0,1fr)}
     .app.wb-closed .workbench{display:none}
@@ -88,6 +94,8 @@
   .btn:hover:not(:disabled){background:var(--surface-3)}
   .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:var(--shadow-xs)}
   .btn.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+  .btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;box-shadow:var(--shadow-xs)}
+  .btn.danger:hover:not(:disabled){background:var(--danger-hover);border-color:var(--danger-hover)}
   .btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
   .btn.ghost:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
   .btn.sm{padding:5px 9px;font-size:12px}
@@ -208,8 +216,77 @@
   .alert .alert-text{flex:1;min-width:0}
   .alert .alert-text b{font-weight:700}
 
+  /* ---------- T-10C F-02 顶部固定条 / 阻断摘要 / 首次解释 ---------- */
+  .gate-fixed-bar{
+    display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px;padding:8px 10px;
+    border:1px solid var(--danger-line);border-left:3px solid var(--danger);border-radius:8px;
+    background:var(--danger-bg);color:var(--danger);box-shadow:var(--shadow-xs);
+  }
+  .gate-fixed-bar .gfb-text{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:700;line-height:1.35}
+  .gate-fixed-bar .gfb-btn{padding:6px 12px;font-size:12.5px;font-weight:600;border-radius:6px;min-height:30px;margin-left:auto}
+  @keyframes gateBarIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  .gate-fixed-bar.enter{animation:gateBarIn 150ms ease}
+
+  .blocker-summary{
+    position:sticky;top:0;z-index:10;margin-bottom:2px;border:1px solid var(--danger-line);border-radius:10px;
+    background:var(--surface);box-shadow:var(--shadow-sm);overflow:hidden;min-width:0;
+  }
+  .blocker-summary .bs-head{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding:6px 8px;background:var(--blocked-row-bg);border-bottom:1px solid var(--danger-line);
+  }
+  .blocker-summary .bs-title{font-size:12px;font-weight:700;line-height:1.35;color:var(--danger)}
+  .blocker-summary .bs-note{font-size:10.5px;font-weight:400;color:var(--text-2)}
+  .blocker-intro{
+    margin:6px 8px 0;padding:8px 10px;border:1px solid var(--primary-line);border-left:3px solid var(--primary);
+    border-radius:8px;background:var(--primary-soft);
+  }
+  .blocker-intro .bi-title{font-size:11.5px;font-weight:700;line-height:1.35;color:var(--primary);margin-bottom:3px}
+  .blocker-intro .bi-text{font-size:11.5px;font-weight:400;line-height:1.55;color:var(--text-2);word-break:break-word}
+  .blocker-summary .bs-list{display:flex;flex-direction:column;gap:4px;padding:6px 8px}
+  .blocker-summary .bs-item{
+    display:flex;align-items:flex-start;gap:8px;width:100%;text-align:left;padding:6px 8px;
+    border:1px solid var(--border);border-radius:8px;background:var(--surface);min-width:0;
+    transition:background .12s ease;
+  }
+  .blocker-summary .bs-item:hover{background:var(--surface-3)}
+  .blocker-summary .bs-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);flex:none;margin-top:6px}
+  .blocker-summary .bs-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .blocker-summary .bs-claim{
+    font-size:11.5px;font-weight:500;line-height:1.45;color:var(--text);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  }
+  .blocker-summary .bs-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+  .blocker-summary .bs-cat{
+    display:inline-flex;align-items:center;font-size:10px;font-weight:600;line-height:1.6;padding:0 5px;
+    border-radius:4px;background:var(--danger-bg);color:var(--danger);border:1px solid var(--danger-line);white-space:nowrap;
+  }
+  .blocker-summary .bs-id{font-family:var(--mono);font-size:10px;color:var(--muted);white-space:nowrap}
+  .blocker-summary .bs-go{font-size:11px;font-weight:600;color:var(--primary);margin-left:auto;white-space:nowrap}
+
   .stream{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0}
   .stream-inner{width:100%;max-width:812px;margin:0 auto;padding:14px 20px 18px;display:flex;flex-direction:column;gap:14px}
+
+  /* ---------- T-10C F-01/F-04 空态欢迎块 ---------- */
+  .welcome{
+    width:100%;max-width:720px;margin:8px auto 0;padding:24px 22px;background:var(--surface);
+    border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow-sm);min-width:0;flex:none;
+  }
+  .welcome-title{font-size:15.5px;font-weight:700;line-height:1.35;letter-spacing:-.01em;color:var(--text);margin-bottom:6px}
+  .welcome-boundary{font-size:11.5px;font-weight:400;line-height:1.55;color:var(--text-2);margin-bottom:10px;word-break:break-word}
+  .welcome-mechs{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+  .welcome-mech{
+    display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;
+    background:var(--surface-2);border:1px solid var(--border);font-size:12px;font-weight:500;line-height:1.45;color:var(--text);min-width:0;
+  }
+  .welcome-mech .mech-idx{
+    width:18px;height:18px;border-radius:50%;background:var(--primary-soft);border:1px solid var(--primary-line);
+    color:var(--primary);font-family:var(--mono);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  }
+  .welcome-mech .mech-text{min-width:0;word-break:break-word}
+  .welcome-entry{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .welcome-btn{flex:none}
+  .welcome-hint{font-size:11px;color:var(--muted);line-height:1.5;min-width:0;word-break:break-word}
 
   /* ---------- chat messages ---------- */
   .msg{display:flex;gap:9px;align-items:flex-start;min-width:0}
@@ -369,8 +446,33 @@
 
   /* ---------- right workbench drawer ---------- */
   .workbench{
-    background:var(--surface);border-left:1px solid var(--border);
-    display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;
+    position:relative;background:var(--surface);border-left:1px solid var(--border);
+    display:flex;flex-direction:column;min-width:0;min-height:0;overflow:visible;
+  }
+  .wb-resizer{
+    display:none;position:absolute;left:-4px;top:0;bottom:0;width:8px;z-index:5;
+    cursor:col-resize;touch-action:none;
+  }
+  .wb-resizer .wb-resizer-line{
+    position:absolute;left:50%;top:0;bottom:0;width:1px;transform:translateX(-50%);
+    background:var(--border);transition:width .12s ease,background .12s ease;
+  }
+  .wb-resizer .wb-resizer-grip{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    display:flex;flex-direction:row;gap:2px;padding:3px 2px;border-radius:3px;
+  }
+  .wb-resizer .wb-resizer-grip i{
+    display:block;width:2px;height:10px;border-radius:1px;background:var(--text-2);
+    transition:background .12s ease;
+  }
+  .wb-resizer:hover .wb-resizer-line,
+  .wb-resizer.dragging .wb-resizer-line{width:2px;background:var(--primary)}
+  .wb-resizer:hover .wb-resizer-grip i,
+  .wb-resizer.dragging .wb-resizer-grip i{background:var(--primary)}
+  .wb-resizer:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+  @media (min-width:1024px){
+    .wb-resizer{display:block}
+    .app.wb-closed .wb-resizer{display:none}
   }
   .wb-head{padding:12px 12px 0;flex:none;border-bottom:1px solid var(--border);background:var(--surface)}
   .wb-title-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
@@ -509,13 +611,15 @@
     .topbar{padding-top:7px;padding-bottom:6px}
     .progress-wrap{padding-top:6px;padding-bottom:5px}
     .gate-rail{margin-top:5px}
+    .gate-fixed-bar{margin-top:6px}
     .stream-inner{padding-top:11px;padding-bottom:14px;gap:11px}
     .composer{padding-top:6px;padding-bottom:9px}
     .composer-inner{padding-top:7px;padding-bottom:8px}
     .input-row textarea{height:38px;min-height:38px}
   }
   @media (max-width:1023px){
-    .app{display:block;height:100vh;height:100dvh;overflow:hidden}
+    .app{display:block;height:100vh;height:100dvh;overflow:hidden;transition:none}
+    .wb-resizer{display:none}
     .center{height:100vh;height:100dvh}
     .sidebar{
       position:fixed;left:0;top:0;bottom:0;width:min(84vw,286px);z-index:60;transform:translateX(-105%);
@@ -524,7 +628,7 @@
     .sidebar.open{transform:translateX(0)}
     .workbench{
       position:fixed;right:0;top:0;bottom:0;width:min(92vw,370px);z-index:60;transform:translateX(105%);
-      transition:transform .2s ease;box-shadow:var(--shadow-md);border-left:1px solid var(--border);
+      transition:transform .2s ease;box-shadow:var(--shadow-md);border-left:1px solid var(--border);overflow:hidden;
     }
     .workbench.open{transform:translateX(0)}
     .icon-btn{display:inline-flex}
@@ -573,6 +677,19 @@
     .msg > .avatar{display:none}
     .gate-rail{font-size:9.5px}
     .alert{flex-wrap:wrap}
+    .welcome{padding:16px 13px;margin-top:10px}
+    .welcome-entry{align-items:stretch}
+    .welcome-btn{width:100%}
+    .gate-fixed-bar{padding:7px 8px;gap:6px}
+    .gate-fixed-bar .gfb-text{font-size:12px}
+    .gate-fixed-bar .gfb-btn{padding:6px 9px;font-size:12px}
+    .blocker-summary{max-height:40vh;overflow-y:auto}
+    .blocker-summary .bs-head{padding:5px 7px}
+    .blocker-summary .bs-list{padding:5px 7px}
+    .blocker-summary .bs-item{padding:5px 7px}
+    .blocker-summary .bs-claim{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+    .blocker-intro{margin:5px 7px 0}
+    .stream.gate-form-open .blocker-summary{position:static;max-height:none}
     .manifest li{flex-wrap:wrap;row-gap:3px;align-items:flex-start}
     .manifest .m-name{order:0}
     .manifest .tag{order:1}
@@ -634,6 +751,7 @@
     </div>
 
     <div class="alert-slot" id="alertSlot"></div>
+    <div class="sr-only" id="gateAnnouncement" role="alert" aria-live="assertive" aria-atomic="true"></div>
 
     <main class="stream" id="stream" aria-label="对话与任务流">
       <div class="stream-inner" id="streamInner"></div>
@@ -642,7 +760,7 @@
     <footer class="composer" id="composer" aria-label="任务输入与运行控制">
       <div class="composer-inner">
         <div class="input-row">
-          <textarea id="questionInput" rows="1" aria-label="研究问题" placeholder="输入研究问题…" spellcheck="false"></textarea>
+          <textarea id="questionInput" rows="1" aria-label="研究问题" placeholder="输入你的研究问题…" spellcheck="false"></textarea>
         </div>
         <div class="control-row">
           <div class="control-left">
@@ -664,6 +782,10 @@
   </div>
 
   <aside class="workbench" id="workbench" aria-label="工作台抽屉">
+    <div class="wb-resizer" id="wbResizer" role="separator" aria-orientation="vertical" aria-label="调整工作台宽度" aria-controls="workbench" aria-valuemin="300" aria-valuemax="560" aria-valuenow="348" tabindex="0">
+      <span class="wb-resizer-line" aria-hidden="true"></span>
+      <span class="wb-resizer-grip" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
     <div class="wb-head">
       <div class="wb-title-row">
         <h2>工作台</h2>
@@ -772,6 +894,24 @@ const CATEGORY_ZH = {
 
 const RELEVANCE_ZH = { high: '高', medium: '中', background: '背景', weak: '弱' };
 
+// T-10C F-03：桌面工作台宽度（仅页面内存，不持久化）
+const WB_WIDTH_MIN = 300;
+const WB_WIDTH_MAX = 560;
+const WB_WIDTH_DEFAULT = 348;
+const WB_KEY_STEP = 16;
+const WB_KEY_SHIFT_STEP = 48;
+
+// T-10C F-01 / F-04 / F-02 固定文案
+const EMPTY_INPUT_HINT = '请先输入研究问题，或点「载入内置示例任务」一键开始';
+const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+const WELCOME_MECHANISMS = [
+  '多个科研 Agent 分工，接力完成 7 个阶段',
+  '证据与数字可追溯，点开就能看到依据',
+  '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
+];
+const BLOCKER_INTRO_TITLE = '什么是审稿阻断？';
+const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+
 // 每阶段真实 runtime 步骤之间的让出间隔（非预计算、非假结果；仅用于让阶段推进可观察、可暂停、可单步）
 const STEP_YIELD_MS = 140;
 
@@ -782,11 +922,12 @@ const view = {
   snapshot: null,
   uiPhase: 'idle',
   currentStepId: null,
-  question: DEFAULT_QUESTION,
-  activeQuestion: DEFAULT_QUESTION,
+  question: '',
+  activeQuestion: '',
   wbOpen: false,
   mobileWbOpen: false,
   mobileAgentsOpen: false,
+  wbWidth: WB_WIDTH_DEFAULT,
   wbTab: 'artifacts',
   evidenceView: 'claims',
   selectedClaim: null,
@@ -794,6 +935,8 @@ const view = {
   selectedArtifact: null,
   expandedFinding: null,
   gateForm: null,
+  blockerIntroShown: false,
+  gateBarAnimate: false,
   runTimer: null,
   runToken: 0,
   toastTimer: null,
@@ -971,6 +1114,13 @@ function categoryTagClass(category) {
   return 'demo';
 }
 
+function blockerCategoryLabel(f) {
+  if (f.category === 'overreach') return '阻断 · 过度推断';
+  if (f.category === 'no_evidence') return '阻断 · 无依据';
+  if (f.category === 'number_mismatch') return '阻断 · 数字不一致';
+  return `阻断 · ${CATEGORY_ZH[f.category] || f.category || '其他'}`;
+}
+
 function evidenceMap() {
   const map = {};
   for (const c of evidenceCards()) map[c.id] = c;
@@ -1064,7 +1214,7 @@ function statusChipInfo() {
     const idx = next ? STAGE_DEFS.findIndex((s) => s.id === next) + 1 : 6;
     return { cls: 'warn', text: `已暂停 · 阶段 ${idx}/7` };
   }
-  if (view.uiPhase === 'waiting_human') return { cls: 'danger', text: `等待人工 · ${pending} 阻断` };
+  if (view.uiPhase === 'waiting_human') return { cls: 'danger', text: `等你拍板 · ${pending} 项` };
   if (view.uiPhase === 'ready') return { cls: 'ok', text: '可定稿 · 阻断已解除' };
   if (view.uiPhase === 'done') return { cls: 'ok', text: '已完成 · 档案已生成' };
   if (view.uiPhase === 'failed') return { cls: 'danger', text: '运行失败' };
@@ -1074,14 +1224,18 @@ function statusChipInfo() {
 function renderTopbar() {
   const s = snap();
   const mission = s?.mission || BUILT_IN_INPUTS.mission;
-  const title = view.uiPhase === 'idle' ? (view.question || DEFAULT_QUESTION) : (view.activeQuestion || mission.question);
+  const title = view.uiPhase === 'idle' ? (view.question || 'Study Agent') : (view.activeQuestion || mission.question);
   const h1 = $('#taskTitle');
   h1.textContent = title;
   h1.title = title;
 
   const meta = $('#taskMeta');
-  const modeLabel = mission.mode === 'demo' ? '内置演示任务' : (mission.mode === 'local' ? '本地任务' : String(mission.mode));
-  meta.innerHTML = `<span>任务 ${esc(mission.id)}</span><span class="sep">·</span><span>${esc(modeLabel)}</span><span class="sep">·</span><span>离线 · 0 模型调用</span>`;
+  if (view.uiPhase === 'idle') {
+    meta.innerHTML = '<span>等待开始</span><span class="sep">·</span><span>离线 · 0 模型调用</span>';
+  } else {
+    const modeLabel = mission.mode === 'demo' ? '内置演示任务' : (mission.mode === 'local' ? '本地任务' : String(mission.mode));
+    meta.innerHTML = `<span>任务 ${esc(mission.id)}</span><span class="sep">·</span><span>${esc(modeLabel)}</span><span class="sep">·</span><span>离线 · 0 模型调用</span>`;
+  }
 
   const info = statusChipInfo();
   const chipEl = $('#statusChip');
@@ -1156,10 +1310,13 @@ function renderAlert() {
   const slot = $('#alertSlot');
   if (view.uiPhase === 'waiting_human') {
     const blockers = openBlockers();
-    const claimIds = new Set(blockers.map((f) => f.claimId).filter(Boolean));
-    if (blockers.length > 0) {
-      slot.innerHTML = `<div class="alert" role="status"><div class="alert-text"><b>审稿阻断 · 需要你拍板：</b>Reviewer 拦下 ${claimIds.size} 条主张（${blockers.length} 个阻断项），定稿已暂停。</div>` +
-        `<button type="button" class="btn primary sm" data-goto-gate="1">去处理阻断 →</button></div>`;
+    const n = blockers.length;
+    if (n > 0) {
+      const animate = view.gateBarAnimate ? ' enter' : '';
+      view.gateBarAnimate = false;
+      slot.innerHTML = `<div class="gate-fixed-bar${animate}" role="region" aria-label="审稿待处理">` +
+        `<div class="gfb-text">审稿拦下 ${n} 处内容，处理前不能定稿</div>` +
+        `<button type="button" class="btn danger gfb-btn" data-goto-gate="1">去处理（${n}）→</button></div>`;
     } else {
       slot.innerHTML = `<div class="alert" role="status"><div class="alert-text"><b>等待人工确认：</b>请处理人工闸门中的审稿发现。</div>` +
         `<button type="button" class="btn primary sm" data-goto-gate="1">去处理 →</button></div>`;
@@ -1264,6 +1421,47 @@ function renderAgents() {
 
 // ---------------- 渲染：对话流 ----------------
 
+function welcomeHTML() {
+  const mechs = WELCOME_MECHANISMS.map((line, i) =>
+    `<li class="welcome-mech"><span class="mech-idx" aria-hidden="true">${i + 1}</span><span class="mech-text">${esc(line)}</span></li>`
+  ).join('');
+  return `<section class="welcome" id="welcomeCard" aria-labelledby="welcomeTitle">` +
+    `<h2 class="welcome-title" id="welcomeTitle">开始一项科研任务</h2>` +
+    `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
+    `<ol class="welcome-mechs" aria-label="协作机制">${mechs}</ol>` +
+    `<div class="welcome-entry">` +
+    `<button type="button" class="btn welcome-btn" id="btnLoadDemo" data-load-demo="1">载入内置示例任务</button>` +
+    `<span class="welcome-hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>` +
+    `</div></section>`;
+}
+
+function blockerSummaryHTML() {
+  if (view.uiPhase !== 'waiting_human') return '';
+  const blockers = openBlockers();
+  if (blockers.length === 0) return '';
+  const claims = snap()?.claims || [];
+  const items = blockers.map((f, i) => {
+    const claim = claims.find((c) => c.id === f.claimId);
+    const summary = claim ? claim.text : (f.message || f.claimId || f.id);
+    const cat = blockerCategoryLabel(f);
+    const claimId = f.claimId || f.id;
+    return `<button type="button" class="bs-item" data-goto-finding="${esc(f.id)}" aria-label="${esc(`处理 ${claimId}：${cat}`)}">` +
+      `<span class="bs-dot" aria-hidden="true"></span>` +
+      `<span class="bs-body">` +
+      `<span class="bs-claim">${esc(summary)}</span>` +
+      `<span class="bs-meta"><span class="bs-cat">${esc(cat)}</span><span class="bs-id">${esc(claimId)}</span><span class="bs-go" aria-hidden="true">去处理 →</span></span>` +
+      `</span></button>`;
+  }).join('');
+  const intro = view.blockerIntroShown
+    ? `<div class="blocker-intro" id="blockerIntro"><div class="bi-title">${esc(BLOCKER_INTRO_TITLE)}</div><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></div>`
+    : '';
+  return `<section class="blocker-summary" id="blockerSummary" role="region" aria-label="${esc(`审稿阻断摘要，${blockers.length} 条待处理`)}">` +
+    `<div class="bs-head"><span class="bs-title">阻断摘要 · ${blockers.length} 条待处理</span><span class="bs-note">处理前不能定稿</span></div>` +
+    intro +
+    `<div class="bs-list">${items}</div>` +
+    `</section>`;
+}
+
 function userBubbleHTML() {
   if (view.uiPhase === 'idle' || !view.activeQuestion) return '';
   return `<div class="msg user" data-card="user-prompt"><div class="msg-main"><span class="msg-you">你</span>` +
@@ -1271,6 +1469,7 @@ function userBubbleHTML() {
 }
 
 function planCardHTML() {
+  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') return '';
   const brief = latestArtifact('mission_brief');
   const s = snap();
   const mission = s?.mission || BUILT_IN_INPUTS.mission;
@@ -1508,6 +1707,9 @@ function finalizeCardHTML() {
 
 function buildStreamHTML() {
   const parts = [];
+  const summary = blockerSummaryHTML();
+  if (summary) parts.push(summary);
+  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') parts.push(welcomeHTML());
   parts.push(userBubbleHTML());
   parts.push(planCardHTML());
   if (latestArtifact('evidence_set')) parts.push(evidenceCardHTML());
@@ -1527,6 +1729,7 @@ function buildStreamHTML() {
 
 function renderStream() {
   const el = $('#stream');
+  el.classList.toggle('gate-form-open', !!view.gateForm);
   const prev = el.scrollTop;
   const hadKeep = view.keepScroll;
   const inner = $('#streamInner');
@@ -1534,7 +1737,13 @@ function renderStream() {
   if (view.scrollToGate) {
     const gate = document.getElementById('gateCard');
     if (gate) {
-      el.scrollTop = el.scrollTop + (gate.getBoundingClientRect().top - el.getBoundingClientRect().top) - 8;
+      const summary = document.getElementById('blockerSummary');
+      let stickyH = 0;
+      if (summary) {
+        const st = getComputedStyle(summary);
+        if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+      }
+      el.scrollTop = el.scrollTop + (gate.getBoundingClientRect().top - el.getBoundingClientRect().top) - stickyH - 8;
     } else {
       el.scrollTop = el.scrollHeight;
     }
@@ -1545,6 +1754,25 @@ function renderStream() {
     el.scrollTop = el.scrollHeight;
   }
   view.keepScroll = false;
+}
+
+function scrollFindingIntoView(findingId) {
+  const stream = $('#stream');
+  if (!stream) return;
+  const el = document.querySelector(`#gateCard .finding[data-finding="${findingId}"]`);
+  if (!el) return;
+  const summary = document.getElementById('blockerSummary');
+  let stickyH = 0;
+  if (summary) {
+    const st = getComputedStyle(summary);
+    if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+  }
+  const sRect = stream.getBoundingClientRect();
+  const fRect = el.getBoundingClientRect();
+  const desiredTop = sRect.top + stickyH + 10;
+  if (Math.abs(fRect.top - desiredTop) > 2) {
+    stream.scrollTop += (fRect.top - desiredTop);
+  }
 }
 
 function updateClaimHighlights() {
@@ -1924,6 +2152,88 @@ function isMobile() {
   return window.innerWidth <= 1023;
 }
 
+function clampWbWidth(w) {
+  const n = Math.round(Number(w));
+  if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
+  return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+}
+
+function applyWbWidth() {
+  const app = $('#app');
+  if (app) app.style.setProperty('--wb-width', `${view.wbWidth}px`);
+  const resizer = $('#wbResizer');
+  if (resizer) resizer.setAttribute('aria-valuenow', String(view.wbWidth));
+}
+
+function setWbWidth(w) {
+  const next = clampWbWidth(w);
+  if (next === view.wbWidth) {
+    applyWbWidth();
+    return;
+  }
+  view.wbWidth = next;
+  applyWbWidth();
+}
+
+function resetWbWidth() {
+  setWbWidth(WB_WIDTH_DEFAULT);
+}
+
+function initResizer() {
+  const resizer = $('#wbResizer');
+  if (!resizer) return;
+  let drag = null;
+  resizer.addEventListener('pointerdown', (e) => {
+    if (isMobile()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: view.wbWidth };
+    try { resizer.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    resizer.classList.add('dragging');
+    document.body.classList.add('wb-resizing');
+    const app = $('#app');
+    if (app) app.classList.add('resizing');
+  });
+  resizer.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const next = clampWbWidth(drag.startWidth - (e.clientX - drag.startX));
+    if (next !== view.wbWidth) {
+      view.wbWidth = next;
+      applyWbWidth();
+    }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+    try { resizer.releasePointerCapture(drag.pointerId); } catch { /* ignore */ }
+    drag = null;
+    resizer.classList.remove('dragging');
+    document.body.classList.remove('wb-resizing');
+    const app = $('#app');
+    if (app) app.classList.remove('resizing');
+  };
+  resizer.addEventListener('pointerup', endDrag);
+  resizer.addEventListener('pointercancel', endDrag);
+  resizer.addEventListener('lostpointercapture', endDrag);
+  resizer.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    if (isMobile()) return;
+    resetWbWidth();
+  });
+  resizer.addEventListener('keydown', (e) => {
+    if (isMobile()) return;
+    const step = e.shiftKey ? WB_KEY_SHIFT_STEP : WB_KEY_STEP;
+    let next = null;
+    if (e.key === 'ArrowLeft') next = view.wbWidth - step;
+    else if (e.key === 'ArrowRight') next = view.wbWidth + step;
+    else if (e.key === 'Home') next = WB_WIDTH_MIN;
+    else if (e.key === 'End') next = WB_WIDTH_MAX;
+    else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = WB_WIDTH_DEFAULT;
+    else return;
+    e.preventDefault();
+    setWbWidth(next);
+  });
+}
+
 function syncLayout() {
   const mobile = isMobile();
   view.lastMobile = mobile;
@@ -1937,6 +2247,7 @@ function syncLayout() {
   const active = mobile ? view.mobileWbOpen : view.wbOpen;
   toggle.setAttribute('aria-expanded', String(active));
   toggle.classList.toggle('active', active);
+  applyWbWidth();
 }
 
 function openMobileDrawer(kind) {
@@ -2021,6 +2332,12 @@ function enterBlocked() {
   view.gateForm = null;
   view.keepScroll = false;
   view.scrollToGate = true;
+  if (open.length > 0) {
+    view.blockerIntroShown = true;
+    view.gateBarAnimate = true;
+    const ann = $('#gateAnnouncement');
+    if (ann) ann.textContent = `审稿拦下 ${open.length} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。`;
+  }
   renderAll();
 }
 
@@ -2072,6 +2389,53 @@ function scheduleNextStep() {
   }, STEP_YIELD_MS);
 }
 
+function resetRunUiState(question) {
+  view.question = question;
+  view.activeQuestion = question;
+  view.runtime = createRuntime(question);
+  view.snapshot = view.runtime.snapshot();
+  view.gateForm = null;
+  view.expandedFinding = null;
+  view.selectedClaim = null;
+  view.selectedEvidence = null;
+  view.selectedArtifact = null;
+  view.wbTab = 'artifacts';
+  view.keepScroll = false;
+  view.scrollToGate = false;
+  view.finalizedUi = false;
+  view.exportData = null;
+  view.replayResult = null;
+  view.blockerIntroShown = false;
+  view.gateBarAnimate = false;
+  const ann = $('#gateAnnouncement');
+  if (ann) ann.textContent = '';
+}
+
+function beginRun(rawQuestion) {
+  const input = $('#questionInput');
+  const q = String(rawQuestion == null ? (input ? input.value : '') : rawQuestion).trim();
+  if (!q) {
+    showToast(EMPTY_INPUT_HINT);
+    if (input) input.focus();
+    return false;
+  }
+  if (input) input.value = q;
+  clearRunTimer();
+  view.runToken += 1;
+  resetRunUiState(q);
+  view.uiPhase = 'running';
+  view.currentStepId = 'frame';
+  renderAll();
+  scheduleNextStep();
+  return true;
+}
+
+function loadBuiltInDemo() {
+  const input = $('#questionInput');
+  if (input) input.value = DEFAULT_QUESTION;
+  beginRun(DEFAULT_QUESTION);
+}
+
 function startOrResumeRun() {
   if (view.uiPhase === 'running') return;
   if (view.uiPhase === 'paused') {
@@ -2086,30 +2450,9 @@ function startOrResumeRun() {
     openExportModal('run', document.getElementById('btnRun'));
     return;
   }
-  // idle / done / failed：以当前输入问题创建新的 runtime
+  // idle / done / failed：空输入不启动；用户输入或内置示例入口才创建新 runtime
   const input = $('#questionInput');
-  const q = ((input.value || '').trim()) || DEFAULT_QUESTION;
-  input.value = q;
-  clearRunTimer();
-  view.runToken += 1;
-  view.activeQuestion = q;
-  view.runtime = createRuntime(q);
-  view.snapshot = view.runtime.snapshot();
-  view.uiPhase = 'running';
-  view.currentStepId = 'frame';
-  view.gateForm = null;
-  view.expandedFinding = null;
-  view.selectedClaim = null;
-  view.selectedEvidence = null;
-  view.selectedArtifact = null;
-  view.wbTab = 'artifacts';
-  view.keepScroll = false;
-  view.scrollToGate = false;
-  view.finalizedUi = false;
-  view.exportData = null;
-  view.replayResult = null;
-  renderAll();
-  scheduleNextStep();
+  beginRun(input ? input.value : '');
 }
 
 function pauseRun() {
@@ -2126,23 +2469,18 @@ function pauseRun() {
 function stepRun() {
   if (view.uiPhase === 'idle' || view.uiPhase === 'done' || view.uiPhase === 'failed') {
     const input = $('#questionInput');
-    const q = ((input.value || '').trim()) || DEFAULT_QUESTION;
-    input.value = q;
+    const q = ((input && input.value) || '').trim();
+    if (!q) {
+      showToast(EMPTY_INPUT_HINT);
+      if (input) input.focus();
+      return;
+    }
+    if (input) input.value = q;
     clearRunTimer();
     view.runToken += 1;
-    view.activeQuestion = q;
-    view.runtime = createRuntime(q);
-    view.snapshot = view.runtime.snapshot();
+    resetRunUiState(q);
     view.uiPhase = 'paused';
     view.currentStepId = null;
-    view.gateForm = null;
-    view.expandedFinding = null;
-    view.selectedClaim = null;
-    view.selectedArtifact = null;
-    view.wbTab = 'artifacts';
-    view.finalizedUi = false;
-    view.exportData = null;
-    view.replayResult = null;
   }
   if (view.uiPhase !== 'running' && view.uiPhase !== 'paused') return;
   clearRunTimer();
@@ -2315,14 +2653,22 @@ function ensureGateFormVisible() {
   const sRect = stream.getBoundingClientRect();
   const fRect = form.getBoundingClientRect();
   if (fRect.height <= 0) return;
-  const available = sRect.height - margin * 2;
+  const summary = document.getElementById('blockerSummary');
+  let stickyH = 0;
+  if (summary) {
+    const st = getComputedStyle(summary);
+    if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+  }
+  const topBound = sRect.top + stickyH + margin;
+  const bottomBound = sRect.bottom - margin;
+  const available = bottomBound - topBound;
   let delta = 0;
   if (fRect.height >= available) {
-    delta = fRect.top - (sRect.top + margin);
-  } else if (fRect.bottom > sRect.bottom - margin) {
-    delta = fRect.bottom - (sRect.bottom - margin);
-  } else if (fRect.top < sRect.top + margin) {
-    delta = fRect.top - (sRect.top + margin);
+    delta = fRect.top - topBound;
+  } else if (fRect.bottom > bottomBound) {
+    delta = fRect.bottom - bottomBound;
+  } else if (fRect.top < topBound) {
+    delta = fRect.top - topBound;
   }
   if (delta !== 0) stream.scrollTop += delta;
 }
@@ -2341,7 +2687,15 @@ function locateGate(findingId) {
   view.keepScroll = true;
   view.scrollToGate = true;
   renderAll();
-  // 不强制打开工作台；仅滚动到人工闸门卡
+  const targetId = view.expandedFinding;
+  if (targetId) {
+    if (findingId) scrollFindingIntoView(targetId);
+    const head = document.querySelector(`#gateCard .finding[data-finding="${targetId}"] .finding-head`);
+    if (head) {
+      try { head.focus({ preventScroll: true }); } catch { head.focus(); }
+    }
+  }
+  // 不强制打开工作台；仅滚动到人工闸门卡并聚焦对应 finding
 }
 
 function selectClaim(claimId) {
@@ -2363,6 +2717,7 @@ function openNewModal() {
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
+  view.wbWidth = WB_WIDTH_DEFAULT;
   syncLayout();
   view.newModalOpen = true;
   view.newModalError = null;
@@ -2516,10 +2871,11 @@ function resetDemo(showMsg) {
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
+  view.wbWidth = WB_WIDTH_DEFAULT;
   view.uiPhase = 'idle';
   view.currentStepId = null;
-  view.question = DEFAULT_QUESTION;
-  view.activeQuestion = DEFAULT_QUESTION;
+  view.question = '';
+  view.activeQuestion = '';
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.wbTab = 'artifacts';
@@ -2529,13 +2885,17 @@ function resetDemo(showMsg) {
   view.selectedArtifact = null;
   view.expandedFinding = null;
   view.gateForm = null;
+  view.blockerIntroShown = false;
+  view.gateBarAnimate = false;
   view.finalizedUi = false;
   view.exportData = null;
   view.replayResult = null;
   view.keepScroll = false;
   view.scrollToGate = false;
+  const ann = $('#gateAnnouncement');
+  if (ann) ann.textContent = '';
   const input = $('#questionInput');
-  input.value = DEFAULT_QUESTION;
+  if (input) input.value = '';
   renderAll();
   if (showMsg !== false) showToast('已重置演示');
 }
@@ -2545,11 +2905,15 @@ function resetDemo(showMsg) {
 function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
-      '[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
+      '[data-load-demo],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
       '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-load-demo')) {
+      loadBuiltInDemo();
+      return;
+    }
     if (target.hasAttribute('data-goto-gate')) {
       locateGate(null);
       return;
@@ -2748,12 +3112,11 @@ function bindEvents() {
     if (e.target.id === 'questionInput') {
       autoSizeInput();
       if (view.uiPhase === 'idle') {
-        const q = (e.target.value || '').trim() || DEFAULT_QUESTION;
+        const q = (e.target.value || '').trim();
         view.question = q;
+        const title = q || 'Study Agent';
         const h1 = $('#taskTitle');
-        if (h1) { h1.textContent = q; h1.title = q; }
-        const pq = document.getElementById('planQuestion');
-        if (pq) pq.textContent = q;
+        if (h1) { h1.textContent = title; h1.title = title; }
       }
       return;
     }
@@ -2819,7 +3182,7 @@ function bindEvents() {
     if (e.target && e.target.id === 'questionInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       if (view.uiPhase === 'idle' || view.uiPhase === 'done' || view.uiPhase === 'failed') {
-        if ((e.target.value || '').trim()) startOrResumeRun();
+        startOrResumeRun();
       }
       return;
     }
@@ -2881,8 +3244,9 @@ function init() {
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
   const input = $('#questionInput');
-  input.value = DEFAULT_QUESTION;
+  if (input) input.value = '';
   bindEvents();
+  initResizer();
   renderAll();
   autoSizeInput();
 }

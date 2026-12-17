@@ -431,6 +431,22 @@ async function main() {
         el.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
     }
+    async function keyTap(key, code, vk, modifiers = 0) {
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+    }
+    async function mouseDrag(x1, y1, x2, y2) {
+      await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', buttons: 1, clickCount: 1 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mouseMoved', x: (x1 + x2) / 2, y: y1, button: 'left', buttons: 1 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x2, y: y1, button: 'left', buttons: 1 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y1, button: 'left', buttons: 0, clickCount: 1 });
+    }
+    async function mouseDblClick(x, y) {
+      await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 2 });
+      await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 2 });
+    }
     async function contrast(label) {
       const result = await evaluate(`(${pageContrastScan.toString()})()`);
       check(`contrast-${label}`, result.violationCount === 0 && result.nodes > 0, {
@@ -582,7 +598,7 @@ async function main() {
       })`);
       const ok = info.wbClosed && info.wbDisplay === 'none' && info.ariaExpanded === 'false' && info.ariaControls === 'workbench' &&
         info.badgeHidden === true && info.runText.includes('运行') && info.pauseDisabled === true && info.stepDisabled === false &&
-        info.inputValue.includes('数学成绩') && info.agents === 6 && info.stages === 7 && info.gateRail.includes('HUMAN_GATE') &&
+        info.inputValue === '' && info.agents === 6 && info.stages === 7 && info.gateRail.includes('HUMAN_GATE') &&
         info.gateRail.includes('REVIEW') && info.gateRail.includes('FINALIZE') &&
         info.progressText === '0 / 7 完成' && info.hasFollowButton === false && info.hasQuickFollowup === false &&
         info.hasSampleQuestion === false && info.hasQuickRow === false &&
@@ -622,10 +638,90 @@ async function main() {
       return { ok, detail: info };
     });
 
+    // ---------- 1b. F-01 / F-04 空态欢迎块、空输入保护与次级入口 ----------
+    await test('f01-f04-idle-welcome-empty-input-guard-and-load-demo', async () => {
+      const expectedBoundary = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+      const expectedMechs = [
+        '多个科研 Agent 分工，接力完成 7 个阶段',
+        '证据与数字可追溯，点开就能看到依据',
+        '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
+      ];
+      const idle = await evaluate(`({
+        inputValue: document.getElementById('questionInput').value,
+        placeholder: document.getElementById('questionInput').getAttribute('placeholder'),
+        welcomeVisible: (() => { const el = document.getElementById('welcomeCard'); if (!el) return false; const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; })(),
+        welcomeTitle: document.getElementById('welcomeTitle')?.textContent.trim(),
+        boundary: document.getElementById('welcomeBoundary')?.textContent.trim(),
+        mechs: Array.from(document.querySelectorAll('#welcomeCard .welcome-mech .mech-text')).map((e) => e.textContent.trim()),
+        loadBtn: document.getElementById('btnLoadDemo')?.textContent.trim(),
+        loadBtnClass: document.getElementById('btnLoadDemo')?.className || '',
+        hint: document.querySelector('#welcomeCard .welcome-hint')?.textContent.trim(),
+        planCards: document.querySelectorAll('#streamInner [data-card="plan"]').length,
+        streamCards: Array.from(document.querySelectorAll('#streamInner [data-card]')).map((e) => e.getAttribute('data-card')),
+        statusChip: document.getElementById('statusChip').textContent.trim(),
+        bodyText: document.body.innerText,
+        boundaryStyle: (() => { const el = document.getElementById('welcomeBoundary'); const st = getComputedStyle(el); return { fontSize: st.fontSize, color: st.color, lineHeight: st.lineHeight }; })()
+      })`);
+      const okIdle = idle.inputValue === '' && idle.placeholder === '输入你的研究问题…' &&
+        idle.welcomeVisible && idle.welcomeTitle === '开始一项科研任务' &&
+        idle.boundary === expectedBoundary &&
+        idle.mechs.length === 3 && expectedMechs.every((line, i) => idle.mechs[i] === line) &&
+        idle.loadBtn === '载入内置示例任务' && idle.loadBtnClass.includes('welcome-btn') &&
+        idle.hint === '一键填充内置演示问题并开始运行 · 离线 · 0 模型调用' &&
+        idle.planCards === 0 && idle.streamCards.length === 0 && idle.statusChip.includes('待运行') &&
+        !idle.bodyText.includes('读文献') && !idle.bodyText.includes('写论文平台') &&
+        idle.boundaryStyle.fontSize === '11.5px';
+
+      await click('#btnRun');
+      await sleep(80);
+      const afterEmpty = await evaluate(`({
+        inputValue: document.getElementById('questionInput').value,
+        statusChip: document.getElementById('statusChip').textContent.trim(),
+        progress: document.getElementById('progressText').textContent,
+        welcomeVisible: Boolean(document.getElementById('welcomeCard')),
+        planCards: document.querySelectorAll('#streamInner [data-card="plan"]').length,
+        toastShown: document.getElementById('toast').classList.contains('show'),
+        toastText: document.getElementById('toast').textContent.trim(),
+        activeId: document.activeElement?.id
+      })`);
+      const okEmpty = afterEmpty.inputValue === '' && afterEmpty.statusChip.includes('待运行') && afterEmpty.progress === '0 / 7 完成' &&
+        afterEmpty.welcomeVisible && afterEmpty.planCards === 0 && afterEmpty.toastShown &&
+        afterEmpty.toastText === '请先输入研究问题，或点「载入内置示例任务」一键开始' &&
+        afterEmpty.activeId === 'questionInput';
+
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('questionInput').value === ${JSON.stringify(expectedRun.inputs.mission.question)}`, '载入内置示例任务填充问题');
+      const loading = await evaluate(`({
+        inputValue: document.getElementById('questionInput').value,
+        inputDisabled: document.getElementById('questionInput').disabled,
+        welcomeVisible: Boolean(document.getElementById('welcomeCard')),
+        loadBtnVisible: Boolean(document.getElementById('btnLoadDemo')),
+        planCards: document.querySelectorAll('#streamInner [data-card="plan"]').length
+      })`);
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '载入示例运行到闸门', 15000);
+
+      await click('#btnReset');
+      await waitFor(`Boolean(document.getElementById('welcomeCard'))`, '重置后回到空态欢迎块');
+      const afterReset = await evaluate(`({
+        inputValue: document.getElementById('questionInput').value,
+        welcomeTitle: document.getElementById('welcomeTitle')?.textContent.trim(),
+        statusChip: document.getElementById('statusChip').textContent.trim(),
+        planCards: document.querySelectorAll('#streamInner [data-card="plan"]').length,
+        gateAnnouncement: document.getElementById('gateAnnouncement').textContent,
+        blockerSummary: Boolean(document.getElementById('blockerSummary'))
+      })`);
+      const okLoad = loading.inputValue === expectedRun.inputs.mission.question && loading.inputDisabled === true &&
+        loading.welcomeVisible === false && loading.loadBtnVisible === false && loading.planCards === 1;
+      const okReset = afterReset.inputValue === '' && afterReset.welcomeTitle === '开始一项科研任务' &&
+        afterReset.statusChip.includes('待运行') && afterReset.planCards === 0 &&
+        afterReset.gateAnnouncement === '' && afterReset.blockerSummary === false;
+      return { ok: okIdle && okEmpty && okLoad && okReset, detail: { okIdle, okEmpty, okLoad, okReset, idle: { ...idle, bodyText: undefined }, afterEmpty, loading, afterReset } };
+    });
+
     // ---------- 2. 运行 → 审稿阻断 ----------
     await test('run-to-review-blocked-from-runtime', async () => {
-      await click('#btnRun');
-      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '进入审稿阻断', 15000);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '进入审稿阻断', 15000);
       const info = await evaluate(`({
         statusChip: document.getElementById('statusChip').textContent.trim(),
         progressText: document.getElementById('progressText').textContent,
@@ -633,6 +729,67 @@ async function main() {
         stage7Class: document.querySelector('#stages .stage[data-phase="FINALIZE"]')?.className,
         gateRail: document.getElementById('gateRail').textContent,
         alertText: document.getElementById('alertSlot').textContent,
+        fixedBar: (() => {
+          const el = document.querySelector('#alertSlot .gate-fixed-bar');
+          if (!el) return null;
+          const st = getComputedStyle(el);
+          const btn = el.querySelector('.gfb-btn');
+          return {
+            role: el.getAttribute('role'),
+            ariaLabel: el.getAttribute('aria-label'),
+            text: el.querySelector('.gfb-text')?.textContent.trim(),
+            btn: btn?.textContent.trim(),
+            btnClass: btn?.className || '',
+            borderLeftWidth: st.borderLeftWidth,
+            borderLeftColor: st.borderLeftColor,
+            marginTop: st.marginTop,
+            background: st.backgroundColor
+          };
+        })(),
+        summary: (() => {
+          const el = document.getElementById('blockerSummary');
+          if (!el) return null;
+          const st = getComputedStyle(el);
+          const intro = document.getElementById('blockerIntro');
+          return {
+            role: el.getAttribute('role'),
+            ariaLabel: el.getAttribute('aria-label'),
+            position: st.position,
+            top: st.top,
+            zIndex: st.zIndex,
+            background: st.backgroundColor,
+            title: el.querySelector('.bs-title')?.textContent.trim(),
+            note: el.querySelector('.bs-note')?.textContent.trim(),
+            items: Array.from(el.querySelectorAll('.bs-item')).map((b) => ({
+              label: b.getAttribute('aria-label'),
+              claim: b.querySelector('.bs-claim')?.textContent.trim(),
+              cat: b.querySelector('.bs-cat')?.textContent.trim(),
+              id: b.querySelector('.bs-id')?.textContent.trim(),
+              go: b.querySelector('.bs-go')?.textContent.trim(),
+              finding: b.getAttribute('data-goto-finding')
+            })),
+            intro: intro ? {
+              title: intro.querySelector('.bi-title')?.textContent.trim(),
+              text: intro.querySelector('.bi-text')?.textContent.trim(),
+              background: getComputedStyle(intro).backgroundColor
+            } : null
+          };
+        })(),
+        announcement: (() => {
+          const el = document.getElementById('gateAnnouncement');
+          if (!el) return null;
+          const r = el.getBoundingClientRect();
+          return {
+            text: el.textContent,
+            role: el.getAttribute('role'),
+            live: el.getAttribute('aria-live'),
+            atomic: el.getAttribute('aria-atomic'),
+            srOnly: !!el.closest('.sr-only'),
+            width: r.width,
+            height: r.height
+          };
+        })(),
+        statusChipLive: document.getElementById('statusChip').getAttribute('aria-live'),
         runText: document.getElementById('btnRun').textContent.trim(),
         runDisabled: document.getElementById('btnRun').disabled,
         pauseDisabled: document.getElementById('btnPause').disabled,
@@ -665,14 +822,37 @@ async function main() {
       })`);
       const reviewFirst3Blocker = info.reviewRowOrder.slice(0, 3).every((r) => r.blocker) && info.reviewRowOrder.slice(3).every((r) => r.major);
       const gateFirst3Blocker = info.gateOrder.slice(0, 3).every((s) => s === 'blocker') && info.gateOrder.slice(3).every((s) => s === 'major');
-      const ok = info.statusChip.includes(`等待人工 · ${expectedBlockers.length} 阻断`) &&
+      const expectedN = expectedBlockers.length;
+      const fixedOk = info.fixedBar && info.fixedBar.role === 'region' && info.fixedBar.ariaLabel === '审稿待处理' &&
+        info.fixedBar.text === `审稿拦下 ${expectedN} 处内容，处理前不能定稿` &&
+        info.fixedBar.btn === `去处理（${expectedN}）→` && info.fixedBar.btnClass.includes('danger') &&
+        info.fixedBar.borderLeftWidth === '3px' && info.fixedBar.marginTop === '8px';
+      const summaryOk = info.summary && info.summary.role === 'region' &&
+        info.summary.ariaLabel === `审稿阻断摘要，${expectedN} 条待处理` &&
+        info.summary.position === 'sticky' && info.summary.top === '0px' && info.summary.zIndex === '10' &&
+        info.summary.title === `阻断摘要 · ${expectedN} 条待处理` && info.summary.note === '处理前不能定稿' &&
+        info.summary.items.length === expectedN &&
+        info.summary.items.every((it, i) => it.finding === expectedBlockers[i].id &&
+          it.id === expectedBlockers[i].claimId &&
+          it.cat && it.cat.startsWith('阻断 · ') &&
+          it.label === `处理 ${expectedBlockers[i].claimId}：${it.cat}` &&
+          typeof it.claim === 'string' && it.claim.length > 0 &&
+          it.go === '去处理 →') &&
+        info.summary.intro && info.summary.intro.title === '什么是审稿阻断？' &&
+        info.summary.intro.text === '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+      const annOk = info.announcement && info.announcement.text === `审稿拦下 ${expectedN} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。` &&
+        info.announcement.role === 'alert' && info.announcement.live === 'assertive' && info.announcement.atomic === 'true' &&
+        info.announcement.srOnly === true && info.announcement.width <= 1 && info.announcement.height <= 1;
+      const ok = info.statusChip === `等你拍板 · ${expectedN} 项` && info.statusChipLive === 'polite' &&
         info.progressText.startsWith('6 / 7 完成') && info.progressText.includes('等待人工闸门') &&
         info.stage6Class.includes('waiting') && info.stage7Class.includes('ready') === false &&
-        info.gateRail.includes('等待人工') && info.alertText.includes('审稿阻断') &&
+        info.gateRail.includes('等待人工') && info.alertText.includes(`审稿拦下 ${expectedN} 处内容，处理前不能定稿`) &&
+        info.alertText.includes(`去处理（${expectedN}）→`) && info.alertText.includes('审稿阻断') === false &&
+        fixedOk && summaryOk && annOk &&
         info.runText.includes('等待人工处理') && info.runDisabled === true && info.pauseDisabled === true && info.stepDisabled === true &&
         info.wbClosed === true && info.wbDisplay === 'none' && info.badgeHidden === false &&
-        info.badgeText === String(expectedBlockers.length) &&
-        info.toggleLabel === `工作台，${expectedBlockers.length} 项待处理` &&
+        info.badgeText === String(expectedN) &&
+        info.toggleLabel === `工作台，${expectedN} 项待处理` &&
         info.cards.includes('plan') && info.cards.includes('evidence') && info.cards.includes('analysis') &&
         info.cards.includes('draft') && info.cards.includes('review') && info.cards.includes('gate') &&
         info.evidenceCardCount === expectedEvidenceCount && info.claimCount === expectedClaimsCount &&
@@ -681,7 +861,41 @@ async function main() {
         info.hasRealLabel && info.hasDemoLabel && info.hasN395 && info.hasMajorHint && info.hasBlockerLabel &&
         info.activeWbTab === 'gate' && info.hasExportButtonWhileBlocked === false &&
         reviewFirst3Blocker && gateFirst3Blocker;
-      return { ok, detail: { ...info, ordering: { reviewFirst3Blocker, gateFirst3Blocker }, expected: { blockers: expectedBlockers.length, evidence: expectedEvidenceCount, claims: expectedClaimsCount, findings: expectedFindingsCount } } };
+      return { ok, detail: { ...info, flags: { fixedOk, summaryOk, annOk, reviewFirst3Blocker, gateFirst3Blocker }, expected: { blockers: expectedN, evidence: expectedEvidenceCount, claims: expectedClaimsCount, findings: expectedFindingsCount } } };
+    });
+
+    // ---------- 2b. F-02 直达跳转：固定条 → 首个 blocker；摘要条目 → 对应 finding（不展开工作台） ----------
+    await test('f02-fixed-bar-and-summary-direct-jump-focus', async () => {
+      const b0 = expectedBlockers[0];
+      const b1 = expectedBlockers[1];
+      await click('#alertSlot [data-goto-gate]');
+      await sleep(80);
+      const afterBar = await evaluate(`({
+        activeId: document.activeElement?.id,
+        activeToggle: document.activeElement?.getAttribute('data-toggle-finding'),
+        activeExpanded: document.activeElement?.getAttribute('aria-expanded'),
+        wbClosed: document.getElementById('app').classList.contains('wb-closed'),
+        gateTop: document.getElementById('gateCard')?.getBoundingClientRect().top,
+        summaryBottom: document.getElementById('blockerSummary')?.getBoundingClientRect().bottom,
+        streamTop: document.getElementById('stream')?.getBoundingClientRect().top
+      })`);
+      await click(`#blockerSummary .bs-item[data-goto-finding="${b1.id}"]`);
+      await sleep(80);
+      const afterItem = await evaluate(`({
+        activeToggle: document.activeElement?.getAttribute('data-toggle-finding'),
+        expandedId: document.querySelector('#gateCard .finding .finding-body')?.closest('.finding')?.getAttribute('data-finding'),
+        wbClosed: document.getElementById('app').classList.contains('wb-closed'),
+        findingTop: document.querySelector('#gateCard .finding[data-finding="${b1.id}"]')?.getBoundingClientRect().top,
+        summaryBottom: document.getElementById('blockerSummary')?.getBoundingClientRect().bottom
+      })`);
+      const okBar = afterBar.activeToggle === b0.id && afterBar.wbClosed === true &&
+        afterBar.gateTop >= afterBar.summaryBottom - 1;
+      const okItem = afterItem.activeToggle === b1.id && afterItem.expandedId === b1.id &&
+        afterItem.wbClosed === true && afterItem.findingTop >= afterItem.summaryBottom - 1;
+      // 恢复默认展开首个 blocker，避免影响后续主张联动断言
+      await click(`#blockerSummary .bs-item[data-goto-finding="${b0.id}"]`);
+      await sleep(60);
+      return { ok: okBar && okItem, detail: { afterBar, afterItem } };
     });
 
     await contrast('blocked-collapsed-1440');
@@ -813,7 +1027,11 @@ async function main() {
         headText: document.querySelector('.finding[data-finding="${b0.id}"] .finding-head')?.textContent || '',
         gateResult: document.querySelector('.finding[data-finding="${b0.id}"] .f-result')?.textContent || '',
         badge: document.getElementById('wbBadge').textContent,
-        alert: document.getElementById('alertSlot').textContent
+        alert: document.getElementById('alertSlot').textContent,
+        fixedBarText: document.querySelector('#alertSlot .gfb-text')?.textContent.trim(),
+        summaryTitle: document.querySelector('#blockerSummary .bs-title')?.textContent.trim(),
+        summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length,
+        introStillVisible: Boolean(document.getElementById('blockerIntro'))
       })`);
 
       // accept b1
@@ -861,11 +1079,15 @@ async function main() {
         m.hitInsideConfirm === true;
       const ok = before.disabled === true && before.hint && before.hint.includes('不能为空') &&
         formVisibleOk(ignoreFormMetrics) && formVisibleOk(editFormMetrics) &&
-        stillBlocked.includes('等待人工') && before.badge === String(expectedBlockers.length) &&
+        stillBlocked.includes('等你拍板') && before.badge === String(expectedBlockers.length) &&
         afterType.disabled === false &&
         afterOverride.findingStatus === 'overridden' && afterOverride.gateResult.includes('不算系统通过') &&
         afterOverride.headText.includes('人工覆盖 overridden') &&
-        afterOverride.badge === String(expectedBlockers.length - 1) && afterOverride.statusChip.includes('等待人工') &&
+        afterOverride.badge === String(expectedBlockers.length - 1) &&
+        afterOverride.statusChip === `等你拍板 · ${expectedBlockers.length - 1} 项` &&
+        afterOverride.fixedBarText === `审稿拦下 ${expectedBlockers.length - 1} 处内容，处理前不能定稿` &&
+        afterOverride.summaryTitle === `阻断摘要 · ${expectedBlockers.length - 1} 条待处理` &&
+        afterOverride.summaryItems === expectedBlockers.length - 1 && afterOverride.introStillVisible === true &&
         afterAccept.findingStatus === 'resolved' && afterAccept.gateResult.includes('accept_fix') &&
         afterAccept.headText.includes('已接受修改') &&
         editBefore.disabled === true && editTyped.disabled === false &&
@@ -1012,8 +1234,8 @@ async function main() {
     });
 
     await test('b1-gate-form-visible-1366x768', async () => {
-      await click('#btnRun');
-      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '1366 阻塞态', 15000);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '1366 阻塞态', 15000);
       const b0 = expectedBlockers[0];
       await expandFinding(b0.id);
       await click(`[data-gate-action="rewrite"][data-finding="${b0.id}"]`);
@@ -1030,6 +1252,7 @@ async function main() {
 
     await test('pause-continue-and-single-step-drive-runtime', async () => {
       await loadPage(1440, 900);
+      await setTextArea('#questionInput', expectedRun.inputs.mission.question);
       await click('#btnStep');
       await waitFor(`document.getElementById('statusChip').textContent.includes('已暂停')`, '单步后暂停', 8000);
       const afterStep = await evaluate(`({
@@ -1053,7 +1276,7 @@ async function main() {
       await waitFor(`document.getElementById('progressText').textContent.startsWith('2 / 7')`, '第二次单步', 8000);
       const afterStep2 = await text('#statusChip');
       await click('#btnRun');
-      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '继续运行到闸门', 15000);
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '继续运行到闸门', 15000);
       const ok = afterStep.chip.includes('已暂停') && afterStep.progress === '1 / 7 完成' &&
         afterStep.frameClass.includes('done') && afterStep.runText.includes('继续') &&
         afterStep.pauseDisabled === true && afterStep.planRef === 'art-mission-brief-v1' &&
@@ -1064,7 +1287,7 @@ async function main() {
 
     await test('running-disabled-transition-contrast', async () => {
       await loadPage(1440, 900);
-      await click('#btnRun');
+      await click('#btnLoadDemo');
       const immediate = await evaluate(`(${pageContrastScan.toString()})()`);
       await sleep(45);
       const mid = await evaluate(`(${pageContrastScan.toString()})()`);
@@ -1107,6 +1330,160 @@ async function main() {
       return { ok, detail: { err, modalSub: modalText.slice(0, 240), result: res.slice(0, 200) } };
     });
 
+    // ---------- 8b. F-03 桌面工作台拖宽（1440×900 / 1366×768） ----------
+    await test('f03-desktop-workbench-resize-contract', async () => {
+      await loadPage(1440, 900);
+      const collapsed = await evaluate(`({
+        wbClosed: document.getElementById('app').classList.contains('wb-closed'),
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display,
+        resizerW: Math.round(document.getElementById('wbResizer').getBoundingClientRect().width),
+        storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+      })`);
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, '展开工作台（F-03）');
+      await sleep(80);
+      const opened = await evaluate(`(() => {
+        const r = document.getElementById('wbResizer');
+        const rr = r.getBoundingClientRect();
+        const st = getComputedStyle(r);
+        return {
+          display: st.display, cursor: st.cursor, touchAction: st.touchAction,
+          rect: { x: rr.left, y: rr.top, width: rr.width, height: rr.height },
+          role: r.getAttribute('role'), orientation: r.getAttribute('aria-orientation'),
+          label: r.getAttribute('aria-label'), controls: r.getAttribute('aria-controls'),
+          min: r.getAttribute('aria-valuemin'), max: r.getAttribute('aria-valuemax'), now: r.getAttribute('aria-valuenow'),
+          tabindex: r.getAttribute('tabindex'),
+          wbWidth: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+          grid: getComputedStyle(document.getElementById('app')).gridTemplateColumns,
+          overflowDoc: document.documentElement.scrollWidth - window.innerWidth,
+          overflowBody: document.body.scrollWidth - window.innerWidth
+        };
+      })()`);
+      const openedOk = collapsed.wbClosed === true && collapsed.resizerDisplay === 'none' && collapsed.storage === 0 &&
+        opened.display === 'block' && opened.cursor === 'col-resize' && opened.touchAction === 'none' &&
+        Math.round(opened.rect.width) === 8 && opened.role === 'separator' &&
+        opened.orientation === 'vertical' && opened.label === '调整工作台宽度' &&
+        opened.controls === 'workbench' && opened.min === '300' && opened.max === '560' &&
+        opened.now === '348' && opened.tabindex === '0' && opened.wbWidth === 348 &&
+        opened.grid.split(' ').length === 3 && opened.grid.includes('348px') &&
+        opened.overflowDoc <= 0 && opened.overflowBody <= 0;
+
+      const wbState = () => evaluate(`({
+        width: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+        now: document.getElementById('wbResizer').getAttribute('aria-valuenow'),
+        overflowDoc: document.documentElement.scrollWidth - window.innerWidth,
+        overflowBody: document.body.scrollWidth - window.innerWidth,
+        active: document.activeElement === document.getElementById('wbResizer'),
+        resizingClass: document.body.classList.contains('wb-resizing')
+      })`);
+      await evaluate(`document.getElementById('wbResizer').focus()`);
+      const focusOk = (await wbState()).active;
+      await keyTap('ArrowLeft', 'ArrowLeft', 37); await sleep(180);
+      const kLeft = await wbState();
+      await keyTap('ArrowRight', 'ArrowRight', 39); await sleep(180);
+      const kRight = await wbState();
+      await keyTap('ArrowRight', 'ArrowRight', 39, 8); await sleep(180);
+      const kShiftRight = await wbState();
+      await keyTap('ArrowLeft', 'ArrowLeft', 37, 8); await sleep(180);
+      const kShiftLeft = await wbState();
+      await keyTap('End', 'End', 35); await sleep(200);
+      const kEnd = await wbState();
+      await keyTap('Home', 'Home', 36); await sleep(200);
+      const kHome = await wbState();
+      await keyTap('ArrowRight', 'ArrowRight', 39); await sleep(180);
+      const kOne = await wbState();
+      await keyTap('Enter', 'Enter', 13); await sleep(180);
+      const kEnter = await wbState();
+      await keyTap('End', 'End', 35); await sleep(180);
+      await keyTap(' ', 'Space', 32); await sleep(180);
+      const kSpace = await wbState();
+
+      await keyTap('ArrowRight', 'ArrowRight', 39); await sleep(180);
+      const preDbl = await wbState();
+      const rc = await evaluate(`(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await mouseDblClick(rc.x, rc.y);
+      await sleep(180);
+      const afterDbl = await wbState();
+
+      const rc2 = await evaluate(`(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await mouseDrag(rc2.x, rc2.y, rc2.x - 400, rc2.y);
+      await sleep(80);
+      const dragMax = await wbState();
+      const rc3 = await evaluate(`(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      await mouseDrag(rc3.x, rc3.y, rc3.x + 500, rc3.y);
+      await sleep(80);
+      const dragMin = await wbState();
+      await keyTap('Enter', 'Enter', 13); await sleep(180);
+
+      await keyTap('ArrowRight', 'ArrowRight', 39, 8); await sleep(180);
+      const beforeCollapse = await wbState();
+      await click('#btnWbClose');
+      await waitFor(`document.getElementById('app').classList.contains('wb-closed')`, '收起工作台（F-03）');
+      const collapsedAfter = await evaluate(`getComputedStyle(document.getElementById('wbResizer')).display`);
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, '再次展开工作台（F-03）');
+      await sleep(180);
+      const reopened = await wbState();
+
+      await evaluate(`document.getElementById('wbResizer').focus()`);
+      await keyTap('End', 'End', 35); await sleep(180);
+      const beforeReset = await wbState();
+      await click('#btnReset');
+      await waitFor(`document.getElementById('app').classList.contains('wb-closed') && Boolean(document.getElementById('welcomeCard'))`, '重置演示（F-03）');
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, '重置后展开工作台（F-03）');
+      await sleep(180);
+      const afterReset = await wbState();
+      const storageEnd = await evaluate(`Object.keys(localStorage).length + Object.keys(sessionStorage).length`);
+
+      const keyboardOk = focusOk &&
+        kLeft.width === 332 && kLeft.now === '332' &&
+        kRight.width === 348 && kRight.now === '348' &&
+        kShiftRight.width === 396 && kShiftRight.now === '396' &&
+        kShiftLeft.width === 348 && kShiftLeft.now === '348' &&
+        kEnd.width === 560 && kEnd.now === '560' && kEnd.overflowDoc <= 0 && kEnd.overflowBody <= 0 &&
+        kHome.width === 300 && kHome.now === '300' && kHome.overflowDoc <= 0 && kHome.overflowBody <= 0 &&
+        kOne.width === 316 && kOne.now === '316' &&
+        kEnter.width === 348 && kEnter.now === '348' &&
+        kSpace.width === 348 && kSpace.now === '348';
+      const pointerOk = preDbl.width === 364 && afterDbl.width === 348 && afterDbl.now === '348' &&
+        dragMax.width === 560 && dragMax.now === '560' && dragMax.overflowDoc <= 0 && dragMax.overflowBody <= 0 &&
+        dragMax.resizingClass === false &&
+        dragMin.width === 300 && dragMin.now === '300' && dragMin.overflowDoc <= 0 && dragMin.overflowBody <= 0 &&
+        dragMin.resizingClass === false;
+      const memoryOk = beforeCollapse.width === 396 && collapsedAfter === 'none' &&
+        reopened.width === 396 && reopened.now === '396' &&
+        beforeReset.width === 560 && afterReset.width === 348 && afterReset.now === '348' &&
+        storageEnd === 0;
+
+      // 1366×768：300 / 560 均无页面横向溢出
+      await loadPage(1366, 768);
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, '1366 展开工作台（F-03）');
+      await evaluate(`document.getElementById('wbResizer').focus()`);
+      await keyTap('End', 'End', 35); await sleep(200);
+      const wide1366 = await wbState();
+      await keyTap('Home', 'Home', 36); await sleep(200);
+      const narrow1366 = await wbState();
+      const ok1366 = wide1366.width === 560 && wide1366.now === '560' &&
+        wide1366.overflowDoc <= 0 && wide1366.overflowBody <= 0 &&
+        narrow1366.width === 300 && narrow1366.now === '300' &&
+        narrow1366.overflowDoc <= 0 && narrow1366.overflowBody <= 0;
+
+      return {
+        ok: openedOk && keyboardOk && pointerOk && memoryOk && ok1366,
+        detail: {
+          flags: { openedOk, keyboardOk, pointerOk, memoryOk, ok1366 },
+          collapsed,
+          opened,
+          keyboard: { focusOk, kLeft, kRight, kShiftRight, kShiftLeft, kEnd, kHome, kOne, kEnter, kSpace },
+          pointer: { preDbl, afterDbl, dragMax, dragMin },
+          memory: { beforeCollapse, collapsedAfter, reopened, beforeReset, afterReset, storageEnd },
+          vp1366: { wide1366, narrow1366 }
+        }
+      };
+    });
+
     // ---------- 9. 320×640 无横向溢出与关键操作 ----------
     await test('mobile-320-no-overflow-and-controls', async () => {
       await loadPage(320, 640);
@@ -1117,10 +1494,14 @@ async function main() {
         toggleVisible: (() => { const r = document.getElementById('btnWbToggle').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; })(),
         toggleText: document.getElementById('btnWbToggle').textContent.replace(/\\s+/g, ' ').trim(),
         inputVisible: (() => { const r = document.getElementById('questionInput').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; })(),
-        menuVisible: (() => { const r = document.getElementById('btnMobileAgents').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; })()
+        menuVisible: (() => { const r = document.getElementById('btnMobileAgents').getBoundingClientRect(); return r.width > 0 && r.right <= innerWidth + 1; })(),
+        welcomeVisible: (() => { const el = document.getElementById('welcomeCard'); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; })(),
+        welcomePadding: getComputedStyle(document.getElementById('welcomeCard') || document.body).padding,
+        loadDemoPresent: !!document.getElementById('btnLoadDemo'),
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display
       })`);
-      await click('#btnRun');
-      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '320 阻塞态', 15000);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '320 阻塞态', 15000);
       const blocked = await evaluate(`({
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         bodyOverflow: document.body.scrollWidth - window.innerWidth,
@@ -1132,6 +1513,25 @@ async function main() {
         stagesMinWidth: getComputedStyle(document.getElementById('stages')).minWidth,
         titleWidth: Math.round(document.getElementById('taskTitle').getBoundingClientRect().width),
         titleText: document.getElementById('taskTitle').textContent,
+        statusChip: document.getElementById('statusChip').textContent.trim(),
+        fixedBarText: document.querySelector('#alertSlot .gfb-text')?.textContent.trim(),
+        fixedBarBtn: document.querySelector('#alertSlot .gfb-btn')?.textContent.trim(),
+        summary: (() => {
+          const el = document.getElementById('blockerSummary');
+          if (!el) return null;
+          const st = getComputedStyle(el);
+          const claim = el.querySelector('.bs-claim');
+          return {
+            position: st.position,
+            maxHeight: st.maxHeight,
+            overflowY: st.overflowY,
+            width: Math.round(el.getBoundingClientRect().width),
+            items: el.querySelectorAll('.bs-item').length,
+            intro: !!document.getElementById('blockerIntro'),
+            claimLineClamp: claim ? (getComputedStyle(claim).webkitLineClamp || getComputedStyle(claim).getPropertyValue('-webkit-line-clamp')) : ''
+          };
+        })(),
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display,
         findingTitles: Array.from(document.querySelectorAll('#gateCard .finding-head .f-title')).map((e) => ({
           w: Math.round(e.getBoundingClientRect().width),
           h: Math.round(e.getBoundingClientRect().height),
@@ -1151,26 +1551,36 @@ async function main() {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
         width: document.getElementById('workbench').getBoundingClientRect().width,
         scrim: document.getElementById('scrim').classList.contains('show'),
-        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded')
+        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display
       })`);
       // Esc 关闭移动抽屉
       await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
       await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
       await waitFor(`!document.getElementById('workbench').classList.contains('open')`, 'Esc 关闭移动抽屉');
       await waitFor(`document.getElementById('workbench').getBoundingClientRect().left >= innerWidth - 1`, '移动抽屉完全收起');
+      const mobileSummaryOk = blocked.summary && blocked.summary.position === 'sticky' &&
+        blocked.summary.overflowY === 'auto' && blocked.summary.maxHeight !== 'none' &&
+        blocked.summary.width <= 320 && blocked.summary.items === expectedBlockers.length &&
+        blocked.summary.intro === true && blocked.summary.claimLineClamp === '2';
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
-        idle.inputVisible && idle.menuVisible &&
+        idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent &&
+        idle.welcomePadding === '16px 13px' && idle.resizerDisplay === 'none' &&
         blocked.overflow <= 0 && blocked.bodyOverflow <= 0 && blocked.badge === String(expectedBlockers.length) && blocked.badgeHidden === false &&
         blocked.toggleVisible && blocked.toggleText.includes('工作台') && blocked.progressScrollable &&
+        blocked.statusChip === `等你拍板 · ${expectedBlockers.length} 项` &&
+        blocked.fixedBarText === `审稿拦下 ${expectedBlockers.length} 处内容，处理前不能定稿` &&
+        blocked.fixedBarBtn === `去处理（${expectedBlockers.length}）→` &&
+        blocked.resizerDisplay === 'none' && mobileSummaryOk &&
         mobileReadable &&
-        drawer.overflow <= 0 && drawer.width <= 370 && drawer.scrim && drawer.expanded === 'true';
+        drawer.overflow <= 0 && drawer.width <= 370 && drawer.scrim && drawer.expanded === 'true' && drawer.resizerDisplay === 'none';
       return { ok, detail: { idle, blocked: { ...blocked, mobileReadable }, drawer } };
     });
 
     await contrast('blocked-mobile-320');
 
     await test('mobile-320-done-export-manifest-and-contrast', async () => {
-      await waitFor(`document.getElementById('statusChip').textContent.includes('等待人工')`, '320 保持阻断态');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '320 保持阻断态');
       const firstBlocker = expectedBlockers[0];
       await expandFinding(firstBlocker.id);
       await click(`[data-gate-action="rewrite"][data-finding="${firstBlocker.id}"]`);
