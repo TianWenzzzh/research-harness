@@ -61,6 +61,7 @@
 
     <div class="alert-slot" id="alertSlot"></div>
     <div class="sr-only" id="gateAnnouncement" role="alert" aria-live="assertive" aria-atomic="true"></div>
+    <div class="sr-only" id="routeAnnounce" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <main class="stream" id="stream" aria-label="对话与任务流">
       <div class="stream-inner" id="streamInner"></div>
@@ -69,8 +70,9 @@
     <footer class="composer" id="composer" aria-label="任务输入与运行控制">
       <div class="composer-inner">
         <div class="input-row">
-          <textarea id="questionInput" rows="1" aria-label="研究问题" placeholder="输入你的研究问题…" spellcheck="false"></textarea>
+          <textarea id="questionInput" rows="1" aria-label="研究问题" aria-describedby="composerRouteNote" placeholder="输入研究问题，提交后先判断能否离线运行…" spellcheck="false"></textarea>
         </div>
+        <div class="composer-route-note" id="composerRouteNote">提交前先判断：仅内置 UCI 示例可跑 7 阶段；本地 CSV 请用「快速画像」；其他科研问题当前离线不可运行。</div>
         <div class="control-row">
           <div class="control-left">
             <button type="button" class="btn primary" id="btnRun"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M5 3.5l7 4.5-7 4.5z"/></svg><span>运行</span></button>
