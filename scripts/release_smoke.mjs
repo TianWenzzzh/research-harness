@@ -2635,6 +2635,7 @@ async function main() {
         labels: Array.from(document.querySelectorAll('#newModal .field label')).map((e) => e.textContent),
         hasNotes: Boolean(document.getElementById('newNotes')),
         submit: document.getElementById('newSubmit')?.textContent,
+        closeLabel: document.getElementById('btnCloseNew')?.getAttribute('aria-label'),
         activeId: document.activeElement?.id,
         statusChip: document.getElementById('statusChip').textContent.trim(),
         progress: document.getElementById('progressText').textContent,
@@ -2644,7 +2645,8 @@ async function main() {
       const modalOk = modal.title === '快速画像 · 本地 CSV' &&
         modal.sub === '只在本机浏览器内解析 CSV，生成列类型、缺失计数与描述统计；不上传、不保存、不调用模型，也不进入 7 阶段，不生成证据卡或引用。' &&
         modal.labels.join('|') === '本地 CSV（必填；第一行表头，逗号/分号分隔）|这组数据想了解什么（可选）' &&
-        modal.hasNotes === false && modal.submit === '生成基础画像（本地）' && modal.activeId === 'newCsv' &&
+        modal.hasNotes === false && modal.submit === '生成基础画像（本地）' && modal.closeLabel === '关闭快速画像' &&
+        modal.activeId === 'newCsv' &&
         modal.statusChip.includes('待运行') && modal.progress === '0 / 7 完成' && modal.welcomeVisible &&
         modal.overflow <= 0;
       // 空 CSV
@@ -2713,6 +2715,7 @@ async function main() {
         labels: Array.from(document.querySelectorAll('#newModal .field label')).map((e) => e.textContent),
         hasNotes: Boolean(document.getElementById('newNotes')),
         submit: document.getElementById('newSubmit')?.textContent,
+        closeLabel: document.getElementById('btnCloseNew')?.getAttribute('aria-label'),
         activeId: document.activeElement?.id
       })`);
       await click('#newCancel');
@@ -2725,9 +2728,115 @@ async function main() {
           legacy.title === '新建研究 · 本地数据画像（最小能力）' &&
           legacy.sub.startsWith('输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计') &&
           legacy.labels.join('|') === '研究问题（必填）|粘贴 CSV（可选，第一行表头，逗号/分号分隔）|粘贴资料 / 笔记（可选）' &&
-          legacy.hasNotes === true && legacy.submit === '生成基础产物（本地）' && legacy.activeId === 'newQuestion',
+          legacy.hasNotes === true && legacy.submit === '生成基础产物（本地）' && legacy.closeLabel === '关闭新建研究' &&
+          legacy.activeId === 'newQuestion',
         detail: { modal, emptyErr, noRowsErr, result: { ...result, text: result.text.slice(0, 260) }, afterClose, legacy }
       };
+    });
+
+    await test('t15d-quick-profile-preserves-workbench-1440', async () => {
+      await loadPage(1440, 900);
+      await setTextArea('#questionInput', '学习时间对数学成绩的影响？');
+      await click('#btnRun');
+      await waitFor(`Boolean(document.getElementById('routeResult'))`, 'T-15D 路由卡');
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, 'T-15D 打开工作台');
+      await evaluate(`document.getElementById('wbResizer').focus()`);
+      await keyTap('ArrowRight', 'ArrowRight', 39, 8);
+      await sleep(200);
+      const wb = () => evaluate(`({
+        width: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+        now: document.getElementById('wbResizer').getAttribute('aria-valuenow'),
+        appVar: document.getElementById('app').style.getPropertyValue('--wb-width'),
+        closed: document.getElementById('app').classList.contains('wb-closed'),
+        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display
+      })`);
+      const before = await wb();
+      await click('#routeResult [data-route-action="open-quick-profile"]');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-15D 路由卡打开快速画像');
+      const opened = await evaluate(`({
+        title: document.getElementById('newTitle')?.textContent,
+        closeLabel: document.getElementById('btnCloseNew')?.getAttribute('aria-label'),
+        activeId: document.activeElement?.id,
+        width: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+        now: document.getElementById('wbResizer').getAttribute('aria-valuenow'),
+        appVar: document.getElementById('app').style.getPropertyValue('--wb-width'),
+        closed: document.getElementById('app').classList.contains('wb-closed'),
+        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+        wbVisible: getComputedStyle(document.getElementById('workbench')).display !== 'none'
+      })`);
+      await click('#newCancel');
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-15D 取消快速画像');
+      const after = await wb();
+      const focus = await evaluate(`({
+        action: document.activeElement?.getAttribute('data-route-action'),
+        routeStill: Boolean(document.getElementById('routeResult'))
+      })`);
+      const ok = before.width === 396 && before.now === '396' && before.closed === false && before.expanded === 'true' &&
+        opened.title === '快速画像 · 本地 CSV' && opened.closeLabel === '关闭快速画像' && opened.activeId === 'newCsv' &&
+        opened.width === 396 && opened.now === '396' && opened.appVar === '396px' && opened.closed === false &&
+        opened.expanded === 'true' && opened.wbVisible === true &&
+        after.width === 396 && after.now === '396' && after.appVar === '396px' &&
+        after.closed === false && after.expanded === 'true' &&
+        focus.action === 'open-quick-profile' && focus.routeStill;
+      return { ok, detail: { before, opened, after, focus } };
+    });
+
+    await test('t15d-quick-profile-preserves-workbench-320', async () => {
+      await loadPage(1440, 900);
+      await setTextArea('#questionInput', '学习时间对数学成绩的影响？');
+      await click('#btnRun');
+      await waitFor(`Boolean(document.getElementById('routeResult'))`, 'T-15D 320 路由卡');
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, 'T-15D 打开工作台（准备宽度）');
+      await evaluate(`document.getElementById('wbResizer').focus()`);
+      await keyTap('ArrowRight', 'ArrowRight', 39, 8);
+      await sleep(180);
+      await setViewport(320, 640);
+      await sleep(160);
+      await click('#btnWbToggle');
+      await waitFor(`document.getElementById('workbench').classList.contains('open')`, 'T-15D 320 展开工作台抽屉');
+      const wb320 = () => evaluate(`({
+        width: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+        now: document.getElementById('wbResizer').getAttribute('aria-valuenow'),
+        appVar: document.getElementById('app').style.getPropertyValue('--wb-width'),
+        openClass: document.getElementById('workbench').classList.contains('open'),
+        scrim: document.getElementById('scrim').classList.contains('show'),
+        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+        overflow: document.documentElement.scrollWidth - window.innerWidth
+      })`);
+      const before = await wb320();
+      await click('#routeResult [data-route-action="open-quick-profile"]');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-15D 320 路由卡打开快速画像');
+      const opened = await evaluate(`({
+        title: document.getElementById('newTitle')?.textContent,
+        closeLabel: document.getElementById('btnCloseNew')?.getAttribute('aria-label'),
+        activeId: document.activeElement?.id,
+        width: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+        now: document.getElementById('wbResizer').getAttribute('aria-valuenow'),
+        appVar: document.getElementById('app').style.getPropertyValue('--wb-width'),
+        openClass: document.getElementById('workbench').classList.contains('open'),
+        scrim: document.getElementById('scrim').classList.contains('show'),
+        expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+        overflow: document.documentElement.scrollWidth - window.innerWidth
+      })`);
+      await click('#newCancel');
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-15D 320 取消快速画像');
+      const after = await wb320();
+      const focus = await evaluate(`({
+        action: document.activeElement?.getAttribute('data-route-action'),
+        routeStill: Boolean(document.getElementById('routeResult'))
+      })`);
+      const ok = before.now === '396' && before.appVar === '396px' && before.openClass === true && before.scrim === true &&
+        before.expanded === 'true' && before.width <= 320 && before.overflow <= 0 &&
+        opened.title === '快速画像 · 本地 CSV' && opened.closeLabel === '关闭快速画像' && opened.activeId === 'newCsv' &&
+        opened.now === '396' && opened.appVar === '396px' && opened.openClass === true && opened.scrim === true &&
+        opened.expanded === 'true' && opened.width === before.width && opened.overflow <= 0 &&
+        after.now === '396' && after.appVar === '396px' && after.openClass === true && after.scrim === true &&
+        after.expanded === 'true' && after.width === before.width && after.overflow <= 0 &&
+        focus.action === 'open-quick-profile' && focus.routeStill;
+      return { ok, detail: { before, opened, after, focus } };
     });
 
     await test('t15c-evidence-foreground-truth-and-trace', async () => {

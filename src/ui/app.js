@@ -198,6 +198,7 @@ const view = {
   newModalOpen: false,
   newModalMode: 'new',
   newModalTrigger: null,
+  quickModalSnapshot: null,
   newModalResult: null,
   newModalError: null,
   routeResult: null,
@@ -2493,6 +2494,7 @@ function openNewModal(triggerEl) {
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
   view.wbWidth = WB_WIDTH_DEFAULT;
+  view.quickModalSnapshot = null;
   syncLayout();
   view.newModalMode = 'new';
   view.newModalTrigger = triggerEl || document.getElementById('btnNew');
@@ -2505,11 +2507,14 @@ function openNewModal(triggerEl) {
 }
 
 function openQuickProfileModal(triggerEl) {
-  view.wbOpen = false;
-  view.mobileWbOpen = false;
-  view.mobileAgentsOpen = false;
-  view.wbWidth = WB_WIDTH_DEFAULT;
-  syncLayout();
+  // T-15D M-01：打开快速画像不得改变工作台展开状态/拖宽；记录打开前状态，关闭时恢复。
+  view.quickModalSnapshot = {
+    wbOpen: view.wbOpen,
+    mobileWbOpen: view.mobileWbOpen,
+    mobileAgentsOpen: view.mobileAgentsOpen,
+    wbWidth: view.wbWidth,
+    focus: document.activeElement
+  };
   view.newModalMode = 'quick';
   view.newModalTrigger = triggerEl || document.getElementById('btnQuickProfile');
   view.newModalOpen = true;
@@ -2522,6 +2527,8 @@ function openQuickProfileModal(triggerEl) {
 
 function closeNewModal() {
   if (!view.newModalOpen) return;
+  const mode = view.newModalMode;
+  const snapshot = view.quickModalSnapshot;
   view.newModalOpen = false;
   const modal = $('#newModal');
   modal.hidden = true;
@@ -2529,7 +2536,19 @@ function closeNewModal() {
   const trigger = view.newModalTrigger;
   view.newModalTrigger = null;
   view.newModalMode = 'new';
-  const target = trigger && trigger.isConnected ? trigger : document.getElementById('btnNew');
+  view.quickModalSnapshot = null;
+  if (mode === 'quick' && snapshot) {
+    view.wbOpen = snapshot.wbOpen;
+    view.mobileWbOpen = snapshot.mobileWbOpen;
+    view.mobileAgentsOpen = snapshot.mobileAgentsOpen;
+    view.wbWidth = snapshot.wbWidth;
+    syncLayout();
+    applyWbWidth();
+  }
+  const prevFocus = snapshot && snapshot.focus;
+  const target = (trigger && trigger.isConnected)
+    ? trigger
+    : ((prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') ? prevFocus : document.getElementById('btnNew'));
   if (target && typeof target.focus === 'function') target.focus();
 }
 
@@ -2584,9 +2603,12 @@ function renderNewModal() {
       `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
       `<div class="field"><label for="newNotes">粘贴资料 / 笔记（可选）</label><textarea id="newNotes" rows="2" spellcheck="false" placeholder="可选：粘贴本地资料（仅在页面内存中，不上传）"></textarea></div>`;
   const submitLabel = quick ? '生成基础画像（本地）' : '生成基础产物（本地）';
+  const closeBtn = quick
+    ? `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭快速画像">${icon('close')}</button>`
+    : `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">${icon('close')}</button>`;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">` +
     `<div class="modal-head"><h2 id="newTitle">${esc(title)}</h2>` +
-    `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">${icon('close')}</button></div>` +
+    closeBtn + `</div>` +
     `<p class="modal-sub">${esc(subtitle)}</p>` +
     (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
     fields + resultHTML +
@@ -2738,6 +2760,7 @@ function resetDemo(showMsg) {
   view.routeResult = null;
   view.newModalMode = 'new';
   view.newModalTrigger = null;
+  view.quickModalSnapshot = null;
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.wbTab = 'artifacts';
