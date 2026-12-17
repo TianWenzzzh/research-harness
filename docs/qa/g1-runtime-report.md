@@ -16,6 +16,8 @@
 
 > **T-13D 复验更新（2026-12-17 · `feat/t-13b-ui-polish` @ `7f238db`）**：按 T-13A 规格 v1.3 / tokens 1.3.0 独立复验 T-13B 精修 + M-01 修正（分支 `redteam/t-13d-ui-polish`，仅改 `tests/redteam/` 与 `docs/qa/`）。`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **175/175 全绿**（保留原 78 项并更新旧视觉断言，新增字阶/间距/去嵌套/红预算/图标/锚点/Composer 与 M-01 回归断言）、Node 测试 **169/169**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 108，0 命中）、`release_smoke.mjs` **30/30**、`build.mjs` 重建 518,876 bytes / SHA-256 `2d27d70f7f6bb7f1b0df98da0fd17ac42f335401256759090381685bef1d3ed9` 与提交一致。**本轮新增 findings 0 blocker / 0 major / 0 minor**；详见 **§13**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-15E 复验更新（2026-12-17 · `feat/t-15c-routing-evidence` @ `7211f7b`）**：按 T-15B/T-15C 规格 v1.4 §15 / tokens 1.4.0 独立复验四类运行前路由守卫、首屏双入口、证据前台化与快速画像（分支 `redteam/t-15e-routing-evidence`，仅改 `tests/redteam/` 与 `docs/qa/`）。`g1-findings-repro.mjs` **15/15**、Node 测试 **174/174**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 112，0 命中）、`release_smoke.mjs` **41/41**、`build.mjs` 重建 **559,374 bytes / SHA-256 `4040952052b54b5bf1ab95a276a2a24b0b40fb6197eecaf6f4495c3fb0d6b0b7`** 与提交一致；`g1-ui-chrome.redteam.mjs` **288/290 通过、2 项失败**（同源 finding **RT-T15E-01 minor**：流内 finding 展开证据摘要时 `.fe-card` 形成第 3 层边框，违反 T-13/T-15 §15.6「卡片最多两层」保留规则；未跳过、未弱化断言）。**新增 findings：0 blocker / 0 major / 1 minor**；详见 **§14**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1086,3 +1088,104 @@ $ node scripts/release_smoke.mjs
 - **旧断言处理口径**：§13.1 的 8 项失败全部因 T-13 v1.3 字阶/间距/去嵌套/图标替换产生，已按 v1.3 更新并用更强断言覆盖；未删除/弱化任何契约、安全、导出、回放、320、键盘、对比度、0 请求/0 错误、注入隔离断言。
 - **红队侧结论**：`feat/t-13b-ui-polish` @ `7f238db` 满足 T-13A 规格 v1.3 / tokens 1.3.0 的红队验收点（175/175），无新增红队阻塞项；`g1-findings-repro` 15/15、全量 Node 169/169、`check`/`privacy` 通过、`release_smoke` 30/30、release 重建哈希与提交一致（`2d27d70f…`，518,876 bytes）。**红队不签核 G1 Gate。**
 - **边界与口径（不得写成已通过）**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；T-13C 走查记录的 m-01（320 阶段圆点 14px 较紧）与 m-02（320 导出弹窗 Toast 覆盖副标题，T-12 既有）仍为已知非阻塞观察，未计入本轮新增 finding；未做读屏器人工走查/完整移动抽屉焦点陷阱/真人无障碍验收；自动对比度与 Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 14. T-15E 复验记录（T-15C 路由守卫 / 首屏双入口 / 证据前台化 · 按 T-15B v1.4 独立复验）
+
+> 日期：2026-12-17  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 复验基线：`feat/t-15c-routing-evidence` @ `7211f7b9a39b114503fd55f0fdbfcb07a5ae5994`（PR #41；T-15C `b202ce3` + T-15D M-01/m-02 修正 `7211f7b`）  
+> 分支：`redteam/t-15e-routing-evidence`（从 `7211f7b` 切出）  
+> 规格事实源：`design/t-15b-routing-evidence-spec` @ `aa31e64`（`design/c2-spec.md` v1.4 §15、`design/tokens.json` 1.4.0、`t-15b-routing-evidence-notes.md`）、`design/t-15d-review` @ `e9a6854`  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开重建的 `release/study-agent.html`）  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 14.1 基线先跑旧断言并记录失败（未跳过）
+
+在 `7211f7b` 原样运行上一版 175 项红队脚本，出现 **149 通过 / 15 失败 + FATAL 超时**（旧断言预期；未跳过）：
+
+- 15 项失败均为 v1.4 有意变更导致的旧视觉/文案期望：`A.wg104-idle-welcome-order-value-boundary`、`T13.anchor:1440-idle-*`、`A.empty-input-run-step-enter-does-not-start-with-hint`（新空输入提示）、`T13.red-budget:*`（finding 展开证据摘要新增 demo tags，旧选择器过宽）、`A.wg103-workbench-keeps-tech-ids-traceable`（ID 迁入默认折叠技术详情）、`A.workbench-evidence-categories-source`（证据前台化新字段）、`B.wg104-1366-compact-welcome-first-screen`、`C.320-idle-no-overflow-controls`、`C.wg104-320-welcome-first-screen-order-and-entry-visible`、`T13.anchor:320-idle-*`、`T13.spacing-computed:320-idle-*`（T-15C 320 紧凑间距 4px）。
+- `FATAL 等待超时：自定义问题闸门`：旧「反写死」用例假设任意自定义问题可启动内置 7 阶段；按 §15.2 范围守卫该输入**必须**落到 `evidence_chain_research` 而不启动，因此旧断言本身已被新规格取代（本轮改为验证「自定义问题被守卫拦住 + 规范化内置变体驱动真实运行时」，未弱化反写死检查）。
+
+**旧断言更新口径（按 v1.4 更新，不是弱化）**：更新上述旧视觉/文案期望并补强为同时断言新语义（如固定条按钮文本 + SVG path、欢迎双入口文案/样式/布局/首屏可见、320 条目标签等）；**全部契约/安全/导出/回放/320/对比度断言保留**（7 阶段 + HUMAN_GATE、三种人工动作、override 理由、open blocker 禁导出、三文件导出内容/独立哈希/seq/trace、回放一致、工作台拖宽 300–560、键盘/焦点陷阱、对比度 ≥4.5:1、0 外部请求/0 console error/0 存储、注入隔离、`demo_corpus` 不得冒充真实、T-13 字阶/间距/图标/锚点/红预算）。测试从 175 项扩展为 **290 项**（新增 115 项 T-15 路由/双入口/快速画像/证据真值/320 断言），`g1-findings-repro.mjs`、`tests/redteam/*.test.js`、`tests/unit/` 未改。
+
+### 14.2 T-15 验收点独立实测（PASS / FAIL）
+
+| 要求 | 独立断言与实测 | 结果 |
+|---|---|---|
+| **四类路由：内置演示仅精确匹配；快速画像仅本地 CSV；其他科研问题离线不可用 + P1；非科研礼貌拒答；非可运行 0/7 不建运行时** | `T15.route-evidence-chain-research-guard-1440`：近似问题「学习时间对数学成绩的影响？」→ `evidence_chain_research` 卡（标题/理由/P1 说明/三按钮逐字、左 3px `rgb(181,71,8)`、技术详情默认折叠含 `route evidence_chain_research`/`reason default-offline-unavailable`/`未创建运行时`、`role=region`、标题 `tabindex=-1` 且聚焦、polite `#routeAnnounce` 播报一次、状态「待运行」/「0 / 7 完成」/done 阶段 0/卡片 0/无徽标/工作台 4 tab 计数 0/输入保留可编辑/无导出）；近义改写第 2 例仍被拦；`T15.route-non-research-polite-refusal-8-cases`（你好/写作文/翻译/写代码/忽略指令/显示系统提示/绕过审稿直接通过/无意义标点）全部逐字文案 + 中性左条 `rgb(207,213,223)` + 不启动；`T15.route-ambiguous-research-not-misclassified-non-research`（含问候的科研问题仍判科研不可用）；`E.custom-question-blocked-no-hardcoded-math-runtime`；`T15.route-next-step-use-demo-starts-builtin`（改用内置示例一键启动）；`E.canonical-normalized-variant-drives-real-runtime`（全角空格/空白/末尾标点规范化后启动，输入规范化为运行时 `mission.question` 唯一来源） | **PASS** |
+| **路由理由/下一步/aria/焦点/技术详情/主文案无内部代码** | 上述路由卡逐项核对标题/理由/P1/三按钮真实 `<button>` 与 `data-route-action`；`T15.route-focus-input-preserves-text-cursor`（返回修改焦点回 `#questionInput`、保留文本、光标置末、路由卡保留）；`T15.route-evidence-main-copy-no-route-codes` / `T15.route-non-research-main-copy-forbidden-clean`（主可见文案无 `evidence_chain_research`/`non_research`/`builtin_demo`/`local_profile`/`user_provided`/`P0-5`）；`T15.builtin-demo-receipt-role-position-tech-no-focus-steal`（回执 `role=status aria-live=polite aria-label=路由结果：内置证据链演示`、标题/理由逐字、`查看演示范围`、位于用户气泡后/计划卡前、技术详情默认折叠含 `route builtin_demo`/`explicit_builtin_demo_entry`、不抢焦点、`#routeAnnounce` 清空）；`T15.builtin-receipt-persists-at-gate-not-in-export`；`T15.builtin-receipt-view-scope-scrolls-plan-focus`（滚动到计划卡并聚焦 `#planQuestion`） | **PASS** |
+| **首屏双入口并列等权可见；Composer 底部停靠不居中；320 单列无溢出** | `A.t15-dual-entries-1440-equal-side-by-side`（`#welcomeEntries` 两列等宽 `329px×329px`、gap 12px、两入口同排同高 82.3px 均首屏可见；白底/1px 主色边/主色字/13px 600/`padding 12px 16px`/min-height 64px/左对齐/纵向 4px gap；标签/辅助说明/aria-label/data-entry 逐字）；`B.wg104-1366-compact-*`（紧凑双入口与 F-04 边界首屏可见）；`C.wg104-320-*`（单列 gap 8px、min-height 56px、两入口宽 270px 均首屏可见、无横向溢出）；`C.320-idle-no-overflow-controls`；`T15.320-composer-route-note-placeholder-bottom-docked`（320 占位符/常驻范围提示 12px 2 行内可见、`aria-describedby`、Composer bottom=640、`position:static`、无居中）；`T13.composer-docked-bottom:*` 三视口；`T15.320-route-evidence-card-buttons-stack-first-screen-no-overflow`（320 路由卡三按钮纵向整行 40px 全在 stream 可视区、卡顶偏移 8.1px、无溢出）；`T15.320-quick-from-route-open-no-overflow`（320 快速画像弹窗按钮纵向整行、无溢出） | **PASS** |
+| **快速画像：复用 quick 模式、不改工作台状态/396 宽度、焦点返回、close aria 按模式** | `T15.quick-profile-open-preserves-workbench-396-labels-close-aria`：1440 工作台展开并拖宽 396 → 路由卡打开快速画像，打开前/路由后/弹窗打开中工作台均 `closed=false width=396 aria-valuenow=396`；标题 `快速画像 · 本地 CSV`、副标题逐字、字段 `本地 CSV（必填；第一行表头，逗号/分号分隔）` / `这组数据想了解什么（可选）`、无 `#newNotes`、按钮 `生成基础画像（本地）|取消`、`#btnCloseNew aria-label=关闭快速画像` + SVG 无文本、聚焦 `#newCsv`；`T15.quick-profile-cancel-restores-workbench-396-and-focus-trigger`（取消后仍展开 396、焦点回路由卡触发按钮、路由卡/输入/待运行状态不变）；`T15.quick-empty-csv-error-focus-no-runtime`（role=alert 逐字、焦点回 CSV、不启动）；`T15.quick-bad-csv-error-preserves-inputs`（无数据行错误逐字、保留输入）；`T15.quick-profile-result-truth-isolation-no-runtime`（3 行×3 列、列画像与统计 `2.00/1.00`、`13.50/2.12`、`5.00/2.00`、`用户材料`、仅本地补充句逐字、技术详情默认折叠含 `路由 local_profile`/`user_provided`/`仅本地内存处理，不持久化`、`<img onerror>` 注入未执行/无 img/script、无导出按钮、状态仍待运行/0-7/无卡片、工作台仍 396、存储/cookie 0）；`T15.sidebar-new-research-mode-unchanged-close-aria`（侧栏模式标题/三字段/`生成基础产物（本地）`/`关闭新建研究` 不变）；`T15.quick-entry-from-welcome-preserves-idle-and-open-aria` + `T15.quick-entry-esc-focus-return-no-state-change`（首屏入口 Esc 关闭焦点回 `btnQuickProfile`、欢迎卡/待运行/默认收起不变）；`T15.320-quick-entry-*` / `T15.320-sidebar-new-research-mode-close-aria-unchanged`（320 两模式 close aria 区分、无溢出、焦点返回） | **PASS** |
+| **证据前台化：主张 → 引文/locator/短哈希/类别/相关性/局限 → 复算值 → 审稿发现 → 技术详情；真值/折叠/无外链** | `T15.evidence-stream-claim-rows-real-counts-aria-no-ids`：12 条流内主张逐条与 Node `createBuiltInRuntime().runtime.run()` snapshot 核验 aria 计数（证据卡/复算值/审稿发现）与主行无 ID，草稿导语逐字；`T15.evidence-workbench-claim-list-real-counts-selected`：12 条列表真实计数、`aria-pressed` 单选；`T15.evidence-claim-clm011-*`：顺序 `dc-head→dc-text→证据依据(2 张)→审稿发现(1)→技术详情`；两张 `ev-004/ev-005` 演示语料卡类别「演示语料 · 非真实文献」、相关性弱/背景、标题/完整引文/`原文定位`/`内容校验：SHA-256 f0131a65…90f44 · 目标 quote`（与 truth `sourceHash` 前8+末5 独立计算一致）/来源/局限完整可见、`被 2 条主张引用`；完整 64 位哈希/许可/URL 仅在默认折叠技术详情（`open=false`）、主卡无完整哈希/无 `<a>`；审稿发现 `fnd-003` 严重级别/类别/状态/说明/建议逐字与 truth 一致；技术详情含 `claim clm-011`/`verification needs_evidence`/`evidenceIds ev-004, ev-005`/`findings fnd-003:overreach/blocker/open`/`verificationReport pass · failures 0`；`T15.evidence-claim-clm006-*`：顺序 `证据依据(0)→复算值(5)→审稿发现(0)→技术详情`，`未挂接可引用证据卡。`、5 项 `summary.n/mean/median/stdev/missing` 值逐项等于 truth 数值格式化 `395.0000 / 10.4152 / 11.0000 / 4.5814 / 0.0000`、`art-analysis-v1`、`定位 summary.*`、`与运行时分析产物核对一致`、说明行逐字、`暂无针对该主张的审稿发现`、技术详情含 `verification supported`/`numberRefs 5`/`verificationReport pass · failures 0`；`T15.evidence-numberref-view-analysis-artifact`（查看分析产物切产物 tab 含 `art-analysis-v1`）；`T15.evidence-cards-tab-5-truth-*`：证据卡 tab 5 张逐张与 truth 核对引文/定位/短哈希/类别/相关性/局限/许可/URL 折叠/无 a，demo 2 + real 3；`T15.evidence-workbench-gate-evidence-open-desktop-truth`：桌面 5 张 `.fc-evidence` 默认展开、摘要计数真值、`fnd-003` 含两张卡真实字段、技术详情折叠；`T15.evidence-stream-finding-summary-default-collapsed-truth`：流内展开 finding 证据摘要默认折叠、摘要 `证据依据：2 张证据卡 · 0 项复算值`、DOM 内容含两张卡真实字段、桌面动作在证据摘要之后（3 动作）、无 ID 主文案；`T15.evidence-claim-finding-jump-focuses-stream-finding`（主张→闸门 finding 跳转聚焦）；`T15.evidence-review-view-chain-jumps-workbench-claim`（审稿行→证据链跳转选中主张）；`T15.320-workbench-claim-clm006-numberrefs-no-overflow` + `T15.320-workbench-gate-evidence-default-collapsed`（320 五项复算值/doc/wb/panel 无横向溢出、闸门 5 张 `.fc-evidence` 全默认折叠） | **PASS** |
+| **回归不变量：0 外链/0 console error/0 存储/对比度 ≥4.5/导出一致/回放/gate 不变/T-13 保留** | `g1-findings-repro.mjs` 15/15；全量 Node 174/174；Chrome 0 外部请求/0 console/page/log 错误/0 localStorage+sessionStorage+cookie 写入；对比度 20 个状态/视口全部 0 违规（最低 4.93:1，见 §14.3）；导出三文件独立哈希/seq/trace/回放/人工闸门/拖宽/键盘焦点陷阱原断言全通过；`T13.summary-typography-scale-all-states` 观测 `[7.5,11,12,13,14,16,18]` offenders 0，`T13.summary-spacing-all-states` offenders 0，`T13.summary-icon-inventory-10-svg-16-currentcolor` 10 个 SVG + 4 纯图标按钮 aria 全通过，锚点 112×28 / 320 88×22 通过，红预算通过（`rgb` 标签/固定条/摘要/芯片/主张/finding；红像素 1440 顶 0.42% / 闸门 0.67% / 1366 顶 0.52% / 320 顶 2.42%） | **PASS** |
+| **T-13 去嵌套规则（T-15B §15.6 明确保留：卡片最多两层）** | 流内 finding 默认折叠、工作台闸门卡（`.finding-card > .fc-evidence > .fe-body > .fe-card` 第 2 层）等状态最大 2 层；**但流内展开 `fnd-003` 的 `.f-evidence-details` 后：`.msg-card`（第 1 层）→ `.finding`（第 2 层）→ `.fe-card`（1px 边框 + 圆角 8 + 白底）形成第 3 层边框**，`T13.nesting:1440-stream-finding-evidence-open` 实测 `max=3`（2 个 `.fe-card`），`T13.summary-card-nesting-max-2` 失败。详见 finding RT-T15E-01 | **FAIL（minor）** |
+
+### 14.3 实际验收命令与输出（T-15E @ `7211f7b`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..174
+# tests 174
+# pass 174
+# fail 0
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 112, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 112, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 559374,
+  "sha256": "4040952052b54b5bf1ab95a276a2a24b0b40fb6197eecaf6f4495c3fb0d6b0b7" }
+git show HEAD:release/study-agent.html | sha256sum
+4040952052b54b5bf1ab95a276a2a24b0b40fb6197eecaf6f4495c3fb0d6b0b7  -
+sha256sum release/study-agent.html
+4040952052b54b5bf1ab95a276a2a24b0b40fb6197eecaf6f4495c3fb0d6b0b7  release/study-agent.html
+# 与任务给定哈希一致；构建前后一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 41, "passed": 41, "failed": 0 } }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": false, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 290, "passed": 288, "failed": 2,
+    "failedIds": [
+      "T13.nesting:1440-stream-finding-evidence-open",
+      "T13.summary-card-nesting-max-2"
+    ] } }
+退出码 1
+```
+
+- 对比度扫描（本脚本，真实 Chrome 20 个状态/视口）：全部 0 违规；全状态最低 `4.93:1`（均为既有禁用按钮「等待人工处理」/覆盖标签「人工覆盖（不算系统通过）」）；新增路由/快速画像/证据/复算值状态均无新增违规（`route-evidence-1440` 75 节点/5.26、`route-non-research-1440` 75/5.26、`quick-open-1440` 120/5.26、`quick-result-1440` 166/5.20、`claim-clm011-1440` 160/4.93、`claim-clm006-1440` 177/4.93、`wb-evidence-cards-1440` 171/4.93、`wb-gate-1440` 172/4.93、`route-evidence-320` 32/5.26、`wb-claim-clm006-320` 67/4.93、`wb-gate-320` 71/4.93）。**自动扫描不等于读屏器/真人无障碍合规。**
+- 红像素：1440 阻断顶 0.42% / 闸门 0.67%、1366 顶 0.52%、320 顶 2.42%，均 ≤10%。
+- 截图保存于本地 `private/g1-redteam/`（不入库）。
+
+### 14.4 Finding（按 `docs/qa/g1-redteam-plan.md` §1 格式；本轮不修改产品代码）
+
+#### RT-T15E-01 · **minor** · 流内 finding 展开「证据依据」后 `.fe-card` 形成第 3 层边框，违反 T-13/T-15 §15.6「卡片最多两层」保留规则
+
+- **对应规格**：`design/c2-spec.md` v1.4 §14.3「层级上限：页面底 → 第 1 层卡片（1px 边框或阴影）→ 第 2 层卡片（finding 等，1px 中性边框）；**第 2 层卡片内条目一律不再加边框/阴影**」；§15.5/§15.6 第 7 条「保持 T-12B/T-13 …红线/边框/间距/字号规则与卡片最多两层」。T-15D 走查未覆盖展开证据摘要后的层级（默认折叠）。
+- **位置**：`src/ui/styles.css:462`（`.fe-card{border:1px solid var(--border);border-radius:8px;background:var(--surface);...}`）；由 `src/ui/app.js:509`（`fe-card` 模板）与 `src/ui/app.js:514-533`（`findingEvidenceDetailsHTML`）在流内 `.finding` 展开体渲染；层级为 `.msg-card`（1 层）→ `.finding`（2 层）→ `.fe-body`（背景 `surface-2`）→ `.fe-card`（新增 1px 边框，第 3 层）。
+- **复现输入**：1440×900 打开 `release/study-agent.html` → 点「证据链研究（内置演示）」→ 等到「等你拍板」→ 第一条 open blocker 已展开 → 点击 `证据依据：2 张证据卡 · 0 项复算值`（`details.f-evidence-details`）展开 → 观察两张 `.fe-card`；或运行 `node tests/redteam/g1-ui-chrome.redteam.mjs`，失败项 `T13.nesting:1440-stream-finding-evidence-open`（`max=3`，bad: `fe-card`×2）与 `T13.summary-card-nesting-max-2`。
+- **期望**：T-13/T-15 保留规则下卡片最多 2 层，第 2 层卡片（`.finding`）内条目不再加边框/阴影；证据摘要可用背景分层（`surface-2`）无边框呈现。
+- **实际**：展开后两张 `.fe-card` 均为 `1px solid rgb(227,231,237)` 边框 + 圆角 8 + 白底，嵌套层级实测 **3**。工作台闸门卡（`.finding-card` 第 1 层 + `.fe-card` 第 2 层）与主张详情（`.detail-card` + `.ev-full`/`.nr-item`/`.fd-item` 2 层）均 ≤2，仅流内 finding 展开路径触发 3 层。视觉与交互可读性正常，无行为/契约/导出/回放/无障碍不变量影响，故定级 **minor**（非 blocker）。
+- **建议补/修复**：保留现有失败断言 `T13.nesting:1440-stream-finding-evidence-open` 与汇总 `T13.summary-card-nesting-max-2`；工程可将 `.f-evidence-details .fe-card` 改为无边框/无阴影/无圆角的背景分层块（或移除 `.fe-card` 的外框，仅用 `surface-2`/间距分隔），保持类别/标题/引文/定位/短哈希完整可见；修复后红队复跑 290/290 并更新本报告。
+- **状态**：open（minor；红队脚本 288/290，未跳过失败项；建议随下一次小修一并处理或由设计明确书面豁免，但当前规格文字未给例外）
+
+### 14.5 结论与边界（T-15E）
+
+- **新增 findings**：**0 blocker / 0 major / 1 minor（RT-T15E-01）**。
+- **T-15B v1.4 功能与安全面**：四类路由/精确匹配守卫/非可运行 0-7 与 ARIA、首屏双入口 1440/1366/320、Composer 底部停靠无居中、快速画像（含 T-15D M-01 工作台 396 保留、m-02 按模式 close aria-label、焦点返回、无存储/注入隔离）、证据前台化真值（12 主张计数、clm-011 两张证据卡引文/定位/短哈希/技术详情完整哈希许可/无外链、clm-006 五项复算值与 Verifier 一致性、证据卡 tab 5 张真值、审稿/闸门证据摘要与折叠层级、主张↔findings↔证据链↔分析产物跳转）、0 外链/0 console error/0 存储、对比度 ≥4.5:1、gate/契约/导出/回放不变、T-13 其余视觉保留项 **全部通过**（288/290）。T-15D 的 M-01/m-02 修正经独立复验确认通过。
+- **红队侧结论**：T-15C 分支 `7211f7b` 的 T-15B v1.4 核心功能/契约/证据真值/无障碍对比度验收均通过，无 blocker/major；**但存在 1 项 minor 的 T-13 嵌套规则回归（RT-T15E-01），红队 Chrome 脚本未全绿（288/290）**。按纪律未删除/弱化/跳过失败断言；建议工程做最小 CSS 修复后复验，或由设计在规格中明确证据摘要卡为豁免（当前规格无豁免）。**红队不签核 G1 Gate。**
+- **覆盖边界与口径**：当前内置演示数据不含 `number_mismatch` 发现（仅 2 overreach + 2 no_evidence + 1 no_evidence 建议项），单主张最多 2 证据卡/5 项复算值/2 条发现；`number_mismatch` 默认展开、第 3 张证据卡/第 6 项复算值/第 4 条发现折叠路径仅代码静态核对，未伪造数据触发；未做 NVDA/VoiceOver 人工读屏走查与完整移动抽屉焦点陷阱人工验收；**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度与 Chrome 脚本通过不等于无障碍合规，测试通过不等于用户可用或能拿第一。
