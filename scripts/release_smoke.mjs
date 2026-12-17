@@ -2948,6 +2948,48 @@ async function main() {
         c11.gateFinding.evBody.includes('内容校验：') && c11.gateFinding.claimBtn.includes('查看证据链') &&
         c11.gateFinding.orderOk === true;
 
+      // RT-T15E-01：展开流内 finding 的证据依据后，.fe-card 不得形成第 3 层边框/阴影/圆角（整链最多 2 层卡片）
+      await evaluate(`(() => {
+        const d = document.querySelector('#gateCard .finding[data-finding="fnd-003"] .f-evidence-details');
+        if (d && !d.open) d.open = true;
+        return true;
+      })()`);
+      await waitFor(`Boolean(document.querySelector('#gateCard .finding[data-finding="fnd-003"] .f-evidence-details')?.open)`, '展开流内 finding 证据依据');
+      const layers = await evaluate(`(() => {
+        const cards = Array.from(document.querySelectorAll('#gateCard .finding[data-finding="fnd-003"] .f-evidence-details .fe-card'));
+        const fields = cards.map((c) => ({
+          text: c.innerText || '',
+          borderTop: getComputedStyle(c).borderTopWidth,
+          borderRight: getComputedStyle(c).borderRightWidth,
+          borderBottom: getComputedStyle(c).borderBottomWidth,
+          borderLeft: getComputedStyle(c).borderLeftWidth,
+          radius: getComputedStyle(c).borderTopLeftRadius,
+          shadow: getComputedStyle(c).boxShadow
+        }));
+        const body = document.querySelector('#gateCard .finding[data-finding="fnd-003"] .f-evidence-details .fe-body');
+        let node = body;
+        const chain = [];
+        while (node && node.id !== 'stream') {
+          const st = getComputedStyle(node);
+          const bw = [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].some((v) => parseFloat(v) > 0);
+          const shadow = st.boxShadow && st.boxShadow !== 'none';
+          if (bw || shadow) chain.push({ cls: String(node.className || node.tagName), border: bw, shadow });
+          node = node.parentElement;
+        }
+        return {
+          count: cards.length,
+          fields,
+          bodyBorder: body ? getComputedStyle(body).borderTopWidth : null,
+          chain,
+          maxLayer: chain.length
+        };
+      })()`);
+      const okT15E = layers.count === 2 &&
+        layers.fields.every((f) => f.borderTop === '0px' && f.borderRight === '0px' && f.borderBottom === '0px' && f.borderLeft === '0px' &&
+          f.radius === '0px' && f.shadow === 'none' &&
+          f.text.includes('演示语料 · 非真实文献') && f.text.includes('原文定位：') && f.text.includes('内容校验：')) &&
+        layers.bodyBorder === '0px' && layers.maxLayer <= 2;
+
       // clm-006：5 项真实复算值、无证据卡、审稿发现 0
       await click('#wbPanel .wb-claim[data-claim="clm-006"]');
       await waitFor(`document.querySelector('#wbPanel .detail-card')?.getAttribute('data-claim-detail') === 'clm-006'`, '选中 clm-006');
@@ -3073,9 +3115,10 @@ async function main() {
       await contrast('evidence-workbench-claims-1440');
 
       return {
-        ok: ok11 && ok06 && okArtifact && ok12 && okCards && okGatePanel,
+        ok: ok11 && ok06 && okArtifact && ok12 && okCards && okGatePanel && okT15E,
         detail: {
-          flags: { ok11, ok06, okArtifact, ok12, okCards, okGatePanel },
+          flags: { ok11, ok06, okArtifact, ok12, okCards, okGatePanel, okT15E },
+          layers,
           c11: { ...c11, cardTexts: undefined, cardTech: c11.cardTech.map((t) => t.slice(0, 60)) },
           c06: { ...c06, items: c06.items.map((t) => t.slice(0, 120)) },
           art,

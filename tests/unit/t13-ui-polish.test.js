@@ -100,6 +100,18 @@ test('T-13 去嵌套边框：机制行/摘要条目/摘要头/解释 summary 去
   assert.match(introBody, /border\s*:\s*(0|none)/, '解释正文不得有边框');
 });
 
+test('T-15E RT-T15E-01 流内 finding 证据依据卡片去第三层外框：无边框/无阴影/无圆角', () => {
+  const css = stripComments(read('src/ui/styles.css'));
+  const card = ruleBody(css, '.fe-card');
+  assert.ok(card, '缺少 .fe-card');
+  assert.match(card, /border\s*:\s*(0|none)/, 'fe-card 不得有第三层边框');
+  assert.match(card, /border-radius\s*:\s*0/, 'fe-card 不得有圆角外框');
+  assert.match(card, /box-shadow\s*:\s*none/, 'fe-card 不得有阴影');
+  const body = ruleBody(css, '.f-evidence-details .fe-body');
+  assert.ok(body, '缺少 .f-evidence-details .fe-body');
+  assert.match(body, /background\s*:\s*var\(--surface-2\)/, 'fe-body 保留背景分层');
+});
+
 test('T-13 阻断红预算：大面积红底红框移除，仅保留状态点/3px 细条/单标签/固定条 danger 按钮', () => {
   const css = stripComments(read('src/ui/styles.css'));
   const fixed = ruleBody(css, '.gate-fixed-bar');
