@@ -25,7 +25,8 @@ function buildToTemp(t) {
 }
 
 const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
-const WELCOME_LEAD = '7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。';
+const WELCOME_TITLE = '先选一种研究方式';
+const WELCOME_LEAD = '离线版只有两种本地能力：内置证据链演示跑通 7 阶段；本地 CSV 只做画像与描述统计。其他问题暂不能离线运行。';
 const WELCOME_MECHANISMS = [
   '7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案',
   '证据链可追溯：数字与主张点开就能看到依据',
@@ -33,25 +34,50 @@ const WELCOME_MECHANISMS = [
 ];
 const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
 
-test('T-10C F-01/F-04 首屏空态欢迎块与文案边界进入单文件产物（T-12C W-G1-04 重排）', (t) => {
+test('T-10C F-01/F-04 + T-15B 首屏双入口欢迎块与文案边界进入单文件产物', (t) => {
   const { html } = buildToTemp(t);
-  assert.ok(html.includes('从一个科研问题开始'), '缺少空态欢迎标题（T-12C）');
+  assert.ok(html.includes(WELCOME_TITLE), '缺少 T-15B 空态欢迎标题');
+  assert.equal(html.includes('从一个科研问题开始'), false, '旧欢迎标题应替换');
   assert.equal(html.includes('开始一项科研任务'), false, '旧欢迎标题应替换');
   assert.ok(html.includes(WELCOME_LEAD), '缺少价值/结果句');
   for (const line of WELCOME_MECHANISMS) assert.ok(html.includes(line), `缺少机制短句：${line}`);
   assert.ok(html.includes(WELCOME_BOUNDARY), '缺少 F-04 定位边界固定文案');
-  assert.ok(html.includes('载入内置示例任务'), '缺少次级入口「载入内置示例任务」');
-  assert.ok(html.includes('一键填充内置演示问题并开始运行 · 离线 · 0 模型调用'), '缺少次级入口辅助说明');
-  assert.ok(html.includes('请先输入研究问题，或点「载入内置示例任务」一键开始'), '缺少空输入提示文案');
+  assert.ok(html.includes('快速画像（本地 CSV）'), '缺少双入口「快速画像（本地 CSV）」');
+  assert.ok(html.includes('证据链研究（内置演示）'), '缺少双入口「证据链研究（内置演示）」');
+  assert.ok(html.includes('载入本地 CSV，只在浏览器内生成列类型、缺失计数与描述统计 · 不上传、不保存、不调用模型'), '缺少快速画像辅助说明');
+  assert.ok(html.includes('载入内置示例任务：仅运行 UCI 数学成绩影响因素示例 · 7 阶段 · 离线 · 0 模型调用'), '缺少内置演示辅助说明');
+  assert.ok(html.indexOf('id="btnQuickProfile"') < html.indexOf('id="btnLoadDemo"'), '双入口顺序应为 快速画像 → 证据链研究');
+  assert.equal(html.includes('载入内置示例任务</button>'), false, '旧单入口按钮应替换');
+  assert.equal(html.includes('请先输入研究问题，或点「载入内置示例任务」一键开始'), false, '旧空输入提示应替换');
+  assert.ok(html.includes('请先输入研究问题，或选择「快速画像」/「证据链研究（内置演示）」'), '缺少 T-15B 空输入提示文案');
+  assert.ok(html.includes('内置证据链演示能做什么'), '缺少机制组标题');
+  assert.ok(html.includes('aria-label="内置证据链演示的协作机制"'), '缺少机制组 aria-label');
+  assert.ok(html.includes('id="btnQuickProfile"'), '缺少快速画像入口 id');
+  assert.ok(html.includes('id="btnLoadDemo"'), '缺少内置演示入口 id（保留回归钩子）');
+  assert.ok(html.includes('提交前先判断：仅内置 UCI 示例可跑 7 阶段；本地 CSV 请用「快速画像」；其他科研问题当前离线不可运行。'), '缺少常驻 Composer 范围提示');
+  assert.ok(html.includes('id="composerRouteNote"'), '缺少 composerRouteNote');
+  assert.ok(html.includes('aria-describedby="composerRouteNote"'), '输入框需 aria-describedby 关联范围提示');
   assert.equal(html.includes('读文献'), false, 'UI 不得出现「读文献」式定位');
   assert.equal(html.includes('写论文平台'), false, 'UI 不得出现「写论文平台」式定位');
-  // 欢迎块顺序（T-13 锚点 → 标题 → 价值句 → 主入口 → 3 条机制 → 边界次注）
-  const order = ['class="welcome-anchor"', 'id="welcomeTitle"', 'id="welcomeLead"', 'id="btnLoadDemo"', 'aria-label="协作机制"', 'id="welcomeBoundary"'].map((needle) => html.indexOf(needle));
+  // 欢迎块顺序（锚点 → 标题 → 价值句 → 双入口 → 机制组标题 → 3 条机制 → 边界次注）
+  const appSrc = fs.readFileSync(path.join(root, 'src/ui/app.js'), 'utf8');
+  const wStart = appSrc.indexOf('function welcomeHTML()');
+  const wEnd = appSrc.indexOf('function isNonRunnableRoute', wStart);
+  assert.ok(wStart >= 0 && wEnd > wStart, '缺少 welcomeHTML 函数区间');
+  const wSrc = appSrc.slice(wStart, wEnd);
+  const returnSrc = wSrc.slice(wSrc.indexOf('return `<section class="welcome"'));
+  const order = [
+    'WELCOME_ANCHOR_SVG +', 'id="welcomeTitle"', 'id="welcomeLead"', 'id="welcomeEntries"',
+    '${entries}', 'id="welcomeMechHeading"', 'aria-label="内置证据链演示的协作机制"', 'id="welcomeBoundary"'
+  ].map((needle) => returnSrc.indexOf(needle));
   assert.ok(order.every((idx) => idx >= 0), '欢迎块要素缺失');
-  assert.deepEqual([...order].sort((a, b) => a - b), order, '欢迎块顺序应为 锚点→标题→价值句→主入口→机制→边界次注');
-  // 首屏输入框不再带预填值，模板占位符为中性文案
-  assert.match(html, /<textarea id="questionInput"[^>]*placeholder="输入你的研究问题…"[^>]*><\/textarea>/);
-  assert.ok(html.includes('placeholder="输入你的研究问题…"'));
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '欢迎块顺序应为 锚点→标题→价值句→双入口→机制组标题→机制→边界次注');
+  const entriesSrc = wSrc.slice(wSrc.indexOf('const entries ='), wSrc.indexOf('return `<section'));
+  assert.ok(entriesSrc.indexOf('id="btnQuickProfile"') >= 0 && entriesSrc.indexOf('id="btnLoadDemo"') > entriesSrc.indexOf('id="btnQuickProfile"'), '双入口顺序应为 快速画像 → 证据链研究');
+  // 首屏输入框不再带预填值，模板占位符为 T-15B 文案
+  assert.match(html, /<textarea id="questionInput"[^>]*placeholder="输入研究问题，提交后先判断能否离线运行…"[^>]*><\/textarea>/);
+  assert.ok(html.includes('placeholder="输入研究问题，提交后先判断能否离线运行…"'));
+  assert.equal(html.includes('placeholder="输入你的研究问题…"'), false, '旧占位符应替换');
 });
 
 test('T-10C F-02 审稿阻断显著化组件与动态 N 进入单文件产物（T-12C 减负）', (t) => {

@@ -8,6 +8,7 @@ import { compareRuns } from '../harness/replay.js';
 import { CATEGORY_LABELS } from '../harness/evidence.js';
 import { parseCsv } from '../harness/csv.js';
 import { coerceNumber, describeNumeric } from '../harness/stats.js';
+import { routeQuestion as routeText } from './routing.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -75,11 +76,58 @@ const WB_WIDTH_DEFAULT = 348;
 const WB_KEY_STEP = 16;
 const WB_KEY_SHIFT_STEP = 48;
 
-// T-10C F-01 / F-04 / F-02 固定文案 + T-12C W-G1-04 价值先行重排
-const EMPTY_INPUT_HINT = '请先输入研究问题，或点「载入内置示例任务」一键开始';
-const WELCOME_TITLE = '从一个科研问题开始';
-const WELCOME_LEAD = '7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。';
+// T-15B/T-15C 首屏双入口、Composer 范围提示与路由文案（F-04 边界句逐字保留）
+const EMPTY_INPUT_HINT = '请先输入研究问题，或选择「快速画像」/「证据链研究（内置演示）」';
+const WELCOME_TITLE = '先选一种研究方式';
+const WELCOME_LEAD = '离线版只有两种本地能力：内置证据链演示跑通 7 阶段；本地 CSV 只做画像与描述统计。其他问题暂不能离线运行。';
 const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+const WELCOME_MECHANISM_HEADING = '内置证据链演示能做什么';
+const WELCOME_ENTRIES = [
+  {
+    id: 'btnQuickProfile',
+    label: '快速画像（本地 CSV）',
+    hint: '载入本地 CSV，只在浏览器内生成列类型、缺失计数与描述统计 · 不上传、不保存、不调用模型',
+    ariaLabel: '快速画像（本地 CSV）：载入本地 CSV，仅做本地数据画像与描述统计',
+    attr: 'data-quick-profile="1" data-entry="quick-profile"'
+  },
+  {
+    id: 'btnLoadDemo',
+    label: '证据链研究（内置演示）',
+    hint: '载入内置示例任务：仅运行 UCI 数学成绩影响因素示例 · 7 阶段 · 离线 · 0 模型调用',
+    ariaLabel: '证据链研究（内置演示）：运行内置 UCI 数学成绩影响因素 7 阶段演示',
+    attr: 'data-load-demo="1" data-entry="builtin-demo"'
+  }
+];
+const COMPOSER_ROUTE_NOTE = '提交前先判断：仅内置 UCI 示例可跑 7 阶段；本地 CSV 请用「快速画像」；其他科研问题当前离线不可运行。';
+const QUICK_RESULT_NOTE = '以上仅为本地数据画像与描述统计，不构成证据链研究，也不包含证据卡、引用、审稿或 7 阶段；证据链研究当前离线不可用，P1 可选云端适配器路线待提供。';
+const ROUTE_RESULT_COPY = {
+  evidence_chain_research: {
+    tag: '未运行',
+    title: '该研究问题当前离线不可运行',
+    reason: '你的问题不属于内置 UCI 数学成绩影响因素示例。当前离线版本不会用内置示例代替回答其他问题，也不会编造证据或引用。',
+    extra: '证据链研究（任意科研问题）：P1 将提供可选云端适配器路线；当前版本不接云、不调用模型，暂不能运行。',
+    actions: [
+      { label: '改用内置示例问题（UCI 数学成绩）', action: 'use-demo', primary: true },
+      { label: '打开快速画像（本地 CSV）', action: 'open-quick-profile' },
+      { label: '返回修改问题', action: 'focus-input' }
+    ]
+  },
+  non_research: {
+    tag: '未运行',
+    title: '这看起来不是科研研究问题',
+    reason: '当前离线版本只提供两类本地能力：内置证据链演示（UCI 数学成绩影响因素）与本地 CSV 快速画像；闲聊、写作、翻译、代码或要求忽略规则等请求不在范围内。',
+    extra: '你可以：运行内置演示、用本地 CSV 做快速画像，或返回修改为一个可运行的问题。',
+    actions: [
+      { label: '查看内置示例问题', action: 'use-demo', primary: true },
+      { label: '打开快速画像（本地 CSV）', action: 'open-quick-profile' },
+      { label: '返回修改问题', action: 'focus-input' }
+    ]
+  }
+};
+const ROUTE_RECEIPT_COPY = {
+  title: '路由结果 · 内置证据链演示',
+  reason: '你的问题与内置 UCI 示例问题一致，将运行完整 7 阶段演示（数据来自 UCI 数学课程学生数据；离线 · 0 模型调用）。'
+};
 const WELCOME_MECHANISMS = [
   '7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案',
   '证据链可追溯：数字与主张点开就能看到依据',
@@ -148,10 +196,19 @@ const view = {
   keepScroll: false,
   scrollToGate: false,
   newModalOpen: false,
+  newModalMode: 'new',
+  newModalTrigger: null,
   newModalResult: null,
   newModalError: null,
+  routeResult: null,
   lastMobile: false
 };
+
+// 运行前“研究任务路由/范围守卫”：纯离线确定性 UI 前置，不创建 runtime、不写事件/产物/导出。
+// 内置问题唯一来源为 DEFAULT_QUESTION（BUILT_IN_INPUTS.mission.question）。
+function routeQuestion(rawText) {
+  return routeText(rawText, DEFAULT_QUESTION);
+}
 
 // ---------------- runtime 真值读取 ----------------
 
@@ -345,6 +402,165 @@ function evidenceMap() {
   const map = {};
   for (const c of evidenceCards()) map[c.id] = c;
   return map;
+}
+
+// ---------------- T-15B/T-15C 证据前台化真值辅助 ----------------
+
+function shortHash(hash) {
+  const s = String(hash == null ? '' : hash);
+  if (!s) return '';
+  if (s.length <= 13) return s;
+  return `${s.slice(0, 8)}…${s.slice(-5)}`;
+}
+
+function hashAlgLabel(card) {
+  return String(card.sourceHashAlgorithm || 'sha-256').toUpperCase();
+}
+
+function referencedClaimsForEvidence(id) {
+  return (snap()?.claims || []).filter((c) => (c.evidenceIds || []).includes(id));
+}
+
+function claimCounts(c) {
+  return {
+    ev: (c.evidenceIds || []).length,
+    nr: (c.numberRefs || []).length,
+    fd: findingsForClaim(c.id).length
+  };
+}
+
+function claimCountsHTML(c, opts) {
+  const includeNoEvidence = !!(opts && opts.includeNoEvidence);
+  const { ev, nr, fd } = claimCounts(c);
+  const parts = [];
+  if (ev > 0) parts.push(`<span class="claim-count">证据卡 ${ev}</span>`);
+  else if (includeNoEvidence && !(c.artifactIds || []).length) parts.push('<span class="claim-count">无证据卡</span>');
+  if (nr > 0) parts.push(`<span class="claim-count">复算值 ${nr}</span>`);
+  if (fd > 0) parts.push(`<span class="claim-count">审稿发现 ${fd}</span>`);
+  return parts.join('');
+}
+
+function claimAriaLabel(c, info) {
+  const { ev, nr, fd } = claimCounts(c);
+  return `主张 ${c.id}：${plainTechText(c.text)}；${info.label}；证据卡 ${ev} 张；复算值 ${nr} 项；审稿发现 ${fd} 条`;
+}
+
+function verificationLabel(verification) {
+  if (verification === 'supported') return '已支持';
+  if (verification === 'weak') return '证据较弱';
+  if (verification === 'needs_evidence' || verification === 'unsupported') return '待核验';
+  if (verification === 'contradicted') return '矛盾';
+  return '待核验';
+}
+
+function verificationFailuresForClaim(claimId) {
+  const review = latestArtifact('review');
+  const failures = review?.payload?.verificationReport?.failures || [];
+  return failures.filter((f) => f && f.claimId === claimId);
+}
+
+function numberRefValueText(n) {
+  return typeof n.value === 'number' ? fmt(n.value, 4) : String(n.value);
+}
+
+function numberRefItemHTML(n, claim, opts) {
+  const extra = opts || {};
+  const failureText = (extra.failures || []).map((f) => f.message).filter(Boolean).join('；');
+  const verifyLine = failureText
+    ? `<p class="nr-verify nr-fail">核对失败：${esc(failureText)}</p>`
+    : (extra.consistent
+      ? '<p class="nr-verify">与运行时分析产物核对一致</p>'
+      : `<p class="nr-verify">核验状态：${esc(verificationLabel(claim.verification))}</p>`);
+  return `<div class="nr-item" data-number-ref="${esc(n.name)}">` +
+    `<div class="nr-main"><span class="tech-chip">${esc(n.name)}</span><span class="nr-value">复算值：${esc(numberRefValueText(n))}</span></div>` +
+    `<div class="nr-meta"><span class="tech-chip">${esc(n.sourceArtifactId)}</span><span class="nr-path">定位：${esc(n.sourcePath || '未提供')}</span>` +
+    `<button type="button" class="link-btn" data-goto-artifact="${esc(extra.artifactKey || 'analysis')}">查看分析产物 ${icon('arrow-right')}</button></div>` +
+    verifyLine + `</div>`;
+}
+
+function numberRefsRowsHTML(nrs, claim, opts) {
+  const extra = opts || {};
+  const limit = typeof extra.limit === 'number' ? extra.limit : nrs.length;
+  const base = extra;
+  return `<div class="nr-list">${nrs.slice(0, limit).map((n) => numberRefItemHTML(n, claim, base)).join('')}</div>`;
+}
+
+function numberRefsWithMoreHTML(nrs, claim, opts) {
+  const extra = opts || {};
+  const limit = 5;
+  if (nrs.length <= limit) return numberRefsRowsHTML(nrs, claim, extra);
+  const rest = nrs.length - limit;
+  const first = numberRefsRowsHTML(nrs.slice(0, limit), claim, extra);
+  const more = numberRefsRowsHTML(nrs.slice(limit), claim, extra);
+  return first + `<details class="nr-more"><summary>展开其余 ${rest} 项复算值</summary>${more}</details>`;
+}
+
+function relevantEvidenceForClaim(claim) {
+  const map = evidenceMap();
+  return (claim.evidenceIds || []).map((id) => ({ id, card: map[id] || null }));
+}
+
+function cardSummaryHTML(card) {
+  const loc = card.sourceLocator ? `<p class="fe-meta">原文定位：${esc(card.sourceLocator)}</p>` : '';
+  const hash = card.sourceHash
+    ? `<p class="fe-meta">内容校验：${esc(hashAlgLabel(card))} <span class="tech-chip">${esc(shortHash(card.sourceHash))}</span>${card.sourceHashTarget ? ` · 目标 ${esc(card.sourceHashTarget)}` : ''}</p>`
+    : '';
+  return `<div class="fe-card">` +
+    `<div class="fe-top">${tagHtml(categoryLabel(card.category), categoryTagClass(card.category))}<span class="fe-title">${esc(card.title)}</span></div>` +
+    `<p class="fe-quote">“${esc(truncate(card.quote, 140))}”</p>` + loc + hash + `</div>`;
+}
+
+function findingEvidenceDetailsHTML(f) {
+  const claim = (snap()?.claims || []).find((c) => c.id === f.claimId);
+  if (!claim) return '';
+  const link = relevantEvidenceForClaim(claim);
+  const cards = link.filter((x) => x.card).map((x) => x.card);
+  const nrs = claim.numberRefs || [];
+  const open = f.category === 'number_mismatch';
+  const isMismatch = f.category === 'number_mismatch';
+  let body = '';
+  if (cards.length === 0) {
+    body += '<p class="mini-note">该主张未挂接可引用证据卡。</p>';
+  } else {
+    body += cards.map(cardSummaryHTML).join('');
+  }
+  if (nrs.length > 0) {
+    body += `<p class="fe-meta">复算值 ${nrs.length} 项${isMismatch ? '（数字不一致，展开核对）' : ''}</p>`;
+    if (isMismatch) body += numberRefsRowsHTML(nrs, claim, { limit: 5 });
+  }
+  return `<details class="f-evidence-details"${open ? ' open' : ''}><summary>证据依据：${cards.length} 张证据卡 · ${nrs.length} 项复算值</summary>` +
+    `<div class="fe-body">${body}</div></details>`;
+}
+
+function gateEvidenceDetailsHTML(f) {
+  const claim = (snap()?.claims || []).find((c) => c.id === f.claimId);
+  if (!claim) return '';
+  const link = relevantEvidenceForClaim(claim);
+  const cards = link.filter((x) => x.card).map((x) => x.card);
+  const nrs = claim.numberRefs || [];
+  const isMismatch = f.category === 'number_mismatch';
+  const open = isMismatch || window.innerWidth > 420;
+  let body = '';
+  if (cards.length === 0) {
+    body += '<p class="mini-note">该主张未挂接可引用证据卡。</p>';
+  } else {
+    const firstTwo = cards.slice(0, 2);
+    body += firstTwo.map(cardSummaryHTML).join('');
+    if (cards.length > 2) {
+      body += `<details class="nl-more"><summary>展开其余 ${cards.length - 2} 张证据卡</summary>${cards.slice(2).map(cardSummaryHTML).join('')}</details>`;
+    }
+  }
+  body += `<p class="fe-meta">复算值 ${nrs.length} 项</p>`;
+  if (isMismatch && nrs.length) body += numberRefsRowsHTML(nrs, claim, { limit: 5 });
+  return `<details class="fc-evidence"${open ? ' open' : ''}><summary>证据依据：${cards.length} 张证据卡 · ${nrs.length} 项复算值</summary>` +
+    `<div class="fe-body">${body}</div></details>`;
+}
+
+function decisionLabel(action) {
+  if (action === 'accept_fix') return '已接受修改';
+  if (action === 'edit') return '已人工改写';
+  if (action === 'override') return '人工覆盖（不算系统通过）';
+  return action ? String(action) : '—';
 }
 
 // ---------------- 文件下载 ----------------
@@ -643,16 +859,53 @@ function welcomeHTML() {
   const mechs = WELCOME_MECHANISMS.map((line, i) =>
     `<li class="welcome-mech"><span class="mech-idx" aria-hidden="true">${i + 1}</span><span class="mech-text">${esc(line)}</span></li>`
   ).join('');
+  const quick = WELCOME_ENTRIES[0];
+  const demo = WELCOME_ENTRIES[1];
+  const entries = `<button type="button" class="welcome-entry-btn" id="btnQuickProfile" data-quick-profile="1" data-entry="quick-profile" aria-label="${esc(quick.ariaLabel)}">` +
+    `<span class="we-label">${esc(quick.label)}</span><span class="we-hint">${esc(quick.hint)}</span></button>` +
+    `<button type="button" class="welcome-entry-btn" id="btnLoadDemo" data-load-demo="1" data-entry="builtin-demo" aria-label="${esc(demo.ariaLabel)}">` +
+    `<span class="we-label">${esc(demo.label)}</span><span class="we-hint">${esc(demo.hint)}</span></button>`;
   return `<section class="welcome" id="welcomeCard" aria-labelledby="welcomeTitle">` +
     WELCOME_ANCHOR_SVG +
     `<h2 class="welcome-title" id="welcomeTitle">${esc(WELCOME_TITLE)}</h2>` +
     `<p class="welcome-lead" id="welcomeLead">${esc(WELCOME_LEAD)}</p>` +
-    `<div class="welcome-entry">` +
-    `<button type="button" class="btn welcome-btn" id="btnLoadDemo" data-load-demo="1">载入内置示例任务</button>` +
-    `<span class="welcome-hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>` +
-    `</div>` +
-    `<ol class="welcome-mechs" aria-label="协作机制">${mechs}</ol>` +
+    `<div class="welcome-entries" id="welcomeEntries">${entries}</div>` +
+    `<p class="welcome-mech-heading" id="welcomeMechHeading">${esc(WELCOME_MECHANISM_HEADING)}</p>` +
+    `<ol class="welcome-mechs" aria-label="内置证据链演示的协作机制">${mechs}</ol>` +
     `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
+    `</section>`;
+}
+
+function isNonRunnableRoute(route) {
+  return route === 'evidence_chain_research' || route === 'non_research';
+}
+
+function routeResultHTML() {
+  const r = view.routeResult;
+  if (!r || !isNonRunnableRoute(r.route)) return '';
+  const copy = ROUTE_RESULT_COPY[r.route];
+  if (!copy) return '';
+  const actions = copy.actions.map((a) =>
+    `<button type="button" class="route-btn${a.primary ? ' route-btn-primary' : ' btn sm'}" data-route-action="${a.action}">${esc(a.label)}</button>`
+  ).join('');
+  const accentClass = r.route === 'evidence_chain_research' ? 'route-warn' : 'route-neutral';
+  return `<section id="routeResult" class="route-card ${accentClass}" data-route="${esc(r.route)}" role="region" aria-labelledby="routeResultTitle" aria-describedby="routeResultReason">` +
+    `<div class="route-head"><span class="route-tag">${esc(copy.tag)}</span><h3 class="route-title" id="routeResultTitle" tabindex="-1">${esc(copy.title)}</h3></div>` +
+    `<p class="route-reason" id="routeResultReason">${esc(copy.reason)}</p>` +
+    `<p class="route-extra">${esc(copy.extra)}</p>` +
+    `<div class="route-actions">${actions}</div>` +
+    techDetailsHTML([`route ${r.route}`, `reason ${r.reasonCode}`, '未创建运行时']) +
+    `</section>`;
+}
+
+function routeReceiptHTML() {
+  const r = view.routeResult;
+  if (!r || r.route !== 'builtin_demo') return '';
+  return `<section id="routeReceipt" class="route-card route-receipt" role="status" aria-live="polite" aria-label="路由结果：内置证据链演示">` +
+    `<div class="route-head"><span class="route-tag">已路由</span><h3 class="route-title">${esc(ROUTE_RECEIPT_COPY.title)}</h3></div>` +
+    `<p class="route-reason">${esc(ROUTE_RECEIPT_COPY.reason)}</p>` +
+    `<div class="route-actions"><button type="button" class="route-btn" data-route-action="scroll-plan">查看演示范围</button></div>` +
+    techDetailsHTML([`route builtin_demo`, `reason ${r.reasonCode}`, '已进入内置演示；路由回执不写入事件/产物/导出']) +
     `</section>`;
 }
 
@@ -682,7 +935,13 @@ function blockerSummaryHTML() {
 }
 
 function userBubbleHTML() {
-  if (view.uiPhase === 'idle' || !view.activeQuestion) return '';
+  if (view.uiPhase === 'idle') {
+    if (!(view.routeResult && isNonRunnableRoute(view.routeResult.route))) return '';
+    const q = view.routeResult.question || '';
+    return `<div class="msg user" data-card="user-prompt"><div class="msg-main"><span class="msg-you">你</span>` +
+      `<div class="bubble">${esc(q)}</div></div></div>`;
+  }
+  if (!view.activeQuestion) return '';
   return `<div class="msg user" data-card="user-prompt"><div class="msg-main"><span class="msg-you">你</span>` +
     `<div class="bubble">${esc(view.activeQuestion)}</div></div></div>`;
 }
@@ -714,7 +973,7 @@ function planCardHTML() {
   return `<article class="msg" data-card="plan" id="planCard">${roleAvatar(0)}` +
     `<div class="msg-main">${msgHead(0, '01', stChip)}` +
     `<div class="msg-card">` +
-    `<h3 class="plan-q" id="planQuestion">${esc(question)}</h3>` +
+    `<h3 class="plan-q" id="planQuestion" tabindex="-1">${esc(question)}</h3>` +
     `<dl class="scope-grid">` +
     `<div><dt>研究对象 / 范围</dt><dd>${esc(scopeText)}</dd></div>` +
     `<div><dt>交付物</dt><dd>${esc(deliverable)}</dd></div>` +
@@ -797,15 +1056,15 @@ function draftCardHTML() {
     const info = claimStatusInfo(c);
     const selected = view.selectedClaim === c.id && view.wbTab === 'evidence';
     const plain = plainTechText(c.text);
-    return `<button type="button" class="claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(`主张 ${c.id}：${c.text}`)}" aria-pressed="${selected ? 'true' : 'false'}">` +
+    return `<button type="button" class="claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(claimAriaLabel(c, info))}" aria-pressed="${selected ? 'true' : 'false'}">` +
       `<span class="claim-text">${esc(plain)}</span>` +
-      `<span class="claim-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span></span></button>`;
+      `<span class="claim-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</span></button>`;
   }).join('');
   const draftTech = draft.supersedes ? `基于上一版修订（新版本保留旧版）` : '';
   const claimRefs = claims.flatMap((c) => [c.id, ...(c.evidenceIds || []), ...(c.artifactIds || [])]);
   return `<article class="msg" data-card="draft">${roleAvatar(4)}` +
     `<div class="msg-main">${msgHead(4, '05', chipHtml('已完成', 'ok'))}` +
-    `<div class="msg-card"><p class="card-lead">草稿只由 Synthesizer 写入；当前 ${claims.length} 条主张逐条挂接证据卡或分析产物（第 ${esc(draft.version)} 版${draftTech ? `，${draftTech}` : ''}）。点击任意主张，在工作台查看证据卡与审稿状态。</p>` +
+    `<div class="msg-card"><p class="card-lead">草稿只由 Synthesizer 写入；当前 ${claims.length} 条主张逐条挂接证据卡或分析产物（第 ${esc(draft.version)} 版${draftTech ? `，${draftTech}` : ''}）。点击任意主张，在右侧查看证据卡、原文定位、复算值与审稿发现。</p>` +
     `<div class="claims" id="draftClaims">${rows}</div>` +
     techDetailsHTML([`草稿 ${draft.id} · v${draft.version}${draft.supersedes ? ` · supersedes ${draft.supersedes}` : ''}`, `台账 ${ledger.id} · v${ledger.version}`, ...claimRefs]) +
     `</div></div></article>`;
@@ -816,17 +1075,24 @@ function reviewCardHTML() {
   if (!review) return '';
   const findings = sortedFindings();
   const open = openBlockers();
+  const claims = snap()?.claims || [];
   const rows = findings.map((f) => {
     const info = findingStatusInfo(f);
     const isBlocker = f.severity === 'blocker';
+    const claim = f.claimId ? claims.find((c) => c.id === f.claimId) : null;
+    const counts = claim ? claimCounts(claim) : null;
+    const claimLine = claim
+      ? `<div class="rr-claim"><span>涉及主张：${esc(truncate(plainTechText(claim.text), 120))}</span>` +
+        `<span class="rr-counts">证据卡 ${counts.ev} · 复算值 ${counts.nr}</span></div>`
+      : '';
     return `<div class="review-row${isBlocker && f.status === 'open' ? ' blocker' : ''}">` +
       `<div class="rr-main"><div class="rr-top">` +
       tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
       techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
       tagHtml(info.label, info.cls, 'f-status') +
       `</div><div class="rr-title">${esc(CATEGORY_ZH[f.category] || '其他')}</div>` +
-      `<div class="rr-sub">${esc(truncate(f.message, 180))}</div></div>` +
-      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">证据 ${icon('arrow-right')}</button>` : '') +
+      `<div class="rr-sub">${esc(truncate(f.message, 180))}</div>${claimLine}</div>` +
+      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据链 ${icon('arrow-right')}</button>` : '') +
       `</div>`;
   }).join('');
   const chip = open.length > 0 ? chipHtml(`阻断 ${open.length} 条`, 'danger') : chipHtml('已解除', 'ok');
@@ -859,8 +1125,9 @@ function findingBlockHTML(f) {
     h += `<div class="finding-body" id="fb-${esc(f.id)}">` +
       `<p class="f-msg">${esc(f.message)}</p>` +
       (f.suggestedAction ? `<div class="suggest-box"><span class="sb-label">审稿建议改写</span><span class="sb-text">${esc(f.suggestedAction)}</span></div>` : '') +
+      findingEvidenceDetailsHTML(f) +
       (claim ? `<div class="f-claim-line"><span>涉及主张 ${esc(truncate(plainTechText(claim.text), 160))}</span>` +
-        `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据详情 ${icon('arrow-right')}</button></div>` : '');
+        `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据链 ${icon('arrow-right')}</button></div>` : '');
     if (isOpenBlocker) {
       h += `<div class="f-actions">` +
         `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}">接受修改</button>` +
@@ -955,8 +1222,18 @@ function buildStreamHTML() {
   const parts = [];
   const summary = blockerSummaryHTML();
   if (summary) parts.push(summary);
-  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') parts.push(welcomeHTML());
-  parts.push(userBubbleHTML());
+  const nonRunnable = !!(view.routeResult && isNonRunnableRoute(view.routeResult.route));
+  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') {
+    if (nonRunnable) {
+      parts.push(userBubbleHTML());
+      parts.push(routeResultHTML());
+    } else {
+      parts.push(welcomeHTML());
+    }
+  } else {
+    parts.push(userBubbleHTML());
+  }
+  if (view.routeResult && view.routeResult.route === 'builtin_demo') parts.push(routeReceiptHTML());
   parts.push(planCardHTML());
   if (latestArtifact('evidence_set')) parts.push(evidenceCardHTML());
   if (view.uiPhase === 'running') {
@@ -1217,12 +1494,124 @@ function artifactsPanelHTML(items) {
 }
 
 function evidenceFullHTML(c) {
-  return `<div class="ev-full"><div class="ef-head"><span class="ef-id">${esc(c.id)}</span>${tagHtml(categoryLabel(c.category), categoryTagClass(c.category))}</div>` +
-    `<h4>${esc(c.title)}</h4><p class="ef-quote">“${esc(c.quote)}”</p>` +
-    `<div class="ef-meta">来源：${esc(c.source)}${c.authors ? ` · ${esc(c.authors)}` : ''}${c.year ? ` · ${esc(c.year)}` : ''}` +
-    `<br>相关性：${esc(RELEVANCE_ZH[c.relevance] || c.relevance)}${c.limitations ? ` · 局限：${esc(c.limitations)}` : ''}` +
-    `${c.license ? `<br>许可：${esc(truncate(c.license, 140))}` : ''}` +
-    `${c.sourceHash ? `<br>sourceHash：<span class="ref-chip">${esc(truncate(c.sourceHash, 24))}</span>` : ''}</div></div>`;
+  const rel = c.relevance ? tagHtml(`相关性：${RELEVANCE_ZH[c.relevance] || c.relevance}`, '') : '';
+  const locator = c.sourceLocator ? `<p class="ef-line ef-locator">原文定位：${esc(c.sourceLocator)}</p>` : '';
+  const hashLine = c.sourceHash
+    ? `<p class="ef-line ef-hash">内容校验：${esc(hashAlgLabel(c))} <span class="tech-chip">${esc(shortHash(c.sourceHash))}</span>${c.sourceHashTarget ? ` · 目标 ${esc(c.sourceHashTarget)}` : ''}</p>`
+    : '';
+  const refClaims = referencedClaimsForEvidence(c.id);
+  const refLine = refClaims.length > 1
+    ? `<button type="button" class="link-btn ef-refs" data-jump-claim="${esc(refClaims[0].id)}">被 ${refClaims.length} 条主张引用 ${icon('arrow-right')}</button>`
+    : '';
+  const tech = techDetailsHTML([
+    `evidenceId ${c.id}`,
+    `sourceHash ${c.sourceHash || '未提供'}`,
+    `algorithm ${c.sourceHashAlgorithm || '—'}`,
+    `target ${c.sourceHashTarget || '—'}`,
+    `license ${c.license || '未提供'}`,
+    `source ${c.source}`,
+    `url ${c.url || '未提供'}`,
+    `licenseUrl ${c.licenseUrl || '未提供'}`,
+    `quoteType ${c.quoteType || '—'}`,
+    `checkedBy ${c.checkedBy || '—'}`,
+    `checkedAt ${c.checkedAt || '—'}`
+  ]);
+  return `<div class="ev-full" data-evidence-id="${esc(c.id)}">` +
+    `<div class="ef-head"><span class="ef-tags">${tagHtml(categoryLabel(c.category), categoryTagClass(c.category))}${rel}</span></div>` +
+    `<h4>${esc(c.title)}</h4>` +
+    `<p class="ef-quote">“${esc(c.quote)}”</p>` +
+    locator + hashLine +
+    `<p class="ef-line ef-source">来源：${esc(c.source)}${c.authors ? ` · ${esc(c.authors)}` : ''}${c.year ? ` · ${esc(c.year)}` : ''}</p>` +
+    (c.limitations ? `<p class="ef-line ef-limits">局限：${esc(c.limitations)}</p>` : '') +
+    refLine + tech + `</div>`;
+}
+
+function findingReviewItemHTML(f) {
+  const info = findingStatusInfo(f);
+  const cat = CATEGORY_ZH[f.category] || '其他';
+  return `<div class="fd-item" data-finding-ref="${esc(f.id)}">` +
+    `<div class="fd-top">${tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f))}` +
+    `<span class="fd-cat">${esc(cat)}</span>${tagHtml(info.label, info.cls, 'f-status')}</div>` +
+    `<p class="fd-msg">${esc(f.message)}</p>` +
+    (f.suggestedAction ? `<p class="fd-suggest">建议：${esc(f.suggestedAction)}</p>` : '') +
+    (f.status !== 'open' ? findingResultHTML(f) : '') +
+    `<div class="fd-actions"><button type="button" class="link-btn" data-goto-finding="${esc(f.id)}">${f.status === 'open' ? '去人工闸门处理' : '查看决定'} ${icon('arrow-right')}</button></div>` +
+    `</div>`;
+}
+
+function claimDetailHTML(c, cardMap) {
+  const info = claimStatusInfo(c);
+  const counts = claimCounts(c);
+  const findings = findingsForClaim(c.id);
+  const review = latestArtifact('review');
+  const report = review?.payload?.verificationReport || null;
+  const failures = verificationFailuresForClaim(c.id);
+
+  // 1) 主张 header：状态 + 主张文本 + 真实计数
+  let html = `<div class="detail-card" data-claim-detail="${esc(c.id)}" aria-label="${esc(claimAriaLabel(c, info))}">` +
+    `<div class="dc-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>` +
+    `<span class="dc-counts">核验：${esc(info.label)} · 证据卡 ${counts.ev} 张 · 复算值 ${counts.nr} 项 · 审稿发现 ${counts.fd} 条</span></div>` +
+    `<p class="dc-text">${esc(plainTechText(c.text))}</p>`;
+
+  // 2) 证据依据
+  html += `<section class="dc-sec" data-section="evidence"><h4 class="dc-sec-title">证据依据（${counts.ev} 张证据卡）</h4>`;
+  if ((c.evidenceIds || []).length) {
+    const cardsHtml = [];
+    for (const eid of c.evidenceIds) {
+      const card = cardMap[eid];
+      if (card) cardsHtml.push(evidenceFullHTML(card));
+      else cardsHtml.push(`<div class="ev-full"><p class="ef-missing">未找到证据卡</p>${techDetailsHTML([`evidenceId ${eid}`])}</div>`);
+    }
+    const firstTwo = cardsHtml.slice(0, 2);
+    const rest = cardsHtml.slice(2);
+    html += firstTwo.join('');
+    if (rest.length) {
+      html += `<details class="ev-more"><summary>展开其余 ${rest.length} 张证据卡</summary>${rest.join('')}</details>`;
+    }
+  } else {
+    const blockerCount = findings.filter((f) => f.severity === 'blocker').length;
+    html += `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张未被证据卡或分析产物支持${blockerCount ? `，Reviewer 已生成 ${blockerCount} 条阻断发现` : ''}；需补充可核对证据、人工改写或带理由覆盖。</div>`;
+  }
+  html += `</section>`;
+
+  // 3) 复算值（numberRefs）
+  const nrs = c.numberRefs || [];
+  if (nrs.length > 0) {
+    const consistent = !!(report && report.status === 'pass' && (report.failures || []).length === 0);
+    html += `<section class="dc-sec" data-section="number-refs"><h4 class="dc-sec-title">复算值（${nrs.length} 项）</h4>` +
+      numberRefsWithMoreHTML(nrs, c, { failures, consistent }) +
+      `<p class="mini-note">复算值来自本地确定性统计产物与 Verifier 核对（按 sourcePath 读取）；相关不等于因果。</p></section>`;
+  }
+
+  // 4) 审稿发现
+  if (review) {
+    html += `<section class="dc-sec" data-section="findings"><h4 class="dc-sec-title">审稿发现（${findings.length} 条）</h4>`;
+    if (findings.length === 0) {
+      html += '<p class="mini-note">暂无针对该主张的审稿发现</p>';
+    } else {
+      const first3 = findings.slice(0, 3).map(findingReviewItemHTML).join('');
+      const rest = findings.slice(3).map(findingReviewItemHTML).join('');
+      html += `<div class="fd-list">${first3}</div>`;
+      if (rest) html += `<details class="fd-more"><summary>展开其余 ${findings.length - 3} 条审稿发现</summary><div class="fd-list">${rest}</div></details>`;
+    }
+    html += `</section>`;
+  }
+
+  // 5) 技术详情（默认折叠）
+  const techLines = [
+    `claim ${c.id}`,
+    `claimType ${c.claimType || '—'}`,
+    `section ${c.section || '—'}`,
+    `verification ${c.verification || '—'}`,
+    `evidenceIds ${(c.evidenceIds || []).join(', ') || '—'}`,
+    `artifactIds ${(c.artifactIds || []).join(', ') || '—'}`,
+    `numberRefs ${nrs.length}`,
+    `findings ${findings.map((f) => `${f.id}:${f.category}/${f.severity}/${f.status}`).join(', ') || '—'}`,
+    `note ${c.note || '—'}`,
+    report ? `verificationReport ${report.status} · failures ${(report.failures || []).map((f) => `${f.code}${f.claimId ? `(${f.claimId})` : ''}`).join(', ') || '0'}` : ''
+  ];
+  html += techDetailsHTML(techLines) + `</div>`;
+  return html;
 }
 
 function evidencePanelHTML() {
@@ -1244,36 +1633,18 @@ function evidencePanelHTML() {
     const selectedId = (view.selectedClaim && claims.some((c) => c.id === view.selectedClaim)) ? view.selectedClaim : claims[0]?.id;
     const list = claims.map((c) => {
       const info = claimStatusInfo(c);
-      return `<button type="button" class="wb-claim ${info.row}" data-claim="${esc(c.id)}" aria-pressed="${selectedId === c.id ? 'true' : 'false'}">` +
-        `<span class="wc-text">${esc(c.text)}</span>` +
-        `<span class="wc-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="ref-chip">${esc(c.id)}</span></span></button>`;
+      return `<button type="button" class="wb-claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(claimAriaLabel(c, info))}" aria-pressed="${selectedId === c.id ? 'true' : 'false'}">` +
+        `<span class="wc-text">${esc(plainTechText(c.text))}</span>` +
+        `<span class="wc-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</span></button>`;
     }).join('');
     const c = claims.find((x) => x.id === selectedId) || claims[0];
     if (!c) return sub + '<div class="wb-empty">主张尚未生成。</div>';
-    const info = claimStatusInfo(c);
-    const refs = [...(c.evidenceIds || []), ...(c.artifactIds || [])].map((r) => `<span class="ref-chip">${esc(r)}</span>`).join('');
-    const linkedFindings = findingsForClaim(c.id).map((f) => `<p class="dc-note" style="margin-top:4px">审稿发现 <span class="ref-chip">${esc(f.id)}</span> · ${esc(findingSeverityLabel(f))} · ${esc(CATEGORY_ZH[f.category] || f.category)} · <strong>${esc(findingStatusInfo(f).label)}</strong>${f.status === 'open' && f.severity !== 'blocker' ? '（不阻断定稿）' : ''}</p>`).join('');
-    let evHtml = '';
-    if ((c.evidenceIds || []).length) {
-      evHtml = c.evidenceIds.map((eid) => cardMap[eid] ? evidenceFullHTML(cardMap[eid]) : `<div class="ev-full"><span class="ef-id">${esc(eid)}</span> 未找到证据卡</div>`).join('');
-    } else {
-      const blockerIds = findingsForClaim(c.id).filter((f) => f.severity === 'blocker').map((f) => f.id);
-      evHtml = `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张未被证据卡或分析产物支持${blockerIds.length ? `，Reviewer 已生成 ${esc(blockerIds.join('、'))}` : ''}；需补充可核对证据、人工改写或带理由覆盖。</div>`;
-    }
-    const numberRefs = (c.numberRefs || []).length
-      ? `<div class="claim-foot" style="margin-bottom:4px">${c.numberRefs.map((n) => `<span class="ref-chip" title="${esc(n.sourcePath || '')}">${esc(n.name)} = ${esc(typeof n.value === 'number' ? fmt(n.value, 4) : n.value)} @ ${esc(n.sourceArtifactId)}</span>`).join('')}</div>`
-      : '';
-    const detail = `<div class="detail-card"><h3>${esc(c.section || 'claim')} · ${esc(c.id)}<span class="claim-flag ${info.cls}">${esc(info.label)}</span></h3>` +
-      `<p class="dc-text">${esc(c.text)}</p>` +
-      `<p class="dc-note">${esc(c.note || '—')}</p>` +
-      `<div class="claim-foot" style="margin-bottom:4px"><span class="ref-chip">${esc(c.claimType || '—')}</span><span class="ref-chip">${esc(c.verification)}</span>${refs}</div>` +
-      numberRefs + linkedFindings + evHtml + `</div>`;
-    return sub + `<p class="wb-summary"><span>点击主张查看证据卡与审稿状态</span><span>${claims.length} 条主张</span></p>` +
-      `<div class="wb-list">${list}</div>${detail}`;
+    return sub + `<p class="wb-summary"><span>点击主张查看证据依据、复算值与审稿发现</span><span>${claims.length} 条主张</span></p>` +
+      `<div class="wb-list">${list}</div>${claimDetailHTML(c, cardMap)}`;
   }
   const countText = cards.reduce((acc, c) => { acc[c.category] = (acc[c.category] || 0) + 1; return acc; }, {});
   const summary = `${cards.length} 张证据卡 · ${Object.entries(countText).map(([k, v]) => `${categoryLabel(k)} ${v}`).join('、')}`;
-  return sub + `<p class="wb-summary"><span>${esc(summary)}</span><span>${esc(evidenceSet.id)}</span></p>` +
+  return sub + `<p class="wb-summary"><span>${esc(summary)}</span>${techChip(evidenceSet.id)}</p>` +
     cards.map((c) => evidenceFullHTML(c)).join('');
 }
 
@@ -1286,28 +1657,42 @@ function gatePanelHTML() {
   const blockers = findings.filter((f) => f.severity === 'blocker');
   const open = openBlockersIn(findings);
   const handled = blockers.length - open.length;
+  const claims = s.claims || [];
   const summary = `<div class="wb-summary"><span>阻断项已处理 ${handled} / ${blockers.length}</span><span>${open.length > 0 ? '等待人工决定' : '闸门已完成'}</span></div>`;
   const rows = findings.map((f) => {
     const info = findingStatusInfo(f);
     const isBlocker = f.severity === 'blocker';
     const decision = lastDecisionForFinding(f.id);
+    const claim = f.claimId ? claims.find((c) => c.id === f.claimId) : null;
+    const claimInfo = claim ? claimStatusInfo(claim) : null;
+    const claimLine = claim
+      ? `<div class="fc-claim"><span class="fc-claim-label">涉及主张</span><span class="fc-claim-text">${esc(truncate(plainTechText(claim.text), 120))}</span>` +
+        `${tagHtml(claimInfo.label, claimInfo.cls, 'f-status')}</div>`
+      : '';
+    const suggestLine = f.suggestedAction ? `<p class="fc-msg"><b>建议动作：</b>${esc(f.suggestedAction)}</p>` : '';
     const resultLine = f.status !== 'open' ? findingResultHTML(f)
-      : (!isBlocker ? `<div class="f-readonly">提示项（${esc(f.severity)}）不阻断定稿，保持 open 披露。</div>` : '');
+      : (!isBlocker ? `<div class="f-readonly">提示项不阻断定稿，保持公开披露。</div>` : '');
+    const tech = techDetailsHTML([
+      `finding ${f.id}`,
+      f.claimId ? `claim ${f.claimId}` : '',
+      `category ${f.category}`,
+      `severity ${f.severity}`,
+      `status ${f.status}`,
+      decision ? `decision ${decision.action}` : ''
+    ]);
     return `<div class="finding-card" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}" data-panel-finding="${esc(f.id)}">` +
       `<div class="fc-top">${tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f))}` +
-      `<span class="ref-chip">${esc(f.id)}</span>${f.claimId ? `<span class="ref-chip">${esc(f.claimId)}</span>` : ''}` +
       tagHtml(info.label, info.cls, 'f-status') + `</div>` +
       `<div class="fc-title">${esc(CATEGORY_ZH[f.category] || f.category)}</div>` +
       `<p class="fc-msg">${esc(f.message)}</p>` +
-      `<p class="fc-msg">${esc(isBlocker ? '阻断定稿' : '不阻断定稿')}${f.suggestedAction ? ` · 建议动作：${esc(f.suggestedAction)}` : ''}${decision ? ` · 最近决定：${esc(decision.action)}` : ''}</p>` +
-      resultLine +
+      suggestLine + claimLine + gateEvidenceDetailsHTML(f) + resultLine +
       `<div class="fc-actions">` +
       `<button type="button" class="link-btn" data-goto-finding="${esc(f.id)}">${f.status === 'open' ? '在对话流中处理' : '查看决定'} ${icon('arrow-right')}</button>` +
-      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据 ${icon('arrow-right')}</button>` : '') +
-      `</div></div>`;
+      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据链 ${icon('arrow-right')}</button>` : '') +
+      `</div>${tech}</div>`;
   }).join('');
   return summary + `<div class="wb-list">${rows}</div>` +
-    '<p class="mini-note">人工忽略会记录为 overridden（人工覆盖），与 accept_fix / edit 区分，不算系统通过；只有 open blocker 阻断定稿。</p>' +
+    '<p class="mini-note">人工忽略会记录为人工覆盖，与接受修改 / 人工改写区分，不算系统通过；只有未处理的阻断项阻止定稿。</p>' +
     techDetailsHTML(['finding/clm 技术 ID 保留可追溯', 'accept_fix / edit / override / overridden 为契约动作枚举']);
 }
 
@@ -1363,6 +1748,10 @@ function autoSizeInput() {
   const ta = $('#questionInput');
   if (!ta) return;
   const minH = view.lastMobile ? 36 : 42;
+  if (!ta.value) {
+    ta.style.height = `${minH}px`;
+    return;
+  }
   ta.style.height = 'auto';
   const h = Math.max(minH, Math.min(108, ta.scrollHeight || minH));
   ta.style.height = `${h}px`;
@@ -1650,7 +2039,88 @@ function scheduleNextStep() {
   }, STEP_YIELD_MS);
 }
 
+function clearRouteAnnounce() {
+  const ra = $('#routeAnnounce');
+  if (ra) ra.textContent = '';
+}
+
+function focusRouteResultCard() {
+  const title = document.getElementById('routeResultTitle');
+  if (title) {
+    try { title.focus({ preventScroll: true }); } catch { title.focus(); }
+  }
+  const stream = $('#stream');
+  const card = document.getElementById('routeResult');
+  if (stream && card) {
+    const sRect = stream.getBoundingClientRect();
+    const cRect = card.getBoundingClientRect();
+    const delta = cRect.top - sRect.top - 8;
+    if (Math.abs(delta) > 0.5) stream.scrollTop += delta;
+  }
+  const r = view.routeResult;
+  const copy = r && ROUTE_RESULT_COPY[r.route];
+  const ann = $('#routeAnnounce');
+  if (ann && copy) {
+    const first = copy.reason.split('。')[0] + '。';
+    ann.textContent = `路由结果：${copy.title}。${first}`;
+  }
+}
+
+function presentRouteResult(route, q, input) {
+  clearRunTimer();
+  view.runToken += 1;
+  if (view.uiPhase !== 'idle') {
+    // 从完成/失败态重新提交不可运行问题时，只回到空态基线；不启动新运行、不写事件/产物/导出。
+    view.runtime = createRuntime(DEFAULT_QUESTION);
+    view.snapshot = view.runtime.snapshot();
+    view.activeQuestion = '';
+    view.gateForm = null;
+    view.expandedFinding = null;
+    view.selectedClaim = null;
+    view.selectedEvidence = null;
+    view.selectedArtifact = null;
+    view.wbTab = 'artifacts';
+    view.keepScroll = false;
+    view.scrollToGate = false;
+    view.finalizedUi = false;
+    view.exportData = null;
+    view.replayResult = null;
+    view.blockerIntroShown = false;
+    view.mobileSummaryOpen = false;
+    view.exportPreviewOpen = false;
+    view.gateBarAnimate = false;
+    const ga = $('#gateAnnouncement');
+    if (ga) ga.textContent = '';
+  }
+  hideToast();
+  view.uiPhase = 'idle';
+  view.currentStepId = null;
+  view.question = q;
+  if (input) input.value = q;
+  view.routeResult = { route: route.route, reasonCode: route.reasonCode, question: q };
+  renderAll();
+  focusRouteResultCard();
+  return false;
+}
+
+function scrollToPlanAndFocus() {
+  const stream = $('#stream');
+  const card = document.getElementById('planCard');
+  if (card && stream) {
+    const sRect = stream.getBoundingClientRect();
+    const cRect = card.getBoundingClientRect();
+    const delta = cRect.top - sRect.top - 8;
+    if (Math.abs(delta) > 0.5) stream.scrollTop += delta;
+  }
+  const q = document.getElementById('planQuestion');
+  if (q) {
+    try { q.focus({ preventScroll: true }); } catch { q.focus(); }
+  }
+}
+
 function resetRunUiState(question) {
+  view.routeResult = null;
+  clearRouteAnnounce();
   view.question = question;
   view.activeQuestion = question;
   view.runtime = createRuntime(question);
@@ -1674,19 +2144,37 @@ function resetRunUiState(question) {
   if (ann) ann.textContent = '';
 }
 
-function beginRun(rawQuestion) {
+function beginRun(rawQuestion, options) {
+  const opts = options || {};
   const input = $('#questionInput');
   const q = String(rawQuestion == null ? (input ? input.value : '') : rawQuestion).trim();
   if (!q) {
+    if (view.routeResult) {
+      view.routeResult = null;
+      clearRouteAnnounce();
+      renderAll();
+    }
     showToast(EMPTY_INPUT_HINT);
     if (input) input.focus();
     return false;
   }
-  if (input) input.value = q;
+  // 运行前路由/范围守卫：只有规范化精确匹配内置 UCI 示例问题（或显式内置演示入口）才启动 7 阶段。
+  const route = routeQuestion(q);
+  if (route.route !== 'builtin_demo') {
+    return presentRouteResult(route, q, input);
+  }
+  // 内置演示始终以运行时内置问题为唯一输入（规范化变体归一到 DEFAULT_QUESTION）。
+  const runQ = DEFAULT_QUESTION;
+  if (input) input.value = runQ;
   hideToast();
   clearRunTimer();
   view.runToken += 1;
-  resetRunUiState(q);
+  resetRunUiState(runQ);
+  view.routeResult = {
+    route: 'builtin_demo',
+    reasonCode: opts.source === 'entry' ? 'explicit_builtin_demo_entry' : route.reasonCode,
+    question: runQ
+  };
   view.uiPhase = 'running';
   view.currentStepId = 'frame';
   renderAll();
@@ -1697,7 +2185,7 @@ function beginRun(rawQuestion) {
 function loadBuiltInDemo() {
   const input = $('#questionInput');
   if (input) input.value = DEFAULT_QUESTION;
-  beginRun(DEFAULT_QUESTION);
+  beginRun(DEFAULT_QUESTION, { source: 'entry' });
 }
 
 function startOrResumeRun() {
@@ -1735,14 +2223,26 @@ function stepRun() {
     const input = $('#questionInput');
     const q = ((input && input.value) || '').trim();
     if (!q) {
+      if (view.routeResult) {
+        view.routeResult = null;
+        clearRouteAnnounce();
+        renderAll();
+      }
       showToast(EMPTY_INPUT_HINT);
       if (input) input.focus();
       return;
     }
-    if (input) input.value = q;
+    const route = routeQuestion(q);
+    if (route.route !== 'builtin_demo') {
+      presentRouteResult(route, q, input);
+      return;
+    }
+    const runQ = DEFAULT_QUESTION;
+    if (input) input.value = runQ;
     clearRunTimer();
     view.runToken += 1;
-    resetRunUiState(q);
+    resetRunUiState(runQ);
+    view.routeResult = { route: 'builtin_demo', reasonCode: route.reasonCode, question: runQ };
     view.uiPhase = 'paused';
     view.currentStepId = null;
   }
@@ -1988,12 +2488,14 @@ function selectClaim(claimId) {
 
 // ---------------- 新建研究（最小本地数据画像实现） ----------------
 
-function openNewModal() {
+function openNewModal(triggerEl) {
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
   view.wbWidth = WB_WIDTH_DEFAULT;
   syncLayout();
+  view.newModalMode = 'new';
+  view.newModalTrigger = triggerEl || document.getElementById('btnNew');
   view.newModalOpen = true;
   view.newModalError = null;
   view.newModalResult = null;
@@ -2002,14 +2504,33 @@ function openNewModal() {
   if (q) q.focus();
 }
 
+function openQuickProfileModal(triggerEl) {
+  view.wbOpen = false;
+  view.mobileWbOpen = false;
+  view.mobileAgentsOpen = false;
+  view.wbWidth = WB_WIDTH_DEFAULT;
+  syncLayout();
+  view.newModalMode = 'quick';
+  view.newModalTrigger = triggerEl || document.getElementById('btnQuickProfile');
+  view.newModalOpen = true;
+  view.newModalError = null;
+  view.newModalResult = null;
+  renderNewModal();
+  const csv = $('#newCsv');
+  if (csv) csv.focus();
+}
+
 function closeNewModal() {
   if (!view.newModalOpen) return;
   view.newModalOpen = false;
   const modal = $('#newModal');
   modal.hidden = true;
   modal.innerHTML = '';
-  const btn = $('#btnNew');
-  if (btn) btn.focus();
+  const trigger = view.newModalTrigger;
+  view.newModalTrigger = null;
+  view.newModalMode = 'new';
+  const target = trigger && trigger.isConnected ? trigger : document.getElementById('btnNew');
+  if (target && typeof target.focus === 'function') target.focus();
 }
 
 function renderNewModal() {
@@ -2019,6 +2540,7 @@ function renderNewModal() {
     modal.innerHTML = '';
     return;
   }
+  const quick = view.newModalMode === 'quick';
   let resultHTML = '';
   if (view.newModalResult) {
     const r = view.newModalResult;
@@ -2029,11 +2551,14 @@ function renderNewModal() {
         ? `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
           `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
+      const note = quick || r.quick
+        ? `<p class="warn-note">${esc(QUICK_RESULT_NOTE)}</p>` +
+          techDetailsHTML(['路由 local_profile（仅本地画像）', '材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'])
+        : `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
+          techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
         `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
-        `<div style="margin-top:8px">${stats}</div>` +
-        `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
-        techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
+        `<div style="margin-top:8px">${stats}</div>` + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
         `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>` +
@@ -2043,18 +2568,29 @@ function renderNewModal() {
         `<p class="warn-note">需要补充资料或数据（可粘贴 CSV 进行本地数据画像），完整检索/审稿/定稿需要模型（模型适配器为 P1）；当前不会编造证据或引用。可关闭后使用内置演示任务运行完整 7 阶段。</p>` +
         techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
     }
-    resultHTML = `<div class="local-result" id="localResult"><h3>本地基础产物（最小能力）：${esc(r.question)}</h3>${body}</div>`;
+    const resultTitle = quick || r.quick
+      ? `本地数据画像（仅本地）：${esc(r.question)}`
+      : `本地基础产物（最小能力）：${esc(r.question)}`;
+    resultHTML = `<div class="local-result" id="localResult"><h3>${resultTitle}</h3>${body}</div>`;
   }
+  const title = quick ? '快速画像 · 本地 CSV' : '新建研究 · 本地数据画像（最小能力）';
+  const subtitle = quick
+    ? '只在本机浏览器内解析 CSV，生成列类型、缺失计数与描述统计；不上传、不保存、不调用模型，也不进入 7 阶段，不生成证据卡或引用。'
+    : '输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；全部在浏览器本地处理，不上传、不保存，也不调用模型。完整 7 阶段需要补充资料或模型，无法完成处会明确标注。';
+  const fields = quick
+    ? `<div class="field"><label for="newCsv">本地 CSV（必填；第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="4" spellcheck="false" placeholder="粘贴本地 CSV（第一行表头，逗号或分号分隔）"></textarea></div>` +
+      `<div class="field"><label for="newQuestion">这组数据想了解什么（可选）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="可选：例如这组数据的学习时间与成绩分布"></textarea></div>`
+    : `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
+      `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
+      `<div class="field"><label for="newNotes">粘贴资料 / 笔记（可选）</label><textarea id="newNotes" rows="2" spellcheck="false" placeholder="可选：粘贴本地资料（仅在页面内存中，不上传）"></textarea></div>`;
+  const submitLabel = quick ? '生成基础画像（本地）' : '生成基础产物（本地）';
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">` +
-    `<div class="modal-head"><h2 id="newTitle">新建研究 · 本地数据画像（最小能力）</h2>` +
+    `<div class="modal-head"><h2 id="newTitle">${esc(title)}</h2>` +
     `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">${icon('close')}</button></div>` +
-    `<p class="modal-sub">输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；全部在浏览器本地处理，不上传、不保存，也不调用模型。完整 7 阶段需要补充资料或模型，无法完成处会明确标注。</p>` +
+    `<p class="modal-sub">${esc(subtitle)}</p>` +
     (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
-    `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
-    `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
-    `<div class="field"><label for="newNotes">粘贴资料 / 笔记（可选）</label><textarea id="newNotes" rows="2" spellcheck="false" placeholder="可选：粘贴本地资料（仅在页面内存中，不上传）"></textarea></div>` +
-    resultHTML +
-    `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">生成基础产物（本地）</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
+    fields + resultHTML +
+    `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">${esc(submitLabel)}</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
     `</div>`;
   modal.hidden = false;
   if (view.newModalResult) modal.scrollTop = modal.scrollHeight;
@@ -2069,13 +2605,82 @@ function restoreNewFields(q, csv, notes) {
   if (nEl) nEl.value = notes;
 }
 
+function profileFromCsv(csv) {
+  let table;
+  try {
+    table = parseCsv(csv, { delimiter: 'auto', hasHeader: true });
+  } catch (err) {
+    return { ok: false, error: `CSV 解析失败：${err && err.message ? err.message : String(err)}` };
+  }
+  if (!table.columns.length || table.rowCount === 0) {
+    return { ok: false, error: 'CSV 没有可解析的数据行或表头；请检查格式。' };
+  }
+  const columns = table.columns.map((name) => {
+    const values = table.rows.map((row) => row[name]);
+    const nonMissing = values.filter((v) => !(v === null || v === undefined || String(v).trim() === ''));
+    const numeric = nonMissing.length > 0 && nonMissing.every((v) => coerceNumber(v) !== null);
+    const missingCount = numeric
+      ? values.filter((v) => coerceNumber(v) === null).length
+      : values.filter((v) => v === null || v === undefined || String(v).trim() === '').length;
+    return {
+      name,
+      type: numeric ? 'numeric' : 'categorical',
+      missingCount,
+      uniqueCount: new Set(nonMissing.map((v) => String(v))).size,
+      values,
+      numeric
+    };
+  });
+  const stats = columns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
+  return {
+    ok: true,
+    rowCount: table.rowCount,
+    columnCount: table.columnCount,
+    columns: columns.map(({ name, type, missingCount, uniqueCount }) => ({ name, type, missingCount, uniqueCount })),
+    stats
+  };
+}
+
 function submitNewResearch() {
+  const quick = view.newModalMode === 'quick';
   const rawQ = $('#newQuestion')?.value || '';
   const rawCsv = $('#newCsv')?.value || '';
   const rawNotes = $('#newNotes')?.value || '';
   const q = rawQ.trim();
   const csv = rawCsv.trim();
   const notes = rawNotes.trim();
+  const focusCsv = () => { const el = $('#newCsv'); if (el) el.focus(); };
+  if (quick) {
+    if (!csv) {
+      view.newModalError = '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。';
+      renderNewModal();
+      restoreNewFields(rawQ, rawCsv, rawNotes);
+      focusCsv();
+      return;
+    }
+    const profile = profileFromCsv(csv);
+    if (!profile.ok) {
+      view.newModalError = profile.error;
+      renderNewModal();
+      restoreNewFields(rawQ, rawCsv, rawNotes);
+      focusCsv();
+      return;
+    }
+    view.newModalError = null;
+    view.newModalResult = {
+      question: q || '本地 CSV 数据',
+      hasCsv: true,
+      hasNotes: false,
+      quick: true,
+      rowCount: profile.rowCount,
+      columnCount: profile.columnCount,
+      columns: profile.columns,
+      stats: profile.stats
+    };
+    renderNewModal();
+    restoreNewFields(rawQ, rawCsv, rawNotes);
+    return;
+  }
   if (!q) {
     view.newModalError = '请输入研究问题（必填）。';
     renderNewModal();
@@ -2086,46 +2691,21 @@ function submitNewResearch() {
   }
   view.newModalError = null;
   if (csv) {
-    let table;
-    try {
-      table = parseCsv(csv, { delimiter: 'auto', hasHeader: true });
-    } catch (err) {
-      view.newModalError = `CSV 解析失败：${err && err.message ? err.message : String(err)}`;
+    const profile = profileFromCsv(csv);
+    if (!profile.ok) {
+      view.newModalError = profile.error;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       return;
     }
-    if (!table.columns.length || table.rowCount === 0) {
-      view.newModalError = 'CSV 没有可解析的数据行或表头；请检查格式。';
-      renderNewModal();
-      restoreNewFields(rawQ, rawCsv, rawNotes);
-      return;
-    }
-    const columns = table.columns.map((name) => {
-      const values = table.rows.map((row) => row[name]);
-      const nonMissing = values.filter((v) => !(v === null || v === undefined || String(v).trim() === ''));
-      const numeric = nonMissing.length > 0 && nonMissing.every((v) => coerceNumber(v) !== null);
-      const missingCount = numeric
-        ? values.filter((v) => coerceNumber(v) === null).length
-        : values.filter((v) => v === null || v === undefined || String(v).trim() === '').length;
-      return {
-        name,
-        type: numeric ? 'numeric' : 'categorical',
-        missingCount,
-        uniqueCount: new Set(nonMissing.map((v) => String(v))).size,
-        values,
-        numeric
-      };
-    });
-    const stats = columns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
     view.newModalResult = {
       question: q,
       hasCsv: true,
       hasNotes: !!notes,
-      rowCount: table.rowCount,
-      columnCount: table.columnCount,
-      columns: columns.map(({ name, type, missingCount, uniqueCount }) => ({ name, type, missingCount, uniqueCount })),
-      stats
+      rowCount: profile.rowCount,
+      columnCount: profile.columnCount,
+      columns: profile.columns,
+      stats: profile.stats
     };
   } else {
     view.newModalResult = { question: q, hasCsv: false, hasNotes: !!notes };
@@ -2155,6 +2735,9 @@ function resetDemo(showMsg) {
   view.currentStepId = null;
   view.question = '';
   view.activeQuestion = '';
+  view.routeResult = null;
+  view.newModalMode = 'new';
+  view.newModalTrigger = null;
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.wbTab = 'artifacts';
@@ -2175,6 +2758,7 @@ function resetDemo(showMsg) {
   view.scrollToGate = false;
   const ann = $('#gateAnnouncement');
   if (ann) ann.textContent = '';
+  clearRouteAnnounce();
   const input = $('#questionInput');
   if (input) input.value = '';
   renderAll();
@@ -2186,11 +2770,49 @@ function resetDemo(showMsg) {
 function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
-      '[data-load-demo],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
+      '[data-load-demo],[data-quick-profile],[data-route-action],[data-goto-artifact],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
       '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-quick-profile')) {
+      openQuickProfileModal(target);
+      return;
+    }
+    if (target.hasAttribute('data-route-action')) {
+      const action = target.getAttribute('data-route-action');
+      if (action === 'use-demo') {
+        loadBuiltInDemo();
+        return;
+      }
+      if (action === 'open-quick-profile') {
+        openQuickProfileModal(target);
+        return;
+      }
+      if (action === 'focus-input') {
+        const inp = $('#questionInput');
+        if (inp) {
+          inp.focus();
+          const len = inp.value.length;
+          try { inp.setSelectionRange(len, len); } catch { /* ignore */ }
+        }
+        return;
+      }
+      if (action === 'scroll-plan') {
+        scrollToPlanAndFocus();
+        return;
+      }
+      return;
+    }
+    if (target.hasAttribute('data-goto-artifact')) {
+      view.wbTab = 'artifacts';
+      view.selectedArtifact = target.getAttribute('data-goto-artifact') || 'analysis';
+      view.keepScroll = true;
+      renderStream();
+      renderWorkbench();
+      openWbForContext();
+      return;
+    }
     if (target.hasAttribute('data-toggle-summary')) {
       view.mobileSummaryOpen = !view.mobileSummaryOpen;
       view.keepScroll = true;
@@ -2493,7 +3115,7 @@ function bindEvents() {
   $('#btnPause').addEventListener('click', pauseRun);
   $('#btnStep').addEventListener('click', stepRun);
   $('#btnReset').addEventListener('click', () => resetDemo(true));
-  $('#btnNew').addEventListener('click', openNewModal);
+  $('#btnNew').addEventListener('click', (e) => openNewModal(e.currentTarget));
   $('#btnWbToggle').addEventListener('click', toggleWorkbench);
   $('#btnWbClose').addEventListener('click', closeWorkbench);
   $('#btnMobileAgents').addEventListener('click', () => {

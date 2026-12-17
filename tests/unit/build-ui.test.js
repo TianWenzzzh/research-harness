@@ -65,9 +65,10 @@ test('build.mjs：单文件内联数据/运行时，可复现、零外部依赖/
   for (const needle of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl', '回放本次运行', 'HUMAN_GATE', 'demo-aux-group', '演示辅助', '最小能力', '已知限制']) {
     assert.ok(html.includes(needle), `单文件产物缺少：${needle}`);
   }
-  for (const removed of ['research-archive', '快捷追问', 'btnFollow', '最近任务', '演示占位', '设计稿占位', '方向稿占位', '示例问题', '占位']) {
+  for (const removed of ['research-archive', '快捷追问', 'btnFollow', '最近任务', '演示占位', '设计稿占位', '方向稿占位', '示例问题库', '快捷问题', '占位']) {
     assert.equal(html.includes(removed), false, `C2 占位/非 P0 元素未按 c2-spec 清理：${removed}`);
   }
+  assert.equal(/id="quickChips"|class="quick-row"/.test(html), false, '不得新增示例问题 chips/快捷追问区');
 
   // release/study-agent.html 必须与当前源码构建结果一致（防止提交陈旧产物）
   const releasePath = path.join(root, 'release/study-agent.html');
