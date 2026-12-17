@@ -1,11 +1,18 @@
 # Study Agent · 科研协作 Harness
 
 > **先做好科研 Agent 底座，再做好全流程的科研协作 Harness。**  
-> 状态：G1 可点原型阶段（2026-12-16）。纯 JS Harness 底座、内置演示任务与单文件工作台 `release/study-agent.html` 已落地；T-09 红队 finding 已修复待红队复验（Node 单测/既有红队断言通过，真实 Chrome 主流程验收脚本 40/40）；**真人测试仍为 0**，自定义研究仅最小本地能力，G1 Gate 尚未签核。**未提交比赛、未发帖、未公开部署。**
+> 状态：G1 可点原型阶段（2026-12-17 口径同步）。纯 JS Harness 底座、内置演示任务与单文件工作台 `release/study-agent.html` 已落地；T-09 红队 finding 已修复待红队复验（Node 单测/既有红队断言通过，真实 Chrome 主流程验收脚本 40/40）；**1 位用户自由反馈；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**（结构化真人测试仍为 0，自由反馈见 [docs/research/user-test-notes-20261217.md](docs/research/user-test-notes-20261217.md)）；自定义研究仅最小本地能力。**未提交比赛、未发帖、未公开部署。**
 
 ## 一句话
 
 给本科生 / 研究生做课程论文、开题、小论文与竞赛用的科研工作台：输入一个研究问题和自己的材料，一支分工明确的科研智能体团队在同一个共享工作区里协作——界定问题、检索证据、设计方法、分析数据、写证据链草稿、互相审稿；每一步留下可核对的产物与依据，关键处由人拍板，整次运行可回放、可导出研究档案。
+
+### 定位边界（2026-12-17）
+
+- 当前定位是**科研协作 Harness + 内置数据分析演示**；内置演示任务是数据分析场景，不对外写成“读文献/写论文平台”。
+- 内置证据卡共 5 条：真实公开证据仅 3 条 UCI 来源 + 2 条 `demo_corpus`（演示语料·非真实文献）。
+- **文献检索、论文全文写作、模型调用不在本版**；模型适配器为 P1 可选能力，当前版本不调用模型。
+- 真人反馈口径：**1 位用户自由反馈；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；反馈→改动见 [docs/research/feedback-to-change-20261217.md](docs/research/feedback-to-change-20261217.md)。
 
 ## 为什么是 Harness，不是另一个科研聊天框
 
@@ -22,8 +29,8 @@
 - [x] 新仓库骨架与简报 / 架构 / 路线图 / 契约草案
 - [ ] 负责人确认工作名与首期演示任务（G0）
 - [ ] M0 科研 Agent 底座（纯 JS 运行时 + 测试）
-- [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）—— 单文件工作台（T-07B）与 Chrome 验收已交付，待设计复验/真人测试与 Gate 签核
-- [ ] 真人测试、发布候选、官方材料与提交（提交由负责人本人执行）
+- [ ] G1 可点原型（一条完整演示任务：问题 → 证据 → 设计 → 分析 → 草稿 → 审稿 → 人工闸门 → 导出）—— 单文件工作台（T-07B）与 Chrome 验收已交付，待设计复验/结构化真人测试与 Gate 签核
+- [ ] 结构化真人测试（5 秒/60 秒/T0-T1）、发布候选、官方材料与提交（提交由负责人本人执行）
 
 ## 底座用法（T-03 / T-06）
 
@@ -54,7 +61,7 @@
 - 人工闸门：`override` 必须填写非空理由并记为 `overridden`（不算系统通过）；存在 open blocker 时禁止定稿与导出；审稿发现展示按 `blocker → major → minor` 排序。
 - 导出：`research-dossier.md`、`run-bundle.json`、`trace.jsonl` 均为由 runtime `exportRun()` 生成的真实文件下载（非占位）。
 - **新建研究（当前仅为 P0-5 最小本地能力）**：只解析粘贴的 CSV 生成列画像/描述统计（`user_provided` 标签，仅本地内存、不上传、不持久化）；不执行完整自定义研究的证据检索、证据链草稿、审稿与档案导出，无法完成处明确显示“需要补充资料/需要模型”（模型适配器为 P1）。完整 7 阶段当前只绑定内置演示任务，不能把该入口误解为完整自定义研究。
-- **已知限制**：导出与新建弹窗已做 focus trap（Tab/Shift+Tab 循环、Esc 关闭并返回触发按钮）；移动工作台抽屉未做 focus trap；未做读屏器（NVDA/VoiceOver）人工走查；自动对比度扫描不等于无障碍合规；真人 5 秒/60 秒测试仍为 0；不联网、不调用模型。
+- **已知限制**：导出与新建弹窗已做 focus trap（Tab/Shift+Tab 循环、Esc 关闭并返回触发按钮）；移动工作台抽屉未做 focus trap；未做读屏器（NVDA/VoiceOver）人工走查；自动对比度扫描不等于无障碍合规；1 位用户自由反馈（非结构化），结构化 5 秒/60 秒/T0-T1 仍为 0/0，G1 Gate 尚未签核；不联网、不调用模型。
 
 ### 内置演示运行
 
@@ -151,6 +158,8 @@ steps.transition('scout', 'done', { session, actor: 'conductor' });
 - [docs/repo-guide.md](docs/repo-guide.md)：仓库与 Agent Team 协作指南
 - [docs/team-work-spec.md](docs/team-work-spec.md)：Agent Team 唯一工作规范与 4 个角色设定（配置阶段用）
 - [docs/research/user-test-kit.md](docs/research/user-test-kit.md)：真人测试工具包
+- [docs/research/user-test-notes-20261217.md](docs/research/user-test-notes-20261217.md)：用户反馈记录（1 位用户自由反馈，逐字保留）
+- [docs/research/feedback-to-change-20261217.md](docs/research/feedback-to-change-20261217.md)：反馈→改动追踪（F-01–F-04）
 
 ## 红线（对所有角色）
 
