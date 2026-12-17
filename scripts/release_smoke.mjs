@@ -838,7 +838,7 @@ async function main() {
           const clone = document.body.cloneNode(true);
           clone.querySelectorAll('#workbench, #exportModal, #newModal, .tech-details, .tech-chip, .ref-chip, script, style, .sr-only').forEach((n) => n.remove());
           const text = clone.innerText || '';
-          const forbidden = ['fnd-', 'clm-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE'];
+          const forbidden = ['fnd-', 'clm-', 'art-', 'ev-', 'mission-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE'];
           return forbidden.filter((w) => text.includes(w));
         })(),
         announcement: (() => {
@@ -1168,7 +1168,7 @@ async function main() {
           const clone = document.body.cloneNode(true);
           clone.querySelectorAll('#workbench, #exportModal, #newModal, .tech-details, .tech-chip, .ref-chip, script, style, .sr-only').forEach((n) => n.remove());
           const t = clone.innerText || '';
-          const forbidden = ['fnd-', 'clm-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE'];
+          const forbidden = ['fnd-', 'clm-', 'art-', 'ev-', 'mission-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE'];
           return forbidden.filter((w) => t.includes(w));
         })(),
         findingStatuses: ${JSON.stringify(expectedBlockers.map((b) => b.id))}.map((id) => ({ id, status: document.querySelector('.finding[data-finding="' + id + '"]')?.getAttribute('data-status') })),
@@ -1477,7 +1477,8 @@ async function main() {
         runText: document.getElementById('btnRun').textContent.trim(),
         pauseDisabled: document.getElementById('btnPause').disabled,
         cards: Array.from(document.querySelectorAll('#streamInner [data-card]')).map((el) => el.getAttribute('data-card')),
-        planRef: document.querySelector('#planCard .ref-chip')?.textContent
+        planRef: document.querySelector('#planCard .ref-chip')?.textContent,
+        planTech: document.querySelector('#planCard .tech-details')?.textContent || ''
       })`);
       // 继续后立刻暂停（同一事件循环内阻止下一阶段定时器触发）
       await click('#btnRun');
@@ -1494,7 +1495,8 @@ async function main() {
       await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, '继续运行到闸门', 15000);
       const ok = afterStep.chip.includes('已暂停') && afterStep.progress === '1 / 7 完成' &&
         afterStep.frameClass.includes('done') && afterStep.runText.includes('继续') &&
-        afterStep.pauseDisabled === true && afterStep.planRef === 'art-mission-brief-v1' &&
+        afterStep.pauseDisabled === true && afterStep.planRef === '研究简报已生成' &&
+        afterStep.planTech.includes('art-mission-brief-v1') &&
         afterPause.chip.includes('已暂停') && afterPause.progress === '1 / 7 完成' &&
         afterStep2.includes('已暂停') && afterStep2.includes('阶段 3/7');
       return { ok, detail: { afterStep, afterPause, afterStep2 } };
@@ -1741,7 +1743,13 @@ async function main() {
         mechCount: document.querySelectorAll('#welcomeCard .welcome-mech').length,
         mechOverflow: Array.from(document.querySelectorAll('#welcomeCard .welcome-mech')).some((e) => e.getBoundingClientRect().right > innerWidth + 1),
         loadDemoPresent: !!document.getElementById('btnLoadDemo'),
-        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display
+        resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display,
+        streamScrollTop: document.getElementById('stream').scrollTop,
+        streamRect: (() => { const r = document.getElementById('stream').getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; })(),
+        idleKeyRects: ['welcomeTitle', 'welcomeLead', 'btnLoadDemo'].map((id) => {
+          const r = document.getElementById(id).getBoundingClientRect();
+          return { id, top: r.top, bottom: r.bottom };
+        })
       })`);
       // 320 空输入提示 Toast 顶部居中，不与 Composer 重叠
       await click('#btnRun');
@@ -1903,8 +1911,11 @@ async function main() {
         blocked.summary.toggleControls === 'blockerSummaryList' &&
         blocked.summary.listDisplay === 'none' &&
         blocked.summary.maxHeight === 'none';
+      const idleKeysInStream = idle.streamScrollTop === 0 &&
+        idle.idleKeyRects.every((r) => r.top >= idle.streamRect.top - 1 && r.bottom <= idle.streamRect.bottom + 1 && r.top >= -1 && r.bottom <= 640 + 1);
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent &&
+        idleKeysInStream &&
         idle.welcomePadding === '16px 13px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '12.5px' &&
         idle.boundarySize === '10.5px' && idle.boundaryVisible &&
         idle.loadBtnInViewport && idle.loadBtnWidth >= 260 && idle.loadBtnMinHeight === '40px' &&
@@ -1942,6 +1953,24 @@ async function main() {
         await waitFor(`document.querySelector('.finding[data-finding="${b.id}"]')?.getAttribute('data-status') === 'resolved'`, `320 accept ${b.id}`, 8000);
       }
       await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, '320 可定稿', 15000);
+      // RT-T12D-02/03：全部 accept（含 no_evidence fnd-005）后主可见文案降噪，修订文案不含 clm-，原始 ID 不裸露
+      const readyScan = await evaluate(`(() => {
+        const clone = document.body.cloneNode(true);
+        clone.querySelectorAll('#workbench, #exportModal, #newModal, .tech-details, .tech-chip, .ref-chip, script, style, .sr-only').forEach((n) => n.remove());
+        const t = clone.innerText || '';
+        const forbidden = ['fnd-', 'clm-', 'art-', 'ev-', 'mission-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE'];
+        const claimTexts = Array.from(document.querySelectorAll('#draftClaims .claim-text')).map((e) => e.textContent.trim());
+        return {
+          forbidden: forbidden.filter((w) => t.includes(w)),
+          revisedPlain: claimTexts.some((c) => c.includes('待验证假设（基于原主张修订）')),
+          revisedRawVisible: claimTexts.some((c) => c.includes('clm-')),
+          rawIdText: t.includes('原主张 clm-012'),
+          exportTechKeepsRaw: (document.querySelector('#finalizeCard .tech-details')?.textContent || '') + (document.querySelector('[data-card="draft"] .tech-details')?.textContent || '')
+        };
+      })()`);
+      const okReadyScan = readyScan.forbidden.length === 0 && readyScan.revisedPlain === true &&
+        readyScan.revisedRawVisible === false && readyScan.rawIdText === false &&
+        readyScan.exportTechKeepsRaw.includes('art-draft') && readyScan.exportTechKeepsRaw.includes('clm-012');
       await click('#btnRun');
       await waitFor(`!document.getElementById('exportModal').hidden`, '320 导出弹窗打开');
       const info = await evaluate(`(() => {
@@ -2009,7 +2038,7 @@ async function main() {
         };
       })()`);
       await waitForFile(join(downloadDir, 'trace.jsonl'), 8000);
-      const ok = formOk320 && info.overflow <= 0 && info.bodyOverflow <= 0 && info.modalWidth <= 320 &&
+      const ok = okReadyScan && formOk320 && info.overflow <= 0 && info.bodyOverflow <= 0 && info.modalWidth <= 320 &&
         info.descWidths.length === 3 && info.descWidths.every((w) => w >= 150) &&
         info.descClipped === false &&
         info.liHeights.every((h) => h > 0 && h < 160) &&
@@ -2033,11 +2062,38 @@ async function main() {
         detail: {
           ...info,
           modalText: undefined,
+          readyScan,
           toastModal,
           mobileForm: { formOk320, metrics: m320 },
           contrast: { nodes: scan.nodes, minRatio: scan.minRatio, violations: scan.violations }
         }
       };
+    });
+
+    await test('t12d-320-idle-and-reset-scroll-top', async () => {
+      await click('#btnReset');
+      await waitFor(`Boolean(document.getElementById('welcomeCard')) && document.getElementById('stream').scrollTop === 0`, '320 reset 回到空态顶部', 8000);
+      await sleep(60);
+      const info = await evaluate(`(() => {
+        const stream = document.getElementById('stream');
+        const s = stream.getBoundingClientRect();
+        const rect = (id) => { const el = document.getElementById(id); if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, height: r.height }; };
+        const keys = ['welcomeTitle', 'welcomeLead', 'btnLoadDemo'].map((id) => ({ id, ...rect(id) }));
+        return {
+          scrollTop: stream.scrollTop,
+          scrollHeight: stream.scrollHeight,
+          clientHeight: stream.clientHeight,
+          stream: { top: s.top, bottom: s.bottom },
+          keys,
+          inStream: keys.every((r) => r.top >= s.top - 1 && r.bottom <= s.bottom + 1),
+          inViewport: keys.every((r) => r.top >= -1 && r.bottom <= innerHeight + 1),
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          bodyOverflow: document.body.scrollWidth - window.innerWidth
+        };
+      })()`);
+      const ok = info.scrollTop === 0 && info.inStream && info.inViewport &&
+        info.overflow <= 0 && info.bodyOverflow <= 0;
+      return { ok, detail: info };
     });
 
     // ---------- 10. 无 console error / 无外部请求 ----------

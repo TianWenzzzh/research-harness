@@ -112,6 +112,36 @@ test('T-10C F-03 桌面工作台拖宽分隔条与无存储约束进入单文件
   assert.equal(/document\.cookie/.test(html), false, '禁止写 cookie');
 });
 
+test('T-12D RT-T12D-02 no_evidence accept_fix：运行时/导出保留 clm- 追溯，UI 主文案降噪无 clm-', (t) => {
+  const { createBuiltInRuntime } = require('../../src/harness/demo.js');
+  const built = createBuiltInRuntime({ root });
+  const atGate = built.runtime.run();
+  const ne = atGate.findings.find((f) => f.severity === 'blocker' && f.category === 'no_evidence' && f.status === 'open');
+  assert.ok(ne, '内置演示任务应含 no_evidence blocker');
+  for (const b of atGate.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
+    built.runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' }]);
+  }
+  const done = built.runtime.snapshot();
+  assert.equal(done.status, 'done');
+  const revised = done.claims.find((c) => c.id === ne.claimId);
+  assert.ok(revised && revised.text.includes('原主张 clm-'), '运行时修订文案应保留原主张 ID 以便追溯');
+  const exported = built.runtime.exportRun();
+  assert.ok(exported.markdown.includes('原主张 clm-012'), '导出 Markdown 内容/追溯不应被 UI 降噪改变');
+  assert.ok(exported.bundle.claims.some((c) => c.text.includes('原主张 clm-012')), '导出 bundle 应保留原始修订文案');
+
+  const src = fs.readFileSync(path.join(root, 'src/ui/app.js'), 'utf8');
+  const m = src.match(/function plainTechText\(text\) \{[\s\S]*?\n\}/);
+  assert.ok(m, '缺少 plainTechText 显示层降噪函数');
+  const fn = new Function(`${m[0]}; return plainTechText;`)();
+  const plain = fn(revised.text);
+  assert.equal(plain.includes('clm-'), false, '主文案显示层不得出现 clm-');
+  assert.ok(plain.includes('待验证假设（基于原主张修订）'), '主文案应给出白话修订说明');
+  // 构建产物需包含显示层降噪逻辑
+  const { html } = buildToTemp(t);
+  assert.ok(html.includes('基于原主张修订'));
+  assert.equal(html.includes('P0-5'), false);
+});
+
 test('T-10C 构建可复现且 release/study-agent.html 与源码重建一致', (t) => {
   const { html, summary } = buildToTemp(t);
   assert.equal(summary.ok, true);
