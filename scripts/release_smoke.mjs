@@ -664,7 +664,7 @@ async function main() {
         welcomeLead: document.getElementById('welcomeLead')?.textContent.trim(),
         leadStyle: (() => { const el = document.getElementById('welcomeLead'); const st = getComputedStyle(el); return { fontSize: st.fontSize, fontWeight: st.fontWeight, color: st.color }; })(),
         titleStyle: (() => { const el = document.getElementById('welcomeTitle'); const st = getComputedStyle(el); return { fontSize: st.fontSize, fontWeight: st.fontWeight }; })(),
-        order: Array.from(document.getElementById('welcomeCard')?.children || []).map((el) => el.id || el.className),
+        order: Array.from(document.getElementById('welcomeCard')?.children || []).map((el) => el.id || el.getAttribute('class') || el.tagName.toLowerCase()),
         boundary: document.getElementById('welcomeBoundary')?.textContent.trim(),
         mechs: Array.from(document.querySelectorAll('#welcomeCard .welcome-mech .mech-text')).map((e) => e.textContent.trim()),
         loadBtn: document.getElementById('btnLoadDemo')?.textContent.trim(),
@@ -683,7 +683,7 @@ async function main() {
         idle.welcomeVisible && idle.welcomeTitle === '从一个科研问题开始' &&
         idle.titleStyle.fontSize === '18px' && idle.titleStyle.fontWeight === '700' &&
         idle.welcomeLead === expectedLead && idle.leadStyle.fontSize === '13px' && idle.leadStyle.fontWeight === '500' &&
-        idle.order.join('|') === 'welcomeTitle|welcomeLead|welcome-entry|welcome-mechs|welcomeBoundary' &&
+        idle.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcome-entry|welcome-mechs|welcomeBoundary' &&
         idle.boundary === expectedBoundary && idle.boundaryVisible &&
         idle.mechs.length === 3 && expectedMechs.every((line, i) => idle.mechs[i] === line) &&
         idle.loadBtn === '载入内置示例任务' && idle.loadBtnClass.includes('welcome-btn') && idle.loadBtnInViewport &&
@@ -694,7 +694,7 @@ async function main() {
         idle.planCards === 0 && idle.streamCards.length === 0 && idle.statusChip.includes('待运行') &&
         !idle.bodyText.includes('读文献') && !idle.bodyText.includes('写论文平台') &&
         !idle.bodyText.includes('P0-5') &&
-        idle.boundaryStyle.fontSize === '11px' && idle.boundaryStyle.color === 'rgb(93, 102, 117)';
+        idle.boundaryStyle.fontSize === '12px' && idle.boundaryStyle.color === 'rgb(93, 102, 117)';
 
       await click('#btnRun');
       await sleep(80);
@@ -778,6 +778,7 @@ async function main() {
             text: el.querySelector('.gfb-text')?.textContent.trim(),
             btn: btn?.textContent.trim(),
             btnClass: btn?.className || '',
+            btnIcon: Boolean(btn?.querySelector('svg.ico')),
             borderLeftWidth: st.borderLeftWidth,
             borderLeftColor: st.borderLeftColor,
             marginTop: st.marginTop,
@@ -809,6 +810,7 @@ async function main() {
               cat: b.querySelector('.bs-cat')?.textContent.trim(),
               id: b.querySelector('.bs-id')?.textContent.trim() ?? null,
               go: b.querySelector('.bs-go')?.textContent.trim(),
+              goIcon: Boolean(b.querySelector('.bs-go svg.ico')),
               finding: b.getAttribute('data-goto-finding'),
               text: b.textContent.trim()
             })),
@@ -891,8 +893,9 @@ async function main() {
       const expectedN = expectedBlockers.length;
       const fixedOk = info.fixedBar && info.fixedBar.role === 'region' && info.fixedBar.ariaLabel === '审稿待处理' &&
         info.fixedBar.text === `审稿拦下 ${expectedN} 处内容，处理前不能定稿` &&
-        info.fixedBar.btn === `去处理（${expectedN}）→` && info.fixedBar.btnClass.includes('danger') &&
-        info.fixedBar.borderLeftWidth === '3px' && info.fixedBar.marginTop === '8px';
+        info.fixedBar.btn === `去处理（${expectedN}）` && info.fixedBar.btnClass.includes('danger') &&
+        info.fixedBar.btnIcon === true && info.fixedBar.borderLeftWidth === '3px' && info.fixedBar.marginTop === '8px' &&
+        info.fixedBar.background === 'rgb(255, 255, 255)';
       const summaryOk = info.summary && info.summary.role === 'region' &&
         info.summary.ariaLabel === `审稿阻断摘要，${expectedN} 条待处理` &&
         info.summary.position === 'sticky' && info.summary.top === '0px' && info.summary.zIndex === '10' &&
@@ -908,7 +911,7 @@ async function main() {
           it.label === `处理 ${expectedBlockers[i].claimId}：${it.cat}` &&
           ['过度推断', '无依据', '数字不一致'].includes(it.cat) &&
           typeof it.claim === 'string' && it.claim.length > 0 &&
-          it.go === '去处理 →') &&
+          it.go === '去处理' && it.goIcon === true) &&
         info.summary.intro && info.summary.intro.tag === 'DETAILS' && info.summary.intro.open === false &&
         info.summary.intro.summary === '什么是审稿阻断？' &&
         info.summary.intro.inGateCard === true && info.summary.intro.text === '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
@@ -925,7 +928,7 @@ async function main() {
         info.stage6Class.includes('waiting') && info.stage7Class.includes('ready') === false &&
         gateRailOk && gateCardOk && info.mainForbidden.length === 0 &&
         info.alertText.includes(`审稿拦下 ${expectedN} 处内容，处理前不能定稿`) &&
-        info.alertText.includes(`去处理（${expectedN}）→`) && info.alertText.includes('审稿阻断') === false &&
+        info.alertText.includes(`去处理（${expectedN}）`) && info.alertText.includes('审稿阻断') === false &&
         fixedOk && summaryOk && annOk &&
         info.runText.includes('等待人工处理') && info.runDisabled === true && info.pauseDisabled === true && info.stepDisabled === true &&
         info.wbClosed === true && info.wbDisplay === 'none' && info.badgeHidden === false &&
@@ -1441,8 +1444,8 @@ async function main() {
         blocked.title && blocked.title.height > 0 && blocked.titleText.length > 0 &&
         inStream(blocked.head) && blocked.actions.length === 3 &&
         blocked.actions.every((a) => inStream(a) && a.width > 0 && a.height > 0);
-      const ok = (idle.welcomePadding === '20px' || idle.welcomePadding === '20px 20px') && idle.titleSize === '17px' &&
-        idle.mechPadding === '7px 9px' && idle.loadVisible && idle.toastTop === '48px' &&
+      const ok = idle.welcomePadding === '16px 24px' && idle.titleSize === '18px' &&
+        idle.mechPadding === '4px 0px' && idle.loadVisible && idle.toastTop === '48px' &&
         toast.top === '48px' && toast.overlap === 0 && okBlocked;
       return { ok, detail: { idle, toast, blocked, flags: { okBlocked } } };
     });
@@ -1560,7 +1563,7 @@ async function main() {
         !modalRaw.includes('P0-5') && !modalText.includes('P0-5') && !resRaw.includes('P0-5') &&
         entry.label === '新建研究 · 本地数据画像（最小能力）' &&
         entry.text.includes('新建研究') && entry.text.includes('本地数据画像（最小能力）') &&
-        entry.subSize === '9.5px' && entry.minHeight === '40px';
+        entry.subSize === '12px' && entry.minHeight === '40px';
       await click('#newCancel');
       await waitFor(`document.getElementById('newModal').hidden`, '关闭新建研究弹窗');
       return { ok, detail: { err, newTitle, newSub, entry, modalSub: modalText.slice(0, 240), result: res.slice(0, 200) } };
@@ -1741,6 +1744,7 @@ async function main() {
         loadBtnWidth: Math.round(document.getElementById('btnLoadDemo')?.getBoundingClientRect().width || 0),
         loadBtnMinHeight: getComputedStyle(document.getElementById('btnLoadDemo') || document.body).minHeight,
         mechCount: document.querySelectorAll('#welcomeCard .welcome-mech').length,
+        anchor: (() => { const el = document.querySelector('#welcomeCard .welcome-anchor'); if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), circles: el.querySelectorAll('circle').length }; })(),
         mechOverflow: Array.from(document.querySelectorAll('#welcomeCard .welcome-mech')).some((e) => e.getBoundingClientRect().right > innerWidth + 1),
         loadDemoPresent: !!document.getElementById('btnLoadDemo'),
         resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display,
@@ -1916,16 +1920,17 @@ async function main() {
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent &&
         idleKeysInStream &&
-        idle.welcomePadding === '16px 13px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '12.5px' &&
-        idle.boundarySize === '10.5px' && idle.boundaryVisible &&
+        idle.welcomePadding === '16px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
+        idle.boundarySize === '12px' && idle.boundaryVisible &&
         idle.loadBtnInViewport && idle.loadBtnWidth >= 260 && idle.loadBtnMinHeight === '40px' &&
-        idle.mechCount === 3 && idle.mechOverflow === false && idle.resizerDisplay === 'none' &&
+        idle.mechCount === 3 && idle.anchor && idle.anchor.w === 88 && idle.anchor.h === 22 && idle.anchor.circles === 7 &&
+        idle.mechOverflow === false && idle.resizerDisplay === 'none' &&
         toast320.top === '84px' && toast320.shown && toast320.overlap === 0 &&
         blocked.overflow <= 0 && blocked.bodyOverflow <= 0 && blocked.badge === String(expectedBlockers.length) && blocked.badgeHidden === false &&
         blocked.toggleVisible && blocked.toggleText.includes('工作台') && blocked.progressScrollable &&
         blocked.statusChip === `等你拍板 · ${expectedBlockers.length} 项` &&
         blocked.fixedBarText === `审稿拦下 ${expectedBlockers.length} 处内容，处理前不能定稿` &&
-        blocked.fixedBarBtn === `去处理（${expectedBlockers.length}）→` &&
+        blocked.fixedBarBtn === `去处理（${expectedBlockers.length}）` &&
         blocked.resizerDisplay === 'none' && mobileSummaryOk &&
         mobileReadable && expandedOk && jumpOk &&
         drawer.overflow <= 0 && drawer.width <= 370 && drawer.scrim && drawer.expanded === 'true' && drawer.resizerDisplay === 'none';
@@ -2094,6 +2099,187 @@ async function main() {
       const ok = info.scrollTop === 0 && info.inStream && info.inViewport &&
         info.overflow <= 0 && info.bodyOverflow <= 0;
       return { ok, detail: info };
+    });
+
+    // ---------- 9b. T-13 UI 精修：字阶/间距/去嵌套边框/红预算/图标/空态锚点 ----------
+    await test('t13-ui-polish-visual-contract', async () => {
+      await loadPage(1440, 900);
+      const idle = await evaluate(`(() => {
+        const forbiddenSizes = ['9.5px', '10px', '10.5px', '11.5px', '12.5px', '13.5px', '14.5px', '15.5px', '17px'];
+        const allowedSpacing = new Set(['0px', '4px', '8px', '12px', '16px', '24px', '32px', 'normal']);
+        const badFonts = [];
+        const badSpacing = [];
+        for (const el of document.querySelectorAll('body *')) {
+          const st = getComputedStyle(el);
+          if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) continue;
+          const hasText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && n.nodeValue.trim());
+          const size = st.fontSize;
+          const isBadge = el.classList.contains('brand-badge');
+          const isTech = el.classList.contains('tech-chip');
+          if (forbiddenSizes.includes(size)) badFonts.push({ cls: String(el.className || el.tagName), size, text: (el.textContent || '').trim().slice(0, 20) });
+          if (hasText && !isBadge && !isTech && parseFloat(size) < 12) badFonts.push({ cls: String(el.className || el.tagName), size, text: (el.textContent || '').trim().slice(0, 20) });
+          if (hasText && isTech && parseFloat(size) < 11) badFonts.push({ cls: String(el.className || el.tagName), size, text: (el.textContent || '').trim().slice(0, 20) });
+          for (const prop of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'rowGap', 'columnGap']) {
+            const v = st[prop];
+            if (v && v !== 'normal' && !allowedSpacing.has(v) && !(el.id === 'gateRail' && v === '6px') && !(el.id === 'sideFoot' && prop === 'marginTop')) badSpacing.push({ id: String(el.id || el.className || el.tagName), prop, v });
+          }
+        }
+        const gateRail = document.getElementById('gateRail');
+        const anchor = document.querySelector('#welcomeCard .welcome-anchor');
+        const title = document.getElementById('welcomeTitle');
+        const ar = anchor ? anchor.getBoundingClientRect() : null;
+        const tr = title ? title.getBoundingClientRect() : null;
+        const anchorInfo = anchor ? {
+          tag: anchor.tagName.toLowerCase(),
+          viewBox: anchor.getAttribute('viewBox'),
+          w: Math.round(ar.width), h: Math.round(ar.height),
+          circles: anchor.querySelectorAll('circle').length,
+          ariaHidden: anchor.getAttribute('aria-hidden'),
+          stroke: anchor.querySelector('path')?.getAttribute('stroke'),
+          fill: anchor.querySelector('path')?.getAttribute('fill'),
+          anim: getComputedStyle(anchor).animationName,
+          beforeTitle: Boolean(anchor.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING),
+          rectOk: ar.bottom <= tr.top + 0.5
+        } : null;
+        const iconInfo = {};
+        for (const sel of ['#btnMobileAgents', '#btnWbToggle', '#btnRun', '#btnPause', '#btnNew']) {
+          const btn = document.querySelector(sel);
+          const svg = btn ? btn.querySelector('svg.ico') : null;
+          iconInfo[sel] = svg ? {
+            viewBox: svg.getAttribute('viewBox'), w: svg.getAttribute('width'), h: svg.getAttribute('height'),
+            ariaHidden: svg.getAttribute('aria-hidden'), focusable: svg.getAttribute('focusable'),
+            fill: svg.getAttribute('fill'), stroke: svg.getAttribute('stroke'),
+            cw: Math.round(svg.getBoundingClientRect().width), ch: Math.round(svg.getBoundingClientRect().height),
+            text: btn.textContent.trim(), ariaLabel: btn.getAttribute('aria-label')
+          } : null;
+        }
+        const glyphs = ['☰', '▤', '＋', '▶', '▾', '▴', '✓', '▲', '▼'].filter((g) => document.body.innerText.includes(g));
+        const stWelcome = getComputedStyle(document.getElementById('welcomeCard'));
+        const stMech = getComputedStyle(document.querySelector('#welcomeCard .welcome-mech'));
+        return {
+          badFonts: badFonts.slice(0, 20), fontCount: badFonts.length,
+          badSpacing: badSpacing.slice(0, 20), spacingCount: badSpacing.length,
+          gateRailMt: gateRail ? getComputedStyle(gateRail).marginTop : null,
+          anchorInfo, iconInfo, glyphs,
+          welcomePadding: stWelcome.padding,
+          mech: { borderTopWidth: stMech.borderTopWidth, background: stMech.backgroundColor, borderRadius: stMech.borderRadius, padding: stMech.padding },
+          brandBadge: getComputedStyle(document.querySelector('.brand-badge')).fontSize,
+          techChip: (() => { const t = document.querySelector('.tech-chip'); return t ? getComputedStyle(t).fontSize : null; })()
+        };
+      })()`);
+      const idleOk = idle.fontCount === 0 && idle.spacingCount === 0 && idle.gateRailMt === '6px' &&
+        idle.glyphs.length === 0 && idle.welcomePadding === '24px' &&
+        idle.brandBadge === '7.5px' && (idle.techChip === null || idle.techChip === '11px') &&
+        idle.mech.borderTopWidth === '0px' && idle.mech.background === 'rgba(0, 0, 0, 0)' &&
+        idle.mech.borderRadius === '0px' && idle.mech.padding === '4px 0px' &&
+        idle.anchorInfo && idle.anchorInfo.tag === 'svg' && idle.anchorInfo.viewBox === '0 0 112 28' &&
+        idle.anchorInfo.w === 112 && idle.anchorInfo.h === 28 && idle.anchorInfo.circles === 7 &&
+        idle.anchorInfo.ariaHidden === 'true' && idle.anchorInfo.stroke === '#cfd5df' && idle.anchorInfo.fill === 'none' &&
+        idle.anchorInfo.anim === 'none' && idle.anchorInfo.beforeTitle === true && idle.anchorInfo.rectOk === true &&
+        ['#btnMobileAgents', '#btnWbToggle', '#btnRun', '#btnPause', '#btnNew'].every((sel) => {
+          const ic = idle.iconInfo[sel];
+          return ic && ic.viewBox === '0 0 16 16' && ic.w === '16' && ic.h === '16' &&
+            (sel === '#btnMobileAgents' ? (ic.cw === 0 || ic.cw === 16) : (ic.cw === 16 && ic.ch === 16)) &&
+            ic.ariaHidden === 'true' && ic.focusable === 'false';
+        }) &&
+        idle.iconInfo['#btnRun'].fill === 'currentColor' && idle.iconInfo['#btnRun'].stroke === 'none' &&
+        idle.iconInfo['#btnRun'].text === '运行' && idle.iconInfo['#btnPause'].text === '暂停' &&
+        idle.iconInfo['#btnPause'].fill === 'none' && idle.iconInfo['#btnPause'].stroke === 'currentColor' &&
+        idle.iconInfo['#btnMobileAgents'].ariaLabel === '打开 Agent 列表与导航';
+
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-13 阻断态', 15000);
+      const blocked = await evaluate(`(() => {
+        const allowedSpacing = new Set(['0px', '4px', '8px', '12px', '16px', '24px', '32px', 'normal']);
+        const badSpacing = [];
+        const badFonts = [];
+        const forbiddenSizes = ['9.5px', '10px', '10.5px', '11.5px', '12.5px', '13.5px', '14.5px', '15.5px', '17px'];
+        for (const el of document.querySelectorAll('body *')) {
+          const st = getComputedStyle(el);
+          if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) continue;
+          if (forbiddenSizes.includes(st.fontSize)) badFonts.push({ cls: String(el.className || el.tagName), size: st.fontSize });
+          for (const prop of ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'marginTop', 'marginBottom', 'rowGap', 'columnGap']) {
+            const v = st[prop];
+            if (v && v !== 'normal' && !allowedSpacing.has(v) && !(el.id === 'gateRail' && v === '6px') && !(el.id === 'sideFoot' && prop === 'marginTop')) badSpacing.push({ id: String(el.id || el.className || el.tagName), prop, v });
+          }
+        }
+        const fixedBar = document.querySelector('#alertSlot .gate-fixed-bar');
+        const fst = fixedBar ? getComputedStyle(fixedBar) : null;
+        const fbtn = fixedBar ? fixedBar.querySelector('.gfb-btn') : null;
+        const fb = fbtn ? getComputedStyle(fbtn) : null;
+        const summary = document.getElementById('blockerSummary');
+        const sst = summary ? getComputedStyle(summary) : null;
+        const head = summary ? summary.querySelector('.bs-head') : null;
+        const hst = head ? getComputedStyle(head) : null;
+        const title = summary ? summary.querySelector('.bs-title') : null;
+        const item = summary ? summary.querySelector('.bs-item') : null;
+        const ist = item ? getComputedStyle(item) : null;
+        const cat = summary ? summary.querySelector('.bs-cat') : null;
+        const go = summary ? summary.querySelector('.bs-go') : null;
+        const dot = summary ? summary.querySelector('.bs-title-dot') : null;
+        const chip = document.getElementById('statusChip');
+        const intro = document.getElementById('blockerIntro');
+        const introSummary = intro ? intro.querySelector('summary') : null;
+        const introBody = intro ? intro.querySelector('.bi-text') : null;
+        const claim = document.querySelector('.claim.is-blocked');
+        const finding = document.querySelector('#gateCard .finding[data-severity="blocker"][data-status="open"]');
+        const findingHead = finding ? finding.querySelector('.finding-head') : null;
+        const sevTag = finding ? finding.querySelector('.finding-head .tag.danger') : null;
+        const statusTag = finding ? finding.querySelector('.finding-head .tag.f-status') : null;
+        const reviewRow = document.querySelector('.review-row.blocker');
+        return {
+          badFonts: badFonts.slice(0, 10), badSpacing: badSpacing.slice(0, 20),
+          fixedBar: fst ? { bg: fst.backgroundColor, bt: fst.borderTopWidth, br: fst.borderRightWidth, bb: fst.borderBottomWidth, bl: fst.borderLeftWidth, blc: fst.borderLeftColor, color: fst.color, fs: fst.fontSize } : null,
+          fixedBtn: fb ? { bg: fb.backgroundColor, color: fb.color, fs: fb.fontSize, text: fbtn.textContent.trim(), icon: Boolean(fbtn.querySelector('svg.ico')) } : null,
+          summary: sst ? { bg: sst.backgroundColor, bt: sst.borderTopWidth, btc: sst.borderTopColor, position: sst.position, maxHeight: sst.maxHeight } : null,
+          bsHead: hst ? { bg: hst.backgroundColor, bb: hst.borderBottomWidth } : null,
+          bsTitle: title ? { text: title.textContent.trim(), color: getComputedStyle(title).color, fs: getComputedStyle(title).fontSize } : null,
+          bsTitleDot: dot ? getComputedStyle(dot).backgroundColor : null,
+          bsItem: ist ? { bt: ist.borderTopWidth, br: ist.borderRightWidth, bb: ist.borderBottomWidth, bl: ist.borderLeftWidth, bg: ist.backgroundColor, padding: ist.padding } : null,
+          bsCat: cat ? { bg: getComputedStyle(cat).backgroundColor, color: getComputedStyle(cat).color, border: getComputedStyle(cat).borderTopWidth, fs: getComputedStyle(cat).fontSize } : null,
+          bsGo: go ? go.textContent.trim() : null,
+          bsGoIcon: Boolean(go && go.querySelector('svg.ico')),
+          chip: chip ? { bg: getComputedStyle(chip).backgroundColor, color: getComputedStyle(chip).color, border: getComputedStyle(chip).borderTopColor, dot: getComputedStyle(chip.querySelector('.dot')).backgroundColor } : null,
+          intro: intro ? { bg: getComputedStyle(intro).backgroundColor, border: getComputedStyle(intro).borderTopWidth, summaryBg: getComputedStyle(introSummary).backgroundColor, summaryBorder: getComputedStyle(introSummary).borderTopWidth, bodyBg: getComputedStyle(introBody).backgroundColor, bodyBorder: getComputedStyle(introBody).borderTopWidth } : null,
+          claim: claim ? { bg: getComputedStyle(claim).backgroundColor, bl: getComputedStyle(claim).borderLeftWidth, blc: getComputedStyle(claim).borderLeftColor, bt: getComputedStyle(claim).borderTopColor } : null,
+          finding: finding ? { bt: getComputedStyle(finding).borderTopWidth, btc: getComputedStyle(finding).borderTopColor, bl: getComputedStyle(finding).borderLeftWidth, blc: getComputedStyle(finding).borderLeftColor, headBg: getComputedStyle(findingHead).backgroundColor } : null,
+          sevTag: sevTag ? { bg: getComputedStyle(sevTag).backgroundColor, color: getComputedStyle(sevTag).color, text: sevTag.textContent.trim() } : null,
+          statusTag: statusTag ? { bg: getComputedStyle(statusTag).backgroundColor, color: getComputedStyle(statusTag).color, text: statusTag.textContent.trim() } : null,
+          reviewRow: reviewRow ? { bg: getComputedStyle(reviewRow).backgroundColor, border: getComputedStyle(reviewRow).borderTopColor } : null
+        };
+      })()`);
+      const n = expectedBlockers.length;
+      const blockedOk = blocked.badFonts.length === 0 && blocked.badSpacing.length === 0 &&
+        blocked.fixedBar && blocked.fixedBar.bg === 'rgb(255, 255, 255)' &&
+        blocked.fixedBar.bt === '0px' && blocked.fixedBar.br === '0px' && blocked.fixedBar.bb === '0px' &&
+        blocked.fixedBar.bl === '3px' && blocked.fixedBar.blc === 'rgb(180, 35, 24)' &&
+        blocked.fixedBar.color === 'rgb(16, 24, 40)' && blocked.fixedBar.fs === '13px' &&
+        blocked.fixedBtn && blocked.fixedBtn.bg === 'rgb(180, 35, 24)' && blocked.fixedBtn.color === 'rgb(255, 255, 255)' &&
+        blocked.fixedBtn.fs === '13px' && blocked.fixedBtn.text === '去处理（' + n + '）' && blocked.fixedBtn.icon &&
+        blocked.summary && blocked.summary.bg === 'rgb(255, 255, 255)' && blocked.summary.bt === '1px' &&
+        blocked.summary.btc === 'rgb(227, 231, 237)' && blocked.summary.position === 'sticky' && blocked.summary.maxHeight === '148px' &&
+        blocked.bsHead && blocked.bsHead.bg === 'rgb(255, 255, 255)' && blocked.bsHead.bb === '0px' &&
+        blocked.bsTitle && blocked.bsTitle.color === 'rgb(16, 24, 40)' && blocked.bsTitle.fs === '12px' &&
+        blocked.bsTitleDot === 'rgb(180, 35, 24)' &&
+        blocked.bsItem && blocked.bsItem.bt === '0px' && blocked.bsItem.br === '0px' && blocked.bsItem.bb === '0px' && blocked.bsItem.bl === '0px' &&
+        blocked.bsItem.bg === 'rgba(0, 0, 0, 0)' && blocked.bsItem.padding === '4px 8px' &&
+        blocked.bsCat && blocked.bsCat.bg === 'rgb(242, 244, 247)' && blocked.bsCat.color === 'rgb(71, 84, 103)' &&
+        blocked.bsCat.border === '0px' && blocked.bsCat.fs === '12px' &&
+        blocked.bsGo === '去处理' && blocked.bsGoIcon === true &&
+        blocked.chip && blocked.chip.bg === 'rgb(255, 255, 255)' && blocked.chip.color === 'rgb(16, 24, 40)' &&
+        blocked.chip.border === 'rgb(227, 231, 237)' && blocked.chip.dot === 'rgb(180, 35, 24)' &&
+        blocked.intro && blocked.intro.bg === 'rgba(0, 0, 0, 0)' && blocked.intro.border === '0px' &&
+        blocked.intro.summaryBg === 'rgba(0, 0, 0, 0)' && blocked.intro.summaryBorder === '0px' &&
+        blocked.intro.bodyBg === 'rgb(249, 250, 251)' && blocked.intro.bodyBorder === '0px' &&
+        blocked.claim && blocked.claim.bg === 'rgb(255, 255, 255)' && blocked.claim.bl === '3px' &&
+        blocked.claim.blc === 'rgb(180, 35, 24)' && blocked.claim.bt === 'rgb(227, 231, 237)' &&
+        blocked.finding && blocked.finding.bt === '1px' && blocked.finding.btc === 'rgb(227, 231, 237)' &&
+        blocked.finding.bl === '3px' && blocked.finding.blc === 'rgb(180, 35, 24)' &&
+        blocked.finding.headBg === 'rgb(249, 250, 251)' &&
+        blocked.sevTag && blocked.sevTag.bg === 'rgb(254, 243, 242)' && blocked.sevTag.color === 'rgb(180, 35, 24)' && blocked.sevTag.text === '阻断' &&
+        blocked.statusTag && blocked.statusTag.bg === 'rgb(242, 244, 247)' && blocked.statusTag.color === 'rgb(71, 84, 103)' &&
+        blocked.reviewRow && blocked.reviewRow.bg === 'rgb(249, 250, 251)' && blocked.reviewRow.border === 'rgb(227, 231, 237)';
+      return { ok: idleOk && blockedOk, detail: { flags: { idleOk, blockedOk }, idle, blocked } };
     });
 
     // ---------- 10. 无 console error / 无外部请求 ----------
