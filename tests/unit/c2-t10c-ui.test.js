@@ -1,6 +1,7 @@
 'use strict';
-// T-10C 契约测试（F-01–F-04）：按 design/c2-spec.md v1.1 与 design/tokens.json 1.1.0 校验单文件产物。
+// T-10C / T-12C UI 契约测试（F-01–F-04 + W-G1-01..07）：按 design/c2-spec.md v1.2 校验单文件产物。
 // 仅做静态契约与构建一致性检查；真实 Chrome 行为验收见 scripts/release_smoke.mjs。
+// 旧欢迎/阻断/术语文案断言已按 T-12B 设计规格 v1.2 同步；契约与安全断言（动态 N、无存储、无外链、构建一致）未弱化。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -24,29 +25,36 @@ function buildToTemp(t) {
 }
 
 const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+const WELCOME_LEAD = '7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。';
 const WELCOME_MECHANISMS = [
-  '多个科研 Agent 分工，接力完成 7 个阶段',
-  '证据与数字可追溯，点开就能看到依据',
+  '7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案',
+  '证据链可追溯：数字与主张点开就能看到依据',
   '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
 ];
 const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
 
-test('T-10C F-01/F-04 首屏空态欢迎块与文案边界进入单文件产物', (t) => {
+test('T-10C F-01/F-04 首屏空态欢迎块与文案边界进入单文件产物（T-12C W-G1-04 重排）', (t) => {
   const { html } = buildToTemp(t);
-  assert.ok(html.includes('开始一项科研任务'), '缺少空态欢迎标题');
-  assert.ok(html.includes(WELCOME_BOUNDARY), '缺少 F-04 定位边界固定文案');
+  assert.ok(html.includes('从一个科研问题开始'), '缺少空态欢迎标题（T-12C）');
+  assert.equal(html.includes('开始一项科研任务'), false, '旧欢迎标题应替换');
+  assert.ok(html.includes(WELCOME_LEAD), '缺少价值/结果句');
   for (const line of WELCOME_MECHANISMS) assert.ok(html.includes(line), `缺少机制短句：${line}`);
+  assert.ok(html.includes(WELCOME_BOUNDARY), '缺少 F-04 定位边界固定文案');
   assert.ok(html.includes('载入内置示例任务'), '缺少次级入口「载入内置示例任务」');
   assert.ok(html.includes('一键填充内置演示问题并开始运行 · 离线 · 0 模型调用'), '缺少次级入口辅助说明');
   assert.ok(html.includes('请先输入研究问题，或点「载入内置示例任务」一键开始'), '缺少空输入提示文案');
   assert.equal(html.includes('读文献'), false, 'UI 不得出现「读文献」式定位');
   assert.equal(html.includes('写论文平台'), false, 'UI 不得出现「写论文平台」式定位');
+  // 欢迎块顺序：标题 → 价值句 → 主入口 → 3 条机制 → 边界次注
+  const order = ['id="welcomeTitle"', 'id="welcomeLead"', 'id="btnLoadDemo"', 'aria-label="协作机制"', 'id="welcomeBoundary"'].map((needle) => html.indexOf(needle));
+  assert.ok(order.every((idx) => idx >= 0), '欢迎块要素缺失');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '欢迎块顺序应为 标题→价值句→主入口→机制→边界次注');
   // 首屏输入框不再带预填值，模板占位符为中性文案
   assert.match(html, /<textarea id="questionInput"[^>]*placeholder="输入你的研究问题…"[^>]*><\/textarea>/);
   assert.ok(html.includes('placeholder="输入你的研究问题…"'));
 });
 
-test('T-10C F-02 审稿阻断显著化组件与动态 N 进入单文件产物', (t) => {
+test('T-10C F-02 审稿阻断显著化组件与动态 N 进入单文件产物（T-12C 减负）', (t) => {
   const { html } = buildToTemp(t);
   assert.ok(html.includes('审稿拦下 '), '缺少固定条主句模板');
   assert.ok(html.includes('处内容，处理前不能定稿'), '缺少固定条主句后缀');
@@ -65,6 +73,28 @@ test('T-10C F-02 审稿阻断显著化组件与动态 N 进入单文件产物', 
   assert.equal(html.includes('等你拍板 · 3'), false, '不得写死 N=3');
   assert.equal(html.includes('等待人工 · '), false, '旧芯片文案应替换');
   assert.equal(html.includes('去处理阻断 →'), false, '旧危险告警条应替换');
+  // T-12C W-G1-01/02：摘要头去重、移动端折叠按钮、解释卡移入闸门卡 details
+  assert.equal(html.includes('bs-note'), false, '摘要头不得再有「处理前不能定稿」重复句');
+  assert.ok(html.includes('blockerSummaryList'), '缺少阻断摘要列表 id（aria-controls）');
+  assert.ok(html.includes('blocker-intro-details'), '解释卡需为闸门卡内 details');
+  assert.ok(html.includes('等待你决定'), '闸门卡阻断期 chip 应为「等待你决定」');
+  assert.ok(html.includes('个阻断项待你拍板'), 'gate-rail 主文案应白话');
+});
+
+test('T-12C W-G1-03/06/07 术语降噪、技术详情、导出与新建研究文案进入单文件产物', (t) => {
+  const { html } = buildToTemp(t);
+  assert.ok(html.includes('tech-chip'), '缺少技术 chip 样式/类');
+  assert.ok(html.includes('tech-details'), '缺少技术详情折叠');
+  assert.equal(html.includes('P0-5'), false, 'P0-5 不得出现在任何 UI 产物中');
+  assert.ok(html.includes('本地数据画像（最小能力）'), '缺少新建研究两行入口副文案/弹窗标题');
+  assert.ok(html.includes('aria-label="新建研究 · 本地数据画像（最小能力）"'), '缺少新建研究入口 aria-label');
+  assert.ok(html.includes('以下文件由本地运行时生成，点击按钮即可下载。'), '缺少导出弹窗白话副标题');
+  assert.ok(html.includes('Markdown 原文预览'), '缺少导出预览展开按钮');
+  assert.ok(html.includes('exportPreviewBox'), '缺少导出预览 aria-controls 目标');
+  assert.ok(html.includes('技术详情'), '缺少技术详情 summary');
+  // 主可见文案中不应再写死旧英文枚举
+  assert.equal(html.includes('过度推断 overreach'), false, '旧类别英文枚举应降级');
+  assert.equal(html.includes('人工覆盖 overridden（不算系统通过）'), false, '旧主文案枚举应降级');
 });
 
 test('T-10C F-03 桌面工作台拖宽分隔条与无存储约束进入单文件产物', (t) => {
@@ -80,6 +110,36 @@ test('T-10C F-03 桌面工作台拖宽分隔条与无存储约束进入单文件
   assert.ok(html.includes('--wb-width'), '工作台宽度需驱动网格列宽');
   assert.equal(/localStorage|sessionStorage/.test(html), false, '禁止使用 localStorage/sessionStorage');
   assert.equal(/document\.cookie/.test(html), false, '禁止写 cookie');
+});
+
+test('T-12D RT-T12D-02 no_evidence accept_fix：运行时/导出保留 clm- 追溯，UI 主文案降噪无 clm-', (t) => {
+  const { createBuiltInRuntime } = require('../../src/harness/demo.js');
+  const built = createBuiltInRuntime({ root });
+  const atGate = built.runtime.run();
+  const ne = atGate.findings.find((f) => f.severity === 'blocker' && f.category === 'no_evidence' && f.status === 'open');
+  assert.ok(ne, '内置演示任务应含 no_evidence blocker');
+  for (const b of atGate.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
+    built.runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' }]);
+  }
+  const done = built.runtime.snapshot();
+  assert.equal(done.status, 'done');
+  const revised = done.claims.find((c) => c.id === ne.claimId);
+  assert.ok(revised && revised.text.includes('原主张 clm-'), '运行时修订文案应保留原主张 ID 以便追溯');
+  const exported = built.runtime.exportRun();
+  assert.ok(exported.markdown.includes('原主张 clm-012'), '导出 Markdown 内容/追溯不应被 UI 降噪改变');
+  assert.ok(exported.bundle.claims.some((c) => c.text.includes('原主张 clm-012')), '导出 bundle 应保留原始修订文案');
+
+  const src = fs.readFileSync(path.join(root, 'src/ui/app.js'), 'utf8');
+  const m = src.match(/function plainTechText\(text\) \{[\s\S]*?\n\}/);
+  assert.ok(m, '缺少 plainTechText 显示层降噪函数');
+  const fn = new Function(`${m[0]}; return plainTechText;`)();
+  const plain = fn(revised.text);
+  assert.equal(plain.includes('clm-'), false, '主文案显示层不得出现 clm-');
+  assert.ok(plain.includes('待验证假设（基于原主张修订）'), '主文案应给出白话修订说明');
+  // 构建产物需包含显示层降噪逻辑
+  const { html } = buildToTemp(t);
+  assert.ok(html.includes('基于原主张修订'));
+  assert.equal(html.includes('P0-5'), false);
 });
 
 test('T-10C 构建可复现且 release/study-agent.html 与源码重建一致', (t) => {
