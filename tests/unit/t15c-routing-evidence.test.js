@@ -143,6 +143,8 @@ test('T-15C 单文件产物包含四类路由文案、双入口与快速画像�
     '以上仅为本地数据画像与描述统计，不构成证据链研究，也不包含证据卡、引用、审稿或 7 阶段；证据链研究当前离线不可用，P1 可选云端适配器路线待提供。',
     // 无障碍/回执
     'id="routeAnnounce"',
+    'aria-label="关闭快速画像"',
+    'aria-label="关闭新建研究"',
     'id="routeResult"',
     'id="routeReceipt"',
     'role="region" aria-labelledby="routeResultTitle" aria-describedby="routeResultReason"',
