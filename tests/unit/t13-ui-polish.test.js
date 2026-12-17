@@ -191,7 +191,7 @@ test('T-13 图标统一内联 SVG 16px，无 Unicode 字形图标', () => {
 test('T-13 空态 S-Loop 七节点锚点与 Composer 保持底部停靠', () => {
   const app = read('src/ui/app.js');
   const css = stripComments(read('src/ui/styles.css'));
-  const m = app.match(/const WELCOME_ANCHOR_SVG\s*=\s*([\s\S]*?);\n/);
+  const m = app.match(/const WELCOME_ANCHOR_SVG\s*=\s*([\s\S]*?);\r?\n/);
   assert.ok(m, '缺少 WELCOME_ANCHOR_SVG 常量');
   const svg = m[1];
   assert.ok(svg.includes('viewBox="0 0 112 28"'), '锚点 viewBox 应为 0 0 112 28');
