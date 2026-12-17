@@ -2201,7 +2201,7 @@ function gatePanelHTML() {
     return `<div class="finding-card" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}" data-panel-finding="${esc(f.id)}">` +
       `<div class="fc-top">${tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f))}` +
       `<span class="ref-chip">${esc(f.id)}</span>${f.claimId ? `<span class="ref-chip">${esc(f.claimId)}</span>` : ''}` +
-      tagHtml(info.label, info.cls) + `</div>` +
+      tagHtml(info.label, info.cls, 'f-status') + `</div>` +
       `<div class="fc-title">${esc(CATEGORY_ZH[f.category] || f.category)}</div>` +
       `<p class="fc-msg">${esc(f.message)}</p>` +
       `<p class="fc-msg">${esc(isBlocker ? '阻断定稿' : '不阻断定稿')}${f.suggestedAction ? ` · 建议动作：${esc(f.suggestedAction)}` : ''}${decision ? ` · 最近决定：${esc(decision.action)}` : ''}</p>` +
