@@ -139,6 +139,21 @@ test('T-13 阻断红预算：大面积红底红框移除，仅保留状态点/3p
   assert.doesNotMatch(findingBlocker, /danger-line/, '阻断 finding 不得整圈红框');
 });
 
+test('T-13C M-01 工作台审稿闸门状态标签带 f-status（中性底），每张 finding 仅严重级别「阻断」为红底', () => {
+  const app = read('src/ui/app.js');
+  const start = app.indexOf('function gatePanelHTML()');
+  const end = app.indexOf('function traceDetail(event)');
+  assert.ok(start >= 0 && end > start, '缺少 gatePanelHTML 函数区间');
+  const panel = app.slice(start, end);
+  assert.ok(panel.includes("tagHtml(info.label, info.cls, 'f-status')"), 'gatePanelHTML 状态标签需带 f-status 类');
+  assert.equal(/tagHtml\(info\.label,\s*info\.cls\)/.test(app), false, '不得残留未带 f-status 的状态标签');
+  const css = stripComments(read('src/ui/styles.css'));
+  const status = ruleBody(css, '.tag.f-status.danger');
+  assert.ok(status, '缺少 .tag.f-status.danger 中性状态标签规则');
+  assert.match(status, /background\s*:\s*var\(--surface-3\)/, '状态标签应为中性底');
+  assert.match(status, /color\s*:\s*var\(--text-2\)/, '状态标签应为中性字');
+});
+
 test('T-13 图标统一内联 SVG 16px，无 Unicode 字形图标', () => {
   const app = read('src/ui/app.js');
   const tpl = read('src/ui/template.html');

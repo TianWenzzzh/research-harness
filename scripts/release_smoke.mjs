@@ -999,14 +999,34 @@ async function main() {
         gateSummary: document.querySelector('#wbPanel .wb-summary')?.textContent,
         findingCards: document.querySelectorAll('#wbPanel .finding-card').length,
         gatePanelSeverities: Array.from(document.querySelectorAll('#wbPanel .finding-card')).map((c) => c.getAttribute('data-severity')),
+        gatePanelTagAudit: Array.from(document.querySelectorAll('#wbPanel .finding-card')).map((card) => {
+          const tags = Array.from(card.querySelectorAll('.fc-top .tag')).map((t) => {
+            const st = getComputedStyle(t);
+            return { text: t.textContent.trim(), cls: t.className, bg: st.backgroundColor, color: st.color };
+          });
+          return {
+            severity: card.getAttribute('data-severity'),
+            status: card.getAttribute('data-status'),
+            tags,
+            redTags: tags.filter((t) => t.bg === 'rgb(254, 243, 242)').length,
+            hasFStatus: tags.some((t) => t.cls.split(/\\s+/).includes('f-status')),
+            statusNeutral: tags.some((t) => t.cls.split(/\\s+/).includes('f-status') && t.bg === 'rgb(242, 244, 247)' && t.color === 'rgb(71, 84, 103)')
+          };
+        }),
         width: document.getElementById('workbench').getBoundingClientRect().width
       })`);
       const gatePanelOrderOk = opened.gatePanelSeverities.slice(0, 3).every((s) => s === 'blocker') &&
         opened.gatePanelSeverities.slice(3).every((s) => s === 'major');
+      const gatePanelBlockerCards = opened.gatePanelTagAudit.filter((c) => c.severity === 'blocker' && c.status === 'open');
+      const gatePanelOtherCards = opened.gatePanelTagAudit.filter((c) => c.severity !== 'blocker' || c.status !== 'open');
+      const gatePanelTagsOk = opened.gatePanelTagAudit.every((c) => c.hasFStatus) &&
+        gatePanelBlockerCards.length === expectedBlockers.length &&
+        gatePanelBlockerCards.every((c) => c.redTags === 1 && c.statusNeutral) &&
+        gatePanelOtherCards.every((c) => c.redTags === 0);
       const ok1 = opened.wbClosed === false && opened.expanded === 'true' && opened.activeTab === 'gate' &&
         opened.tabCount === 4 && opened.allTabsFocusable && opened.findingCards === expectedFindingsCount &&
         opened.gateSummary.includes(`阻断项已处理 0 / ${expectedBlockers.length}`) && Math.round(opened.width) === 348 &&
-        gatePanelOrderOk;
+        gatePanelOrderOk && gatePanelTagsOk;
 
       await click('#wbtab-evidence');
       await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'evidence'`, '切到证据与主张');
