@@ -14,6 +14,8 @@
 
 > **T-12D 复验 R2（2026-12-17 · 修正 head `c30e85e`）**：工程修正 RT-T12D-01/02/03 后，红队基于 `c30e85e` 新建分支 `redteam/t-12d-g1-polish-r2`，保留 `tests/redteam/` 与 `docs/qa/` 更新并独立复验：`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **78/78 全绿**（原 78 项，无删弱）、Node 测试 **162/162**、`check.mjs`/`privacy_scan.mjs` 通过、`release_smoke.mjs` **29/29**、release 重建哈希 `9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d` 与提交一致。**RT-T12D-01/02/03 均已关闭（verified）**，详见 **§12**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-13D 复验更新（2026-12-17 · `feat/t-13b-ui-polish` @ `7f238db`）**：按 T-13A 规格 v1.3 / tokens 1.3.0 独立复验 T-13B 精修 + M-01 修正（分支 `redteam/t-13d-ui-polish`，仅改 `tests/redteam/` 与 `docs/qa/`）。`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **175/175 全绿**（保留原 78 项并更新旧视觉断言，新增字阶/间距/去嵌套/红预算/图标/锚点/Composer 与 M-01 回归断言）、Node 测试 **169/169**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 108，0 命中）、`release_smoke.mjs` **30/30**、`build.mjs` 重建 518,876 bytes / SHA-256 `2d27d70f7f6bb7f1b0df98da0fd17ac42f335401256759090381685bef1d3ed9` 与提交一致。**本轮新增 findings 0 blocker / 0 major / 0 minor**；详见 **§13**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -991,3 +993,96 @@ $ node scripts/release_smoke.mjs
 - **Findings 状态**：RT-T12D-01、RT-T12D-02、RT-T12D-03 **均已关闭（verified）**；本轮新增 findings **0 blocker / 0 major / 0 minor**。红队侧对 `feat/t-12c-g1-polish` @ `c30e85e` 的 T-12B v1.2 独立复验（W-G1-01..07）**全部通过**（78/78），未删弱任何契约/安全断言；`tests/redteam/g1-ui-chrome.redteam.mjs` 全绿、`g1-findings-repro.mjs` 15/15、全量 Node 162/162、`check.mjs`/`privacy_scan.mjs` 通过、`release_smoke.mjs` 29/29、release 重建哈希与提交一致（`9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d`，515,023 bytes）。
 - **红队侧结论**：T-12C G1 打磨分支（`c30e85e`）满足 T-12B v1.2 红队验收点，无红队阻塞项，可进入后续签核流程；**红队不签核 G1 Gate**。
 - **口径不变（不得写成已通过）**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；未做读屏器人工走查/完整移动抽屉焦点陷阱/真人无障碍验收；自动对比度与键盘脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 13. T-13D 复验记录（T-13B UI 精修 + M-01 修正 · 按 T-13A v1.3 独立复验）
+
+> 日期：2026-12-17  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 复验基线：`feat/t-13b-ui-polish` @ `7f238db4452089c775fee067ac84de61a8017bb2`（含 T-13B 精修 `f3dd441` + T-13C M-01 修正 `7f238db`）  
+> 分支：`redteam/t-13d-ui-polish`（从 `7f238db` 切出；保留 T-12D 红队 `tests/redteam/` 与 `docs/qa/` 更新，未改产品代码/`tests/unit/`/`design`）  
+> 规格事实源：`design/t-13-ui-polish-spec` @ `3943f8c`（`design/c2-spec.md` v1.3 §14、`design/tokens.json` 1.3.0、`design/t-13-polish-notes.md`）、`design/t-13c-review` @ `1404d2c`（M-01）  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开 `release/study-agent.html`）  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 13.1 基线先跑旧断言并记录预期失败（未跳过）
+
+更新前先在 `7f238db` 上原样运行上一版（T-12D r2）`tests/redteam/g1-ui-chrome.redteam.mjs`（78 项）：**70 通过 / 8 失败**，全部为 T-13 规格**有意变更的旧视觉断言**（预期，未跳过，原始失败明细保存在本地 `private/g1-redteam/chrome-report.json`，不入库）：
+
+| 旧失败 check | 旧断言（T-12 视觉） | `7f238db` 实际（T-13 v1.3） |
+|---|---|---|
+| `A.wg104-idle-welcome-order-value-boundary` | 欢迎块顺序 `title→lead→entry→mechs→boundary`；边界句 `11px` | 顺序新增锚点 `welcome-anchor→title→lead→entry→mechs→boundary`；边界句 `12px`（tokens v1.3） |
+| `A.run-7-phases-human-gate-blocked` | 固定条/摘要按钮文案含 `→` 文本（`去处理（N）→`/`去处理 →`） | 动作箭头改为内联 SVG（`aria-hidden`），按钮文本为 `去处理（N）`/`去处理`；固定条白底左 3px 红条，其余语义断言全部保持 |
+| `A.override-empty-disabled-and-overridden-recorded` | `fixedBarBtn === 去处理（2）→` | `fixedBarBtn === 去处理（2）`（箭头 SVG 替代字形；override 记录/理由/技术详情断言不变） |
+| `B.wg104-1366-compact-welcome-first-screen` | 紧凑欢迎块 `padding 20px`、标题 `17px`、机制 `7px 9px` | T-13 紧凑 `padding 16px 24px`、标题 `18px`、机制 `4px 0`（tokens `layout.welcome.compactHeight`） |
+| `C.wg104-320-welcome-first-screen-order-and-entry-visible` | 移动欢迎块 `16px 13px`、价值句 `12.5px`、边界 `10.5px`、无锚点 | T-13 移动 `16px 12px`、价值句 `13px`、边界 `12px`、顺序含锚点（`layout.welcome.mobile`） |
+| `C.320-blocked-no-overflow-readable` | 固定条按钮含 `→` 文本 | 同上改为 SVG 箭头；320 摘要 `static/36px/展开 176px`、跳转折叠偏移、动作前置等断言全部保留 |
+| `C.wg107-320-new-research-entry-two-lines` / `D.wg107-new-research-entry-two-lines` | 新建研究入口主/副字号 `12px / 9.5px` | T-13 字号收敛：主 `13px`、副 `12px`（tokens `layout.sidebar.newButton`） |
+
+> 更新口径：仅更新上述因 v1.3 字阶/间距/去嵌套/图标替换而变化的 UI 期望值，并用更强的新断言覆盖（如按钮断言改为「文本 + 对应 SVG path + 红预算样式」）；**未删除或弱化任何契约/安全断言**（7 阶段+HUMAN_GATE、三种人工动作、override 必填理由、open blocker 禁导出、导出三文件内容/独立哈希/seq、回放、拖宽 300–560/键盘/无存储、320 无横向溢出、对比度 ≥4.5:1、0 外部请求、0 console/page/log 错误、注入隔离、demo_corpus 不得冒充真实等全部保留）。`g1-findings-repro.mjs`、`tests/redteam/*.test.js`、`tests/unit/` 未改。
+
+### 13.2 T-13 独立断言覆盖与实测（全部 PASS）
+
+| 要求（T-13A §14 / 任务卡） | 独立断言与实测 | 结果 |
+|---|---|---|
+| **字阶 11/12/13/14/16/18/27；信息文本 ≥12；技术 chip ≥11；品牌角标例外** | `T13.typography:*` 在 1440/1366/320 的 idle/blocked/ready/导出/新建/工作台等 15 个状态扫描全部可见文本节点：越界 `offenders=[]`；观测字号集合 `[7.5, 11, 12, 13, 14, 16, 18]`（7.5 仅 `.brand-badge`，11 仅 `.tech-chip`，27 为 display 品牌 token 未进正文）；无 9.5/10/10.5/11.5/12.5/13.5/14.5/15.5/17 残留；`.tech-chip` 全部 ≥11 | **PASS** |
+| **间距 4/8/12/16/24/32；gate-rail 6/5 例外** | `T13.spacing:*` 解析 CSSOM 规则 + 内联 `style`（每状态扫描 972–975 条声明）在 14 个状态均 `offenders=[]`；关键容器计算值符合 tokens：欢迎块 `24px`/紧凑 `16px 24px`/移动 `16px 12px`、机制 `4px 0`、摘要列表 `4px 12px` gap 4、条目 `4px 8px`、解释 summary `4px 0`/正文 `8px 12px`、卡片 `12px 16px`、流 `16px 24px`/紧凑 `12px 24px 16px`/移动 `12px 12px 16px`、弹窗 `16px`/移动 `12px`；`#gateRail` margin-top = 6/5/6px 唯一例外 | **PASS** |
+| **欢迎机制行/阻断摘要/解释 summary 无嵌套边框；卡片 ≤2 层** | 机制行 `border 0px ×4 / background transparent / radius 0px / padding 4px 0px`；摘要条目 `border 0px ×4 / background transparent`；摘要头 `bg rgb(255,255,255) / border-bottom 0px`；解释 `<details>` 与 summary 透明无边框无圆角、正文 `rgb(249,250,251)` 无边框；`T13.nesting:*` 全状态卡层最大 `2`、越界 0 | **PASS** |
+| **阻断红预算：每张 open blocker 恰好 1 枚红底「阻断」标签、状态标签中性；固定条白底左 3px 红条；主舞台红像素合理** | 主闸门卡 3 条、review 行 3 条、工作台「审稿闸门」卡片 3 条（1440 与 320，M-01 回归）均恰好 1 枚红底标签（`rgb(254,243,242)/rgb(180,35,24)/rgb(242,184,181)`，文本「阻断」）；状态标签 `.f-status` 中性（`rgb(242,244,247)/rgb(71,84,103)/rgb(227,231,237)`）；固定条 `bg #fff`、仅左 `3px rgb(180,35,24)`、无其他边框、文字 `rgb(16,24,40)` 13/700、唯一 danger 按钮 `rgb(180,35,24)` 白字；摘要中性 1px 边/白底/头无底边线/红点 6px/类别中性；状态芯片白底中性边；阻断主张白底左 3px；finding 中性边 + 左 3px + 中性头行；DOM 红底面积占比 1440 `0.71%` / 320 `5.32%`；整屏红像素占比 1440 顶部 `0.42%` / 1440 闸门 `0.68%` / 1366 顶部 `0.52%` / 320 顶部 `2.44%`（均 ≤10% 且 >0） | **PASS** |
+| **10 个内联 SVG 16px、currentColor、无字形/emoji/外链图标** | `T13.icons:*` / `T13.icon-glyph-and-external:*` / 汇总：10 个清单 path 全部命中（menu/panel-right/plus/play/pause/close/chevron-down/chevron-up/check/arrow-right），无未知 path；全部 `svg.ico` `viewBox 0 0 16 16`、可见渲染 16×16、`fill=none/stroke=currentColor/stroke-width 1.5`（仅 play `fill=currentColor stroke=none`）、`aria-hidden=true focusable=false`、无硬编码色；纯图标按钮 `btnMobileAgents/btnWbClose/btnCloseModal/btnCloseNew` 无文本且保留 aria-label；可见文本无 `☰▤＋▶▾▴✓▲▼`、无 emoji、无 `<img>`/外链脚本样式/`@font-face`/外部 `<use>` | **PASS** |
+| **空态 S-Loop 七节点锚点 112×28 / 320 88×22、aria-hidden** | 1440/1366：`<svg.welcome-anchor viewBox="0 0 112 28">` 实测 `112×28`；320 实测 `88×22`；7 个 `<circle r="2" fill="#98a2b3">` + path `stroke="#cfd5df" fill="none" stroke-width="1.5"`；`aria-hidden=true focusable=false`、无 `tabindex`（`tabIndex -1`）、`animation-name:none`、无动画/渐变节点；位于标题上方、左对齐、`margin-bottom 12px`；顺序 `welcome-anchor→welcomeTitle→welcomeLead→welcome-entry→welcome-mechs→welcomeBoundary`；主入口三视口首屏可见可点；欢迎文案逐字与 T-12B 一致 | **PASS** |
+| **Composer 仍底部停靠，无居中改动** | `T13.composer-docked-bottom:*`：1440/1366/320 空态 `composer.bottom = 900/768/640`（`bottomDelta=0`），`topRatio 0.86/0.84/0.81`，`position: static`，不在欢迎卡内；样式表与 DOM 无 `composer-cent*` 规则/类，无对比稿文案进入产品 UI | **PASS** |
+| **行为/ID/aria/导出/回放/320/对比度/0 外链/0 console error 保留** | 原 78 项红队断言保留并全通过（仅按 v1.3 更新 8 项视觉期望，见 §13.1）；7 阶段+HUMAN_GATE、三种人工动作、override 理由、open blocker 禁导出、导出三文件内容/独立哈希/seq/trace 与回放、拖宽 300–560、键盘/焦点陷阱、320 无横向溢出、对比度 0 违规（最低 4.93:1：320 阻断禁用态；关键阻断组合 ≥6.05:1）、0 外部请求、0 console/page/log 错误、0 存储写入、注入隔离、`demo_corpus` 标注均通过 | **PASS** |
+
+### 13.3 实际验收命令与输出（T-13D @ `7f238db`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 175, "passed": 175, "failed": 0, "failedIds": [] } }
+退出码 0
+（175 = 原 T-12D r2 78 项保留 + 新增 T-13 字阶/间距/去嵌套/红预算/图标/锚点/Composer/M-01 与汇总断言 97 项）
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 169
+# pass 169
+# fail 0
+退出码 0（含工程新增 tests/unit/t13-ui-polish.test.js 等；红队未改 tests/unit/）
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 108, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 108, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 518876,
+  "sha256": "2d27d70f7f6bb7f1b0df98da0fd17ac42f335401256759090381685bef1d3ed9" }
+git show HEAD:release/study-agent.html | sha256sum
+2d27d70f7f6bb7f1b0df98da0fd17ac42f335401256759090381685bef1d3ed9  -
+sha256sum release/study-agent.html
+2d27d70f7f6bb7f1b0df98da0fd17ac42f335401256759090381685bef1d3ed9  release/study-agent.html
+# 与任务给定哈希一致；构建前后字节/SHA-256 一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 30, "passed": 30, "failed": 0 } }
+退出码 0
+```
+
+- 独立对比度扫描（本脚本）：1440 空态 75 节点/最低 5.26，可定稿 112/5.20，导出弹窗 129/5.20；320 空态 31/5.26，阻断 37/4.93，抽屉 71/4.93，导出弹窗 58/5.20；新建 1440 83/5.26；全部 0 违规。**自动扫描不等于读屏器/真人无障碍合规。**
+- 截图保存于本地 `private/g1-redteam/`（按 `.gitignore` 不入库）：含 `t13d-blocked-top-1440/1366/320.png`、`t13d-blocked-gate-1440.png` 及各视口既有状态截图；红像素比例由脚本内纯 Node PNG 解码独立计算。
+
+### 13.4 Findings 与结论（T-13D）
+
+- **新增 findings：0 blocker / 0 major / 0 minor**。
+- **M-01 回归确认**：`gatePanelHTML()` 工作台「审稿闸门」tab 的 3 张 open blocker 卡片在 1440 与 320 均只保留 1 枚红底「阻断」标签，状态标签「待处理 · 阻断」为中性底/中性字/中性边（`rgb(242,244,247)` / `rgb(71,84,103)` / `rgb(227,231,237)`），与主对话流 finding 一致；未复现双红标签。
+- **旧断言处理口径**：§13.1 的 8 项失败全部因 T-13 v1.3 字阶/间距/去嵌套/图标替换产生，已按 v1.3 更新并用更强断言覆盖；未删除/弱化任何契约、安全、导出、回放、320、键盘、对比度、0 请求/0 错误、注入隔离断言。
+- **红队侧结论**：`feat/t-13b-ui-polish` @ `7f238db` 满足 T-13A 规格 v1.3 / tokens 1.3.0 的红队验收点（175/175），无新增红队阻塞项；`g1-findings-repro` 15/15、全量 Node 169/169、`check`/`privacy` 通过、`release_smoke` 30/30、release 重建哈希与提交一致（`2d27d70f…`，518,876 bytes）。**红队不签核 G1 Gate。**
+- **边界与口径（不得写成已通过）**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；T-13C 走查记录的 m-01（320 阶段圆点 14px 较紧）与 m-02（320 导出弹窗 Toast 覆盖副标题，T-12 既有）仍为已知非阻塞观察，未计入本轮新增 finding；未做读屏器人工走查/完整移动抽屉焦点陷阱/真人无障碍验收；自动对比度与 Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
