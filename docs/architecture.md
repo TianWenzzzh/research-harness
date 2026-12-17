@@ -102,6 +102,8 @@ design/           # 视觉方向与设计规格（G1 前）
 | Reviewer（审稿/红队） | 逐条核对 claim-evidence、数字一致、过度推断、局限；输出 finding 并阻塞 Gate | `read_artifacts`, `verify_claim`, `write_finding` | `review` | 不能无证据放行 blocker；不能删改原始产物 |
 | Verifier（系统校验器，非 Agent） | 机械校验引用/数字/标注/禁用词 | 只读产物 | verification report | 不能替代人工判断 |
 
+> **口径澄清（2026-12-17）**：本节 6 个角色（Conductor / Scout / Methodologist / Analyst / Synthesizer / Reviewer）是**确定性流程分工**——共享中央状态（Runtime / SessionLog）、单写者（`draft` 仅 Synthesizer）与类型化产物契约——**不是自治多 Agent**；不存在自治规划、角色间自由对话或多 Agent 协商。此段为文字口径澄清，不改变本文件描述的架构、不变量、模块边界或 Gate/契约逻辑（待红队/负责人确认）。
+>
 > 角色是逻辑边界，未必每个角色都需要独立 LLM 调用；底座演示模式下由确定性执行器承担，模型增强模式可在同一权限/契约下替换推理部分。  
 > 并行策略（借鉴研伴/外部 Harness 经验）：读侧角色（Scout、Methodologist、Analyst、Reviewer）可在互不写同一产物时并行；**Synthesizer 是唯一草稿写者**；Conductor 只通过 Runtime 推进状态；任何跨角色信息传递必须落到 Workspace 产物或会话事件，不靠自由文本。
 
