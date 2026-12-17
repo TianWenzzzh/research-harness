@@ -653,10 +653,11 @@
     .welcome-mech{padding:4px 0}
     .welcome-boundary{margin-top:12px}
     .blocker-summary{max-height:112px}
-    .blocker-summary .bs-head{min-height:28px;padding:4px 8px}
-    .blocker-summary .bs-title{font-size:12px}
+    .blocker-summary .bs-head{min-height:22px;padding:4px 8px}
+    .blocker-summary .bs-title{font-size:12px;line-height:1.25}
     .blocker-summary .bs-list{padding:4px 8px;gap:4px}
-    .blocker-summary .bs-item{padding:4px 8px;min-height:28px}
+    .blocker-summary .bs-item{padding:4px 8px;min-height:22px}
+    .blocker-summary .bs-claim{line-height:1.25}
     .toast{top:48px}
   }
   @media (max-width:1023px){
@@ -706,7 +707,7 @@
     .btn{padding:8px 12px;font-size:12px}
     .wb-toggle{padding:4px 8px;font-size:12px}
     .stages{min-width:480px}
-    .stage-dot{width:14px;height:14px;font-size:12px}
+    .stage-dot{width:16px;height:16px;font-size:12px}
     .stage-name{font-size:12px}
     .composer-inner{padding:8px 8px 8px}
     .composer .btn{padding:8px 12px;font-size:12px}

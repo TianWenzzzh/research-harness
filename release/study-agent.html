@@ -662,10 +662,11 @@
     .welcome-mech{padding:4px 0}
     .welcome-boundary{margin-top:12px}
     .blocker-summary{max-height:112px}
-    .blocker-summary .bs-head{min-height:28px;padding:4px 8px}
-    .blocker-summary .bs-title{font-size:12px}
+    .blocker-summary .bs-head{min-height:22px;padding:4px 8px}
+    .blocker-summary .bs-title{font-size:12px;line-height:1.25}
     .blocker-summary .bs-list{padding:4px 8px;gap:4px}
-    .blocker-summary .bs-item{padding:4px 8px;min-height:28px}
+    .blocker-summary .bs-item{padding:4px 8px;min-height:22px}
+    .blocker-summary .bs-claim{line-height:1.25}
     .toast{top:48px}
   }
   @media (max-width:1023px){
@@ -715,7 +716,7 @@
     .btn{padding:8px 12px;font-size:12px}
     .wb-toggle{padding:4px 8px;font-size:12px}
     .stages{min-width:480px}
-    .stage-dot{width:14px;height:14px;font-size:12px}
+    .stage-dot{width:16px;height:16px;font-size:12px}
     .stage-name{font-size:12px}
     .composer-inner{padding:8px 8px 8px}
     .composer .btn{padding:8px 12px;font-size:12px}
@@ -793,7 +794,7 @@
     </div>
     <button type="button" class="btn new-btn block" id="btnNew" aria-label="新建研究 · 本地数据画像（最小能力）">
       <span class="plus" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
-      <span class="new-btn-text"><span class="new-btn-main">新建研究</span><span class="new-btn-sub">本地数据画像（最小能力）</span></span>
+      <span class="new-btn-text"><span class="new-btn-main">新建研究</span><span class="new-btn-sub">本地数据画像</span></span>
     </button>
 
     <div class="side-head">
@@ -802,7 +803,7 @@
     </div>
     <ul class="agent-list" id="agentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
 
-    <div class="side-foot" id="sideFoot">Study Agent · 离线运行 · 0 模型调用<br>数据与语料类别在卡片内逐项标注<br>已知限制：未做完整焦点陷阱与读屏器人工走查；自动对比度扫描不等于无障碍合规</div>
+    <div class="side-foot" id="sideFoot">离线运行 · 0 模型调用<br>已知限制见 README</div>
   </aside>
 
   <div class="center" id="center">
@@ -1851,7 +1852,7 @@ function finalizeCardHTML() {
       'SessionLog 记录全部决定与理由'
     ]) +
     `<div class="final-actions">` +
-    `<button type="button" class="btn primary" data-export="finalize">${isDone ? '查看导出清单' : '导出研究档案'}</button>` +
+    `<button type="button" class="btn" data-export="finalize">查看导出清单</button>` +
     `<span class="hint">${isDone ? '已生成：research-dossier.md + run-bundle.json + trace.jsonl' : '打开导出清单并下载真实文件（Markdown + JSON 数据包 + 运行轨迹）'}</span>` +
     `</div></div></div></article>`;
 }
@@ -2468,6 +2469,15 @@ function showToast(msg) {
   view.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+function hideToast() {
+  const el = $('#toast');
+  if (el) el.classList.remove('show');
+  if (view.toastTimer) {
+    clearTimeout(view.toastTimer);
+    view.toastTimer = null;
+  }
+}
+
 // ---------------- 运行驱动（真实 runtime 逐步执行） ----------------
 
 function clearRunTimer() {
@@ -2579,6 +2589,7 @@ function beginRun(rawQuestion) {
     return false;
   }
   if (input) input.value = q;
+  hideToast();
   clearRunTimer();
   view.runToken += 1;
   resetRunUiState(q);
@@ -2691,6 +2702,7 @@ function openExportModal(kind, triggerEl) {
     traceJsonl: buildTraceJsonl()
   };
   const wasReady = view.uiPhase === 'ready';
+  hideToast();
   view.finalizedUi = true;
   view.uiPhase = 'done';
   view.modalOpen = true;
@@ -3031,6 +3043,7 @@ function submitNewResearch() {
 // ---------------- 重置 ----------------
 
 function resetDemo(showMsg) {
+  hideToast();
   clearRunTimer();
   view.runToken += 1;
   if (view.modalOpen) {

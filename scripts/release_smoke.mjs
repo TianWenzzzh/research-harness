@@ -608,7 +608,7 @@ async function main() {
         info.gateRailTitle.includes('HUMAN_GATE') && info.gateRailTitle.includes('REVIEW → FINALIZE') &&
         info.gateRailDesc.includes('HUMAN_GATE') &&
         info.newBtnLabel === '新建研究 · 本地数据画像（最小能力）' &&
-        info.newBtnText.includes('新建研究') && info.newBtnText.includes('本地数据画像（最小能力）') &&
+        info.newBtnText.includes('新建研究') && info.newBtnText.includes('本地数据画像') &&
         info.progressText === '0 / 7 完成' && info.hasFollowButton === false && info.hasQuickFollowup === false &&
         info.hasSampleQuestion === false && info.hasQuickRow === false &&
         info.auxGroupText.includes('演示辅助') && info.auxGroupText.includes('单步') && info.auxGroupText.includes('重置演示') &&
@@ -1582,7 +1582,7 @@ async function main() {
         newSub.includes('完整 7 阶段需要补充资料或模型') &&
         !modalRaw.includes('P0-5') && !modalText.includes('P0-5') && !resRaw.includes('P0-5') &&
         entry.label === '新建研究 · 本地数据画像（最小能力）' &&
-        entry.text.includes('新建研究') && entry.text.includes('本地数据画像（最小能力）') &&
+        entry.text.includes('新建研究') && entry.text.includes('本地数据画像') &&
         entry.subSize === '12px' && entry.minHeight === '40px';
       await click('#newCancel');
       await waitFor(`document.getElementById('newModal').hidden`, '关闭新建研究弹窗');
