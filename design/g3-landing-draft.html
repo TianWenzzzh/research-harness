@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Study Agent · 从一个科研问题开始</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --surface-2:#f9fafb;
+    --surface-3:#f2f4f7;
+    --border:#e3e7ed;
+    --border-strong:#cfd5df;
+    --text:#101828;
+    --text-2:#475467;
+    --muted:#5d6675;
+    --brand-ink:#0F172A;
+    --primary:#1d4ed8;
+    --primary-hover:#1e40af;
+    --primary-soft:#eff6ff;
+    --primary-line:#bcd0f7;
+    --ok:#067647;
+    --ok-bg:#ecfdf3;
+    --ok-line:#a6e3c2;
+    --warn:#b54708;
+    --warn-bg:#fffaeb;
+    --warn-line:#f3d08a;
+    --danger:#b42318;
+    --danger-bg:#fef3f2;
+    --danger-line:#f2b8b5;
+    --shadow-xs:0 1px 2px rgba(16,24,40,.05);
+    --shadow-sm:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+    --shadow-md:0 4px 12px rgba(16,24,40,.08),0 1px 3px rgba(16,24,40,.05);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:96px}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:var(--font);font-size:13px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,p,ul,ol,figure{margin:0}
+  ul,ol{padding:0;list-style:none}
+  a{color:inherit}
+  svg{display:block}
+  .wrap{width:100%;max-width:1160px;margin:0 auto;padding:0 24px}
+  .skip{
+    position:absolute;left:-9999px;top:0;z-index:100;background:var(--surface);color:var(--text);
+    border:1px solid var(--primary);border-radius:6px;padding:8px 12px;font-size:12.5px;font-weight:600;
+  }
+  .skip:focus{left:12px;top:12px}
+  a:focus-visible,.btn:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+
+  /* ---------- header ---------- */
+  .site-header{
+    position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border);
+  }
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:11px;padding-bottom:11px}
+  .brand{display:inline-flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+  .brand-mark{width:26px;height:26px;color:var(--brand-ink);flex:none}
+  .brand-mark svg{width:100%;height:100%}
+  .brand-text{display:flex;flex-direction:column;min-width:0}
+  .brand-row{display:flex;align-items:center;gap:5px;min-width:0}
+  .brand-name{font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+  .brand-badge{
+    font-size:7.5px;font-weight:700;letter-spacing:.08em;line-height:1;color:var(--text-2);
+    border:1px solid currentColor;border-radius:2px;padding:2px 3px;flex:none;transform:translateY(-1px);
+  }
+  .brand-sub{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:1px;letter-spacing:.02em}
+  .nav{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;min-width:0}
+  .nav a{
+    font-size:12.5px;font-weight:500;color:var(--text-2);text-decoration:none;padding:4px 2px;
+    border-radius:4px;transition:color .12s ease;
+  }
+  .nav a:hover{color:var(--text)}
+  .nav a.nav-cta{color:var(--primary);font-weight:600}
+  .nav a.nav-cta:hover{color:var(--primary-hover)}
+
+  /* ---------- shared ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;
+    padding:10px 16px;border-radius:6px;border:1px solid var(--border-strong);background:var(--surface);
+    color:var(--text);font-size:13px;font-weight:600;line-height:1.2;text-decoration:none;
+    box-shadow:var(--shadow-xs);transition:background .12s ease,border-color .12s ease,color .12s ease;
+  }
+  .btn.secondary:hover{background:var(--surface-3)}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#ffffff}
+  .btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--border);color:var(--text-2);
+    font-size:11.5px;font-weight:600;line-height:1.4;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--primary);flex:none}
+  .section{padding:56px 0}
+  .section-alt{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .section-head{max-width:780px;margin-bottom:26px}
+  .kicker{font-size:12px;font-weight:700;color:var(--primary);letter-spacing:.03em;margin-bottom:8px}
+  .section-head h2{font-size:clamp(23px,2.6vw,30px);line-height:1.28;letter-spacing:-.02em;color:var(--text);margin-bottom:10px}
+  .section-lead{font-size:14px;line-height:1.7;color:var(--text-2)}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;
+    box-shadow:var(--shadow-xs);min-width:0;
+  }
+  .card h3{font-size:14px;font-weight:700;line-height:1.4;color:var(--text)}
+  .card p{font-size:12.5px;line-height:1.65;color:var(--text-2)}
+  .card-note{font-size:11.5px;line-height:1.55;color:var(--muted);margin-top:9px}
+  .tag{
+    display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;border:1px solid var(--border);
+    font-size:10px;font-weight:600;line-height:1.6;white-space:nowrap;
+  }
+  .tag.real{color:var(--primary);background:var(--primary-soft);border-color:var(--primary-line)}
+  .tag.demo,.tag.warn{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+  .tag.danger{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-line)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:44px 0 34px}
+  .hero-grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:36px;align-items:center}
+  .hero-copy{min-width:0}
+  .hero h1{
+    font-size:clamp(28px,4.4vw,44px);line-height:1.16;letter-spacing:-.025em;font-weight:700;
+    color:var(--text);margin:14px 0 15px;
+  }
+  .hero h1 .hl{color:var(--primary)}
+  .lead{font-size:15.5px;line-height:1.68;color:var(--text-2);max-width:580px;margin-bottom:20px}
+  .cta-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+  .micro{font-size:11.5px;line-height:1.5;color:var(--muted);margin-bottom:18px}
+  .boundary-card{
+    background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--primary);
+    border-radius:10px;padding:12px 14px;max-width:640px;min-width:0;
+  }
+  .boundary-card .bc-tag{
+    display:inline-block;font-size:10.5px;font-weight:700;color:var(--primary);background:var(--primary-soft);
+    border:1px solid var(--primary-line);border-radius:4px;padding:1px 6px;margin-bottom:6px;line-height:1.5;
+  }
+  .boundary-card p{font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word}
+
+  /* hero flow card */
+  .hero-visual{min-width:0}
+  .demo-card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;
+    box-shadow:var(--shadow-md);min-width:0;
+  }
+  .demo-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .demo-head .demo-title{font-size:12.5px;font-weight:700;color:var(--text)}
+  .demo-head .demo-tag{
+    font-size:10.5px;font-weight:600;color:var(--muted);background:var(--surface-2);
+    border:1px solid var(--border);border-radius:4px;padding:1px 6px;line-height:1.5;white-space:nowrap;
+  }
+  .demo-question{
+    margin-top:11px;padding:10px 11px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;
+  }
+  .demo-question .q-label{display:block;font-size:10.5px;font-weight:600;color:var(--text-2);margin-bottom:4px;letter-spacing:.02em}
+  .demo-question p{font-size:12px;line-height:1.55;color:var(--text);word-break:break-word}
+  .stage-list{display:flex;flex-direction:column;gap:3px;margin-top:11px}
+  .stage{display:flex;align-items:center;gap:8px;padding:5px 7px;border-radius:7px;min-width:0}
+  .stage-no{
+    width:20px;height:20px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--primary-soft);border:1px solid var(--primary-line);color:var(--primary);
+    font-family:var(--mono);font-size:9.5px;font-weight:700;line-height:1;
+  }
+  .stage-name{font-size:11.5px;font-weight:600;color:var(--text);white-space:nowrap}
+  .stage-en{font-family:var(--mono);font-size:9.5px;color:var(--muted);letter-spacing:.02em}
+  .stage .tag{margin-left:auto}
+  .stage.is-review{background:var(--danger-bg);border:1px solid var(--danger-line)}
+  .stage.is-review .stage-no{background:#ffffff;border-color:var(--danger-line);color:var(--danger)}
+  .gate-row{
+    margin:4px 0 3px;padding:8px 9px;border-radius:8px;background:var(--primary-soft);
+    border:1px solid var(--primary-line);border-left:3px solid var(--primary);
+    font-size:11px;line-height:1.5;color:var(--text-2);
+  }
+  .gate-row strong{color:var(--primary);font-weight:700}
+  .demo-foot{font-size:10.5px;line-height:1.5;color:var(--muted);margin-top:9px}
+
+  /* status strip */
+  .status-strip{background:var(--warn-bg);border-top:1px solid var(--warn-line);border-bottom:1px solid var(--warn-line)}
+  .status-strip .wrap{padding-top:10px;padding-bottom:10px}
+  .status-strip p{font-size:11.5px;line-height:1.65;color:var(--text-2)}
+  .status-strip strong{color:var(--warn);font-weight:700}
+
+  /* ---------- problem ---------- */
+  .problem-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .problem-card .p-idx{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--primary);margin-bottom:8px}
+  .problem-card h3{margin-bottom:7px}
+  .section-note{
+    margin-top:18px;padding:13px 16px;background:var(--surface);border:1px solid var(--border);
+    border-left:3px solid var(--primary);border-radius:10px;font-size:13px;line-height:1.65;color:var(--text-2);
+  }
+  .section-note strong{color:var(--text);font-weight:700}
+
+  /* ---------- how ---------- */
+  .steps{display:flex;flex-direction:column}
+  .step{
+    display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;padding:16px 0;
+    border-top:1px solid var(--border);
+  }
+  .step:first-child{border-top:0;padding-top:2px}
+  .step-num{
+    width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    background:var(--primary-soft);border:1px solid var(--primary-line);color:var(--primary);
+    font-family:var(--mono);font-size:12px;font-weight:700;
+  }
+  .step-body{min-width:0}
+  .step-body h3{font-size:15px;font-weight:700;line-height:1.4;color:var(--text);margin-bottom:6px}
+  .step-body p{font-size:13px;line-height:1.7;color:var(--text-2);word-break:break-word}
+  .step-meta{
+    display:inline-block;margin-top:8px;padding:3px 8px;border-radius:4px;background:var(--surface-2);
+    border:1px solid var(--border);font-size:11px;font-weight:500;line-height:1.5;color:var(--muted);
+  }
+  .footnote{
+    margin-top:16px;padding:11px 13px;border-radius:8px;background:var(--surface-2);
+    border:1px solid var(--border);font-size:11.5px;line-height:1.65;color:var(--muted);
+  }
+
+  /* ---------- trust ---------- */
+  .trust-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .card-top{display:flex;align-items:center;gap:8px;margin-bottom:10px;min-width:0}
+  .ico{
+    width:26px;height:26px;border-radius:8px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+    font-size:11.5px;font-weight:700;background:var(--primary-soft);border:1px solid var(--primary-line);color:var(--primary);
+  }
+  .ico.is-danger{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+  .ico.is-ok{background:var(--ok-bg);border-color:var(--ok-line);color:var(--ok)}
+  .mini-list{margin:10px 0 2px}
+  .mini-list li{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0;border-top:1px dashed var(--border-strong);
+    font-size:11.5px;line-height:1.5;color:var(--text-2);
+  }
+  .mini-list li:first-child{border-top:0}
+  .gate-options{margin:10px 0 2px}
+  .gate-options li{padding:8px 0;border-top:1px solid var(--border)}
+  .gate-options li:first-child{border-top:0;padding-top:2px}
+  .gate-options strong{display:block;font-size:12px;font-weight:600;line-height:1.45;color:var(--text)}
+  .gate-options span{display:block;font-size:11.5px;line-height:1.55;color:var(--text-2);margin-top:1px}
+  .file-chips{display:flex;gap:6px;flex-wrap:wrap;margin:11px 0 2px}
+  .file-chip{
+    font-family:var(--mono);font-size:10.5px;line-height:1.5;color:var(--text);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:2px 6px;
+    word-break:break-word;
+  }
+
+  /* ---------- demo entry ---------- */
+  .demo-panel{
+    background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;
+    box-shadow:var(--shadow-sm);display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,.98fr);gap:28px;
+  }
+  .demo-panel h2{font-size:clamp(22px,2.4vw,28px);line-height:1.3;letter-spacing:-.02em;margin-bottom:10px}
+  .demo-panel .demo-intro{font-size:13.5px;line-height:1.7;color:var(--text-2);margin-bottom:14px}
+  .draft-note{
+    padding:12px 14px;border-radius:10px;background:var(--primary-soft);border:1px solid var(--primary-line);
+    border-left:3px solid var(--primary);
+  }
+  .draft-note strong{display:block;font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:4px}
+  .draft-note p{font-size:12px;line-height:1.65;color:var(--text-2)}
+  .demo-steps{display:flex;flex-direction:column;border-top:1px solid var(--border)}
+  .demo-steps li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+  .demo-steps li:last-child{border-bottom:0;padding-bottom:0}
+  .ds-num{
+    width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;
+    background:var(--surface-2);border:1px solid var(--border);color:var(--text-2);
+    font-family:var(--mono);font-size:10px;font-weight:700;margin-top:1px;
+  }
+  .ds-body{min-width:0}
+  .ds-body strong{display:block;font-size:12.5px;font-weight:700;line-height:1.45;color:var(--text);margin-bottom:2px}
+  .ds-desc{display:block;font-size:12px;line-height:1.6;color:var(--text-2)}
+
+  /* ---------- boundaries ---------- */
+  .boundary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .scope-card{background:var(--surface-2)}
+  .scope-card h3{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .status-dot{width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok)}
+  .status-dot.is-danger{background:var(--danger)}
+  .check-list li,.x-list li{
+    position:relative;padding:7px 0 7px 20px;border-top:1px solid var(--border);
+    font-size:12.5px;line-height:1.55;color:var(--text-2);word-break:break-word;
+  }
+  .check-list li:first-child,.x-list li:first-child{border-top:0}
+  .check-list li::before{content:"✓";position:absolute;left:0;top:7px;color:var(--ok);font-weight:700;font-size:11.5px}
+  .x-list li::before{content:"×";position:absolute;left:0;top:7px;color:var(--danger);font-weight:700;font-size:12px}
+  .status-box{
+    margin-top:16px;padding:15px 17px;border-radius:10px;background:var(--warn-bg);
+    border:1px solid var(--warn-line);border-left:3px solid var(--warn);
+  }
+  .status-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+  .status-head strong{font-size:13px;font-weight:700;color:var(--text)}
+  .status-box ul li{
+    position:relative;padding-left:13px;font-size:12px;line-height:1.7;color:var(--text-2);margin-top:2px;
+  }
+  .status-box ul li::before{
+    content:"";position:absolute;left:0;top:8px;width:5px;height:5px;border-radius:50%;background:var(--warn);
+  }
+
+  /* ---------- footer ---------- */
+  .site-footer{background:var(--surface-2);border-top:1px solid var(--border);padding:24px 0 30px}
+  .footer-brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .footer-brand .brand-mark{width:22px;height:22px}
+  .footer-brand .brand-name{font-size:13px}
+  .footer-brand .brand-sub{font-size:9px}
+  .footer-note{font-size:11.5px;line-height:1.65;color:var(--text-2);margin-top:10px}
+  .footer-meta{font-size:11px;line-height:1.65;color:var(--muted);margin-top:5px}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:980px){
+    .hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
+    .hero-copy{max-width:720px}
+    .hero-visual{max-width:620px}
+    .problem-grid,.trust-grid{grid-template-columns:minmax(0,1fr)}
+    .demo-panel{grid-template-columns:minmax(0,1fr);gap:22px}
+  }
+  @media (max-width:820px){
+    .boundary-grid{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:640px){
+    .wrap{padding-left:16px;padding-right:16px}
+    .hero{padding:26px 0 24px}
+    .section{padding:38px 0}
+    .demo-panel{padding:18px}
+    .card{padding:15px}
+    .section-head{margin-bottom:20px}
+    .lead{font-size:14.5px}
+    .brand-sub{display:none}
+    .nav{gap:4px 12px}
+    .nav a{font-size:12px}
+    .step{grid-template-columns:34px minmax(0,1fr);gap:10px;padding:13px 0}
+    .step-num{width:32px;height:32px;border-radius:8px;font-size:11px}
+    html{scroll-padding-top:84px}
+  }
+  @media (max-width:420px){
+    .header-inner{padding-top:9px;padding-bottom:9px;gap:7px}
+    .brand-mark{width:24px;height:24px}
+    .brand-name{font-size:13px}
+    .brand-badge{font-size:7px}
+    .nav{gap:2px 11px}
+    .nav a{font-size:11.5px;padding:3px 1px}
+    .hero h1{font-size:27px;letter-spacing:-.02em}
+    .cta-row .btn{flex:1 1 auto}
+    .demo-panel{padding:15px}
+    .demo-head .demo-tag{white-space:normal}
+    .stage{padding:5px 6px;gap:6px}
+    .stage-en{display:none}
+    .status-box{padding:13px 12px}
+    .footer-brand .brand-sub{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand" aria-label="Study Agent 科研协作 Harness">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" focusable="false">
+          <path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/>
+          <circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+        <span class="brand-sub">科研协作 Harness</span>
+      </span>
+    </div>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#problem">问题场景</a>
+      <a href="#how">怎么运作</a>
+      <a href="#trust">证据与闸门</a>
+      <a href="#boundaries">能力边界</a>
+      <a class="nav-cta" href="#demo-entry">内置演示</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 1. 首屏主张 -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>离线单文件 · 0 模型调用 · 内置数据分析演示</p>
+        <h1 id="heroTitle">从一个科研问题开始，<br>把每一步做成<span class="hl">可检查的结果</span>。</h1>
+        <p class="lead">Study Agent 是一个面向学生的科研协作 Harness：先把问题看清，再让 6 个科研 Agent 沿 7 个阶段分工运行；证据、数字、审稿阻断与人工决定都留在同一张工作台上，最后由你拍板并导出研究档案。</p>
+        <div class="cta-row">
+          <a class="btn primary" href="#demo-entry">载入内置示例任务 <span aria-hidden="true">→</span></a>
+          <a class="btn secondary" href="#how">先看它怎么运作</a>
+        </div>
+        <p class="micro">无需账号 · 无需 API Key · 不依赖外网 · 打开离线工作台即可运行</p>
+        <div class="boundary-card" role="note" aria-label="当前版本边界">
+          <span class="bc-tag">当前版本</span>
+          <p>科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。</p>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <figure class="demo-card" aria-labelledby="flowTitle">
+          <div class="demo-head">
+            <span class="demo-title" id="flowTitle">一次研究任务的工作台流程</span>
+            <span class="demo-tag">流程示意 · 非产品截图</span>
+          </div>
+          <div class="demo-question">
+            <span class="q-label">内置演示问题</span>
+            <p>在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？</p>
+          </div>
+          <ol class="stage-list" aria-label="7 个阶段">
+            <li class="stage"><span class="stage-no">01</span><span class="stage-name">界定问题</span><span class="stage-en">FRAME</span></li>
+            <li class="stage"><span class="stage-no">02</span><span class="stage-name">证据侦察</span><span class="stage-en">SCOUT</span></li>
+            <li class="stage"><span class="stage-no">03</span><span class="stage-name">研究设计</span><span class="stage-en">DESIGN</span></li>
+            <li class="stage"><span class="stage-no">04</span><span class="stage-name">数据分析</span><span class="stage-en">ANALYZE</span></li>
+            <li class="stage"><span class="stage-no">05</span><span class="stage-name">证据链草稿</span><span class="stage-en">DRAFT</span></li>
+            <li class="stage is-review"><span class="stage-no">06</span><span class="stage-name">审稿</span><span class="stage-en">REVIEW</span><span class="tag danger">审稿拦截</span></li>
+          </ol>
+          <div class="gate-row"><strong>HUMAN_GATE · 人工闸门</strong>：审稿拦下的内容处理完，才能进入定稿与导出。</div>
+          <ol class="stage-list" aria-label="第 7 阶段">
+            <li class="stage"><span class="stage-no">07</span><span class="stage-name">定稿与导出</span><span class="stage-en">FINALIZE</span></li>
+          </ol>
+          <figcaption class="demo-foot">流程示意，不代表某次真实运行状态；审稿阻断条数由运行时产生，不在页面写死。</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="status-strip" aria-label="当前验证状态">
+    <div class="wrap">
+      <p><strong>验证状态（截至 2026-12-17）：</strong>1 位用户自由反馈（非结构化，未按 5 秒 / 60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0；G1 Gate 尚未签核。本页为 G3 落地页草案（T-10F2），不构成已通过验证。</p>
+    </div>
+  </section>
+
+  <!-- 2. 问题场景 -->
+  <section class="section" id="problem" aria-labelledby="problemTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">问题场景</p>
+        <h2 id="problemTitle">问一个 AI 很快，<br>核对它的依据却很慢。</h2>
+        <p class="section-lead">做课程论文、开题报告或竞赛时，常卡在同一个地方：答案读起来很顺，但哪个数字从哪里来、哪条结论证据不够、哪一步该自己拍板，全都散在不同工具和聊天记录里。</p>
+      </div>
+      <div class="problem-grid">
+        <article class="card problem-card">
+          <div class="p-idx">01</div>
+          <h3>通顺，但找不到依据</h3>
+          <p>一段回答里事实、数字、推测混在一起；想回查某句话从哪里来，只能重新搜一遍，还不一定找得回去。</p>
+        </article>
+        <article class="card problem-card">
+          <div class="p-idx">02</div>
+          <h3>流程散，状态不清</h3>
+          <p>搜索、表格、写作、引用来回切换；不知道现在做到哪一步、哪个角色在做什么、下一步该补什么材料。</p>
+        </article>
+        <article class="card problem-card">
+          <div class="p-idx">03</div>
+          <h3>该拍板时，没人提醒</h3>
+          <p>多 Agent 框架面向开发者；哪里被拦下、为什么被拦下、我该怎么处理，不够直白，也不敢直接用于课程或开题。</p>
+        </article>
+      </div>
+      <p class="section-note">所以 Study Agent 不先替你写完。它把一次研究任务拆成一条可回看的流程：<strong>问题 → 证据 → 统计 → 草稿 → 审稿 → 人工拍板 → 研究档案</strong>，每一步都留下产物与依据。</p>
+    </div>
+  </section>
+
+  <!-- 3. 机制说明（叙事主线） -->
+  <section class="section section-alt" id="how" aria-labelledby="howTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">从一个科研问题开始</p>
+        <h2 id="howTitle">五步，把想法变成可检查的结果</h2>
+        <p class="section-lead">先看清问题，再把想法交给系统跑起来；拆解、执行、检查都落在 Study Agent 真实的 7 阶段流程与 6 个科研 Agent 角色上，最后由你拍板。</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <div class="step-num" aria-hidden="true">01</div>
+          <div class="step-body">
+            <h3>从一个科研问题开始</h3>
+            <p>打开就是空白的输入框，不预填示例、不替你预设结论。输入你的研究问题，或点「载入内置示例任务」一键进入内置数据分析演示。</p>
+            <span class="step-meta">工作台里：中性空态 + 可选的内置示例入口</span>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-num" aria-hidden="true">02</div>
+          <div class="step-body">
+            <h3>先看清问题</h3>
+            <p>第 1 阶段先把研究问题拆成任务卡：研究对象与范围、交付物、数据与证据，以及明确的“不回答什么”。先划边界，再往下跑。</p>
+            <span class="step-meta">阶段 01 · 界定问题 FRAME / Conductor</span>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-num" aria-hidden="true">03</div>
+          <div class="step-body">
+            <h3>把想法交给 AI 跑起来</h3>
+            <p>6 个角色按 7 个阶段分工接力：协调编排、证据侦察、研究设计、数据分析、证据链草稿、审稿。当前版本由确定性运行时与工具执行，0 模型调用——不是云端大模型自动接管。</p>
+            <span class="step-meta">6 个角色 · 7 个阶段 · 离线确定性运行</span>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-num" aria-hidden="true">04</div>
+          <div class="step-body">
+            <h3>拆解 / 执行 / 检查</h3>
+            <p>每个阶段产出类型化产物：证据卡标注来源、类别与局限；统计由代码现算并写明样本量 n、缺失值处理与“相关 ≠ 因果”；Reviewer 检查无依据、过度推断与数字不一致，未处理的阻断项会拦住定稿。</p>
+            <span class="step-meta">阶段 02–06 · 审稿拦截 → 人工闸门</span>
+          </div>
+        </li>
+        <li class="step">
+          <div class="step-num" aria-hidden="true">05</div>
+          <div class="step-body">
+            <h3>可检查的结果</h3>
+            <p>每条主张尽量挂接证据卡或分析产物；审稿 finding 与人工决定写入追加式运行轨迹；可回放本次运行，并导出 research-dossier.md、run-bundle.json、trace.jsonl。</p>
+            <span class="step-meta">人工闸门 → 阶段 07 · 定稿与导出 FINALIZE</span>
+          </div>
+        </li>
+      </ol>
+      <p class="footnote">说明：这里的“AI 跑起来”指分工明确的科研 Agent 角色与自动化流程；当前版本 0 模型调用，文本与数字由确定性代码从输入与已校验数据生成。不使用未经验证的夸大或绝对化说法。</p>
+    </div>
+  </section>
+
+  <!-- 4. 证据与人工闸门 -->
+  <section class="section" id="trust" aria-labelledby="trustTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">证据与人工闸门</p>
+        <h2 id="trustTitle">可信不是说出来的，<br>是每一步都留了痕。</h2>
+        <p class="section-lead">Study Agent 把“证据从哪来、数字怎么算、谁拍过板”放在明面上：该拦的拦下，该人决定的绝不伪装成系统通过。</p>
+      </div>
+      <div class="trust-grid">
+        <article class="card">
+          <div class="card-top"><span class="ico" aria-hidden="true">证</span><h3>证据分等级，不混在一起</h3></div>
+          <p>每张证据卡都带类别标签：真实公开来源与演示语料分开标注，局限与相关性如实呈现；没有依据的主张不会被偷偷写成定论。</p>
+          <ul class="mini-list">
+            <li><span class="tag real">真实公开 real_public</span><span>3 条 UCI Student Performance 来源</span></li>
+            <li><span class="tag demo">演示语料 demo_corpus</span><span>2 条，明确标注非真实文献</span></li>
+          </ul>
+          <p class="card-note">当前内置证据范围仅此 3 + 2 条，不含文献检索与联网核查。</p>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="ico is-danger" aria-hidden="true">闸</span><h3>审稿拦截 → 人工拍板</h3></div>
+          <p>Reviewer 把缺少依据、过度推断或数字对不上的主张先拦下；处理前不能定稿。三种处理方式都由你决定并留下记录：</p>
+          <ul class="gate-options">
+            <li><strong>接受建议改写</strong><span>按 Reviewer 建议生成新的草稿版本</span></li>
+            <li><strong>自己改写</strong><span>保留你的文本，记为人工改写</span></li>
+            <li><strong>写理由保留</strong><span>记为人工覆盖 overridden，明确标注“不算系统通过”</span></li>
+          </ul>
+        </article>
+        <article class="card">
+          <div class="card-top"><span class="ico is-ok" aria-hidden="true">档</span><h3>可回放，可导出，可复核</h3></div>
+          <p>从证据卡、主张到审稿 finding 和人工决定，都写入追加式运行轨迹；固定输入与工具下可回放本次运行，产物哈希可核对。</p>
+          <div class="file-chips">
+            <span class="file-chip">research-dossier.md</span>
+            <span class="file-chip">run-bundle.json</span>
+            <span class="file-chip">trace.jsonl</span>
+          </div>
+          <p class="card-note">统计报告样本量 n、缺失值处理与“相关 ≠ 因果”；演示数据与真实公开数据分别标注。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. 演示 CTA / 入口说明 -->
+  <section class="section" id="demo-entry" aria-labelledby="demoTitle">
+    <div class="wrap">
+      <div class="demo-panel">
+        <div>
+          <p class="kicker">内置演示 · 离线可跑</p>
+          <h2 id="demoTitle">用一条内置任务，看清整套流程</h2>
+          <p class="demo-intro">演示任务使用已校验的 UCI Student Performance 数学课程数据：从空态开始，跑完 7 个阶段，经过审稿阻断与人工拍板，最后导出研究档案。不需要联网，也不需要 API Key。</p>
+          <div class="draft-note">
+            <strong>本页是静态叙事草案，不接产品功能。</strong>
+            <p>真实演示入口在离线单文件工作台里：首屏点「载入内置示例任务」，会一键填入内置演示问题并开始运行。本页的按钮只用于跳转到本说明，不会启动任何任务。</p>
+          </div>
+        </div>
+        <ol class="demo-steps" aria-label="打开内置演示的步骤">
+          <li>
+            <span class="ds-num" aria-hidden="true">1</span>
+            <div class="ds-body"><strong>打开离线工作台</strong><span class="ds-desc">本地打开单文件 HTML；不需要账号、联网或 API Key。</span></div>
+          </li>
+          <li>
+            <span class="ds-num" aria-hidden="true">2</span>
+            <div class="ds-body"><strong>点「载入内置示例任务」</strong><span class="ds-desc">一键填入内置演示问题并开始运行；空输入直接点「运行」不会自动套用示例。</span></div>
+          </li>
+          <li>
+            <span class="ds-num" aria-hidden="true">3</span>
+            <div class="ds-body"><strong>在审稿阻断处逐条拍板</strong><span class="ds-desc">接受修改 / 自己改写 / 写理由保留；处理完点「定稿并导出」，得到研究档案与运行轨迹 3 个文件。</span></div>
+          </li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 能力边界与验证状态 -->
+  <section class="section section-alt" id="boundaries" aria-labelledby="boundaryTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">能力边界</p>
+        <h2 id="boundaryTitle">先把现在能做的写清楚，<br>再谈下一步。</h2>
+        <p class="section-lead">Study Agent 当前是科研协作 Harness + 内置数据分析演示，不做文献检索与论文全文写作。以下边界直接写在首屏与工作台里。</p>
+      </div>
+      <div class="boundary-grid">
+        <article class="card scope-card">
+          <h3><span class="status-dot" aria-hidden="true"></span>本版包含</h3>
+          <ul class="check-list">
+            <li>离线单文件工作台，本地打开即可运行</li>
+            <li>内置数据分析演示：7 阶段、6 个科研 Agent 角色</li>
+            <li>证据卡与主张台账：3 条 UCI 来源 + 2 条 demo_corpus</li>
+            <li>确定性统计：报告样本量 n、缺失值处理与“相关 ≠ 因果”</li>
+            <li>审稿阻断与人工闸门：接受 / 改写 / 写理由覆盖，全程留痕</li>
+            <li>运行轨迹回放与三文件导出（research-dossier.md / run-bundle.json / trace.jsonl）</li>
+            <li>0 模型调用、不依赖外网、无需账号与 API Key</li>
+          </ul>
+        </article>
+        <article class="card scope-card">
+          <h3><span class="status-dot is-danger" aria-hidden="true"></span>本版不包含</h3>
+          <ul class="x-list">
+            <li>文献检索、专利检索与联网核查</li>
+            <li>论文全文写作、论文代写或自动投稿</li>
+            <li>模型调用、模型选择与云端推理</li>
+            <li>PDF 解析、全文翻译、图表抽取</li>
+            <li>账号体系、云同步、多人实时协作</li>
+            <li>客户端安装包、付费额度或积分体系</li>
+          </ul>
+          <p class="card-note">“本地资料 / 证据库、文献阅读（辅助）、图表速览”等只记录为未排期想法，不在本版，也不作为承诺。</p>
+        </article>
+      </div>
+      <div class="status-box" role="note" aria-label="验证状态与草案说明">
+        <div class="status-head">
+          <span class="tag warn">验证状态 · 截至 2026-12-17</span>
+          <strong>不把“测试全绿”写成“用户可用”</strong>
+        </div>
+        <ul>
+          <li>真实用户反馈：1 位用户自由反馈（非结构化，未按 5 秒 / 60 秒脚本计时）。</li>
+          <li>结构化测试：5 秒 / 60 秒 / T0–T1 仍为 0 / 0；G1 Gate 尚未签核。</li>
+          <li>本页是 G3 落地页草案（T-10F2），单文件离线、不接产品功能；文案与素材待 G3 口径确认。竞品拆解仅基于截图文本笔记，未登录、未联网核查。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" focusable="false">
+          <path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/>
+          <circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+      <span class="brand-sub">科研协作 Harness</span>
+    </div>
+    <p class="footer-note">离线单文件 · 0 模型调用 · 3 条 UCI 来源 + 2 条 demo_corpus · 文献检索 / 论文全文写作 / 模型调用不在本版</p>
+    <p class="footer-meta">本页为 G3 落地页草案（T-10F2）· 静态叙事页，不接产品功能 · 无外部请求 / 外部字体 / 外部图片 / 外链 · 结构化 5 秒 / 60 秒 / T0–T1 = 0 / 0 · G1 Gate 尚未签核</p>
+  </div>
+</footer>
+</body>
+</html>
