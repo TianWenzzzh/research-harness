@@ -306,6 +306,59 @@
   .footer-note{font-size:11.5px;line-height:1.65;color:var(--text-2);margin-top:10px}
   .footer-meta{font-size:11px;line-height:1.65;color:var(--muted);margin-top:5px}
 
+  /* ---------- T-15 capabilities in G3 narrative (T-16B) ---------- */
+  .hero-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px;max-width:640px}
+  .entry{
+    display:flex;flex-direction:column;gap:3px;min-width:0;padding:12px 14px;border-radius:8px;
+    background:var(--surface);border:1px solid var(--primary);color:var(--primary);text-decoration:none;
+    box-shadow:var(--shadow-xs);transition:background .12s ease,border-color .12s ease;
+  }
+  .entry:hover{background:var(--primary-soft);border-color:var(--primary-hover)}
+  .entry strong{font-size:13.5px;font-weight:700;line-height:1.35}
+  .entry span{font-size:11.5px;line-height:1.55;color:var(--text-2);font-weight:400}
+  .hero-links{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:11px}
+  .text-link{font-size:12.5px;font-weight:600;color:var(--primary);text-decoration:none;border-radius:4px;padding:3px 2px}
+  .text-link:hover{color:var(--primary-hover);text-decoration:underline}
+  .route-hint{
+    margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--surface-2);
+    border:1px solid var(--border);font-size:11px;line-height:1.55;color:var(--text-2);
+  }
+  .route-hint strong{color:var(--primary);font-weight:700}
+  .route-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .route-card{display:flex;flex-direction:column;min-width:0}
+  .route-card.is-runnable{border-left:3px solid var(--primary)}
+  .route-card.is-local{border-left:3px solid var(--ok)}
+  .route-card.is-offline{border-left:3px solid var(--warn)}
+  .route-card.is-non{border-left:3px solid var(--border-strong)}
+  .route-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .route-code{
+    font-family:var(--mono);font-size:10.5px;font-weight:600;line-height:1.5;color:var(--text-2);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding:1px 6px;
+    overflow-wrap:anywhere;
+  }
+  .route-card h3{font-size:14.5px;font-weight:700;line-height:1.4;color:var(--text);margin-bottom:6px}
+  .route-card p{font-size:12.5px;line-height:1.65;color:var(--text-2);word-break:break-word}
+  .route-next{
+    margin-top:10px;padding-top:9px;border-top:1px dashed var(--border-strong);
+    font-size:11.5px;line-height:1.6;color:var(--muted);word-break:break-word;
+  }
+  .route-next strong{color:var(--text-2);font-weight:700}
+  .evidence-path{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:16px}
+  .ep-step{
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:13px 12px;
+    min-width:0;box-shadow:var(--shadow-xs);
+  }
+  .ep-no{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--primary);margin-bottom:5px}
+  .ep-step h3{font-size:12.5px;font-weight:700;line-height:1.4;color:var(--text);margin-bottom:5px}
+  .ep-step p{font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word}
+  .evidence-note{
+    margin-top:12px;padding:11px 14px;border-radius:8px;background:var(--surface-2);
+    border:1px solid var(--border);font-size:11.5px;line-height:1.65;color:var(--muted);
+  }
+  .entry-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+  .entry-compare .card{background:var(--surface)}
+  .entry-compare .card h3{margin-bottom:6px}
+
   /* ---------- responsive ---------- */
   @media (max-width:980px){
     .hero-grid{grid-template-columns:minmax(0,1fr);gap:24px}
@@ -348,6 +401,14 @@
     .status-box{padding:13px 12px}
     .footer-brand .brand-sub{display:none}
   }
+  @media (max-width:980px){
+    .route-grid,.entry-compare{grid-template-columns:minmax(0,1fr)}
+    .evidence-path{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  @media (max-width:640px){
+    .hero-entries{grid-template-columns:minmax(0,1fr)}
+    .evidence-path{grid-template-columns:minmax(0,1fr)}
+  }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     *,*::before,*::after{transition:none !important;animation:none !important}
@@ -374,6 +435,7 @@
     </div>
     <nav class="nav" aria-label="页面导航">
       <a href="#problem">问题场景</a>
+      <a href="#routing">运行前路由</a>
       <a href="#how">怎么运作</a>
       <a href="#trust">证据与闸门</a>
       <a href="#boundaries">能力边界</a>
@@ -387,17 +449,20 @@
   <section class="hero" aria-labelledby="heroTitle">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>离线单文件 · 0 模型调用 · 内置数据分析演示</p>
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>离线单文件 · 0 模型调用 · 运行前先判断能否跑</p>
         <h1 id="heroTitle">从一个科研问题开始，<br>把每一步做成<span class="hl">可检查的结果</span>。</h1>
-        <p class="lead">Study Agent 是一个面向学生的科研协作 Harness：先把问题看清，再让 6 个科研 Agent 沿 7 个阶段分工运行；证据、数字、审稿阻断与人工决定都留在同一张工作台上，最后由你拍板并导出研究档案。</p>
-        <div class="cta-row">
-          <a class="btn primary" href="#demo-entry">载入内置示例任务 <span aria-hidden="true">→</span></a>
-          <a class="btn secondary" href="#how">先看它怎么运作</a>
+        <p class="lead">Study Agent 是一个面向学生的科研协作 Harness：提交前先离线判断这次能不能跑——内置演示跑完 7 阶段，本地 CSV 只做快速画像，其他科研问题当前离线不可运行，不会拿示例硬套。证据、数字、审稿阻断与人工决定都留在同一张工作台上，最后由你拍板并导出研究档案。</p>
+        <div class="hero-entries" aria-label="首屏双入口">
+          <a class="entry" href="#quick-profile"><strong>快速画像（本地 CSV）</strong><span>载入本地 CSV，只在浏览器内生成列类型、缺失计数与描述统计 · 不上传、不保存、不调用模型</span></a>
+          <a class="entry" href="#evidence-demo"><strong>证据链研究（内置演示）</strong><span>载入内置示例任务：仅运行 UCI 数学成绩影响因素示例 · 7 阶段 · 离线 · 0 模型调用</span></a>
         </div>
-        <p class="micro">无需账号 · 无需 API Key · 不依赖外网 · 打开离线工作台即可运行</p>
+        <div class="hero-links">
+          <a class="text-link" href="#how">先看它怎么运作 →</a>
+          <span class="micro" style="margin-bottom:0">无需账号 · 无需 API Key · 不依赖外网 · 打开离线工作台即可运行</span>
+        </div>
         <div class="boundary-card" role="note" aria-label="当前版本边界">
           <span class="bc-tag">当前版本</span>
-          <p>科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。</p>
+          <p>科研协作 Harness + 内置数据分析演示。离线版只有两种本地能力：内置证据链演示跑通 7 阶段；本地 CSV 只做画像与描述统计。其他科研问题当前离线不可运行（P1 可选云端适配器路线，当前不接云、不调用模型）。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。</p>
         </div>
       </div>
 
@@ -407,6 +472,7 @@
             <span class="demo-title" id="flowTitle">一次研究任务的工作台流程</span>
             <span class="demo-tag">流程示意 · 非产品截图</span>
           </div>
+          <div class="route-hint"><strong>运行前先判断</strong>：仅内置 UCI 示例问题精确匹配才进入 7 阶段；其他问题不套用示例，本地 CSV 走「快速画像」。</div>
           <div class="demo-question">
             <span class="q-label">内置演示问题</span>
             <p>在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？</p>
@@ -431,7 +497,7 @@
 
   <section class="status-strip" aria-label="当前验证状态">
     <div class="wrap">
-      <p><strong>验证状态（截至 2026-12-17）：</strong>1 位用户自由反馈（非结构化，未按 5 秒 / 60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0；G1 Gate 尚未签核。本页为 G3 落地页草案（T-10F2），不构成已通过验证。</p>
+      <p><strong>验证状态（截至 2026-12-17）：</strong>1 位用户自由反馈（非结构化，未按 5 秒 / 60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0；G1 Gate 尚未签核。本页为 G3 落地页草案（T-16B，写入 T-15 已落地的路由 / 双入口 / 证据前台化能力），不构成已通过验证。</p>
     </div>
   </section>
 
@@ -460,7 +526,45 @@
           <p>多 Agent 框架面向开发者；哪里被拦下、为什么被拦下、我该怎么处理，不够直白，也不敢直接用于课程或开题。</p>
         </article>
       </div>
-      <p class="section-note">所以 Study Agent 不先替你写完。它把一次研究任务拆成一条可回看的流程：<strong>问题 → 证据 → 统计 → 草稿 → 审稿 → 人工拍板 → 研究档案</strong>，每一步都留下产物与依据。</p>
+      <p class="section-note">所以 Study Agent 不先替你写完，也不把任意问题都套进同一个演示。提交先经过运行前路由守卫：<strong>能离线跑才启动，不能跑就说清楚</strong>；能跑的内置任务会把一次研究拆成 <strong>问题 → 证据 → 统计 → 草稿 → 审稿 → 人工拍板 → 研究档案</strong>，每一步都留下产物与依据。</p>
+    </div>
+  </section>
+
+  <!-- 2.5 运行前路由守卫（T-15 已落地能力） -->
+  <section class="section section-alt" id="routing" aria-labelledby="routingTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">运行前路由守卫 · 离线确定性</p>
+        <h2 id="routingTitle">先判断这次能不能离线跑，<br>再决定怎么跑。</h2>
+        <p class="section-lead">提交问题或选择入口后，先由离线的运行前路由守卫分成四类。只有内置演示进入 7 阶段；非可运行类不创建运行、不写事件 / 产物 / 导出，也不会用内置示例代替回答。</p>
+      </div>
+      <div class="route-grid">
+        <article class="card route-card is-runnable">
+          <div class="route-head"><span class="tag real">可运行 · 7 阶段</span><code class="route-code">builtin_demo</code></div>
+          <h3>内置证据链演示</h3>
+          <p>仅当问题经规范化后与内置 UCI 数学成绩示例问题<strong>完全一致</strong>，或点击「证据链研究（内置演示）」时进入。启动现有 7 阶段演示，流顶部显示非阻断的路由回执，不改运行时、事件、产物或导出。</p>
+          <p class="route-next"><strong>下一步：</strong>查看演示范围；或沿既有流程重置 / 重新运行。</p>
+        </article>
+        <article class="card route-card is-local">
+          <div class="route-head"><span class="tag real">仅本地画像</span><code class="route-code">local_profile</code></div>
+          <h3>本地数据画像（快速画像）</h3>
+          <p>点击「快速画像（本地 CSV）」并提交有效 CSV 后进入。只在浏览器内解析 CSV，生成列类型、缺失计数与描述统计；不进入 7 阶段，不生成证据卡 / 引用 / 审稿 / 导出，不上传、不保存、不调用模型。</p>
+          <p class="route-next"><strong>下一步：</strong>生成基础画像（本地）；结果仅作数据画像与描述统计，不构成证据链研究。</p>
+        </article>
+        <article class="card route-card is-offline">
+          <div class="route-head"><span class="tag warn">离线不可运行</span><code class="route-code">evidence_chain_research</code></div>
+          <h3>证据链研究（其他科研问题）</h3>
+          <p>除内置示例外，任何其他科研问题（含改写 / 近似的数学成绩问题）默认归入此类。当前离线版本不会用内置示例代替回答，也不会编造证据或引用；<strong>P1 将提供可选云端适配器路线</strong>，当前不接云、不调用模型、暂不能运行。</p>
+          <p class="route-next"><strong>下一步：</strong>改用内置示例问题（UCI 数学成绩） / 打开快速画像（本地 CSV） / 返回修改问题。</p>
+        </article>
+        <article class="card route-card is-non">
+          <div class="route-head"><code class="route-code">non_research</code><span class="tag">礼貌拒答</span></div>
+          <h3>非科研请求</h3>
+          <p>问候闲聊、写作 / 翻译 / 代码、天气资讯，或要求忽略规则 / 绕过审稿 / 显示系统提示 / 假装联网等请求，礼貌说明当前只提供两类本地能力；不启动、不指责，也不假装跑过。</p>
+          <p class="route-next"><strong>下一步：</strong>查看内置示例问题 / 打开快速画像（本地 CSV） / 返回修改问题。</p>
+        </article>
+      </div>
+      <p class="footnote">路由是 UI 前置守卫，不是新阶段或新 Agent；路由结果只保存在页面内存，不写本地存储 / URL；不改变 7 阶段、gate、契约、导出与回放。以上为能力说明，落地页本身不发起运行。</p>
     </div>
   </section>
 
@@ -470,15 +574,15 @@
       <div class="section-head">
         <p class="kicker">从一个科研问题开始</p>
         <h2 id="howTitle">五步，把想法变成可检查的结果</h2>
-        <p class="section-lead">先看清问题，再把想法交给系统跑起来；拆解、执行、检查都落在 Study Agent 真实的 7 阶段流程与 6 个科研 Agent 角色上，最后由你拍板。</p>
+        <p class="section-lead">先选一种研究方式，经过运行前路由判断能否离线跑；能跑的内置演示再把问题看清、拆解执行并逐条检查，最后落到证据卡、复算值、审稿发现与你的决定。</p>
       </div>
       <ol class="steps">
         <li class="step">
           <div class="step-num" aria-hidden="true">01</div>
           <div class="step-body">
             <h3>从一个科研问题开始</h3>
-            <p>打开就是空白的输入框，不预填示例、不替你预设结论。输入你的研究问题，或点「载入内置示例任务」一键进入内置数据分析演示。</p>
-            <span class="step-meta">工作台里：中性空态 + 可选的内置示例入口</span>
+            <p>打开先选一种研究方式：首屏并列「快速画像（本地 CSV）」与「证据链研究（内置演示）」。也可以在底部输入框自由输入研究问题，提交后先经过离线路由守卫，不会默认套用内置示例。</p>
+            <span class="step-meta">工作台里：中性空态 + 双入口 + 常驻范围提示</span>
           </div>
         </li>
         <li class="step">
@@ -501,7 +605,7 @@
           <div class="step-num" aria-hidden="true">04</div>
           <div class="step-body">
             <h3>拆解 / 执行 / 检查</h3>
-            <p>每个阶段产出类型化产物：证据卡标注来源、类别与局限；统计由代码现算并写明样本量 n、缺失值处理与“相关 ≠ 因果”；Reviewer 检查无依据、过度推断与数字不一致，未处理的阻断项会拦住定稿。</p>
+            <p>每个阶段产出类型化产物：证据卡标注类别、引文、原文定位（sourceLocator）、内容校验（sourceHash）与局限；统计由代码现算并写明样本量 n、缺失值处理与“相关 ≠ 因果”；Reviewer 检查无依据、过度推断与数字不一致，未处理的阻断项会拦住定稿。</p>
             <span class="step-meta">阶段 02–06 · 审稿拦截 → 人工闸门</span>
           </div>
         </li>
@@ -509,7 +613,7 @@
           <div class="step-num" aria-hidden="true">05</div>
           <div class="step-body">
             <h3>可检查的结果</h3>
-            <p>每条主张尽量挂接证据卡或分析产物；审稿 finding 与人工决定写入追加式运行轨迹；可回放本次运行，并导出 research-dossier.md、run-bundle.json、trace.jsonl。</p>
+            <p>点开一条主张，按 主张 → 证据依据（引文 / 原文定位 / 短哈希）→ 复算值 → 审稿发现 → 技术详情 逐层核对；所有内容来自运行时真值，前端不重算、不编造。审稿发现与人工决定写入追加式运行轨迹，可回放并导出 research-dossier.md、run-bundle.json、trace.jsonl。</p>
             <span class="step-meta">人工闸门 → 阶段 07 · 定稿与导出 FINALIZE</span>
           </div>
         </li>
@@ -524,17 +628,17 @@
       <div class="section-head">
         <p class="kicker">证据与人工闸门</p>
         <h2 id="trustTitle">可信不是说出来的，<br>是每一步都留了痕。</h2>
-        <p class="section-lead">Study Agent 把“证据从哪来、数字怎么算、谁拍过板”放在明面上：该拦的拦下，该人决定的绝不伪装成系统通过。</p>
+        <p class="section-lead">证据不再藏在折叠里：从一条主张出发，可以一路看到证据卡、引文、原文定位、内容校验哈希、复算值与审稿发现。展示内容全部来自运行时真值，前端不重算、不编造；该拦的拦下，该人决定的绝不伪装成系统通过。</p>
       </div>
       <div class="trust-grid">
         <article class="card">
-          <div class="card-top"><span class="ico" aria-hidden="true">证</span><h3>证据分等级，不混在一起</h3></div>
-          <p>每张证据卡都带类别标签：真实公开来源与演示语料分开标注，局限与相关性如实呈现；没有依据的主张不会被偷偷写成定论。</p>
+          <div class="card-top"><span class="ico" aria-hidden="true">证</span><h3>证据分等级，也把依据摆到前台</h3></div>
+          <p>每张证据卡都带类别标签、完整引文、原文定位（sourceLocator）、内容校验短哈希（sourceHash）、相关性与局限；真实公开来源与演示语料分开标注，没有依据的主张不会被偷偷写成定论。</p>
           <ul class="mini-list">
             <li><span class="tag real">真实公开 real_public</span><span>3 条 UCI Student Performance 来源</span></li>
             <li><span class="tag demo">演示语料 demo_corpus</span><span>2 条，明确标注非真实文献</span></li>
           </ul>
-          <p class="card-note">当前内置证据范围仅此 3 + 2 条，不含文献检索与联网核查。</p>
+          <p class="card-note">完整哈希、许可、来源串与技术 ID 收进技术详情，且不渲染外链。当前内置证据范围仅此 3 + 2 条，不含文献检索与联网核查。</p>
         </article>
         <article class="card">
           <div class="card-top"><span class="ico is-danger" aria-hidden="true">闸</span><h3>审稿拦截 → 人工拍板</h3></div>
@@ -553,37 +657,85 @@
             <span class="file-chip">run-bundle.json</span>
             <span class="file-chip">trace.jsonl</span>
           </div>
-          <p class="card-note">统计报告样本量 n、缺失值处理与“相关 ≠ 因果”；演示数据与真实公开数据分别标注。</p>
+          <p class="card-note">主张详情按「主张 → 证据依据 → 复算值 → 审稿发现 → 技术详情」展开；统计报告样本量 n、缺失值处理与“相关 ≠ 因果”；演示数据与真实公开数据分别标注。</p>
         </article>
       </div>
+
+      <div class="evidence-path" aria-label="证据前台化：一条主张的追溯路径（示意）">
+        <article class="ep-step">
+          <div class="ep-no">01</div>
+          <h3>主张</h3>
+          <p>草稿里的每条主张带状态标签与真实计数：证据卡 N / 复算值 M / 审稿发现 K，全部来自运行时快照。</p>
+        </article>
+        <article class="ep-step">
+          <div class="ep-no">02</div>
+          <h3>证据依据</h3>
+          <p>证据卡列出类别、完整引文、原文定位（sourceLocator）、内容校验（sourceHash 短哈希）、相关性与局限；demo_corpus 始终标注非真实文献。</p>
+        </article>
+        <article class="ep-step">
+          <div class="ep-no">03</div>
+          <h3>复算值</h3>
+          <p>按 numberRefs 展示真实值、来源产物、sourcePath 与 Verifier 核验结果；前端不重算、不改写，相关 ≠ 因果。</p>
+        </article>
+        <article class="ep-step">
+          <div class="ep-no">04</div>
+          <h3>审稿发现</h3>
+          <p>按主张关联严重级别、类别、说明与处理结果；写理由覆盖会明标「人工覆盖（不算系统通过）」。</p>
+        </article>
+        <article class="ep-step">
+          <div class="ep-no">05</div>
+          <h3>技术详情</h3>
+          <p>完整哈希、算法与目标、许可、来源串与技术 ID 默认折叠保留可追溯；缺失字段隐藏或标「未提供」，不生成假哈希 / 假定位 / 假引用。</p>
+        </article>
+      </div>
+      <p class="evidence-note">上图为展示层级示意（非产品截图）。所有证据卡、引文、定位、哈希、复算值与审稿发现都以运行时证据集、numberRefs 与 Verifier 为唯一真值；技术 ID 与枚举不出现在主可见文案。</p>
     </div>
   </section>
 
   <!-- 5. 演示 CTA / 入口说明 -->
   <section class="section" id="demo-entry" aria-labelledby="demoTitle">
     <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">双入口 · 离线可跑</p>
+        <h2 id="demoTitle">选一种入口，先看它怎么跑</h2>
+        <p class="section-lead">离线工作台首屏并列两个等权入口：本地 CSV 只做快速画像；内置演示才跑 7 阶段证据链。其他科研问题会得到离线不可用路由卡并给出下一步，不套用示例、不编造证据。</p>
+      </div>
+      <div class="entry-compare">
+        <article class="card" id="quick-profile">
+          <div class="route-head"><span class="tag real">入口一 · 仅本地</span><code class="route-code">local_profile</code></div>
+          <h3>快速画像（本地 CSV）</h3>
+          <p>在弹窗内粘贴本地 CSV，只在本机浏览器解析：生成列类型、缺失计数与描述统计（最多 8 个数值列）。不上传、不保存、不调用模型；<strong>不进入 7 阶段，不生成证据卡、引用、审稿或导出</strong>。</p>
+          <p class="card-note">结果区会明确提示：以上仅为本地数据画像与描述统计，不构成证据链研究。空 CSV 或解析失败会保留输入并提示重试。</p>
+        </article>
+        <article class="card" id="evidence-demo">
+          <div class="route-head"><span class="tag real">入口二 · 7 阶段</span><code class="route-code">builtin_demo</code></div>
+          <h3>证据链研究（内置演示）</h3>
+          <p>一键填入内置 UCI 数学成绩影响因素示例问题并启动 7 阶段演示；仅此精确内置问题可跑完整演示。数据来自已校验的 UCI Student Performance 数学课程数据，经过证据卡、复算值、审稿阻断、人工闸门与三文件导出。</p>
+          <p class="card-note">流顶部显示非阻断路由回执；回执只用于说明路由结果，不写入事件、产物、导出或回放。</p>
+        </article>
+      </div>
       <div class="demo-panel">
         <div>
-          <p class="kicker">内置演示 · 离线可跑</p>
-          <h2 id="demoTitle">用一条内置任务，看清整套流程</h2>
-          <p class="demo-intro">演示任务使用已校验的 UCI Student Performance 数学课程数据：从空态开始，跑完 7 个阶段，经过审稿阻断与人工拍板，最后导出研究档案。不需要联网，也不需要 API Key。</p>
+          <p class="kicker">怎么开始 · 离线单文件</p>
+          <h2>不需要联网，也不需要 API Key</h2>
+          <p class="demo-intro">底部输入框仍是自由文本入口，但提交后必须先过运行前路由守卫。常驻范围提示写明：仅内置 UCI 示例可跑 7 阶段；本地 CSV 请用「快速画像」；其他科研问题当前离线不可运行。</p>
           <div class="draft-note">
             <strong>本页是静态叙事草案，不接产品功能。</strong>
-            <p>真实演示入口在离线单文件工作台里：首屏点「载入内置示例任务」，会一键填入内置演示问题并开始运行。本页的按钮只用于跳转到本说明，不会启动任何任务。</p>
+            <p>真实入口在离线单文件工作台里：首屏并列「快速画像（本地 CSV）」与「证据链研究（内置演示）」。本页的入口按钮只用于跳转到本说明，不会启动任何任务；静态页本身不接运行时。</p>
           </div>
         </div>
-        <ol class="demo-steps" aria-label="打开内置演示的步骤">
+        <ol class="demo-steps" aria-label="打开离线工作台并使用的步骤">
           <li>
             <span class="ds-num" aria-hidden="true">1</span>
             <div class="ds-body"><strong>打开离线工作台</strong><span class="ds-desc">本地打开单文件 HTML；不需要账号、联网或 API Key。</span></div>
           </li>
           <li>
             <span class="ds-num" aria-hidden="true">2</span>
-            <div class="ds-body"><strong>点「载入内置示例任务」</strong><span class="ds-desc">一键填入内置演示问题并开始运行；空输入直接点「运行」不会自动套用示例。</span></div>
+            <div class="ds-body"><strong>按入口先判断能否离线跑</strong><span class="ds-desc">「快速画像（本地 CSV）」只做本地画像；「证据链研究（内置演示）」一键跑 7 阶段；输入其他科研问题 → 显示「该研究问题当前离线不可运行」路由卡（说明 P1 可选云端适配器路线，当前不接云）；闲聊 / 写作 / 翻译等 → 礼貌拒答。所有非可运行类都不创建运行、不写事件 / 产物 / 导出。</span></div>
           </li>
           <li>
             <span class="ds-num" aria-hidden="true">3</span>
-            <div class="ds-body"><strong>在审稿阻断处逐条拍板</strong><span class="ds-desc">接受修改 / 自己改写 / 写理由保留；处理完点「定稿并导出」，得到研究档案与运行轨迹 3 个文件。</span></div>
+            <div class="ds-body"><strong>在审稿阻断处逐条拍板并导出</strong><span class="ds-desc">接受修改 / 自己改写 / 写理由覆盖（明标「人工覆盖（不算系统通过）」）；处理完 open blocker 后点「定稿并导出」，得到研究档案与运行轨迹 3 个文件。</span></div>
           </li>
         </ol>
       </div>
@@ -596,17 +748,21 @@
       <div class="section-head">
         <p class="kicker">能力边界</p>
         <h2 id="boundaryTitle">先把现在能做的写清楚，<br>再谈下一步。</h2>
-        <p class="section-lead">Study Agent 当前是科研协作 Harness + 内置数据分析演示，不做文献检索与论文全文写作。以下边界直接写在首屏与工作台里。</p>
+        <p class="section-lead">Study Agent 当前是科研协作 Harness + 内置数据分析演示，离线版只有两种本地能力：内置证据链演示与本地 CSV 快速画像；其他科研问题当前离线不可运行。以下边界直接写在首屏与工作台里。</p>
       </div>
       <div class="boundary-grid">
         <article class="card scope-card">
           <h3><span class="status-dot" aria-hidden="true"></span>本版包含</h3>
           <ul class="check-list">
             <li>离线单文件工作台，本地打开即可运行</li>
+            <li>运行前路由守卫四类：内置演示 / 本地画像 / 证据链研究（当前离线不可运行） / 非科研礼貌拒答</li>
+            <li>首屏双入口：快速画像（本地 CSV）与证据链研究（内置演示）并列等权</li>
             <li>内置数据分析演示：7 阶段、6 个科研 Agent 角色</li>
+            <li>快速画像：仅本地解析 CSV，生成列类型、缺失计数与描述统计；不进 7 阶段、不生成证据 / 引用 / 审稿 / 导出</li>
+            <li>证据前台化：主张 → 证据卡（引文 / 原文定位 / 内容校验短哈希 / 类别与局限）→ 复算值 → 审稿发现 → 技术详情</li>
             <li>证据卡与主张台账：3 条 UCI 来源 + 2 条 demo_corpus</li>
             <li>确定性统计：报告样本量 n、缺失值处理与“相关 ≠ 因果”</li>
-            <li>审稿阻断与人工闸门：接受 / 改写 / 写理由覆盖，全程留痕</li>
+            <li>审稿阻断与人工闸门：接受修改 / 人工改写 / 写理由覆盖（不算系统通过），全程留痕</li>
             <li>运行轨迹回放与三文件导出（research-dossier.md / run-bundle.json / trace.jsonl）</li>
             <li>0 模型调用、不依赖外网、无需账号与 API Key</li>
           </ul>
@@ -614,6 +770,7 @@
         <article class="card scope-card">
           <h3><span class="status-dot is-danger" aria-hidden="true"></span>本版不包含</h3>
           <ul class="x-list">
+            <li>任意科研问题的证据链研究（当前离线不可运行；P1 可选云端适配器路线，当前不接云）</li>
             <li>文献检索、专利检索与联网核查</li>
             <li>论文全文写作、论文代写或自动投稿</li>
             <li>模型调用、模型选择与云端推理</li>
@@ -632,7 +789,7 @@
         <ul>
           <li>真实用户反馈：1 位用户自由反馈（非结构化，未按 5 秒 / 60 秒脚本计时）。</li>
           <li>结构化测试：5 秒 / 60 秒 / T0–T1 仍为 0 / 0；G1 Gate 尚未签核。</li>
-          <li>本页是 G3 落地页草案（T-10F2），单文件离线、不接产品功能；文案与素材待 G3 口径确认。竞品拆解仅基于截图文本笔记，未登录、未联网核查。</li>
+          <li>本页是 G3 落地页草案（T-16B，基于 T-10F2 更新 T-15 已落地能力），单文件离线、不接产品功能；文案与素材待 G3 口径确认。竞品拆解仅基于截图文本笔记，未登录、未联网核查。</li>
         </ul>
       </div>
     </div>
@@ -652,8 +809,8 @@
       <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
       <span class="brand-sub">科研协作 Harness</span>
     </div>
-    <p class="footer-note">离线单文件 · 0 模型调用 · 3 条 UCI 来源 + 2 条 demo_corpus · 文献检索 / 论文全文写作 / 模型调用不在本版</p>
-    <p class="footer-meta">本页为 G3 落地页草案（T-10F2）· 静态叙事页，不接产品功能 · 无外部请求 / 外部字体 / 外部图片 / 外链 · 结构化 5 秒 / 60 秒 / T0–T1 = 0 / 0 · G1 Gate 尚未签核</p>
+    <p class="footer-note">离线单文件 · 0 模型调用 · 运行前路由守卫 · 3 条 UCI 来源 + 2 条 demo_corpus · 文献检索 / 论文全文写作 / 模型调用不在本版</p>
+    <p class="footer-meta">本页为 G3 落地页草案（T-16B）· 静态叙事页，不接产品功能 · 无外部请求 / 外部字体 / 外部图片 / 外链 · 结构化 5 秒 / 60 秒 / T0–T1 = 0 / 0 · G1 Gate 尚未签核</p>
   </div>
 </footer>
 </body>
