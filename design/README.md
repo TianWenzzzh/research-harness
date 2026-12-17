@@ -2,17 +2,18 @@
 
 > 状态：**方向已锁定**（T-07A）。负责人拍板：视觉方向选定 **C2「对话优先」** 为生产方向，**C1「三栏工作台」仅作参考**，T-02 的 **A/B 弃用并保留记录**（D013）；产品名对外统一 **Study Agent**，旧工作名不再用于 UI / README / PRD / 导出等对外文案（D014）；标识选定方案 A「S-Loop 双节点」，规范文件 [brand/logo-mark.svg](brand/logo-mark.svg)，方案 B 归档停用（D015）。
 >
-> 当前设计规格版本：**v1.3 / tokens 1.3.0（T-13A UI 精修设计规格）**。T-13 按负责人“去 AI 味 + 用块不用框 + 视觉减法”要求收敛字阶/间距、去嵌套边框、降低阻断红色面积、统一内联 SVG 16px 图标、增加空态 S-Loop 锚点，并另出空态 Composer 居中静态对比稿（未采纳、不改行为）；**只改 `design/`，未改 `src/`/`tests/`/`docs/`**，T-13 工程实现与 Chrome 走查待做。
+> 当前设计规格版本：**v1.4 / tokens 1.4.0（T-15B 运行前任务路由/范围守卫 + 首屏双入口 + 证据前台化）**。T-15B 按负责人要求新增离线确定性路由四类（内置证据链演示 / 本地数据画像 / 证据链研究离线不可用 / 非科研礼貌拒答）、首屏双入口（快速画像（本地 CSV）与证据链研究（内置演示）并列）、证据前台化（引文 / sourceLocator / sourceHash / 复算值 / 审稿发现，保留既有真值）；**只改 `design/`，未改 `src/`/`tests/`/`docs/`**；不实现 Composer 居中；T-13/T-15B 工程实现与 Chrome 走查待做。
 >
-> 口径：**结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0**（真人测试尚未执行）；**G1 Gate 尚未签核**；两条参考视频（BV1pP4y1R7cM、BV1nbe16SESV）当前环境无法播放，未观看、未引用；方向稿内任务、证据卡、统计数值、运行轨迹与文本全部是**演示占位**，不是真实研究结论、不是真实文献引用；T-12B/T-13 规格变更的工程实现与视觉走查待做。`design/` 下文件不是已实现产品界面。
+> 口径：**结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0**（真人测试尚未执行）；**G1 Gate 尚未签核**；T-15B 参考对象（华为云 AgentArts）截图未进入环境、未查看、未引用；T-13 两条参考视频当前环境无法播放，未观看、未引用；离线单文件、0 模型调用；方向稿内任务、证据卡、统计数值、运行轨迹与文本全部是**演示占位**，不是真实研究结论、不是真实文献引用；T-12B/T-13/T-15B 规格变更的工程实现与视觉走查待做。`design/` 下文件不是已实现产品界面。
 
 ## 1. 当前交付与事实源（T-07A）
 
 | 文件 | 状态 | 说明 |
 |---|---|---|
-| [c2-spec.md](c2-spec.md) | **当前设计规格 v1.3（P0）** | 品牌规范、布局尺寸、色彩/字阶/间距/组件、7 个关键状态（空态/运行中/暂停/待人工/审稿阻断/已解决/完成 + 导出弹窗）、右侧工作台抽屉交互（默认收起 + 待处理数字徽标）、响应式断点、动效、无障碍对比度、C2 稿需删除/降级的占位与非 P0 元素、工程验收清单；**§14 为 T-13 UI 精修规格（字阶/间距/去嵌套边框/阻断红色预算/图标/空态锚点/Composer 居中对比稿）** |
-| [tokens.json](tokens.json) | **机器可读 tokens 1.3.0** | 品牌（Study Agent 字标 / HARNESS 角标 / S-Loop 标记）、色彩、字阶（7 级 + 品牌例外）、间距（0/4/8/12/16/24/32 + 旧值映射）、圆角、阴影、布局、断点、动效、组件、状态、对比度、T-12B 映射、**T-13 精修节点（`t13`）**；`deprecated` 记录 A/B/C1 与待删除项 |
-| [t-13-polish-notes.md](t-13-polish-notes.md) | **T-13A 精修说明**（设计评审） | 旧→新变更映射、工程实现清单、红队验收点、需负责人选择事项（Composer 居中 T13-D1/D2、S-Loop 锚点 T13-D3）、本轮实际验证输出 |
+| [c2-spec.md](c2-spec.md) | **当前设计规格 v1.4（P0）** | 品牌规范、布局尺寸、色彩/字阶/间距/组件、7 个关键状态（空态/运行中/暂停/待人工/审稿阻断/已解决/完成 + 导出弹窗）、右侧工作台抽屉交互（默认收起 + 待处理数字徽标）、响应式断点、动效、无障碍对比度、C2 稿需删除/降级的占位与非 P0 元素、工程验收清单；**§14 为 T-13 UI 精修规格**；**§15 为 T-15B 任务路由/首屏双入口/证据前台化规格（权威增量）** |
+| [tokens.json](tokens.json) | **机器可读 tokens 1.4.0** | 品牌、色彩、字阶（7 级 + 品牌例外）、间距、圆角、阴影、布局（欢迎块双入口/Composer 范围提示）、断点、动效、组件、状态（含 T-15B 路由结果态）、对比度（含 T-15B 新组合公式计算）、T-12B 映射、T-13 精修节点（`t13`）、**T-15B 节点（`t15b`）**；`deprecated` 记录 A/B/C1 与待删除项 |
+| [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md) | **T-15B 路由与证据说明**（设计评审） | 变更映射、四类路由与文案/状态/aria、双入口与 Composer 关系、证据前台化层级/折叠/追溯、工程实现清单、红队验收点、需负责人确认项（T15B-D1..D7）、本轮实际验证输出 |
+| [t-13-polish-notes.md](t-13-polish-notes.md) | **T-13A 精修说明**（历史设计评审） | 旧→新变更映射、工程实现清单、红队验收点、需负责人选择事项（Composer 居中 T13-D1/D2、S-Loop 锚点 T13-D3）、本轮实际验证输出 |
 | [t-13-composer-centered.html](t-13-composer-centered.html) | **静态对比稿（未采纳）** | 空态 Composer 当前底部停靠（A）vs 居中（B）单文件离线对比；**仅对比稿，不改行为/不直接进产品**；0 外部请求/字体/图片；含适用条件、风险与负责人选择点 |
 | [direction-d-chat-first.html](direction-d-chat-first.html) | **C2 生产方向基准稿**（单文件离线可点） | 已替换为 Study Agent 品牌与 S-Loop mark；桌面工作台改为**默认收起**，到达 blocker/待人工时入口显示**数字徽标**；其余演示占位/非 P0 元素按 `c2-spec.md` §11 由工程实现时处理 |
 | [brand/logo-mark.svg](brand/logo-mark.svg) | **正式生产标识**（D015） | 方案 A「S-Loop 双节点」，`currentColor`，`viewBox="0 0 40 40"` |
@@ -61,16 +62,23 @@
 - 需删除/降级/替换的占位与非 P0 元素（确保不加辅助功能）→ §11。
 - 工程还原验收清单与视觉走查记录（待工程实现 PR）→ §12。
 - T-13 UI 精修规格（字阶/间距/去嵌套边框/阻断红色预算/图标/空态锚点/Composer 居中对比稿）→ §14；变更映射与负责人选择点 → [t-13-polish-notes.md](t-13-polish-notes.md)。
+- T-15B 运行前研究任务路由/范围守卫、首屏双入口、证据前台化 → §15；变更映射、工程清单、红队验收与负责人确认项 → [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)。
 
 ## 4. 本地验证记录（历史 T-02R / T-07A + 本轮 T-13A）
 
-### 4.0 本轮 T-13A（UI 精修设计规格；仅 `design/`）
+### 4.0 本轮 T-15B（路由/双入口/证据前台化设计规格；仅 `design/`）
+
+- 更新 `design/c2-spec.md`（v1.4，新增 §15）、`design/tokens.json`（1.4.0，新增 `t15b` 并同步欢迎块双入口 tokens）、`design/README.md`，新增 `design/t-15b-routing-evidence-notes.md`；**未改 `src/`/`tests/`/`docs/`，未跑构建/Chrome**。
+- 实际验证：`tokens.json` 可被 `JSON.parse`（1.4.0）；`node scripts/check.mjs` 通过；`node scripts/privacy_scan.mjs` 通过；`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 169/169 通过。完整输出见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md) §7。
+- 口径：结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核；参考截图未进入环境、未查看；Composer 居中未采纳、本轮不实现；离线单文件、0 模型调用；不开启 Wave 3、不发帖/部署/提交。
+
+### 4.1 历史 T-13A（UI 精修设计规格；仅 `design/`）
 
 - 仅更新 `design/c2-spec.md`（v1.3）、`design/tokens.json`（1.3.0）、`design/README.md`，新增 `design/t-13-polish-notes.md` 与 `design/t-13-composer-centered.html`；**未改 `src/`/`tests/`/`docs/`，未跑构建/Chrome**（本轮只做规格）。
 - 实际验证：`tokens.json` 可被 `JSON.parse`（1.3.0）；`node scripts/check.mjs` 通过（filesScanned 107、privacyFindings 0）；`node scripts/privacy_scan.mjs` 通过（filesScanned 107、findings 0）；`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 162/162 通过。完整输出见 [t-13-polish-notes.md](t-13-polish-notes.md) §6。
 - 口径：结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核；参考视频未观看；T-13 新组合对比度仅公式计算，未做 Chrome 复测；Composer 居中对比稿未采纳、不改行为。
 
-### 4.1 历史 T-07A（品牌替换 + 工作台默认收起 + 数字徽标）
+### 4.2 历史 T-07A（品牌替换 + 工作台默认收起 + 数字徽标）
 
 验证环境：Node v22.23.4；Google Chrome 157.0.8103.38（headless + CDP，临时脚本未入库）；`file://` 直接加载更新后的 C2 基准稿。
 
@@ -79,7 +87,7 @@
 - 已知缺口（如实记录）：弹窗关闭后焦点回到 `BODY` 而非触发按钮（规格要求工程补全）；工程实现 PR 视觉走查待做；真人测试 0。
 - 仓库检查与隐私扫描结果见本轮 T-07A PR。
 
-### 4.2 T-02R 方向稿历史验证记录（记录保留，针对品牌/抽屉更新前的 C1/C2 方向稿）
+### 4.3 T-02R 方向稿历史验证记录（记录保留，针对品牌/抽屉更新前的 C1/C2 方向稿）
 
 验证环境：Node v22.23.4；Google Chrome 157.0.8103.38（真实 headless，经 CDP 驱动；临时脚本未入库）。两稿以 `file://` 直接加载；JS 语法、0 外部依赖、52/52 项交互/响应式、1440/1366/320 布局与完整流程、对比度（C1 最低 4.93–5.26；C2 初始 140 节点最低 5.26 / 阻断 284 节点 4.93 / 导出 313 节点 5.20，0 违规）、0 外部请求、0 console error 均通过（当时为方向对比稿，C2 工作台默认展开；本轮 T-07A 已改为默认收起并重新验证，见 4.1）。
 - 截图本地留存、未提交：`private/shots-t02r/`（C1/C2 各 12 张，历史记录；按证据口径只放 `private/`）。
