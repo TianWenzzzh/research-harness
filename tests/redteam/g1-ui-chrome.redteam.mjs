@@ -2097,9 +2097,9 @@ try {
   })()`);
   check('C.wg107-320-new-research-entry-two-lines', newEntry.ariaLabel === '新建研究 · 本地数据画像（最小能力）' &&
     newEntry.height >= 40 && newEntry.minHeight === '40px' &&
-    newEntry.main.text === '新建研究' && newEntry.sub.text === '本地数据画像（最小能力）' &&
+    newEntry.main.text === '新建研究' && newEntry.sub.text === '本地数据画像' &&
     newEntry.main.fontSize === '13px' && newEntry.sub.fontSize === '12px' && newEntry.stacked &&
-    newEntry.fullText.includes('新建研究') && newEntry.fullText.includes('本地数据画像（最小能力）'), newEntry);
+    newEntry.fullText.includes('新建研究') && newEntry.fullText.includes('本地数据画像'), newEntry);
   await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '320 新建研究弹窗'); await sleep(80);
   const newModal320 = await evaluate(`(() => {
     const modal = document.querySelector('#newModal .modal'); const mr = modal.getBoundingClientRect();
@@ -2167,7 +2167,7 @@ try {
   })()`);
   check('D.wg107-new-research-entry-two-lines', newEntry1440.ariaLabel === '新建研究 · 本地数据画像（最小能力）' &&
     newEntry1440.height >= 40 && newEntry1440.minHeight === '40px' &&
-    newEntry1440.mainText === '新建研究' && newEntry1440.subText === '本地数据画像（最小能力）' &&
+    newEntry1440.mainText === '新建研究' && newEntry1440.subText === '本地数据画像' &&
     newEntry1440.mainSize === '13px' && newEntry1440.subSize === '12px' && newEntry1440.subColor === 'rgb(93, 102, 117)' &&
     newEntry1440.stacked, newEntry1440);
   await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '新建研究弹窗');

@@ -946,7 +946,7 @@ function finalizeCardHTML() {
       'SessionLog 记录全部决定与理由'
     ]) +
     `<div class="final-actions">` +
-    `<button type="button" class="btn primary" data-export="finalize">${isDone ? '查看导出清单' : '导出研究档案'}</button>` +
+    `<button type="button" class="btn" data-export="finalize">查看导出清单</button>` +
     `<span class="hint">${isDone ? '已生成：research-dossier.md + run-bundle.json + trace.jsonl' : '打开导出清单并下载真实文件（Markdown + JSON 数据包 + 运行轨迹）'}</span>` +
     `</div></div></div></article>`;
 }
@@ -1563,6 +1563,15 @@ function showToast(msg) {
   view.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
+function hideToast() {
+  const el = $('#toast');
+  if (el) el.classList.remove('show');
+  if (view.toastTimer) {
+    clearTimeout(view.toastTimer);
+    view.toastTimer = null;
+  }
+}
+
 // ---------------- 运行驱动（真实 runtime 逐步执行） ----------------
 
 function clearRunTimer() {
@@ -1674,6 +1683,7 @@ function beginRun(rawQuestion) {
     return false;
   }
   if (input) input.value = q;
+  hideToast();
   clearRunTimer();
   view.runToken += 1;
   resetRunUiState(q);
@@ -1786,6 +1796,7 @@ function openExportModal(kind, triggerEl) {
     traceJsonl: buildTraceJsonl()
   };
   const wasReady = view.uiPhase === 'ready';
+  hideToast();
   view.finalizedUi = true;
   view.uiPhase = 'done';
   view.modalOpen = true;
@@ -2126,6 +2137,7 @@ function submitNewResearch() {
 // ---------------- 重置 ----------------
 
 function resetDemo(showMsg) {
+  hideToast();
   clearRunTimer();
   view.runToken += 1;
   if (view.modalOpen) {
