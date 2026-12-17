@@ -1,7 +1,7 @@
 # Study Agent · 科研协作 Harness
 
 > **先做好科研 Agent 底座，再做好全流程的科研协作 Harness。**  
-> 状态：G1 可点原型阶段（2026-12-17 口径同步）。纯 JS Harness 底座、内置演示任务与单文件工作台 `release/study-agent.html` 已落地；**T-09 红队验收通过（G1 Gate 未签核）**（Node 单测/红队断言通过，真实 Chrome 主流程验收脚本 40/40）；**1 位用户自由反馈；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**（结构化真人测试仍为 0，自由反馈见 [docs/research/user-test-notes-20261217.md](docs/research/user-test-notes-20261217.md)）；自定义研究仅最小本地能力。**未提交比赛、未发帖、未公开部署。**
+> 状态：G1 可点原型阶段（2026-12-17 口径同步）。纯 JS Harness 底座、内置演示任务与单文件工作台 `release/study-agent.html` 已落地；**T-09 红队验收通过（G1 Gate 未签核）**（Node 单测/红队断言通过，真实 Chrome 主流程验收脚本 40/40）；**1 位用户自由反馈；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**（结构化真人测试仍为 0，自由反馈见 [docs/research/user-test-notes-20261217.md](docs/research/user-test-notes-20261217.md)）；自定义研究仅最小本地能力。**验证级别：当前为 L0–L2 确定性校验 + 同环境回放；未做 L3/L4**（L3/L4 定义待负责人/外部资料确认）。**未提交比赛、未发帖、未公开部署。**
 
 ## 一句话
 
@@ -48,7 +48,7 @@
 - `gates.js`：`GateManager`（finding 状态机；`open` blocker 阻止定稿；`override` 必须 `human:*` + 非空理由并记 `overridden`）
 - `agents.js`：确定性角色执行器（Conductor / Scout / Methodologist / Analyst / Synthesizer / Reviewer），通过 Context + ToolRegistry 读写
 - `runtime.js`：7 阶段工作流（`FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`；`HUMAN_GATE` 为 REVIEW 与 FINALIZE 之间的门控等待状态）、checkpoint、人工决定与修订版本
-- `replay.js` / `export.js`：规范化产物/事件一致性比较与 checkpoint 复算；`run-bundle.json` + `research-dossier.md` 导出（导出前强制校验无 open blocker、Session/主张/来源完整）
+- `replay.js` / `export.js`：规范化产物/事件一致性比较与 checkpoint 复算（同环境回放；当前验证级别为 L0–L2 确定性校验 + 同环境回放，未做 L3/L4）；`run-bundle.json` + `research-dossier.md` 导出（导出前强制校验无 open blocker、Session/主张/来源完整；导出终态为「已确认内容 + 未解决缺口（major 保持 open 披露）」，不写成全部通过）
 - `demo.js` / `demo-inputs.js`：内置演示任务（真实 UCI student-mat 395 行统计、来源校验与证据卡消费）
 
 尚未实现（后续任务）：`model-adapter.js`（P1 可选模型适配器）。
@@ -58,8 +58,8 @@
 `src/ui/` 已按 C2「对话优先」实现生产工作台，`node scripts/build.mjs` 产出单文件 `release/study-agent.html`：构建期把已校验数据/证据卡内联为浏览器模块，并打包纯 JS Harness 运行时；浏览器不依赖 `fs` / `crypto` 等 Node 模块，零外部请求、零外部字体/图片、零模型调用。
 
 - 真实绑定 T-06 runtime/事件/产物：7 阶段（`FRAME→…→FINALIZE`，`HUMAN_GATE` 位于 `REVIEW→FINALIZE` 之间）、6 个 Agent 实时状态、协作流卡片、人工闸门（`accept_fix` / `edit` / `override`）与回放。
-- 人工闸门：`override` 必须填写非空理由并记为 `overridden`（不算系统通过）；存在 open blocker 时禁止定稿与导出；审稿发现展示按 `blocker → major → minor` 排序。
-- 导出：`research-dossier.md`、`run-bundle.json`、`trace.jsonl` 均为由 runtime `exportRun()` 生成的真实文件下载（非占位）。
+- 人工闸门：`override` 必须填写非空理由并记为 `overridden`（不算系统通过）；存在 open blocker 时禁止定稿与导出；审稿发现展示按 `blocker → major → minor` 排序；定稿终态统一为「已确认内容 + 未解决缺口（major 保持 open 披露）」，不写成全部通过。
+- 导出：`research-dossier.md`、`run-bundle.json`、`trace.jsonl` 均为由 runtime `exportRun()` 生成的真实文件下载（非占位）；导出内容统一为「已确认内容 + 未解决缺口（major 保持 open 披露）」，不写成全部通过。
 - **新建研究（当前仅为 P0-5 最小本地能力）**：只解析粘贴的 CSV 生成列画像/描述统计（`user_provided` 标签，仅本地内存、不上传、不持久化）；不执行完整自定义研究的证据检索、证据链草稿、审稿与档案导出，无法完成处明确显示“需要补充资料/需要模型”（模型适配器为 P1）。完整 7 阶段当前只绑定内置演示任务，不能把该入口误解为完整自定义研究。
 - **已知限制**：导出与新建弹窗已做 focus trap（Tab/Shift+Tab 循环、Esc 关闭并返回触发按钮）；移动工作台抽屉未做 focus trap；未做读屏器（NVDA/VoiceOver）人工走查；自动对比度扫描不等于无障碍合规；1 位用户自由反馈（非结构化），结构化 5 秒/60 秒/T0-T1 仍为 0/0，G1 Gate 尚未签核；不联网、不调用模型。
 
@@ -85,6 +85,8 @@ node scripts/release_smoke.mjs
 - `src/harness/` 使用 ES Modules（`src/harness/package.json` 为 `"type": "module"`）；`tests/unit/` 仍可用 CommonJS `require` 加载（需 Node >= 22.12；CI 使用 Node 24）。
 
 ### 测试
+
+当前验证级别：**L0–L2 确定性校验 + 同环境回放；未做 L3/L4**（L3/L4 定义待负责人/外部资料确认）。测试通过不代表用户可用或 G1 Gate 已签核。
 
 ```bash
 node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
