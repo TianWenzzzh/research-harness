@@ -68,6 +68,24 @@ const CATEGORY_ZH = {
 
 const RELEVANCE_ZH = { high: '高', medium: '中', background: '背景', weak: '弱' };
 
+// T-10C F-03：桌面工作台宽度（仅页面内存，不持久化）
+const WB_WIDTH_MIN = 300;
+const WB_WIDTH_MAX = 560;
+const WB_WIDTH_DEFAULT = 348;
+const WB_KEY_STEP = 16;
+const WB_KEY_SHIFT_STEP = 48;
+
+// T-10C F-01 / F-04 / F-02 固定文案
+const EMPTY_INPUT_HINT = '请先输入研究问题，或点「载入内置示例任务」一键开始';
+const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+const WELCOME_MECHANISMS = [
+  '多个科研 Agent 分工，接力完成 7 个阶段',
+  '证据与数字可追溯，点开就能看到依据',
+  '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
+];
+const BLOCKER_INTRO_TITLE = '什么是审稿阻断？';
+const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+
 // 每阶段真实 runtime 步骤之间的让出间隔（非预计算、非假结果；仅用于让阶段推进可观察、可暂停、可单步）
 const STEP_YIELD_MS = 140;
 
@@ -78,11 +96,12 @@ const view = {
   snapshot: null,
   uiPhase: 'idle',
   currentStepId: null,
-  question: DEFAULT_QUESTION,
-  activeQuestion: DEFAULT_QUESTION,
+  question: '',
+  activeQuestion: '',
   wbOpen: false,
   mobileWbOpen: false,
   mobileAgentsOpen: false,
+  wbWidth: WB_WIDTH_DEFAULT,
   wbTab: 'artifacts',
   evidenceView: 'claims',
   selectedClaim: null,
@@ -90,6 +109,8 @@ const view = {
   selectedArtifact: null,
   expandedFinding: null,
   gateForm: null,
+  blockerIntroShown: false,
+  gateBarAnimate: false,
   runTimer: null,
   runToken: 0,
   toastTimer: null,
@@ -267,6 +288,13 @@ function categoryTagClass(category) {
   return 'demo';
 }
 
+function blockerCategoryLabel(f) {
+  if (f.category === 'overreach') return '阻断 · 过度推断';
+  if (f.category === 'no_evidence') return '阻断 · 无依据';
+  if (f.category === 'number_mismatch') return '阻断 · 数字不一致';
+  return `阻断 · ${CATEGORY_ZH[f.category] || f.category || '其他'}`;
+}
+
 function evidenceMap() {
   const map = {};
   for (const c of evidenceCards()) map[c.id] = c;
@@ -360,7 +388,7 @@ function statusChipInfo() {
     const idx = next ? STAGE_DEFS.findIndex((s) => s.id === next) + 1 : 6;
     return { cls: 'warn', text: `已暂停 · 阶段 ${idx}/7` };
   }
-  if (view.uiPhase === 'waiting_human') return { cls: 'danger', text: `等待人工 · ${pending} 阻断` };
+  if (view.uiPhase === 'waiting_human') return { cls: 'danger', text: `等你拍板 · ${pending} 项` };
   if (view.uiPhase === 'ready') return { cls: 'ok', text: '可定稿 · 阻断已解除' };
   if (view.uiPhase === 'done') return { cls: 'ok', text: '已完成 · 档案已生成' };
   if (view.uiPhase === 'failed') return { cls: 'danger', text: '运行失败' };
@@ -370,14 +398,18 @@ function statusChipInfo() {
 function renderTopbar() {
   const s = snap();
   const mission = s?.mission || BUILT_IN_INPUTS.mission;
-  const title = view.uiPhase === 'idle' ? (view.question || DEFAULT_QUESTION) : (view.activeQuestion || mission.question);
+  const title = view.uiPhase === 'idle' ? (view.question || 'Study Agent') : (view.activeQuestion || mission.question);
   const h1 = $('#taskTitle');
   h1.textContent = title;
   h1.title = title;
 
   const meta = $('#taskMeta');
-  const modeLabel = mission.mode === 'demo' ? '内置演示任务' : (mission.mode === 'local' ? '本地任务' : String(mission.mode));
-  meta.innerHTML = `<span>任务 ${esc(mission.id)}</span><span class="sep">·</span><span>${esc(modeLabel)}</span><span class="sep">·</span><span>离线 · 0 模型调用</span>`;
+  if (view.uiPhase === 'idle') {
+    meta.innerHTML = '<span>等待开始</span><span class="sep">·</span><span>离线 · 0 模型调用</span>';
+  } else {
+    const modeLabel = mission.mode === 'demo' ? '内置演示任务' : (mission.mode === 'local' ? '本地任务' : String(mission.mode));
+    meta.innerHTML = `<span>任务 ${esc(mission.id)}</span><span class="sep">·</span><span>${esc(modeLabel)}</span><span class="sep">·</span><span>离线 · 0 模型调用</span>`;
+  }
 
   const info = statusChipInfo();
   const chipEl = $('#statusChip');
@@ -452,10 +484,13 @@ function renderAlert() {
   const slot = $('#alertSlot');
   if (view.uiPhase === 'waiting_human') {
     const blockers = openBlockers();
-    const claimIds = new Set(blockers.map((f) => f.claimId).filter(Boolean));
-    if (blockers.length > 0) {
-      slot.innerHTML = `<div class="alert" role="status"><div class="alert-text"><b>审稿阻断 · 需要你拍板：</b>Reviewer 拦下 ${claimIds.size} 条主张（${blockers.length} 个阻断项），定稿已暂停。</div>` +
-        `<button type="button" class="btn primary sm" data-goto-gate="1">去处理阻断 →</button></div>`;
+    const n = blockers.length;
+    if (n > 0) {
+      const animate = view.gateBarAnimate ? ' enter' : '';
+      view.gateBarAnimate = false;
+      slot.innerHTML = `<div class="gate-fixed-bar${animate}" role="region" aria-label="审稿待处理">` +
+        `<div class="gfb-text">审稿拦下 ${n} 处内容，处理前不能定稿</div>` +
+        `<button type="button" class="btn danger gfb-btn" data-goto-gate="1">去处理（${n}）→</button></div>`;
     } else {
       slot.innerHTML = `<div class="alert" role="status"><div class="alert-text"><b>等待人工确认：</b>请处理人工闸门中的审稿发现。</div>` +
         `<button type="button" class="btn primary sm" data-goto-gate="1">去处理 →</button></div>`;
@@ -560,6 +595,47 @@ function renderAgents() {
 
 // ---------------- 渲染：对话流 ----------------
 
+function welcomeHTML() {
+  const mechs = WELCOME_MECHANISMS.map((line, i) =>
+    `<li class="welcome-mech"><span class="mech-idx" aria-hidden="true">${i + 1}</span><span class="mech-text">${esc(line)}</span></li>`
+  ).join('');
+  return `<section class="welcome" id="welcomeCard" aria-labelledby="welcomeTitle">` +
+    `<h2 class="welcome-title" id="welcomeTitle">开始一项科研任务</h2>` +
+    `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
+    `<ol class="welcome-mechs" aria-label="协作机制">${mechs}</ol>` +
+    `<div class="welcome-entry">` +
+    `<button type="button" class="btn welcome-btn" id="btnLoadDemo" data-load-demo="1">载入内置示例任务</button>` +
+    `<span class="welcome-hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>` +
+    `</div></section>`;
+}
+
+function blockerSummaryHTML() {
+  if (view.uiPhase !== 'waiting_human') return '';
+  const blockers = openBlockers();
+  if (blockers.length === 0) return '';
+  const claims = snap()?.claims || [];
+  const items = blockers.map((f, i) => {
+    const claim = claims.find((c) => c.id === f.claimId);
+    const summary = claim ? claim.text : (f.message || f.claimId || f.id);
+    const cat = blockerCategoryLabel(f);
+    const claimId = f.claimId || f.id;
+    return `<button type="button" class="bs-item" data-goto-finding="${esc(f.id)}" aria-label="${esc(`处理 ${claimId}：${cat}`)}">` +
+      `<span class="bs-dot" aria-hidden="true"></span>` +
+      `<span class="bs-body">` +
+      `<span class="bs-claim">${esc(summary)}</span>` +
+      `<span class="bs-meta"><span class="bs-cat">${esc(cat)}</span><span class="bs-id">${esc(claimId)}</span><span class="bs-go" aria-hidden="true">去处理 →</span></span>` +
+      `</span></button>`;
+  }).join('');
+  const intro = view.blockerIntroShown
+    ? `<div class="blocker-intro" id="blockerIntro"><div class="bi-title">${esc(BLOCKER_INTRO_TITLE)}</div><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></div>`
+    : '';
+  return `<section class="blocker-summary" id="blockerSummary" role="region" aria-label="${esc(`审稿阻断摘要，${blockers.length} 条待处理`)}">` +
+    `<div class="bs-head"><span class="bs-title">阻断摘要 · ${blockers.length} 条待处理</span><span class="bs-note">处理前不能定稿</span></div>` +
+    intro +
+    `<div class="bs-list">${items}</div>` +
+    `</section>`;
+}
+
 function userBubbleHTML() {
   if (view.uiPhase === 'idle' || !view.activeQuestion) return '';
   return `<div class="msg user" data-card="user-prompt"><div class="msg-main"><span class="msg-you">你</span>` +
@@ -567,6 +643,7 @@ function userBubbleHTML() {
 }
 
 function planCardHTML() {
+  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') return '';
   const brief = latestArtifact('mission_brief');
   const s = snap();
   const mission = s?.mission || BUILT_IN_INPUTS.mission;
@@ -804,6 +881,9 @@ function finalizeCardHTML() {
 
 function buildStreamHTML() {
   const parts = [];
+  const summary = blockerSummaryHTML();
+  if (summary) parts.push(summary);
+  if (view.uiPhase === 'idle' || view.uiPhase === 'failed') parts.push(welcomeHTML());
   parts.push(userBubbleHTML());
   parts.push(planCardHTML());
   if (latestArtifact('evidence_set')) parts.push(evidenceCardHTML());
@@ -823,6 +903,7 @@ function buildStreamHTML() {
 
 function renderStream() {
   const el = $('#stream');
+  el.classList.toggle('gate-form-open', !!view.gateForm);
   const prev = el.scrollTop;
   const hadKeep = view.keepScroll;
   const inner = $('#streamInner');
@@ -830,7 +911,13 @@ function renderStream() {
   if (view.scrollToGate) {
     const gate = document.getElementById('gateCard');
     if (gate) {
-      el.scrollTop = el.scrollTop + (gate.getBoundingClientRect().top - el.getBoundingClientRect().top) - 8;
+      const summary = document.getElementById('blockerSummary');
+      let stickyH = 0;
+      if (summary) {
+        const st = getComputedStyle(summary);
+        if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+      }
+      el.scrollTop = el.scrollTop + (gate.getBoundingClientRect().top - el.getBoundingClientRect().top) - stickyH - 8;
     } else {
       el.scrollTop = el.scrollHeight;
     }
@@ -841,6 +928,25 @@ function renderStream() {
     el.scrollTop = el.scrollHeight;
   }
   view.keepScroll = false;
+}
+
+function scrollFindingIntoView(findingId) {
+  const stream = $('#stream');
+  if (!stream) return;
+  const el = document.querySelector(`#gateCard .finding[data-finding="${findingId}"]`);
+  if (!el) return;
+  const summary = document.getElementById('blockerSummary');
+  let stickyH = 0;
+  if (summary) {
+    const st = getComputedStyle(summary);
+    if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+  }
+  const sRect = stream.getBoundingClientRect();
+  const fRect = el.getBoundingClientRect();
+  const desiredTop = sRect.top + stickyH + 10;
+  if (Math.abs(fRect.top - desiredTop) > 2) {
+    stream.scrollTop += (fRect.top - desiredTop);
+  }
 }
 
 function updateClaimHighlights() {
@@ -1220,6 +1326,88 @@ function isMobile() {
   return window.innerWidth <= 1023;
 }
 
+function clampWbWidth(w) {
+  const n = Math.round(Number(w));
+  if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
+  return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+}
+
+function applyWbWidth() {
+  const app = $('#app');
+  if (app) app.style.setProperty('--wb-width', `${view.wbWidth}px`);
+  const resizer = $('#wbResizer');
+  if (resizer) resizer.setAttribute('aria-valuenow', String(view.wbWidth));
+}
+
+function setWbWidth(w) {
+  const next = clampWbWidth(w);
+  if (next === view.wbWidth) {
+    applyWbWidth();
+    return;
+  }
+  view.wbWidth = next;
+  applyWbWidth();
+}
+
+function resetWbWidth() {
+  setWbWidth(WB_WIDTH_DEFAULT);
+}
+
+function initResizer() {
+  const resizer = $('#wbResizer');
+  if (!resizer) return;
+  let drag = null;
+  resizer.addEventListener('pointerdown', (e) => {
+    if (isMobile()) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: view.wbWidth };
+    try { resizer.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    resizer.classList.add('dragging');
+    document.body.classList.add('wb-resizing');
+    const app = $('#app');
+    if (app) app.classList.add('resizing');
+  });
+  resizer.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    const next = clampWbWidth(drag.startWidth - (e.clientX - drag.startX));
+    if (next !== view.wbWidth) {
+      view.wbWidth = next;
+      applyWbWidth();
+    }
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    if (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+    try { resizer.releasePointerCapture(drag.pointerId); } catch { /* ignore */ }
+    drag = null;
+    resizer.classList.remove('dragging');
+    document.body.classList.remove('wb-resizing');
+    const app = $('#app');
+    if (app) app.classList.remove('resizing');
+  };
+  resizer.addEventListener('pointerup', endDrag);
+  resizer.addEventListener('pointercancel', endDrag);
+  resizer.addEventListener('lostpointercapture', endDrag);
+  resizer.addEventListener('dblclick', (e) => {
+    e.preventDefault();
+    if (isMobile()) return;
+    resetWbWidth();
+  });
+  resizer.addEventListener('keydown', (e) => {
+    if (isMobile()) return;
+    const step = e.shiftKey ? WB_KEY_SHIFT_STEP : WB_KEY_STEP;
+    let next = null;
+    if (e.key === 'ArrowLeft') next = view.wbWidth - step;
+    else if (e.key === 'ArrowRight') next = view.wbWidth + step;
+    else if (e.key === 'Home') next = WB_WIDTH_MIN;
+    else if (e.key === 'End') next = WB_WIDTH_MAX;
+    else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = WB_WIDTH_DEFAULT;
+    else return;
+    e.preventDefault();
+    setWbWidth(next);
+  });
+}
+
 function syncLayout() {
   const mobile = isMobile();
   view.lastMobile = mobile;
@@ -1233,6 +1421,7 @@ function syncLayout() {
   const active = mobile ? view.mobileWbOpen : view.wbOpen;
   toggle.setAttribute('aria-expanded', String(active));
   toggle.classList.toggle('active', active);
+  applyWbWidth();
 }
 
 function openMobileDrawer(kind) {
@@ -1317,6 +1506,12 @@ function enterBlocked() {
   view.gateForm = null;
   view.keepScroll = false;
   view.scrollToGate = true;
+  if (open.length > 0) {
+    view.blockerIntroShown = true;
+    view.gateBarAnimate = true;
+    const ann = $('#gateAnnouncement');
+    if (ann) ann.textContent = `审稿拦下 ${open.length} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。`;
+  }
   renderAll();
 }
 
@@ -1368,6 +1563,53 @@ function scheduleNextStep() {
   }, STEP_YIELD_MS);
 }
 
+function resetRunUiState(question) {
+  view.question = question;
+  view.activeQuestion = question;
+  view.runtime = createRuntime(question);
+  view.snapshot = view.runtime.snapshot();
+  view.gateForm = null;
+  view.expandedFinding = null;
+  view.selectedClaim = null;
+  view.selectedEvidence = null;
+  view.selectedArtifact = null;
+  view.wbTab = 'artifacts';
+  view.keepScroll = false;
+  view.scrollToGate = false;
+  view.finalizedUi = false;
+  view.exportData = null;
+  view.replayResult = null;
+  view.blockerIntroShown = false;
+  view.gateBarAnimate = false;
+  const ann = $('#gateAnnouncement');
+  if (ann) ann.textContent = '';
+}
+
+function beginRun(rawQuestion) {
+  const input = $('#questionInput');
+  const q = String(rawQuestion == null ? (input ? input.value : '') : rawQuestion).trim();
+  if (!q) {
+    showToast(EMPTY_INPUT_HINT);
+    if (input) input.focus();
+    return false;
+  }
+  if (input) input.value = q;
+  clearRunTimer();
+  view.runToken += 1;
+  resetRunUiState(q);
+  view.uiPhase = 'running';
+  view.currentStepId = 'frame';
+  renderAll();
+  scheduleNextStep();
+  return true;
+}
+
+function loadBuiltInDemo() {
+  const input = $('#questionInput');
+  if (input) input.value = DEFAULT_QUESTION;
+  beginRun(DEFAULT_QUESTION);
+}
+
 function startOrResumeRun() {
   if (view.uiPhase === 'running') return;
   if (view.uiPhase === 'paused') {
@@ -1382,30 +1624,9 @@ function startOrResumeRun() {
     openExportModal('run', document.getElementById('btnRun'));
     return;
   }
-  // idle / done / failed：以当前输入问题创建新的 runtime
+  // idle / done / failed：空输入不启动；用户输入或内置示例入口才创建新 runtime
   const input = $('#questionInput');
-  const q = ((input.value || '').trim()) || DEFAULT_QUESTION;
-  input.value = q;
-  clearRunTimer();
-  view.runToken += 1;
-  view.activeQuestion = q;
-  view.runtime = createRuntime(q);
-  view.snapshot = view.runtime.snapshot();
-  view.uiPhase = 'running';
-  view.currentStepId = 'frame';
-  view.gateForm = null;
-  view.expandedFinding = null;
-  view.selectedClaim = null;
-  view.selectedEvidence = null;
-  view.selectedArtifact = null;
-  view.wbTab = 'artifacts';
-  view.keepScroll = false;
-  view.scrollToGate = false;
-  view.finalizedUi = false;
-  view.exportData = null;
-  view.replayResult = null;
-  renderAll();
-  scheduleNextStep();
+  beginRun(input ? input.value : '');
 }
 
 function pauseRun() {
@@ -1422,23 +1643,18 @@ function pauseRun() {
 function stepRun() {
   if (view.uiPhase === 'idle' || view.uiPhase === 'done' || view.uiPhase === 'failed') {
     const input = $('#questionInput');
-    const q = ((input.value || '').trim()) || DEFAULT_QUESTION;
-    input.value = q;
+    const q = ((input && input.value) || '').trim();
+    if (!q) {
+      showToast(EMPTY_INPUT_HINT);
+      if (input) input.focus();
+      return;
+    }
+    if (input) input.value = q;
     clearRunTimer();
     view.runToken += 1;
-    view.activeQuestion = q;
-    view.runtime = createRuntime(q);
-    view.snapshot = view.runtime.snapshot();
+    resetRunUiState(q);
     view.uiPhase = 'paused';
     view.currentStepId = null;
-    view.gateForm = null;
-    view.expandedFinding = null;
-    view.selectedClaim = null;
-    view.selectedArtifact = null;
-    view.wbTab = 'artifacts';
-    view.finalizedUi = false;
-    view.exportData = null;
-    view.replayResult = null;
   }
   if (view.uiPhase !== 'running' && view.uiPhase !== 'paused') return;
   clearRunTimer();
@@ -1611,14 +1827,22 @@ function ensureGateFormVisible() {
   const sRect = stream.getBoundingClientRect();
   const fRect = form.getBoundingClientRect();
   if (fRect.height <= 0) return;
-  const available = sRect.height - margin * 2;
+  const summary = document.getElementById('blockerSummary');
+  let stickyH = 0;
+  if (summary) {
+    const st = getComputedStyle(summary);
+    if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
+  }
+  const topBound = sRect.top + stickyH + margin;
+  const bottomBound = sRect.bottom - margin;
+  const available = bottomBound - topBound;
   let delta = 0;
   if (fRect.height >= available) {
-    delta = fRect.top - (sRect.top + margin);
-  } else if (fRect.bottom > sRect.bottom - margin) {
-    delta = fRect.bottom - (sRect.bottom - margin);
-  } else if (fRect.top < sRect.top + margin) {
-    delta = fRect.top - (sRect.top + margin);
+    delta = fRect.top - topBound;
+  } else if (fRect.bottom > bottomBound) {
+    delta = fRect.bottom - bottomBound;
+  } else if (fRect.top < topBound) {
+    delta = fRect.top - topBound;
   }
   if (delta !== 0) stream.scrollTop += delta;
 }
@@ -1637,7 +1861,15 @@ function locateGate(findingId) {
   view.keepScroll = true;
   view.scrollToGate = true;
   renderAll();
-  // 不强制打开工作台；仅滚动到人工闸门卡
+  const targetId = view.expandedFinding;
+  if (targetId) {
+    if (findingId) scrollFindingIntoView(targetId);
+    const head = document.querySelector(`#gateCard .finding[data-finding="${targetId}"] .finding-head`);
+    if (head) {
+      try { head.focus({ preventScroll: true }); } catch { head.focus(); }
+    }
+  }
+  // 不强制打开工作台；仅滚动到人工闸门卡并聚焦对应 finding
 }
 
 function selectClaim(claimId) {
@@ -1659,6 +1891,7 @@ function openNewModal() {
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
+  view.wbWidth = WB_WIDTH_DEFAULT;
   syncLayout();
   view.newModalOpen = true;
   view.newModalError = null;
@@ -1812,10 +2045,11 @@ function resetDemo(showMsg) {
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
+  view.wbWidth = WB_WIDTH_DEFAULT;
   view.uiPhase = 'idle';
   view.currentStepId = null;
-  view.question = DEFAULT_QUESTION;
-  view.activeQuestion = DEFAULT_QUESTION;
+  view.question = '';
+  view.activeQuestion = '';
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.wbTab = 'artifacts';
@@ -1825,13 +2059,17 @@ function resetDemo(showMsg) {
   view.selectedArtifact = null;
   view.expandedFinding = null;
   view.gateForm = null;
+  view.blockerIntroShown = false;
+  view.gateBarAnimate = false;
   view.finalizedUi = false;
   view.exportData = null;
   view.replayResult = null;
   view.keepScroll = false;
   view.scrollToGate = false;
+  const ann = $('#gateAnnouncement');
+  if (ann) ann.textContent = '';
   const input = $('#questionInput');
-  input.value = DEFAULT_QUESTION;
+  if (input) input.value = '';
   renderAll();
   if (showMsg !== false) showToast('已重置演示');
 }
@@ -1841,11 +2079,15 @@ function resetDemo(showMsg) {
 function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
-      '[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
+      '[data-load-demo],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
       '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-load-demo')) {
+      loadBuiltInDemo();
+      return;
+    }
     if (target.hasAttribute('data-goto-gate')) {
       locateGate(null);
       return;
@@ -2044,12 +2286,11 @@ function bindEvents() {
     if (e.target.id === 'questionInput') {
       autoSizeInput();
       if (view.uiPhase === 'idle') {
-        const q = (e.target.value || '').trim() || DEFAULT_QUESTION;
+        const q = (e.target.value || '').trim();
         view.question = q;
+        const title = q || 'Study Agent';
         const h1 = $('#taskTitle');
-        if (h1) { h1.textContent = q; h1.title = q; }
-        const pq = document.getElementById('planQuestion');
-        if (pq) pq.textContent = q;
+        if (h1) { h1.textContent = title; h1.title = title; }
       }
       return;
     }
@@ -2115,7 +2356,7 @@ function bindEvents() {
     if (e.target && e.target.id === 'questionInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
       if (view.uiPhase === 'idle' || view.uiPhase === 'done' || view.uiPhase === 'failed') {
-        if ((e.target.value || '').trim()) startOrResumeRun();
+        startOrResumeRun();
       }
       return;
     }
@@ -2177,8 +2418,9 @@ function init() {
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
   const input = $('#questionInput');
-  input.value = DEFAULT_QUESTION;
+  if (input) input.value = '';
   bindEvents();
+  initResizer();
   renderAll();
   autoSizeInput();
 }
