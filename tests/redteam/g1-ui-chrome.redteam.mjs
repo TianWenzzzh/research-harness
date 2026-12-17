@@ -351,6 +351,11 @@ function glyphScanFn() {
 function nestingScanFn() {
   const sel = '.welcome,.msg-card,.finding,.ev-mini,.modal,.composer-inner,.blocker-summary,.finding-card,.local-result,.route-card,.detail-card,.ev-full,.nr-item,.fd-item,.fe-card';
   const els = Array.from(document.querySelectorAll(sel));
+  // T-15E r2：按“实际可见卡片层”（1px+ 边框或阴影）计层；无边框/无阴影的块（去框后的 .fe-card 背景分层）不算卡片层。
+  function isLayerSt(st) {
+    return [st.borderTopWidth, st.borderRightWidth, st.borderBottomWidth, st.borderLeftWidth].some((v) => parseFloat(v) > 0) ||
+      (st.boxShadow && st.boxShadow !== 'none');
+  }
   let max = 0; const bad = [];
   for (const el of els) {
     const st = getComputedStyle(el); const r = el.getBoundingClientRect();
@@ -358,7 +363,7 @@ function nestingScanFn() {
     const dt = el.closest('details'); if (dt && !dt.open && !el.closest('summary')) continue;
     if (el.closest('[hidden]')) continue;
     let n = 0; let p = el;
-    while (p && p.nodeType === 1) { if (p.matches(sel)) n++; p = p.parentElement; }
+    while (p && p.nodeType === 1) { if (p.matches(sel) && isLayerSt(getComputedStyle(p))) n++; p = p.parentElement; }
     if (n > max) max = n;
     if (n > 2) bad.push({ cls: el.className, n, text: (el.innerText || '').slice(0, 30) });
   }
@@ -2958,10 +2963,33 @@ try {
     fEvidence.techText.includes(`finding ${f1.id}`) && fEvidence.anchors === 0 &&
     !/fnd-\\d+|clm-\\d+|overreach|no_evidence/.test(fEvidence.bodyMainText);
   check('T15.evidence-stream-finding-summary-default-collapsed-truth', fEvidenceOk, { ...fEvidence, bodyText: fEvidence.bodyText.slice(0, 400) });
-  // 展开证据摘要（检测卡片嵌套层级与内容可见）
+  // 展开证据摘要（RT-T15E-01 r2：.fe-card 去框后无边框/圆角/阴影，容器链 maxLayer=2；内容仍完整可见）
   await evaluate("document.querySelector('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"] .f-evidence-details').open = true"); await sleep(100);
-  const fEvidenceOpen = await evaluate(`(() => { const ev = document.querySelector('#gateCard .finding[data-severity="blocker"][data-status="open"] .f-evidence-details'); const cards = Array.from(ev.querySelectorAll('.fe-card')); return { open: ev.open, cards: cards.length, texts: cards.map((c) => c.innerText.replace(/\\s+/g, ' ').trim()) }; })()`);
-  check('T15.evidence-stream-finding-details-open-shows-cards', fEvidenceOpen.open === true && fEvidenceOpen.cards === f1Cards.length && fEvidenceOpen.texts.every((t) => t.length > 20), { cards: fEvidenceOpen.cards });
+  const fEvidenceOpen = await evaluate(`(() => {
+    const ev = document.querySelector('#gateCard .finding[data-severity="blocker"][data-status="open"] .f-evidence-details');
+    const cards = Array.from(ev.querySelectorAll('.fe-card'));
+    const fields = cards.map((c) => { const s = getComputedStyle(c); return { border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], radius: s.borderTopLeftRadius, shadow: s.boxShadow, text: c.innerText.replace(/\\s+/g, ' ').trim() }; });
+    const body = ev.querySelector('.fe-body');
+    const isLayer = (s) => [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].some((v) => parseFloat(v) > 0) || (s.boxShadow && s.boxShadow !== 'none');
+    let node = body; const chain = [];
+    while (node && node.id !== 'stream') {
+      const s = getComputedStyle(node);
+      if (isLayer(s)) chain.push({ cls: String(node.className || node.tagName), border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], shadow: s.boxShadow });
+      node = node.parentElement;
+    }
+    return { open: ev.open, cards: cards.length, texts: cards.map((c) => c.innerText.replace(/\\s+/g, ' ').trim()), fields,
+      bodyBorder: body ? [getComputedStyle(body).borderTopWidth, getComputedStyle(body).borderRightWidth, getComputedStyle(body).borderBottomWidth, getComputedStyle(body).borderLeftWidth] : null,
+      chain, maxLayer: chain.length };
+  })()`);
+  const feDeframedOk = fEvidenceOpen.fields.length === f1Cards.length && fEvidenceOpen.fields.every((f) =>
+    f.border.every((v) => v === '0px') && f.radius === '0px' && f.shadow === 'none' &&
+    f.text.includes('原文定位：') && f.text.includes('内容校验：')) &&
+    fEvidenceOpen.bodyBorder && fEvidenceOpen.bodyBorder.every((v) => v === '0px') &&
+    fEvidenceOpen.maxLayer === 2 &&
+    fEvidenceOpen.chain.every((c) => c.cls.includes('finding') || c.cls.includes('msg-card'));
+  check('T15.evidence-stream-finding-details-open-shows-cards', fEvidenceOpen.open === true && fEvidenceOpen.cards === f1Cards.length &&
+    fEvidenceOpen.texts.every((t) => t.length > 20) && feDeframedOk,
+    { cards: fEvidenceOpen.cards, fields: fEvidenceOpen.fields.map((f) => ({ border: f.border, radius: f.radius, shadow: f.shadow, hasLocator: f.text.includes('原文定位：'), hasHash: f.text.includes('内容校验：') })), bodyBorder: fEvidenceOpen.bodyBorder, chain: fEvidenceOpen.chain, maxLayer: fEvidenceOpen.maxLayer });
   await scanNesting('1440-stream-finding-evidence-open');
   // review 行「查看证据链 →」跳转到工作台证据 tab 对应主张
   await click('#reviewCard [data-jump-claim="clm-011"]'); await sleep(120);
@@ -3052,10 +3080,34 @@ try {
   await contrast('wb-claim-clm006-320');
   await scanTypo('320-wb-claim-clm006'); await scanSpacing('320-wb-claim-clm006'); await scanIcons('320-wb-claim-clm006'); await scanGlyphs('320-wb-claim-clm006'); await scanNesting('320-wb-claim-clm006');
   await click('#wbtab-gate'); await sleep(140);
-  const wbGate320 = await evaluate(`(() => { const cards = Array.from(document.querySelectorAll('#wbPanel .finding-card')); return { total: cards.length, opens: cards.map((c) => c.querySelector('.fc-evidence')?.open), summaries: cards.map((c) => c.querySelector('.fc-evidence > summary')?.textContent.trim()), techOpens: cards.map((c) => c.querySelector('.tech-details')?.open), overflow: document.getElementById('wbPanel').scrollWidth - document.getElementById('wbPanel').clientWidth }; })()`);
+  const wbGate320 = await evaluate(`(() => {
+    const cards = Array.from(document.querySelectorAll('#wbPanel .finding-card'));
+    const streamEv = document.querySelector('#gateCard .finding[data-severity="blocker"][data-status="open"] .f-evidence-details');
+    if (streamEv && !streamEv.open) streamEv.open = true;
+    const feCards = streamEv ? Array.from(streamEv.querySelectorAll('.fe-card')) : [];
+    const feFields = feCards.map((c) => { const s = getComputedStyle(c); return { border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], radius: s.borderTopLeftRadius, shadow: s.boxShadow, text: c.innerText.replace(/\\s+/g, ' ').trim() }; });
+    const feBody = streamEv ? streamEv.querySelector('.fe-body') : null;
+    const isLayer = (s) => [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].some((v) => parseFloat(v) > 0) || (s.boxShadow && s.boxShadow !== 'none');
+    let node = feBody; const feChain = [];
+    while (node && node.id !== 'stream') {
+      const s = getComputedStyle(node);
+      if (isLayer(s)) feChain.push({ cls: String(node.className || node.tagName), border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], shadow: s.boxShadow });
+      node = node.parentElement;
+    }
+    return { total: cards.length, opens: cards.map((c) => c.querySelector('.fc-evidence')?.open), summaries: cards.map((c) => c.querySelector('.fc-evidence > summary')?.textContent.trim()), techOpens: cards.map((c) => c.querySelector('.tech-details')?.open), overflow: document.getElementById('wbPanel').scrollWidth - document.getElementById('wbPanel').clientWidth,
+      streamEvOpen: streamEv ? streamEv.open : null, feCount: feCards.length, feFields,
+      feBodyBorder: feBody ? [getComputedStyle(feBody).borderTopWidth, getComputedStyle(feBody).borderRightWidth, getComputedStyle(feBody).borderBottomWidth, getComputedStyle(feBody).borderLeftWidth] : null,
+      feChain, feMaxLayer: feChain.length };
+  })()`);
+  const fe320DeframedOk = wbGate320.streamEvOpen === true && wbGate320.feCount === 2 &&
+    wbGate320.feFields.every((f) => f.border.every((v) => v === '0px') && f.radius === '0px' && f.shadow === 'none' &&
+      f.text.includes('原文定位：') && f.text.includes('内容校验：')) &&
+    wbGate320.feBodyBorder && wbGate320.feBodyBorder.every((v) => v === '0px') &&
+    wbGate320.feMaxLayer === 2 && wbGate320.feChain.every((c) => c.cls.includes('finding') || c.cls.includes('msg-card'));
   check('T15.320-workbench-gate-evidence-default-collapsed', wbGate320.total === 5 && wbGate320.opens.every((o) => o === false) &&
     wbGate320.techOpens.every((o) => o === false) && wbGate320.overflow <= 0 &&
-    wbGate320.summaries.every((s) => /^证据依据：\d+ 张证据卡 · \d+ 项复算值$/.test(s || '')), wbGate320);
+    wbGate320.summaries.every((s) => /^证据依据：\d+ 张证据卡 · \d+ 项复算值$/.test(s || '')) && fe320DeframedOk,
+    { total: wbGate320.total, opens: wbGate320.opens, summaries: wbGate320.summaries, streamEvOpen: wbGate320.streamEvOpen, feCount: wbGate320.feCount, feFields: wbGate320.feFields && wbGate320.feFields.map((f) => ({ border: f.border, radius: f.radius, shadow: f.shadow })), feBodyBorder: wbGate320.feBodyBorder, feChain: wbGate320.feChain, feMaxLayer: wbGate320.feMaxLayer });
   await contrast('wb-gate-320');
   await scanTypo('320-wb-gate'); await scanSpacing('320-wb-gate'); await scanIcons('320-wb-gate'); await scanGlyphs('320-wb-gate'); await scanNesting('320-wb-gate');
 

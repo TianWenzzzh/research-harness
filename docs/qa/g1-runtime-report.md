@@ -18,6 +18,8 @@
 
 > **T-15E 复验更新（2026-12-17 · `feat/t-15c-routing-evidence` @ `7211f7b`）**：按 T-15B/T-15C 规格 v1.4 §15 / tokens 1.4.0 独立复验四类运行前路由守卫、首屏双入口、证据前台化与快速画像（分支 `redteam/t-15e-routing-evidence`，仅改 `tests/redteam/` 与 `docs/qa/`）。`g1-findings-repro.mjs` **15/15**、Node 测试 **174/174**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 112，0 命中）、`release_smoke.mjs` **41/41**、`build.mjs` 重建 **559,374 bytes / SHA-256 `4040952052b54b5bf1ab95a276a2a24b0b40fb6197eecaf6f4495c3fb0d6b0b7`** 与提交一致；`g1-ui-chrome.redteam.mjs` **288/290 通过、2 项失败**（同源 finding **RT-T15E-01 minor**：流内 finding 展开证据摘要时 `.fe-card` 形成第 3 层边框，违反 T-13/T-15 §15.6「卡片最多两层」保留规则；未跳过、未弱化断言）。**新增 findings：0 blocker / 0 major / 1 minor**；详见 **§14**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-15E 复验 R2（2026-12-17 · 修正 head `cf5cd47`）**：工程以最小 CSS 变更去除流内 `.fe-card` 边框/圆角/阴影后，红队基于 `cf5cd47` 新建分支 `redteam/t-15e-routing-evidence-r2`，保留原 290 项断言，仅把嵌套扫描改为按“实际可见卡片层（边框或阴影）”计层，并在 1440/320 finding 展开态显式断言 `.fe-card` 四边框/圆角/阴影为 0、容器链 `maxLayer=2`、证据字段仍完整可见。`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **290/290 全绿**、Node 测试 **175/175**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 112，0 命中）、`release_smoke.mjs` **41/41**、`build.mjs` 重建 **559,366 bytes / SHA-256 `4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021`** 与提交一致。**RT-T15E-01 关闭（verified）；本轮剩余 findings 0 blocker / 0 major / 0 minor，T-15 红队通过**；详见 **§15**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1181,7 +1183,7 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **期望**：T-13/T-15 保留规则下卡片最多 2 层，第 2 层卡片（`.finding`）内条目不再加边框/阴影；证据摘要可用背景分层（`surface-2`）无边框呈现。
 - **实际**：展开后两张 `.fe-card` 均为 `1px solid rgb(227,231,237)` 边框 + 圆角 8 + 白底，嵌套层级实测 **3**。工作台闸门卡（`.finding-card` 第 1 层 + `.fe-card` 第 2 层）与主张详情（`.detail-card` + `.ev-full`/`.nr-item`/`.fd-item` 2 层）均 ≤2，仅流内 finding 展开路径触发 3 层。视觉与交互可读性正常，无行为/契约/导出/回放/无障碍不变量影响，故定级 **minor**（非 blocker）。
 - **建议补/修复**：保留现有失败断言 `T13.nesting:1440-stream-finding-evidence-open` 与汇总 `T13.summary-card-nesting-max-2`；工程可将 `.f-evidence-details .fe-card` 改为无边框/无阴影/无圆角的背景分层块（或移除 `.fe-card` 的外框，仅用 `surface-2`/间距分隔），保持类别/标题/引文/定位/短哈希完整可见；修复后红队复跑 290/290 并更新本报告。
-- **状态**：open（minor；红队脚本 288/290，未跳过失败项；建议随下一次小修一并处理或由设计明确书面豁免，但当前规格文字未给例外）
+- **状态**：open → **见 §15 复验已关闭（verified）**（minor；红队脚本 288/290，未跳过失败项；工程已以最小 CSS 变更去框）
 
 ### 14.5 结论与边界（T-15E）
 
@@ -1189,3 +1191,101 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **T-15B v1.4 功能与安全面**：四类路由/精确匹配守卫/非可运行 0-7 与 ARIA、首屏双入口 1440/1366/320、Composer 底部停靠无居中、快速画像（含 T-15D M-01 工作台 396 保留、m-02 按模式 close aria-label、焦点返回、无存储/注入隔离）、证据前台化真值（12 主张计数、clm-011 两张证据卡引文/定位/短哈希/技术详情完整哈希许可/无外链、clm-006 五项复算值与 Verifier 一致性、证据卡 tab 5 张真值、审稿/闸门证据摘要与折叠层级、主张↔findings↔证据链↔分析产物跳转）、0 外链/0 console error/0 存储、对比度 ≥4.5:1、gate/契约/导出/回放不变、T-13 其余视觉保留项 **全部通过**（288/290）。T-15D 的 M-01/m-02 修正经独立复验确认通过。
 - **红队侧结论**：T-15C 分支 `7211f7b` 的 T-15B v1.4 核心功能/契约/证据真值/无障碍对比度验收均通过，无 blocker/major；**但存在 1 项 minor 的 T-13 嵌套规则回归（RT-T15E-01），红队 Chrome 脚本未全绿（288/290）**。按纪律未删除/弱化/跳过失败断言；建议工程做最小 CSS 修复后复验，或由设计在规格中明确证据摘要卡为豁免（当前规格无豁免）。**红队不签核 G1 Gate。**
 - **覆盖边界与口径**：当前内置演示数据不含 `number_mismatch` 发现（仅 2 overreach + 2 no_evidence + 1 no_evidence 建议项），单主张最多 2 证据卡/5 项复算值/2 条发现；`number_mismatch` 默认展开、第 3 张证据卡/第 6 项复算值/第 4 条发现折叠路径仅代码静态核对，未伪造数据触发；未做 NVDA/VoiceOver 人工读屏走查与完整移动抽屉焦点陷阱人工验收；**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度与 Chrome 脚本通过不等于无障碍合规，测试通过不等于用户可用或能拿第一。
+
+## 15. T-15E 复验 R2（RT-T15E-01 修正 · `feat/t-15c-routing-evidence` @ `cf5cd47`）
+
+> 日期：2026-12-17  
+> 角色：红队与质量（独立于工程；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 复验基线：`feat/t-15c-routing-evidence` @ `cf5cd47949afb63c166f6266829563280a6e4965`（PR #41；`7211f7b` + 修正提交 `fix(ui): T-15E remove third-layer border from in-stream finding evidence cards`）  
+> 分支：`redteam/t-15e-routing-evidence-r2`（基于 `cf5cd47` 切出，保留 §14 红队测试/报告提交，未改产品代码/`tests/unit`/`design`）  
+> 规格事实源：`design/t-15b-routing-evidence-spec` @ `aa31e64`（c2-spec v1.4 §14.3/§15、tokens 1.4.0）；T-15D 快速确认通过  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP）  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 15.1 工程最小变更核对（`git diff 7211f7b..cf5cd47`）
+
+仅 4 个文件改动，符合任务范围：
+
+- `src/ui/styles.css:462`：`.fe-card{border:0;border-radius:0;box-shadow:none;background:var(--surface);padding:8px 12px;margin-bottom:8px;min-width:0}`（此前 `border:1px solid var(--border);border-radius:8px;`；保留 `background` 与 `.fe-body{background:var(--surface-2)}` 背景分层）。
+- `scripts/release_smoke.mjs`：新增 `okT15E` 断言（流内 finding 展开后 2 张 `.fe-card` 边框/圆角/阴影为 0、容器链 ≤2 层）。
+- `tests/unit/t13-ui-polish.test.js`：新增 1 条静态 CSS 回归测试（`.fe-card` 无边框/无圆角/无阴影 + `.fe-body` 保留 `surface-2` 背景）。
+- `release/study-agent.html`：随 CSS 重建（559,366 bytes / SHA-256 `4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021`）。
+
+未改路由/证据真值/gate/契约/导出/回放/工作台行为。
+
+### 15.2 旧 290 项脚本基线先跑与“最小更新不是弱化”说明
+
+- 在 `cf5cd47` 上**先原样运行 §14 的 290 项脚本**：**288 通过 / 2 失败**（`T13.nesting:1440-stream-finding-evidence-open`、`T13.summary-card-nesting-max-2`，均为旧脚本把 `.fe-card` 按类名计入第 3 层；旧脚本本身不判断该层是否真有边框/阴影）。经检查产品计算样式，`.fe-card` 已无边框/圆角/阴影，失败根因是**旧测试按类名计层**，不是产品问题。
+- **最小断言更新（总数仍 290 项，未删任何检查/未降低规格）**：
+  1. `nestingScanFn()` 的“卡片层”定义改为**实际可见卡片层**：四边任一 `border-width > 0` 或 `box-shadow !== none`（此前按匹配类名即计层）。此定义仍会把任何重新加框的 `.fe-card` 计为第 3 层并判失败。
+  2. 扩展既有检查 `T15.evidence-stream-finding-details-open-shows-cards`（1440）显式断言：展开 `f-evidence-details` 后 2 张 `.fe-card` 四边框均为 `0px`、圆角 `0px`、阴影 `none`，`.fe-body` 四边框 `0px`，从 `.fe-body` 到 `#stream` 的容器链 `maxLayer === 2`（仅 `.finding` 与 `.msg-card gate-card`），且每张卡仍含 `原文定位：`/`内容校验：`。
+  3. 扩展既有检查 `T15.320-workbench-gate-evidence-default-collapsed`（320）在 320 视口显式展开同一 `f-evidence-details`，同样断言 2 张 `.fe-card` 四边框/圆角/阴影为 0、`.fe-body` 边框 0、`feMaxLayer === 2`、字段完整可见；随后 `scanNesting`/对比度/T-13 扫描在该展开态继续运行。
+- 其余 288 项断言、`g1-findings-repro.mjs`、`tests/redteam/*.test.js`、`tests/unit/` 未改；契约/安全/导出/回放/320/对比度断言全部保留。
+
+### 15.3 RT-T15E-01 关闭实测（1440 与 320）
+
+- **1440×900**（`T15.evidence-stream-finding-details-open-shows-cards` PASS）：
+  - 2 张 `.fe-card`：四边框 `["0px","0px","0px","0px"]`、`border-radius: 0px`、`box-shadow: none`；`.fe-body` 四边框 `0px`；内容仍含 `原文定位：`、`内容校验：`。
+  - 容器链（从 `.fe-body` 到 `#stream`，按边框/阴影计层）：
+    1. `.finding`（border `1px/1px/1px/3px`，无阴影）
+    2. `.msg-card.gate-card`（border `1px/1px/1px/1px` + sm shadow）
+    → **maxLayer = 2**。
+  - `T13.nesting:1440-stream-finding-evidence-open`：`max=2, bad=[]`；`T13.summary-card-nesting-max-2`：`max=2, bad=[]`。
+- **320×640**（`T15.320-workbench-gate-evidence-default-collapsed` PASS，且随后 `scanNesting('320-wb-gate')` 在展开态通过）：
+  - 2 张 `.fe-card`：四边框全 `0px`、圆角 `0px`、阴影 `none`；`.fe-body` 边框全 `0px`；字段完整可见。
+  - 容器链同为 `.finding`（1px/3px）→ `.msg-card.gate-card`（1px + sm shadow），**maxLayer = 2**。
+  - 工作台「审稿闸门」5 张 `.fc-evidence` 在 320 仍全部默认折叠（`opens=[false×5]`），无横向溢出。
+- **结论**：RT-T15E-01 **closed / verified**；未发现新的视觉/嵌套回归。
+
+### 15.4 实际验收命令与输出（T-15E R2 @ `cf5cd47`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 290, "passed": 290, "failed": 0, "failedIds": [] } }
+退出码 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..175
+# tests 175
+# pass 175
+# fail 0
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 112, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 112, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 559366,
+  "sha256": "4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021" }
+git show HEAD:release/study-agent.html | sha256sum
+4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021  -
+sha256sum release/study-agent.html
+4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021  release/study-agent.html
+# 与任务给定哈希一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 41, "passed": 41, "failed": 0 } }
+退出码 0
+```
+
+- 对比度 20 个状态/视口全部 0 违规（最低 `4.93:1`，均为既有禁用/覆盖标签）；红像素占比 1440 顶 0.42% / 闸门 0.67%、1366 顶 0.52%、320 顶 2.42%；0 外部请求/0 console/page/log 错误/0 localStorage+sessionStorage+cookie 写入。
+- 截图/报告保存于本地 `private/g1-redteam/`（不入库）。
+
+### 15.5 Findings 与结论（T-15E R2）
+
+- **RT-T15E-01**：**closed / verified**（1440 与 320 展开态 `.fe-card` 边框/圆角/阴影均为 0，容器链 `maxLayer=2`，字段内容保留）。
+- **本轮剩余 findings**：**0 blocker / 0 major / 0 minor**。
+- **红队侧结论**：`feat/t-15c-routing-evidence` @ `cf5cd47`（PR #41）满足 T-15B/T-15C 规格 v1.4 §15 与 T-15D 快速确认后的红队验收点；原 290 项断言全绿、全量 Node 175/175、`g1-findings-repro` 15/15、`check`/`privacy` 通过、release 重建哈希与提交一致、`release_smoke` 41/41。**T-15 红队通过**（T-15 范围内无剩余 blocker/major/minor）。
+- **边界与口径（不得写成 G1 已签核）**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的数据覆盖边界（内置演示不含 `number_mismatch`，第 3 张证据卡/第 6 项复算值/第 4 条发现折叠路径仅静态核对，未伪造数据）与无障碍人工走查未覆盖项仍然有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
