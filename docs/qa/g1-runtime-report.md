@@ -12,6 +12,8 @@
 
 > **T-12D 复验更新（2026-12-17 · 打磨分支 `feat/t-12c-g1-polish` @ `cd0a60f`）**：按 T-12B 规格 v1.2 / tokens 1.2.0 独立复验 W-G1-01..07（分支 `redteam/t-12d-g1-polish`，仅改 `tests/redteam/` 与 `docs/qa/`）。红队 Chrome 脚本 78 项：**75 通过 / 3 失败**（对应新增 finding RT-T12D-01 major、RT-T12D-02 major、RT-T12D-03 minor，见 **§11**）；`g1-ui-chrome.redteam.mjs` **未全绿**（不因求绿弱化断言）；`g1-findings-repro.mjs` 15/15、全量 Node 测试 161/161、`check.mjs` / `privacy_scan.mjs` 通过、`release_smoke.mjs` 28/28、release 构建哈希一致。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-12D 复验 R2（2026-12-17 · 修正 head `c30e85e`）**：工程修正 RT-T12D-01/02/03 后，红队基于 `c30e85e` 新建分支 `redteam/t-12d-g1-polish-r2`，保留 `tests/redteam/` 与 `docs/qa/` 更新并独立复验：`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **78/78 全绿**（原 78 项，无删弱）、Node 测试 **162/162**、`check.mjs`/`privacy_scan.mjs` 通过、`release_smoke.mjs` **29/29**、release 重建哈希 `9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d` 与提交一致。**RT-T12D-01/02/03 均已关闭（verified）**，详见 **§12**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -882,7 +884,7 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **期望**：320×640 首屏 `#stream` 顶部（`scrollTop=0`）应依次可见标题“从一个科研问题开始”→ 价值句 → 主入口「载入内置示例任务」（整行 `min-height:40px`）→ 3 条机制 → 边界次注；主入口首屏可见可点（§7.5、redTeamAcceptance #1）。
 - **实际**：初始空态 `#stream.scrollTop = 126`（无隐藏滚动条时；带滚动条时 `159`），欢迎块被滚到底部上方：`title` 矩形 `top=71.89 / bottom=93.48`，`lead` `top=101.48 / bottom=159.61`，均位于 `#stream` 可视区 `top=159.89 / bottom=526.61` 之上（**标题与价值句首屏完全不可见**）；顺序虽在 DOM 正确但首屏第一眼看到的是机制/边界句，不符合“价值/结果先行”与 320 主入口首屏验收。重置演示后同样复现。
 - **建议补的失败测试**：保留 `C.wg104-320-welcome-first-screen-order-and-entry-visible`（断言 `#stream.scrollTop===0` 且 title/lead/btn 均在 stream 可视区）；建议工程修复 `renderStream()` 在 `uiPhase==='idle' || 'failed'` 或仅欢迎块渲染时保持 `scrollTop=0`，并在 `tests/unit/c2-t10c-ui.test.js`/`release_smoke.mjs` 增补 320 首屏可视区断言（不能只比较 `innerHeight`，需比较 `#stream` 可视矩形）。
-- **状态**：open（红队复验未通过；等工程修复后复验转绿）
+- **状态**：verified / closed（r1 `cd0a60f` 发现；工程 `c30e85e` 修复后 r2 独立复验转绿，见 §12）
 
 #### RT-T12D-02 · **major** · 全部「接受修改」后主可见文案出现 `clm-012`（违反 W-G1-03 主可见文案禁用清单）
 
@@ -892,7 +894,7 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **期望**：主可见文案（除文件名、灰 chip、技术详情、aria-label、工作台、导出外）不含 `clm-`（§6.2 禁用清单、§12.5 #5）；ID 仍可在技术详情/工作台/导出中追溯。
 - **实际**：`accept_fix` 处理 `no_evidence` 类 finding（`fnd-005`/`clm-012`）后，可扫描主可见文案命中 `clm-`，实际文本包括草稿主张行、finding 展开体与结果条：`待验证假设（原主张 clm-012）：…`、`已采用审稿建议改写为：待验证假设（原主张 clm-012）：…`。工程 `release_smoke.mjs` 的默认路径为 override/accept/edit（`no_evidence` 被 edit 人工文本覆盖），未覆盖「对 no_evidence 也 accept_fix」这一合法主路径，因此 28/28 通过但漏检。
 - **建议补的失败测试**：保留 `G.wg103-accept-all-main-copy-no-claim-ids`；建议工程在 UI 显示层对运行时文本做降噪（如 `plainTechText` 将 `原主张 clm-\d+` 转为白话语，同时保持导出数据/哈希不变；或调整运行时生成文案不含内部 claim id 并同步导出/契约测试），并补单测覆盖 `no_evidence` 的 `accept_fix` 路径。
-- **状态**：open（红队复验未通过）
+- **状态**：verified / closed（r1 `cd0a60f` 发现；工程 `c30e85e` 修复后 r2 独立复验转绿，见 §12）
 
 #### RT-T12D-03 · **minor** · 主可见文案仍直接出现 `art-*` / `ev-*` / `mission-*` 原始 ID（§6.2 映射未完全落地）
 
@@ -902,7 +904,7 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **期望**：按 §6.2，`art-*`/`ev-*` 在主文案以白话语/灰 chip 呈现，原始 ID 收进技术详情或工作台可追溯。
 - **实际**：命中 `art-`、`mission-`、`ev-`：侧栏 Agent 行 `已完成 art-evidence-set-v1 / art-protocol-v1 / art-analysis-v1 / art-draft-v1`，顶栏 `任务 mission-demo-math-factors`，计划卡注脚 `任务问题与范围来自运行产物 art-mission-brief-v1`，分析卡 `确定性统计结果来自 runtime 产物 art-analysis-v1`，证据卡 `.ev-id` 直接显示 `ev-004/ev-005/...`。不影响导出/工作台可追溯；属降噪映射残留文档/文案问题。
 - **建议补的失败测试**：保留 `G.wg103-artifact-ids-downgraded-in-main-copy`；建议工程把主文案的 `art-*`/`mission-*` 改白话语并将 `ev-*` 改灰 chip，同时保留技术详情/工作台/导出中的原始 ID。
-- **状态**：open（minor）
+- **状态**：verified / closed（minor；r1 `cd0a60f` 发现；工程 `c30e85e` 修复后 r2 独立复验转绿，见 §12）
 
 ### 11.6 结论与边界（T-12D）
 
@@ -910,3 +912,82 @@ $ node tests/redteam/g1-ui-chrome.redteam.mjs
 - **红队结论**：T-12C 打磨分支在 W-G1-01/02/05/06/07 与大部分 W-G1-03/04 断言上通过（75/78 项）；但 **W-G1-04 的 320×640 空屏首屏**与 **W-G1-03 的 no_evidence 接受修改主路径**存在可复现规格偏差，且 `art-/ev-/mission-` 映射未完全落地。**按红队口径，`g1-ui-chrome.redteam.mjs` 未全绿，T-12C 尚不满足 T-12B v1.2 全部红队验收点，需工程修复 RT-T12D-01/02（及建议处理 03）后由红队复验；不得以“工程 smoke 28/28 / Node 全绿”宣称用户可用或无障碍合规。**
 - **保留项确认**：`node tests/redteam/g1-findings-repro.mjs` 15/15；全量 Node 测试 161/161；`check.mjs` / `privacy_scan.mjs` 通过；`build.mjs` 与已提交 `release/study-agent.html` 字节/SHA-256 一致（`fb3b3897…`，515,221 bytes）；`release_smoke.mjs` 28/28；对比度全状态 0 违规（最低 4.93）；0 外部请求、0 console/page/log 错误、0 存储写入；导出三文件内容/哈希/seq 与回放一致。
 - **口径不变（不得写成已通过）**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；未做读屏器人工走查/完整移动抽屉焦点陷阱/真人无障碍验收；自动对比度与键盘脚本不等于无障碍合规，测试全绿（更非当前 75/78）不等于用户可用或能拿第一。
+
+## 12. T-12D 复验 R2（工程修正 RT-T12D-01/02/03 · `c30e85e`）
+
+> 日期：2026-12-17  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`、`tests/redteam/` 既有断言）  
+> 复验基线：`feat/t-12c-g1-polish` @ `c30e85e8cce4651f78cef645048debc21054319c`（父 `cd0a60f`；共享 bundle `t-12c-g1-polish.bundle` 已更新）  
+> 分支：`redteam/t-12d-g1-polish-r2`（从 `c30e85e` 切出，cherry-pick 保留 r1 红队提交 `tests/redteam/` 与 `docs/qa/` 更新；未改产品代码/`tests/unit/`/`design`）  
+> 规格事实源：`design/t-12b-g1-polish-spec` @ `076fafc`（c2-spec v1.2、tokens 1.2.0、t-12b-polish-notes）  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开重建的 `release/study-agent.html`）  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 12.1 工程修正范围（只读核对）
+
+`git diff cd0a60f c30e85e` 仅涉及 `src/ui/app.js`、`tests/unit/c2-t10c-ui.test.js`、`scripts/release_smoke.mjs`、`release/study-agent.html`（**未改 `src/harness/` 契约/gate 逻辑、未改 `tests/redteam/`、未改 `design/`**）：
+
+- **RT-T12D-01**：`renderStream()` 增加 `uiPhase === 'idle' || 'failed'` 分支 `el.scrollTop = 0`（空态/失败态保持顶部对齐）。
+- **RT-T12D-02**：`plainTechText()` 增加 `（原主张 clm-XXX）→（基于原主张修订）` 与 `clm-XXX → 原主张` 显示层降噪；`draftCardHTML()`、`findingResultHTML()`、`findingBlockHTML()` 的「涉及主张」等主可见文案调用 `plainTechText`；导出数据/哈希不变（技术详情、aria-label、工作台、导出仍保留 `clm-*`）。
+- **RT-T12D-03**：侧栏 Agent 动作改为「已完成」；顶栏 mission id 移至 `title`、主文案只留任务类型；计划卡/分析卡/终稿卡/证据卡主文案改为白话语，`brief/analysis/dataset_profile/evidence_set` 与 `ev-*`/`clm-*` 收进默认折叠「技术详情」；`ev-*` 不再在主卡片直接显示。
+
+### 12.2 RT-T12D-01/02/03 逐项关闭确认
+
+| Finding | r1 检查 | r2 实测（Chrome 157 / 独立脚本原 78 项） | 结论 |
+|---|---|---|---|
+| **RT-T12D-01**（major）320 空态首屏滚动 | `C.wg104-320-welcome-first-screen-order-and-entry-visible` | **PASS**：`#stream.scrollTop=0`（`scrollHeight 493 / clientHeight 367`）；title `197.9–219.5`、lead `227.5–285.6`、btn `299.6–339.6` 均位于 `#stream` 可视区 `159.9–526.6` 内；顺序 `welcomeTitle → welcomeLead → welcome-entry → welcome-mechs → welcomeBoundary`；主入口整行 min-height 40px 首屏可见 | **closed / verified** |
+| **RT-T12D-02**（major）全部接受修改后主文案 `clm-012` | `G.wg103-accept-all-main-copy-no-claim-ids`；另 `A.wg103-main-copy-forbidden-and-traceable`、`A.wg103-accept-copy-white-and-tech-traceable`、`A.export-files-content-and-independent-hash` | **PASS**：1440 对 3 条 blocker 全部 `accept_fix` 后主可见文案禁用词命中 `[]`、`clmSnippets []`；技术详情/aria-label/工作台/导出仍含 `fnd-003`/`clm-011`/`overreach`，导出三文件 12 产物独立哈希/seq/trace/md 内容断言通过（`exportIdsOk=true`） | **closed / verified** |
+| **RT-T12D-03**（minor）主文案 `art-/ev-/mission-` 原始 ID | `G.wg103-artifact-ids-downgraded-in-main-copy` | **PASS**：主可见文案 `art-/mission-/ev-` 命中 `[]`；ID 保留在默认折叠技术详情与工作台/导出（`A.wg103-workbench-keeps-tech-ids-traceable` 等通过） | **closed / verified** |
+
+### 12.3 实际验收命令与输出（r2 @ `c30e85e`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 78, "passed": 78, "failed": 0, "failedIds": [] } }
+退出码 0
+（原 78 项断言原样保留；A/B/B2/C/D/E/G/F 全部通过，含 W-G1-01..07 与 7 阶段+HUMAN_GATE、三种人工动作、override 理由、open blocker 禁导出、导出三文件/独立哈希/seq、回放、拖宽、320px、键盘、对比度、0 外部请求、0 console/page/log 错误、0 存储写入、注入隔离、demo_corpus 标注）
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 162
+# pass 162
+# fail 0
+（162 = r1 基线 161 + 工程在 tests/unit/c2-t10c-ui.test.js 新增的 1 条回归；红队未修改 tests/unit/）
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 103, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 103, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 515023,
+  "sha256": "9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d" }
+git show HEAD:release/study-agent.html | sha256sum
+9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d  -
+sha256sum release/study-agent.html
+9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d  release/study-agent.html
+# 与任务给定哈希一致；构建前后字节/SHA-256 一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 29, "passed": 29, "failed": 0 },
+  "expectedRuntime": { "blockers": 3, "majors": 2, "claims": 12, "evidence": 5, "findings": 5, "eventsAtGate": 41 } }
+退出码 0（29 = 工程新增 1 条 T-12D 回归检查；红队未修改 scripts/）
+```
+
+- 独立对比度扫描（r2）：1440 空态 77 节点/最低 5.26，可定稿 131/5.20，导出弹窗 150/5.20；320 空态 33/5.26，阻断 46/4.93，抽屉 96/4.93，导出弹窗 70/5.20；新建弹窗 1440 86/5.26；全部 0 违规。**自动扫描不等于读屏器/真人无障碍合规。**
+- 全程 0 外部请求、0 console/page/log 错误、0 `localStorage/sessionStorage`/cookie 写入；导出三文件真实下载并独立复算哈希/seq/trace/输入哈希通过；回放一致。
+
+### 12.4 复验结论与边界（T-12D R2）
+
+- **Findings 状态**：RT-T12D-01、RT-T12D-02、RT-T12D-03 **均已关闭（verified）**；本轮新增 findings **0 blocker / 0 major / 0 minor**。红队侧对 `feat/t-12c-g1-polish` @ `c30e85e` 的 T-12B v1.2 独立复验（W-G1-01..07）**全部通过**（78/78），未删弱任何契约/安全断言；`tests/redteam/g1-ui-chrome.redteam.mjs` 全绿、`g1-findings-repro.mjs` 15/15、全量 Node 162/162、`check.mjs`/`privacy_scan.mjs` 通过、`release_smoke.mjs` 29/29、release 重建哈希与提交一致（`9f8445a8ad940042ba0289a06386ca454dcfa5eb9f657b8bdacccc31dbf25c7d`，515,023 bytes）。
+- **红队侧结论**：T-12C G1 打磨分支（`c30e85e`）满足 T-12B v1.2 红队验收点，无红队阻塞项，可进入后续签核流程；**红队不签核 G1 Gate**。
+- **口径不变（不得写成已通过）**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；未做读屏器人工走查/完整移动抽屉焦点陷阱/真人无障碍验收；自动对比度与键盘脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
