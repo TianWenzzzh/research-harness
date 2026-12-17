@@ -607,3 +607,152 @@ PASS F.zero-console-errors / F.zero-external-requests
 - **红队复验通过：RT-G1-01（blocker）与 RT-G1-02..07（major）、RT-G1-08..11（minor）均已核实修复或澄清，无剩余阻塞项。**
 - **可进入 G1 签核流程（红队侧条件满足）**：真实 Chrome 40/40、15/15 复现转绿、156/156 Node 测试通过、check/privacy 通过、0 外部请求/0 报错、320px/键盘/对比度通过；仍不得替代负责人/产品 Gate 签核与真人测试。
 - **边界不变**：真人测试仍 0/0、读屏器人工走查未做、移动抽屉 focus trap 待后续；不得宣称“用户可用/无障碍合规/G1 已签核/可提交”。
+
+---
+
+## 10. T-10E 复验记录（C2 UI · T-10B F-01–F-04 新规格）
+
+> 日期：2026-12-17  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本任务只写 `tests/redteam/` 与 `docs/qa/`）  
+> 基线：`main` `238954ce6117016b428c7337652ae2e5da80c47e`（含 T-10C F-01–F-04 工程实现与 T-10D）  
+> 分支：`redteam/t-10e-c2-ui`  
+> 规格依据：`design/c2-spec.md` v1.1（F-01–F-04）与 `docs/contracts.md` v0.2.1；未修改产品代码、`tests/unit/`、`design/` 与既有契约/安全断言。  
+> 产物：更新 `tests/redteam/g1-ui-chrome.redteam.mjs`（旧规格失败保留在下方，随后按新规格扩展）；本记录。
+
+### 10.1 旧规格脚本先跑并记录失败（预期，未跳过）
+
+在基线 `238954c` 上、更新断言前先原样运行现有脚本：
+
+```text
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+PASS A.idle-initial
+PASS contrast:idle-1440
+FATAL Error: 等待超时：运行到 HUMAN_GATE
+    at waitFor (file:///workspace/research-harness-0km6vj4x/tests/redteam/g1-ui-chrome.redteam.mjs:203:11)
+    at async file:///workspace/research-harness-0km6vj4x/tests/redteam/g1-ui-chrome.redteam.mjs:257:3
+退出码 1
+```
+
+- **原因（与 T-10B F-01 一致）**：旧脚本假设首屏输入框预填内置演示问题，聚焦输入框后直接按 Enter 即启动并等待旧芯片文案 `等待人工`。新规格要求默认空态（输入为空、无预填、无演示计划卡）且空输入不启动；因此旧脚本未按新入口启动，等待 HUMAN_GATE 超时。**这是规格变更导致的旧断言失效，不是产品回归；未跳过该失败。**
+
+### 10.2 哪些旧 UI 断言因规格变更更新，为何不是弱化
+
+| 旧断言/流程（`238954c` 版脚本） | 新规格更新 | 为何不是弱化 |
+|---|---|---|
+| 首屏只检查标题/品牌/7 阶段/6 Agent；随后聚焦 `#questionInput` 按 Enter 启动 | 新增 `A.idle-empty-welcome-boundary-mechs`：默认 `value=""`、占位符中性、无预填/无 `data-card`、边界句逐字可见（11.5px）、3 条机制短句逐字可见（`OL/LI`）、真实 `<button>`「载入内置示例任务」可见；新增 `A.empty-input-run-step-enter-does-not-start-with-hint`：空输入点运行/单步/Enter 均不启动并出现固定提示且焦点回输入框；以「载入内置示例任务」一键填充并启动（`A.load-demo-fills-and-starts`）；键盘路径改为 Tab/Enter 激活该真实按钮（`B.keyboard-start-shows-f02-components`） | 旧首屏检查（品牌、7 阶段、6 Agent、无旧名/占位）全部保留；从“预填+直接运行”改为同时验证“空态不预填/不启动 + 次级入口一键填充并启动”，覆盖面增加 |
+| 就绪等待与芯片：`statusChip` 含 `等待人工`；阻断期只检查 `等待人工 · N` / `去处理阻断 →` | 按 F-02 更新为 `等你拍板 · N 项`、顶部固定条「审稿拦下 N 处内容，处理前不能定稿」+ danger 主按钮「去处理（N）→」、状态芯片、流顶部 sticky「阻断摘要 · N 条待处理」（N 条 open blocker 的 claim 摘要/类别/claim id/直达）、首次「什么是审稿阻断？」解释每轮仅 1 个、`role=alert aria-live=assertive aria-atomic=true` 的 `.sr-only` 播报；断言固定条在流外且滚动时位置不变、主按钮与摘要条目直达并聚焦对应 finding 且不强制打开工作台；断言旧文案 `等待人工 · ` / `去处理阻断 →` 不再出现 | 旧门控不变量全部保留并加强：仍断言 7 阶段与 HUMAN_GATE（5 done、REVIEW waiting、FINALIZE 未完成、`gateRail` 含等待人工 N）、5 条 finding 顺序（前 3 blocker open、后 2 major）、阻断期无导出按钮、工作台默认收起且徽标 N 与 `aria-label` 一致；`N` 不写死：由 DOM 中 open blocker finding 数推导，并校验固条/按钮/芯片/摘要标题与条目数/徽标/`gateRail`/播报全部与 N 一致，且在 override 一条后同步变为 `N-1` |
+| 三种人工动作只检查 chip 含 `等待人工` | 保留空理由禁用→写入 `overridden` 且含“不算系统通过”、空改写禁用→`accept_fix`/`edit` 与 `resolved`；增加动作后固定条/主按钮/摘要标题/条目数/徽标同步递减、首次解释仍仅 1 份且播报文本保持进入时一次写入；就绪后断言固定条/摘要/解释消失、成功告警条出现、徽标隐藏 | 未删除任何旧断言；新增对 F-02 动态 N 与组件生命周期的一致性的独立验证；同时继续由真实导出文件复核 3 条 decision 的 actor/reason/action 与 blocker 状态 |
+| 新建研究/注入后关闭弹窗直接点 `#btnRun` 启动内置演示 | 改为点击「载入内置示例任务」启动内置演示（空态默认无预填，`#btnRun` 不应自动套用示例问题） | 新建研究字段保留、CSV 画像变化、无存储、提示注入隔离、注入后门控不受影响（6 Agent、3 blocker open、摘要/芯片 N 一致）全部保留；只是按 F-01 改用了次级入口，未降低注入/隔离断言强度 |
+| 320px 只检查空态控件与阻断 finding 可读；阻断起点点 `#btnRun` | 改为点「载入内置示例任务」；新增 320 空态欢迎块/边界句/3 条机制/次级入口可见且不溢出、阻断固定条与按钮在视口内、摘要 `sticky/top=0/overflow-y=auto/max-height`、N 条条目、首次解释 1 份、来源播报、`-webkit-line-clamp:2`、无分隔条、N 与 open blocker 一致；新增 `C.1023-breakpoint-mobile-drawer-no-resizer` 验证 ≤1023 仍为覆盖抽屉、无分隔条、Esc 关闭且无横向溢出 | 320 无溢出、抽屉宽度/遮罩/aria-expanded/Esc、导出弹窗与三下载按钮可点、对比度扫描等旧断言全部保留并增加新组件检查 |
+| 无桌面工作台拖宽检查 | 新增 `A.f03-desktop-resizer-range-keyboard-pointer-no-storage` 与 `B.reset-demo-resets-workbench-width-348`：默认 348、仅桌面展开可见 8px 命中带、`role=separator`/`aria-orientation=vertical`/`aria-label`/`aria-controls`/`aria-valuemin=300`/`aria-valuemax=560`/`aria-valuenow`/`tabindex=0`；键盘 ←/→ ±16、Shift ±48、Home=300、End=560、Enter/Space 复位 348；鼠标拖动到上下界并钳制；双击复位；收起/再展开保留内存宽度、重置演示回到 348；注入脚本监听 `Storage.prototype.setItem`/cookie 写入并全程断言 `localStorage`/`sessionStorage` 键为 0、无任何写入（含瞬时写入） | 新增能力按 §4.4 逐项验证；未修改任何既有安全断言；存储监听使“不写 localStorage/sessionStorage”从静态检查升级为运行时行为验证 |
+| 保留项（未删未弱） | 7 阶段 + HUMAN_GATE、三种人工动作与空内容/空理由禁用、真实导出三文件及内容/独立哈希/seq/trace 对齐/`hashes.inputs` 对照仓库文件、回放一致（闸门与完成态）、桌面键盘 Tab/焦点可见与 finding 激活、导出弹窗焦点陷阱与焦点返回、320px、对比度 ≥4.5:1、0 外部请求、0 console/page/log 错误、自定义问题驱动 runtime 且不写死数学任务 | `tests/redteam/g1-runtime.redteam.test.js`、`g1-findings-repro.mjs` 及其他 `tests/redteam/*.test.js` 未修改；契约/安全断言（SessionLog 只追加与 seq、ContextRefs、Workspace 版本、ToolRegistry、预算、blocker 未清不得 finalize、override 必须理由、不可信输入隔离、demo_corpus 不得冒充真实）仍由原测试与本次全量测试独立执行 |
+
+### 10.3 实际验证命令与输出（基线 `238954c` + 本分支更新）
+
+```text
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+PASS A.idle-initial
+PASS A.idle-empty-welcome-boundary-mechs
+PASS contrast:idle-1440
+PASS A.empty-input-run-step-enter-does-not-start-with-hint
+PASS A.load-demo-fills-and-starts
+PASS A.run-7-phases-human-gate-blocked
+PASS A.evidence-categories-visible
+PASS A.six-agents-and-seven-stages
+PASS A.f02-fixed-bar-and-summary-direct-jump
+PASS A.workbench-evidence-categories-source
+PASS A.trace-seq-contiguous
+PASS A.replay-at-gate-consistent
+PASS A.f03-desktop-resizer-range-keyboard-pointer-no-storage
+PASS A.override-empty-disabled-and-overridden-recorded
+PASS A.accept-edit-empty-guard-and-ready-state
+PASS contrast:ready-1440
+PASS A.export-modal-integrity
+PASS contrast:export-modal-1440
+PASS A.export-files-content-and-independent-hash
+PASS A.esc-export-modal-focus-return
+PASS A.replay-done-consistent
+PASS B.tab-order-and-focus-visible
+PASS B.reset-demo-resets-workbench-width-348
+PASS B.keyboard-start-shows-f02-components
+PASS B.keyboard-gate-tab-enter-accept
+PASS B.keyboard-gate-form-override
+PASS B.esc-cancels-gate-form
+PASS B.modal-download-reachable-by-tab
+PASS B.export-modal-focus-trap
+PASS C.1023-breakpoint-mobile-drawer-no-resizer
+PASS C.320-idle-no-overflow-controls
+PASS contrast:idle-320
+PASS C.320-blocked-no-overflow-readable
+PASS contrast:blocked-320
+PASS C.320-drawer-no-overflow
+PASS contrast:drawer-320
+PASS C.320-drawer-esc-close
+PASS C.320-export-modal-no-overflow
+PASS contrast:export-modal-320
+PASS contrast:new-modal-1440
+PASS D.new-research-fields-retained-after-success
+PASS D.new-research-csv-profile-and-no-persistence
+PASS D.new-research-csv-change-changes-stats
+PASS D.new-research-injection-isolated
+PASS D.demo-gate-unaffected-after-injection
+PASS E.custom-question-drives-runtime-outputs
+PASS E.custom-question-no-hardcoded-math-title
+PASS F.zero-console-errors
+PASS F.zero-external-requests
+PASS F.no-browser-storage-or-cookie-writes
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 50, "passed": 50, "failed": 0, "failedIds": [] } }
+退出码 0
+```
+
+- 独立对比度扫描（同一脚本，可见文本 + 有效背景合成，阈值 4.5:1）：1440 空态 75 节点/最低 5.26，可定稿 127/5.20，导出弹窗 144/5.20；320 空态 32/5.26，阻断 61/4.93，抽屉 95/4.93，导出弹窗 67/5.20；新建弹窗 1440 84/5.26；全部 0 违规。**自动扫描不等于读屏器/真人无障碍合规。**
+- 全程 0 外部请求（仅本地 `file://` 加载）、0 console/page/log 错误；`localStorage`/`sessionStorage` 键 0、未捕获到 `setItem`/cookie 写入。
+- 导出实测：`research-dossier.md`、`run-bundle.json`、`trace.jsonl` 三文件真实下载，独立复算 12 个产物 FNV-1a 哈希全部一致、SessionLog/`trace.jsonl` seq 连续且逐行对齐、`hashes.inputs` 与仓库文件 SHA-256 一致；3 条 blocker 全部非 open（`override` + `accept_fix` + `edit`），2 条 major 保持 open 披露；3 条 decision 均 `human:*` 且理由非空。
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs",
+  "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..160
+# tests 160
+# pass 160
+# fail 0
+```
+
+```text
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 99, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 99, "findings": [] }
+```
+
+```text
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 507459,
+  "sha256": "d2721053aeca3142ad68ee742bbf45117afba2991052f4d22dd388acb2eb19b9", ... }
+$ sha256sum release/study-agent.html
+d2721053aeca3142ad68ee742bbf45117afba2991052f4d22dd388acb2eb19b9  release/study-agent.html
+构建前后哈希一致，git diff release/study-agent.html 为空（构建产物与源码重建一致）。
+```
+
+```text
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 27, "passed": 27, "failed": 0 },
+  "expectedRuntime": { "blockers": 3, "majors": 2, "claims": 12, "evidence": 5, "findings": 5, "eventsAtGate": 41 } }
+退出码 0
+```
+
+### 10.4 Findings 与结论（T-10E）
+
+- **本次新增 findings：0 blocker / 0 major / 0 minor**（针对 T-10B F-01–F-04 新规格与 `design/c2-spec.md` v1.1 的独立复核；旧规格脚本失败已按预期解释并保留）。
+- **旧断言处理口径**：所有被替换的旧 UI 断言均因规格文案/入口/组件变更而更新（见 §10.2），均以“新断言覆盖旧行为 + 新增 F-01–F-04 覆盖”处理；未删除/弱化契约、安全、导出、回放、320px、键盘、对比度与 0 请求/0 错误断言。
+- **红队侧结论**：T-10E 复验通过，无新增阻塞项，可进入 G1 签核流程。
+- **边界不变（不得写成已通过）**：**G1 Gate 尚未签核**；用户反馈仍为 1 位用户自由反馈（非结构化），**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；未做读屏器人工走查/完整焦点陷阱/真人无障碍验收；自动对比度扫描通过不等于无障碍合规，测试全绿不等于用户可用或可拿第一。
