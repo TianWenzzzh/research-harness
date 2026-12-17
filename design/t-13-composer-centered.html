@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>T-13 · 空态 Composer 居中静态对比稿 · Study Agent</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --surface2:#f9fafb; --surface3:#f2f4f7;
+    --border:#e3e7ed; --border-strong:#cfd5df;
+    --text:#101828; --text2:#475467; --muted:#5d6675;
+    --primary:#1d4ed8; --primary-hover:#1e40af; --primary-soft:#eff6ff; --primary-line:#bcd0f7;
+    --danger:#b42318; --danger-bg:#fef3f2; --danger-line:#f2b8b5;
+    --ok:#067647; --ok-bg:#ecfdf3;
+    --warn:#b54708; --warn-bg:#fffaeb;
+    --radius:10px; --radius-sm:8px; --radius-xs:6px;
+    --shadow-sm:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+    --shadow-md:0 4px 12px rgba(16,24,40,.08),0 1px 3px rgba(16,24,40,.05);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:var(--font);font-size:13px;line-height:1.55;color:var(--text);
+    background:var(--bg);-webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,p,ul,ol{margin:0}
+  ul,ol{padding:0;list-style:none}
+  button{font:inherit;color:inherit;cursor:default}
+  .page{max-width:1180px;margin:0 auto;padding:24px 16px 40px}
+  .top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+  .eyebrow{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+  h1{font-size:20px;line-height:1.35;font-weight:700;letter-spacing:-.01em}
+  .sub{font-size:13px;color:var(--text2);margin-top:4px}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 8px;border-radius:var(--radius-xs);border:1px solid var(--border);background:var(--surface);color:var(--text2);white-space:nowrap}
+  .tag.warn{background:var(--warn-bg);border-color:#f3d08a;color:var(--warn)}
+  .tag.draft{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger)}
+  .notice{
+    background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--danger);
+    border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:24px;box-shadow:var(--shadow-sm);
+  }
+  .notice b{display:block;font-size:13px;margin-bottom:4px}
+  .notice p{font-size:12px;color:var(--text2)}
+  .notice .fine{color:var(--muted);margin-top:4px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:24px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);overflow:hidden;display:flex;flex-direction:column}
+  .card-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .card-head h2{font-size:15px;font-weight:700;line-height:1.35}
+  .card-head .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
+  .card-head .dot.muted{background:#98a2b3}
+  .card-head .tag{margin-left:auto}
+  .frame-wrap{padding:16px;background:var(--surface2);flex:1;display:flex;flex-direction:column;gap:12px}
+  .frame{
+    background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);
+    overflow:hidden;display:flex;flex-direction:column;min-height:520px;box-shadow:var(--shadow-md);
+  }
+  .mock-top{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border);background:rgba(244,245,247,.94)}
+  .mock-top .title{font-size:13px;font-weight:700;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mock-top .spacer{flex:1}
+  .mock-chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--text2);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:4px 8px;white-space:nowrap}
+  .mock-chip .sdot{width:6px;height:6px;border-radius:50%;background:#98a2b3;flex:none}
+  .mock-progress{padding:8px 12px;background:var(--surface2);border-bottom:1px solid var(--border)}
+  .mock-progress .phead{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:4px}
+  .mock-progress .phead .ps{color:var(--muted)}
+  .mock-bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .mock-bars i{display:block;height:3px;border-radius:2px;background:var(--border)}
+  .mock-stage{flex:1;display:flex;flex-direction:column;min-height:0;padding:16px}
+  .mock-stage.dock{gap:12px}
+  .mock-stage.centered{justify-content:center;gap:16px;padding:24px 24px}
+  .welcome{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;box-shadow:var(--shadow-md);max-width:520px;width:100%;margin:0 auto}
+  .welcome .anchor{display:block;width:112px;height:28px;margin-bottom:12px}
+  .welcome h3{font-size:18px;line-height:1.35;font-weight:700;letter-spacing:-.02em;margin-bottom:8px}
+  .welcome .lead{font-size:13px;line-height:1.55;font-weight:500;margin-bottom:16px}
+  .entry{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:13px;font-weight:600;padding:8px 12px;border-radius:var(--radius-xs);border:1px solid var(--border-strong);background:var(--surface);color:var(--text);line-height:1.35;min-height:32px}
+  .btn.primary{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:var(--shadow-sm)}
+  .btn.elevated{background:var(--surface);border-color:var(--primary);color:var(--primary);padding:8px 16px;min-height:36px;border-radius:var(--radius-sm)}
+  .hint{font-size:12px;color:var(--muted);line-height:1.5}
+  .mechs{display:flex;flex-direction:column;gap:8px}
+  .mech{display:flex;align-items:flex-start;gap:8px;padding:4px 0}
+  .mech .idx{width:20px;height:20px;border-radius:50%;background:var(--primary-soft);border:1px solid var(--primary-line);color:var(--primary);font-family:var(--mono);font-size:12px;font-weight:700;display:grid;place-items:center;flex:none}
+  .mech span.txt{font-size:13px;font-weight:500;line-height:1.45}
+  .boundary{margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);line-height:1.55}
+  .composer{background:var(--bg);padding:8px 16px 12px;flex:none}
+  .composer-inner{background:var(--surface);border:1px solid var(--border-strong);border-radius:12px;box-shadow:var(--shadow-md);padding:8px 12px 12px;max-width:520px;margin:0 auto}
+  .composer.centered{background:transparent;padding:0;width:100%}
+  .composer.centered .composer-inner{max-width:520px}
+  .fake-input{height:42px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:14px}
+  .controls{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .controls .spacer{flex:1}
+  .link{font-size:12px;font-weight:600;color:var(--text2);padding:4px 0}
+  .link.primary{color:var(--primary)}
+  .icon{width:16px;height:16px;flex:none;display:block}
+  .annot{display:flex;flex-direction:column;gap:8px}
+  .annot li{display:flex;gap:8px;font-size:12px;color:var(--text2);line-height:1.5}
+  .annot li b{color:var(--text);font-weight:600;flex:none}
+  .annot li .mark{width:6px;height:6px;border-radius:50%;background:var(--primary);margin-top:6px;flex:none}
+  .annot li .mark.muted{background:#98a2b3}
+  .section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow-sm);padding:16px;margin-bottom:16px}
+  .section h2{font-size:16px;font-weight:700;line-height:1.35;margin-bottom:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.5}
+  th{font-size:12px;font-weight:600;color:var(--muted);background:var(--surface2);white-space:nowrap}
+  tr:last-child td{border-bottom:0}
+  td b{font-weight:600}
+  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .box{background:var(--surface2);border-radius:var(--radius-sm);padding:12px}
+  .box h3{font-size:13px;font-weight:700;margin-bottom:8px}
+  .box ul{display:flex;flex-direction:column;gap:6px}
+  .box li{font-size:12px;color:var(--text2);line-height:1.5;padding-left:12px;position:relative}
+  .box li:before{content:"";position:absolute;left:0;top:7px;width:4px;height:4px;border-radius:50%;background:var(--primary)}
+  .decision{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border)}
+  .decision:last-child{border-bottom:0;padding-bottom:0}
+  .decision .box-ico{width:16px;height:16px;border:1.5px solid var(--border-strong);border-radius:4px;flex:none;margin-top:2px}
+  .decision h3{font-size:13px;font-weight:700;margin-bottom:4px}
+  .decision p{font-size:12px;color:var(--text2);line-height:1.5}
+  .decision p b{color:var(--text);font-weight:600}
+  .foot{font-size:12px;color:var(--muted);line-height:1.6;text-align:center;margin-top:24px}
+  .foot b{color:var(--text2);font-weight:600}
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .cols{grid-template-columns:1fr}
+    .frame{min-height:auto}
+    .mock-stage.centered{padding:16px}
+    .welcome{padding:16px 12px}
+    .welcome h3{font-size:16px}
+    h1{font-size:18px}
+  }
+  @media (max-width:420px){
+    .page{padding:16px 12px 32px}
+    .card-head{padding:12px}
+    .frame-wrap{padding:12px}
+    .welcome{padding:16px 12px}
+    .entry{align-items:stretch}
+    .btn.elevated{width:100%}
+    .mock-top{flex-wrap:wrap}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div>
+      <div class="eyebrow">T-13 · 空态布局静态对比稿</div>
+      <h1>空态 Composer 居中：当前底部停靠 vs 备选居中</h1>
+      <p class="sub">C2「对话优先」· 仅比较首屏空态（idle）的视觉位置，不改任何行为、文案、DOM 钩子、aria 与 gate/契约。</p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="tag draft">仅对比稿，不改行为/不直接进产品</span>
+      <span class="tag">单文件离线 · 0 外部请求/字体/图片</span>
+    </div>
+  </header>
+
+  <section class="notice" aria-label="对比稿声明">
+    <b>仅对比稿，不改行为/不直接进产品</b>
+    <p>本文件只用于负责人 5 秒测试前对比两种空态布局；不修改 <code>src/ui/</code>、不改 DOM 钩子/aria/事件/gate/契约；<b>负责人未选择前，工程按方案 A（当前底部停靠）实现，不得直接使用本对比稿。</b></p>
+    <p class="fine">口径：结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核；两条参考视频当前环境无法播放，本稿未观看、未引用。对比度均为公式计算，未做 Chrome 复测。</p>
+  </section>
+
+  <div class="grid">
+    <!-- 方案 A：当前 -->
+    <section class="card" aria-labelledby="variant-a-title">
+      <div class="card-head">
+        <span class="dot muted" aria-hidden="true"></span>
+        <h2 id="variant-a-title">A · 当前（基线）：欢迎块在流顶部，Composer 固定底部</h2>
+        <span class="tag">工程按此实现</span>
+      </div>
+      <div class="frame-wrap">
+        <div class="frame" role="img" aria-label="方案 A 静态示意：欢迎卡位于对话流顶部，Composer 固定在底部">
+          <div class="mock-top">
+            <span class="title">Study Agent</span>
+            <span class="spacer"></span>
+            <span class="mock-chip"><span class="sdot" aria-hidden="true"></span>待运行</span>
+            <span class="mock-chip">工作台</span>
+          </div>
+          <div class="mock-progress">
+            <div class="phead"><span>研究流程 · 7 阶段</span><span class="ps">0 / 7 完成</span></div>
+            <div class="mock-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="mock-stage dock">
+            <div class="welcome">
+              <svg class="anchor" viewBox="0 0 112 28" aria-hidden="true" focusable="false">
+                <path d="M8 18 C 24 6, 40 6, 56 14 S 88 22, 104 10" fill="none" stroke="#cfd5df" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="8" cy="18" r="2" fill="#98a2b3"/><circle cx="24" cy="10.4" r="2" fill="#98a2b3"/><circle cx="40" cy="8.2" r="2" fill="#98a2b3"/><circle cx="56" cy="14" r="2" fill="#98a2b3"/><circle cx="72" cy="18.8" r="2" fill="#98a2b3"/><circle cx="88" cy="19.8" r="2" fill="#98a2b3"/><circle cx="104" cy="10" r="2" fill="#98a2b3"/>
+              </svg>
+              <h3>从一个科研问题开始</h3>
+              <p class="lead">7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。</p>
+              <div class="entry">
+                <button type="button" class="btn elevated" tabindex="-1">载入内置示例任务</button>
+                <span class="hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>
+              </div>
+              <ol class="mechs" aria-label="协作机制示意">
+                <li class="mech"><span class="idx" aria-hidden="true">1</span><span class="txt">7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案</span></li>
+                <li class="mech"><span class="idx" aria-hidden="true">2</span><span class="txt">证据链可追溯：数字与主张点开就能看到依据</span></li>
+                <li class="mech"><span class="idx" aria-hidden="true">3</span><span class="txt">审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿</span></li>
+              </ol>
+              <p class="boundary">当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。</p>
+            </div>
+          </div>
+          <div class="composer">
+            <div class="composer-inner">
+              <div class="fake-input">输入你的研究问题…</div>
+              <div class="controls">
+                <button type="button" class="btn primary" tabindex="-1">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5l7 4.5-7 4.5z" fill="currentColor" stroke="none"/></svg>
+                  运行
+                </button>
+                <button type="button" class="btn" tabindex="-1">
+                  <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 3.5v9M10.5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                  暂停
+                </button>
+                <span class="spacer"></span>
+                <span class="link">演示辅助</span>
+                <span class="link">单步</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <ul class="annot" aria-label="方案 A 要点">
+          <li><span class="mark muted" aria-hidden="true"></span><span><b>当前已落地：</b>欢迎卡在 <code>stream-inner</code> 顶部，Composer 固定在页面底部（<code>8px 16px 12px</code>）。</span></li>
+          <li><span class="mark muted" aria-hidden="true"></span><span><b>优点：</b>运行开始后欢迎块消失、Composer 位置不变，无布局跳动；与现有 Toast 避让、焦点顺序、红队断言一致。</span></li>
+          <li><span class="mark muted" aria-hidden="true"></span><span><b>代价：</b>1440×900 空态下方有较大留白，首屏视觉重心偏上，输入框与欢迎文案距离较远。</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 方案 B：居中 -->
+    <section class="card" aria-labelledby="variant-b-title">
+      <div class="card-head">
+        <span class="dot" aria-hidden="true"></span>
+        <h2 id="variant-b-title">B · 备选：仅空态时欢迎文案与 Composer 居中</h2>
+        <span class="tag warn">仅对比 · 未采纳</span>
+      </div>
+      <div class="frame-wrap">
+        <div class="frame" role="img" aria-label="方案 B 静态示意：空态时欢迎文案居中，Composer 紧随其下居中">
+          <div class="mock-top">
+            <span class="title">Study Agent</span>
+            <span class="spacer"></span>
+            <span class="mock-chip"><span class="sdot" aria-hidden="true"></span>待运行</span>
+            <span class="mock-chip">工作台</span>
+          </div>
+          <div class="mock-progress">
+            <div class="phead"><span>研究流程 · 7 阶段</span><span class="ps">0 / 7 完成</span></div>
+            <div class="mock-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <div class="mock-stage centered">
+            <div class="welcome" style="box-shadow:none;border-color:transparent;background:transparent;padding:0;max-width:520px">
+              <svg class="anchor" viewBox="0 0 112 28" aria-hidden="true" focusable="false" style="margin-left:auto;margin-right:auto">
+                <path d="M8 18 C 24 6, 40 6, 56 14 S 88 22, 104 10" fill="none" stroke="#cfd5df" stroke-width="1.5" stroke-linecap="round"/>
+                <circle cx="8" cy="18" r="2" fill="#98a2b3"/><circle cx="24" cy="10.4" r="2" fill="#98a2b3"/><circle cx="40" cy="8.2" r="2" fill="#98a2b3"/><circle cx="56" cy="14" r="2" fill="#98a2b3"/><circle cx="72" cy="18.8" r="2" fill="#98a2b3"/><circle cx="88" cy="19.8" r="2" fill="#98a2b3"/><circle cx="104" cy="10" r="2" fill="#98a2b3"/>
+              </svg>
+              <h3 style="text-align:center">从一个科研问题开始</h3>
+              <p class="lead" style="text-align:center;margin-bottom:12px">7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。</p>
+            </div>
+            <div class="composer centered">
+              <div class="composer-inner">
+                <div class="fake-input">输入你的研究问题…</div>
+                <div class="controls">
+                  <button type="button" class="btn primary" tabindex="-1">
+                    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5 3.5l7 4.5-7 4.5z" fill="currentColor" stroke="none"/></svg>
+                    运行
+                  </button>
+                  <button type="button" class="btn" tabindex="-1">
+                    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M5.5 3.5v9M10.5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                    暂停
+                  </button>
+                  <span class="spacer"></span>
+                  <span class="link">演示辅助</span>
+                  <span class="link">单步</span>
+                </div>
+              </div>
+            </div>
+            <div style="max-width:520px;width:100%;margin:0 auto">
+              <div class="entry" style="justify-content:center;margin-bottom:12px">
+                <button type="button" class="btn elevated" tabindex="-1">载入内置示例任务</button>
+                <span class="hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>
+              </div>
+              <ol class="mechs" aria-label="协作机制示意">
+                <li class="mech"><span class="idx" aria-hidden="true">1</span><span class="txt">7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案</span></li>
+                <li class="mech"><span class="idx" aria-hidden="true">2</span><span class="txt">证据链可追溯：数字与主张点开就能看到依据</span></li>
+                <li class="mech"><span class="idx" aria-hidden="true">3</span><span class="txt">审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿</span></li>
+              </ol>
+              <p class="boundary">当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。</p>
+            </div>
+          </div>
+        </div>
+        <ul class="annot" aria-label="方案 B 要点">
+          <li><span class="mark" aria-hidden="true"></span><span><b>只改空态视觉：</b>idle 时欢迎文案与 Composer 在主舞台居中；运行/暂停/阻断/完成等状态回到底部停靠（本稿不实现，仅示意）。</span></li>
+          <li><span class="mark" aria-hidden="true"></span><span><b>优点：</b>输入框成为首屏焦点，缩短“看到问题 → 开始输入”的距离；下方仍保留主入口、机制与 F-04 边界次注。</span></li>
+          <li><span class="mark" aria-hidden="true"></span><span><b>代价与风险：</b>启动后 Composer 从居中回到底部可能跳动；需重测 5 秒/60 秒可发现性；可能影响焦点顺序与既有 Toast/Composer 不重叠断言；居中输入框可能被误解为通用聊天框。</span></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <section class="section" aria-labelledby="diff-title">
+    <h2 id="diff-title">A / B 差异速览</h2>
+    <table>
+      <thead><tr><th>维度</th><th>A 当前（基线）</th><th>B 备选（Composer 居中）</th></tr></thead>
+      <tbody>
+        <tr><td><b>空态布局</b></td><td>欢迎卡在流顶部；Composer 固定页面底部</td><td>欢迎标题/价值句 → Composer → 主入口/机制/边界，整体居中</td></tr>
+        <tr><td><b>视觉重心</b></td><td>偏上，输入区在底部</td><td>居中，输入框成为首屏焦点</td></tr>
+        <tr><td><b>运行后</b></td><td>欢迎块消失，Composer 位置不变</td><td>欢迎块消失，Composer 需从居中回到底部（建议 0ms 直接切换）</td></tr>
+        <tr><td><b>适用状态</b></td><td>全状态底部停靠</td><td>仅 idle 空态；其他状态仍底部停靠</td></tr>
+        <tr><td><b>适用视口</b></td><td>1440 / 1366 / 320 全部</td><td>建议仅桌面 ≥1024；≤420px 保持 A</td></tr>
+        <tr><td><b>行为 / 契约</b></td><td>不变</td><td>不改行为；仅布局 CSS，需重新走查焦点/跳转/Toast/测试</td></tr>
+        <tr><td><b>工程状态</b></td><td>已落地（G1 现状）</td><td>未实现、未采纳，等待负责人选择</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="cols">
+    <section class="section" style="margin-bottom:0" aria-labelledby="cond-title">
+      <h2 id="cond-title">适用条件</h2>
+      <div class="box">
+        <ul>
+          <li>仅 <code>idle</code> 空态（输入框为空、无演示计划卡）。</li>
+          <li>建议仅桌面 <code>≥1024px</code>；可选评估 ≥768px 平板。</li>
+          <li>运行中 / 暂停 / 待人工 / 审稿阻断 / 已解决 / 完成 / 导出弹窗 / 新建弹窗：均不适用，保持底部停靠。</li>
+          <li>≤420px（含 320×640）：不适用，保持底部停靠，避免键盘与视口遮挡。</li>
+          <li>不改变 F-01–F-04、T-12B 文案、主入口行为与边界次注。</li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" style="margin-bottom:0" aria-labelledby="risk-title">
+      <h2 id="risk-title">风险</h2>
+      <div class="box">
+        <ul>
+          <li>启动运行时 Composer 居中 → 底部可能造成布局跳动；需 0ms 直接切换或尊重 <code>prefers-reduced-motion</code>。</li>
+          <li>首屏主次改变，5 秒/60 秒可发现性与主入口层级需重新走查（当前 0/0，不得写成已验证）。</li>
+          <li>可能影响焦点顺序、跳转滚动偏移、Toast 与 Composer 不重叠断言；若采纳需同步测试并红队复验。</li>
+          <li>居中输入框可能被误解为通用聊天框，与 F-04 定位边界冲突。</li>
+          <li>新增布局分支可能增加 320/平板响应式回归成本。</li>
+        </ul>
+      </div>
+    </section>
+    <section class="section" style="margin-bottom:0" aria-labelledby="decision-title">
+      <h2 id="decision-title">负责人选择点</h2>
+      <div style="padding:0">
+        <div class="decision">
+          <span class="box-ico" aria-hidden="true"></span>
+          <div>
+            <h3>T13-D1：是否采纳 B（仅空态居中）？</h3>
+            <p><b>建议：</b>先做 5 秒测试再定；未定前按 A 实现，不直接改产品。</p>
+          </div>
+        </div>
+        <div class="decision">
+          <span class="box-ico" aria-hidden="true"></span>
+          <div>
+            <h3>T13-D2：若采纳，范围与过渡？</h3>
+            <p><b>建议：</b>仅桌面 ≥1024；启动运行时 0ms 直接切换，不加过渡动画。</p>
+          </div>
+        </div>
+        <div class="decision">
+          <span class="box-ico" aria-hidden="true"></span>
+          <div>
+            <h3>T13-D3：空态 S-Loop 七节点锚点是否保留？</h3>
+            <p><b>建议：</b>保留（装饰、aria-hidden、静态、不抢主入口）；若分散注意可移除。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="foot">
+    <b>仅对比稿，不改行为/不直接进产品。</b> 单文件离线 · 0 外部请求/字体/图片 · 无 JS 依赖 · 结构化 5 秒/60 秒/T0-T1 仍为 0/0 · G1 Gate 尚未签核 · 参考视频未观看。<br>
+    事实源：design/c2-spec.md v1.3 §14.7、design/tokens.json 1.3.0、design/t-13-polish-notes.md。本稿不是已实现产品，也不是用户验证结果。
+  </p>
+</div>
+</body>
+</html>
