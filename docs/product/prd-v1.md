@@ -1,8 +1,9 @@
 # Study Agent PRD v1（T-01）
 
-> 版本：v1.3 · 2026-12-17 · 负责：产品与用户研究（T-01，P0）  
+> 版本：v1.4 · 2026-12-17 · 负责：产品与用户研究（T-01，P0）  
 > 状态：G1 可点原型阶段；产品名对外统一 **Study Agent**（D014，旧工作名仅作历史记录，不再用于对外文案；仓库 slug `research-harness` 不变）；视觉方向锁定 **C2「对话优先」**（D013）；标识选定方案 A「S-Loop 双节点」（D015）；首期演示任务（D007）待负责人 G0 确认。**截至 2026-12-17：单文件工作台与内置演示已落地（见 README）；G1 原型已可点，待负责人人工 Gate 与结构化真人测试；1 位用户自由反馈；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核；全部 P0=未验证。**  
-> 事实源：`docs/00-brief.md`、`docs/01-rubric-map.md`、`docs/02-evidence-protocol.md`、`docs/03-decisions.md`（含 D010/D011/D013/D014/D015）、`docs/contracts.md`（v0.2.1）、`docs/roadmap.md`。冲突时以 Brief/裁定/契约为准并回写本文件；逐项核验见 [acceptance.md](acceptance.md)。
+> 事实源：`docs/00-brief.md`、`docs/01-rubric-map.md`、`docs/02-evidence-protocol.md`、`docs/03-decisions.md`（含 D010/D011/D013/D014/D015）、`docs/contracts.md`（v0.2.1）、`docs/roadmap.md`。冲突时以 Brief/裁定/契约为准并回写本文件；逐项核验见 [acceptance.md](acceptance.md)。  
+> **验证级别与终态口径（2026-12-17，T-11A）**：当前为 **L0–L2 确定性校验 + 同环境回放**；未做 **L3/L4**（L3/L4 的内容与判定定义待负责人/外部资料确认，本文件不自行定义）。验收终态统一描述为「**已确认内容 + 未解决缺口（major 保持 open 披露）**」，不得写成全部通过。当前产品仍是离线单文件、0 模型调用、3 条 UCI + 2 条 `demo_corpus`，不含文献检索/论文全文写作/模型调用；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核。
 
 ## 1. 用户与问题
 
@@ -37,11 +38,13 @@
 | 7 | 定稿与导出 `FINALIZE` | 研究档案 Markdown + JSON bundle + 轨迹/回放 | dossier、gate 决定 | 可回放、导出 |
 
 > 阶段口径依据 **D010**（负责人裁定，2026-12-16）：7 阶段统一为 `FRAME → SCOUT → DESIGN → ANALYZE → DRAFT → REVIEW → FINALIZE`；`HUMAN_GATE` 是 `REVIEW` 与 `FINALIZE` 之间的门控等待状态/门控节点（runtime 可表达为 step/phase 状态），**不另算第 8 阶段**。UI 阶段轨展示 7 个阶段，闸门等待状态挂在 REVIEW→FINALIZE 之间呈现。  
-> 产物版本语义依据 **D011**（负责人裁定，2026-12-16）：采用“不可变记录 + 新版本新 id”——稳定 `logicalKey` + 递增 `version` + 唯一 `id`；`supersedes` 指向上一版本 id；禁止覆盖已有记录；所有引用固定到具体版本 id（`docs/contracts.md` 由工程更新至 v0.2.1）。
+> 产物版本语义依据 **D011**（负责人裁定，2026-12-16）：采用“不可变记录 + 新版本新 id”——稳定 `logicalKey` + 递增 `version` + 唯一 `id`；`supersedes` 指向上一版本 id；禁止覆盖已有记录；所有引用固定到具体版本 id（`docs/contracts.md` 由工程更新至 v0.2.1）。  
+> **角色性质（2026-12-17，T-11A）**：**6 角色是确定性流程分工（中央状态、单写者、类型化产物），不是自治多 Agent**——Conductor / Scout / Methodologist / Analyst / Synthesizer / Reviewer 在同一确定性运行时与中央状态（Workspace/SessionLog）下按类型化产物协作，草稿仅由 Synthesizer 单写者产出，Verifier 是系统校验器；各角色不独立规划、不自由对话、不自主调用模型。此说明不改产品范围。
 
 ## 4. P0（必须能演示）
 
 > 每条均为可观察标准；核验步骤与证据栏见 [acceptance.md](acceptance.md)。当前均未验证。  
+> 验证级别与终态口径（2026-12-17）：当前为 L0–L2 确定性校验 + 同环境回放；未做 L3/L4（定义待负责人/外部资料确认）。验收终态统一写「已确认内容 + 未解决缺口（major 保持 open 披露）」，不写全部通过；当前仍为离线单文件、0 模型调用，不含文献检索/论文全文写作/模型调用。  
 > **视觉与品牌口径（D013/D014/D015）**：生产方向为 C2「对话优先」——对话/任务流为主舞台，右侧工作台为可折叠抽屉（桌面可收起、320px 为覆盖抽屉），审稿阻断在对话流与右侧工作台同时可发现；C1 仅作参考。产品名对外统一 Study Agent，主组合 `[mark] study agent [HARNESS]`，副标可用“科研协作 Harness”，旧工作名（D005）不再用于 UI/README/PRD/导出等对外文案（仓库 slug `research-harness` 不变）。标识为方案 A「S-Loop 双节点」，以 `design/brand/logo-mark-a.svg` 为准（可规范命名为 `design/brand/logo-mark.svg`），单色 `currentColor`、浅底 `#0F172A`、深底 `#F8FAFC`，最小 16–18px、四周留白 ≥ 图标高度 1/4，不加渐变/阴影。
 
 | 编号 | P0 能力 | 可观察验收标准 |
@@ -79,3 +82,4 @@
 - 结构化真人测试未做就写 **0**；1 位用户自由反馈如实逐字记录、不计入结构化测试；样本 <5 只报逐人结果，不报“平均提升/准确率/满意度 %”。
 - 产品名对外统一 Study Agent（D014）；首期演示任务口径待 G0/负责人确认前不对外正式使用；对外动作只由负责人本人执行。
 - 演示数据不是真实研究数据；演示语料不是真实文献/系统综述；模型输出不是事实。
+- 验证级别口径：当前为 L0–L2 确定性校验 + 同环境回放；未做 L3/L4（定义待负责人/外部资料确认）。验收终态写「已确认内容 + 未解决缺口（major 保持 open 披露）」，不写“全部通过”。
