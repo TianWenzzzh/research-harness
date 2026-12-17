@@ -88,6 +88,26 @@ const WELCOME_MECHANISMS = [
 const GATE_RAIL_TECH = 'HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）';
 const BLOCKER_INTRO_TITLE = '什么是审稿阻断？';
 const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+const WELCOME_ANCHOR_SVG = `<svg class="welcome-anchor" viewBox="0 0 112 28" width="112" height="28" aria-hidden="true" focusable="false"><path d="M8 18 C 24 6, 40 6, 56 14 S 88 22, 104 10" fill="none" stroke="#cfd5df" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="18" r="2" fill="#98a2b3"/><circle cx="24" cy="9.9" r="2" fill="#98a2b3"/><circle cx="40" cy="8.8" r="2" fill="#98a2b3"/><circle cx="56" cy="14" r="2" fill="#98a2b3"/><circle cx="72" cy="19.2" r="2" fill="#98a2b3"/><circle cx="88" cy="18.1" r="2" fill="#98a2b3"/><circle cx="104" cy="10" r="2" fill="#98a2b3"/></svg>`;
+const ICON_PATHS = {
+  menu: 'M2.5 4h11M2.5 8h11M2.5 12h11',
+  'panel-right': 'M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM10 3.5v9',
+  plus: 'M8 3v10M3 8h10',
+  play: 'M5 3.5l7 4.5-7 4.5z',
+  pause: 'M5.5 3.5v9M10.5 3.5v9',
+  close: 'M4 4l8 8M12 4l-8 8',
+  'chevron-down': 'M4 6l4 4 4-4',
+  'chevron-up': 'M4 10l4-4 4 4',
+  check: 'M3 8.5l3.2 3.2L13 5',
+  'arrow-right': 'M3 8h10M9 4l4 4-4 4'
+};
+function icon(name) {
+  const d = ICON_PATHS[name] || '';
+  if (name === 'play') {
+    return `<svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="${d}"/></svg>`;
+  }
+  return `<svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+}
 
 // 每阶段真实 runtime 步骤之间的让出间隔（非预计算、非假结果；仅用于让阶段推进可观察、可暂停、可单步）
 const STEP_YIELD_MS = 140;
@@ -363,8 +383,8 @@ function chipHtml(text, cls) {
   return `<span class="chip ${cls || ''}"><i class="dot"></i><span>${esc(text)}</span></span>`;
 }
 
-function tagHtml(text, cls) {
-  return `<span class="tag ${cls || ''}">${esc(text)}</span>`;
+function tagHtml(text, cls, extra) {
+  return `<span class="tag ${cls || ''}${extra ? ` ${extra}` : ''}">${esc(text)}</span>`;
 }
 
 function findingResultHTML(f) {
@@ -473,7 +493,7 @@ function renderProgress() {
         cls = 'active';
       }
     }
-    const mark = isDone && cls !== 'waiting' ? '✓' : def.num;
+    const mark = isDone && cls !== 'waiting' ? icon('check') : def.num;
     const titleText = `${def.num} ${def.name} · ${def.phase} · ${ROLES[STAGE_ROLE_INDEX[def.id]].en}`;
     return `<li class="stage ${cls}" data-stage="${i + 1}" data-phase="${def.phase}" title="${esc(titleText)}">` +
       `<span class="stage-bar"></span>` +
@@ -520,14 +540,14 @@ function renderAlert() {
       view.gateBarAnimate = false;
       slot.innerHTML = `<div class="gate-fixed-bar${animate}" role="region" aria-label="审稿待处理">` +
         `<div class="gfb-text">审稿拦下 ${n} 处内容，处理前不能定稿</div>` +
-        `<button type="button" class="btn danger gfb-btn" data-goto-gate="1">去处理（${n}）→</button></div>`;
+        `<button type="button" class="btn danger gfb-btn" data-goto-gate="1">去处理（${n}）${icon('arrow-right')}</button></div>`;
     } else {
       slot.innerHTML = `<div class="alert" role="status"><div class="alert-text"><b>等待人工确认：</b>请处理人工闸门中的审稿发现。</div>` +
-        `<button type="button" class="btn primary sm" data-goto-gate="1">去处理 →</button></div>`;
+        `<button type="button" class="btn primary sm" data-goto-gate="1">去处理 ${icon('arrow-right')}</button></div>`;
     }
   } else if (view.uiPhase === 'ready') {
     slot.innerHTML = `<div class="alert success" role="status"><div class="alert-text"><b>人工闸门已完成：</b>阻断项已全部处理，可以定稿并导出研究档案。</div>` +
-      `<button type="button" class="btn primary sm" data-export="alert">导出研究档案 →</button></div>`;
+      `<button type="button" class="btn primary sm" data-export="alert">导出研究档案 ${icon('arrow-right')}</button></div>`;
   } else if (view.uiPhase === 'done') {
     const claims = (snap()?.claims || []).length;
     const decisions = (snap()?.decisions || []).length;
@@ -624,6 +644,7 @@ function welcomeHTML() {
     `<li class="welcome-mech"><span class="mech-idx" aria-hidden="true">${i + 1}</span><span class="mech-text">${esc(line)}</span></li>`
   ).join('');
   return `<section class="welcome" id="welcomeCard" aria-labelledby="welcomeTitle">` +
+    WELCOME_ANCHOR_SVG +
     `<h2 class="welcome-title" id="welcomeTitle">${esc(WELCOME_TITLE)}</h2>` +
     `<p class="welcome-lead" id="welcomeLead">${esc(WELCOME_LEAD)}</p>` +
     `<div class="welcome-entry">` +
@@ -649,13 +670,13 @@ function blockerSummaryHTML() {
       `<span class="bs-dot" aria-hidden="true"></span>` +
       `<span class="bs-cat">${esc(cat)}</span>` +
       `<span class="bs-claim">${esc(summary)}</span>` +
-      `<span class="bs-go" aria-hidden="true">去处理 →</span>` +
+      `<span class="bs-go" aria-hidden="true">去处理 ${icon('arrow-right')}</span>` +
       `</button>`;
   }).join('');
   const expanded = !!view.mobileSummaryOpen;
-  const toggle = `<button type="button" class="bs-toggle" id="btnSummaryToggle" data-toggle-summary="1" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="blockerSummaryList">${expanded ? '收起' : '展开'} ${blockers.length} 条 ${expanded ? '▴' : '▾'}</button>`;
+  const toggle = `<button type="button" class="bs-toggle" id="btnSummaryToggle" data-toggle-summary="1" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="blockerSummaryList">${expanded ? '收起' : '展开'} ${blockers.length} 条 ${icon(expanded ? 'chevron-up' : 'chevron-down')}</button>`;
   return `<section class="blocker-summary${expanded ? ' expanded' : ' collapsed'}" id="blockerSummary" role="region" aria-label="${esc(`审稿阻断摘要，${blockers.length} 条待处理`)}">` +
-    `<div class="bs-head"><span class="bs-title">阻断摘要 · ${blockers.length} 条待处理</span>${toggle}</div>` +
+    `<div class="bs-head"><span class="bs-title"><span class="bs-title-dot" aria-hidden="true"></span>阻断摘要 · ${blockers.length} 条待处理</span>${toggle}</div>` +
     `<div class="bs-list" id="blockerSummaryList">${items}</div>` +
     `</section>`;
 }
@@ -711,7 +732,7 @@ function skeletonCardHTML(def) {
   const idx = STAGE_DEFS.indexOf(def) + 1;
   return `<article class="msg" data-card="running" data-stage="${idx}">${roleAvatar(roleIdx)}` +
     `<div class="msg-main">${msgHead(roleIdx, def.num, chipHtml('运行中', 'primary'))}` +
-    `<div class="msg-card"><div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${esc(def.verb)}…</div>` +
+    `<div class="msg-card"><div style="font-size:12px;color:var(--text-2);margin-bottom:8px">${esc(def.verb)}…</div>` +
     `<div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>` +
     `<p class="mini-note">由本地运行时（${techChip(snap()?.engineVersion || 'Study Agent')}）执行本阶段；结果与事件写入运行记录。</p></div></div></article>`;
 }
@@ -730,7 +751,7 @@ function evidenceCardHTML() {
     `<div class="msg-main">${msgHead(1, '02', chipHtml('已完成', 'ok'))}` +
     `<div class="msg-card"><p class="card-lead">检索到 ${cards.length} 张证据卡（${esc(parts.join('、') || '类别见卡片')}），已标注来源、类别、相关性与局限；回执产物已写入工作台。</p>` +
     `<div class="ev-grid">${items}</div>` +
-    `<div style="margin-top:7px"><button type="button" class="link-btn" data-open-evidence="1">在证据台账中查看 ${cards.length} 张证据卡 →</button></div>` +
+    `<div style="margin-top:8px"><button type="button" class="link-btn" data-open-evidence="1">在证据台账中查看 ${cards.length} 张证据卡 ${icon('arrow-right')}</button></div>` +
     techDetailsHTML([`evidence_set ${art.id}`, ...cards.map((c) => `${c.id}`)]) +
     `</div></div></article>`;
 }
@@ -762,7 +783,7 @@ function analysisCardHTML() {
     `<p class="card-lead">确定性统计结果来自本地运行时现算；样本量与缺失值处理说明来自产物本身，相关只作关联描述。</p>` +
     `<table class="stat-table"><thead><tr><th>指标</th><th>数值</th><th>样本量 / 说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>` +
     `<p class="mini-note">数据画像：${esc(profile?.payload?.rowCount ?? '—')} 行 × ${esc(profile?.payload?.columnCount ?? '—')} 列，缺失合计 ${esc(profile?.payload?.missingTotal ?? '—')}；数据来源：${esc(sourceLine)}。相关 ≠ 因果：观察性数据不能推断因果。</p>` +
-    `<div style="margin-top:6px">${tagHtml('真实公开数据/文献', 'primary')}</div>` +
+    `<div style="margin-top:8px">${tagHtml('真实公开数据/文献', 'primary')}</div>` +
     techDetailsHTML([`analysis ${analysis.id}`, profile ? `dataset_profile ${profile.id}` : '']) +
     `</div></div></article>`;
 }
@@ -802,16 +823,16 @@ function reviewCardHTML() {
       `<div class="rr-main"><div class="rr-top">` +
       tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
       techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
-      tagHtml(info.label, info.cls) +
+      tagHtml(info.label, info.cls, 'f-status') +
       `</div><div class="rr-title">${esc(CATEGORY_ZH[f.category] || '其他')}</div>` +
       `<div class="rr-sub">${esc(truncate(f.message, 180))}</div></div>` +
-      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">证据 →</button>` : '') +
+      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">证据 ${icon('arrow-right')}</button>` : '') +
       `</div>`;
   }).join('');
   const chip = open.length > 0 ? chipHtml(`阻断 ${open.length} 条`, 'danger') : chipHtml('已解除', 'ok');
   const cta = open.length > 0
-    ? `<button type="button" class="btn primary sm" data-goto-gate="1" style="margin-top:7px">去人工闸门处理（${open.length}）→</button>`
-    : `<button type="button" class="btn sm" data-wb-tab="gate" style="margin-top:7px">查看人工决定记录 →</button>`;
+    ? `<button type="button" class="btn primary sm" data-goto-gate="1" style="margin-top:8px">去人工闸门处理（${open.length}）${icon('arrow-right')}</button>`
+    : `<button type="button" class="btn sm" data-wb-tab="gate" style="margin-top:8px">查看人工决定记录 ${icon('arrow-right')}</button>`;
   return `<article class="msg" data-card="review" id="reviewCard">${roleAvatar(5, open.length > 0 ? 'alert' : 'ok')}` +
     `<div class="msg-main">${msgHead(5, '06', chip)}` +
     `<div class="msg-card block-card"><div class="finding-list">${rows}</div>` +
@@ -833,13 +854,13 @@ function findingBlockHTML(f) {
     techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
     `<span class="f-title">${esc(catLabel)}</span>` +
     `<span class="tag f-status ${info.cls}">${esc(info.label)}</span>` +
-    `<span class="f-caret" aria-hidden="true">${expanded ? '▲' : '▼'}</span></button>`;
+    `<span class="f-caret" aria-hidden="true">${icon(expanded ? 'chevron-up' : 'chevron-down')}</span></button>`;
   if (expanded) {
     h += `<div class="finding-body" id="fb-${esc(f.id)}">` +
       `<p class="f-msg">${esc(f.message)}</p>` +
       (f.suggestedAction ? `<div class="suggest-box"><span class="sb-label">审稿建议改写</span><span class="sb-text">${esc(f.suggestedAction)}</span></div>` : '') +
       (claim ? `<div class="f-claim-line"><span>涉及主张 ${esc(truncate(plainTechText(claim.text), 160))}</span>` +
-        `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据详情 →</button></div>` : '');
+        `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据详情 ${icon('arrow-right')}</button></div>` : '');
     if (isOpenBlocker) {
       h += `<div class="f-actions">` +
         `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}">接受修改</button>` +
@@ -1240,12 +1261,12 @@ function evidencePanelHTML() {
       evHtml = `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张未被证据卡或分析产物支持${blockerIds.length ? `，Reviewer 已生成 ${esc(blockerIds.join('、'))}` : ''}；需补充可核对证据、人工改写或带理由覆盖。</div>`;
     }
     const numberRefs = (c.numberRefs || []).length
-      ? `<div class="claim-foot" style="margin-bottom:2px">${c.numberRefs.map((n) => `<span class="ref-chip" title="${esc(n.sourcePath || '')}">${esc(n.name)} = ${esc(typeof n.value === 'number' ? fmt(n.value, 4) : n.value)} @ ${esc(n.sourceArtifactId)}</span>`).join('')}</div>`
+      ? `<div class="claim-foot" style="margin-bottom:4px">${c.numberRefs.map((n) => `<span class="ref-chip" title="${esc(n.sourcePath || '')}">${esc(n.name)} = ${esc(typeof n.value === 'number' ? fmt(n.value, 4) : n.value)} @ ${esc(n.sourceArtifactId)}</span>`).join('')}</div>`
       : '';
     const detail = `<div class="detail-card"><h3>${esc(c.section || 'claim')} · ${esc(c.id)}<span class="claim-flag ${info.cls}">${esc(info.label)}</span></h3>` +
       `<p class="dc-text">${esc(c.text)}</p>` +
       `<p class="dc-note">${esc(c.note || '—')}</p>` +
-      `<div class="claim-foot" style="margin-bottom:2px"><span class="ref-chip">${esc(c.claimType || '—')}</span><span class="ref-chip">${esc(c.verification)}</span>${refs}</div>` +
+      `<div class="claim-foot" style="margin-bottom:4px"><span class="ref-chip">${esc(c.claimType || '—')}</span><span class="ref-chip">${esc(c.verification)}</span>${refs}</div>` +
       numberRefs + linkedFindings + evHtml + `</div>`;
     return sub + `<p class="wb-summary"><span>点击主张查看证据卡与审稿状态</span><span>${claims.length} 条主张</span></p>` +
       `<div class="wb-list">${list}</div>${detail}`;
@@ -1275,14 +1296,14 @@ function gatePanelHTML() {
     return `<div class="finding-card" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}" data-panel-finding="${esc(f.id)}">` +
       `<div class="fc-top">${tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f))}` +
       `<span class="ref-chip">${esc(f.id)}</span>${f.claimId ? `<span class="ref-chip">${esc(f.claimId)}</span>` : ''}` +
-      tagHtml(info.label, info.cls) + `</div>` +
+      tagHtml(info.label, info.cls, 'f-status') + `</div>` +
       `<div class="fc-title">${esc(CATEGORY_ZH[f.category] || f.category)}</div>` +
       `<p class="fc-msg">${esc(f.message)}</p>` +
       `<p class="fc-msg">${esc(isBlocker ? '阻断定稿' : '不阻断定稿')}${f.suggestedAction ? ` · 建议动作：${esc(f.suggestedAction)}` : ''}${decision ? ` · 最近决定：${esc(decision.action)}` : ''}</p>` +
       resultLine +
       `<div class="fc-actions">` +
-      `<button type="button" class="link-btn" data-goto-finding="${esc(f.id)}">${f.status === 'open' ? '在对话流中处理 →' : '查看决定 →'}</button>` +
-      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据 →</button>` : '') +
+      `<button type="button" class="link-btn" data-goto-finding="${esc(f.id)}">${f.status === 'open' ? '在对话流中处理' : '查看决定'} ${icon('arrow-right')}</button>` +
+      (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据 ${icon('arrow-right')}</button>` : '') +
       `</div></div>`;
   }).join('');
   return summary + `<div class="wb-list">${rows}</div>` +
@@ -1354,17 +1375,17 @@ function renderComposer() {
   const input = $('#questionInput');
   const phase = view.uiPhase;
   run.className = 'btn primary';
-  if (phase === 'idle') { run.textContent = '▶ 运行'; run.disabled = false; }
+  if (phase === 'idle') { run.innerHTML = `${icon('play')}<span>运行</span>`; run.disabled = false; }
   else if (phase === 'running') { run.textContent = '运行中…'; run.disabled = true; }
-  else if (phase === 'paused') { run.textContent = '▶ 继续'; run.disabled = false; }
+  else if (phase === 'paused') { run.innerHTML = `${icon('play')}<span>继续</span>`; run.disabled = false; }
   else if (phase === 'waiting_human') { run.textContent = '等待人工处理'; run.disabled = true; }
   else if (phase === 'ready') { run.textContent = '定稿并导出'; run.disabled = false; }
   else if (phase === 'done') { run.textContent = '重新运行'; run.disabled = false; }
   else if (phase === 'failed') { run.textContent = '重新运行'; run.disabled = false; }
 
-  if (phase === 'running') { pause.textContent = '暂停'; pause.disabled = false; }
-  else if (phase === 'paused') { pause.textContent = '已暂停'; pause.disabled = true; }
-  else { pause.textContent = '暂停'; pause.disabled = true; }
+  if (phase === 'running') { pause.innerHTML = `${icon('pause')}<span>暂停</span>`; pause.disabled = false; }
+  else if (phase === 'paused') { pause.innerHTML = `${icon('pause')}<span>已暂停</span>`; pause.disabled = true; }
+  else { pause.innerHTML = `${icon('pause')}<span>暂停</span>`; pause.disabled = true; }
   step.disabled = !(phase === 'idle' || phase === 'running' || phase === 'paused');
   step.title = '单步推进（演示/调试辅助，非 P0 主流程）';
 
@@ -1794,7 +1815,7 @@ function renderExportModalIfOpen() {
   const previewOpen = !!view.exportPreviewOpen;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
-    `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">×</button></div>` +
+    `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
     `<ul class="manifest">` +
     `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定</span>${tagHtml('真实导出', 'ok')}</li>` +
@@ -1999,7 +2020,7 @@ function renderNewModal() {
           `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
         `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
-        `<div style="margin-top:6px">${stats}</div>` +
+        `<div style="margin-top:8px">${stats}</div>` +
         `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
         techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
     } else if (r.hasNotes) {
@@ -2015,7 +2036,7 @@ function renderNewModal() {
   }
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">` +
     `<div class="modal-head"><h2 id="newTitle">新建研究 · 本地数据画像（最小能力）</h2>` +
-    `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">×</button></div>` +
+    `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">${icon('close')}</button></div>` +
     `<p class="modal-sub">输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；全部在浏览器本地处理，不上传、不保存，也不调用模型。完整 7 阶段需要补充资料或模型，无法完成处会明确标注。</p>` +
     (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
     `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +

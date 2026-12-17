@@ -45,10 +45,10 @@ test('T-10C F-01/F-04 首屏空态欢迎块与文案边界进入单文件产物�
   assert.ok(html.includes('请先输入研究问题，或点「载入内置示例任务」一键开始'), '缺少空输入提示文案');
   assert.equal(html.includes('读文献'), false, 'UI 不得出现「读文献」式定位');
   assert.equal(html.includes('写论文平台'), false, 'UI 不得出现「写论文平台」式定位');
-  // 欢迎块顺序：标题 → 价值句 → 主入口 → 3 条机制 → 边界次注
-  const order = ['id="welcomeTitle"', 'id="welcomeLead"', 'id="btnLoadDemo"', 'aria-label="协作机制"', 'id="welcomeBoundary"'].map((needle) => html.indexOf(needle));
+  // 欢迎块顺序（T-13 锚点 → 标题 → 价值句 → 主入口 → 3 条机制 → 边界次注）
+  const order = ['class="welcome-anchor"', 'id="welcomeTitle"', 'id="welcomeLead"', 'id="btnLoadDemo"', 'aria-label="协作机制"', 'id="welcomeBoundary"'].map((needle) => html.indexOf(needle));
   assert.ok(order.every((idx) => idx >= 0), '欢迎块要素缺失');
-  assert.deepEqual([...order].sort((a, b) => a - b), order, '欢迎块顺序应为 标题→价值句→主入口→机制→边界次注');
+  assert.deepEqual([...order].sort((a, b) => a - b), order, '欢迎块顺序应为 锚点→标题→价值句→主入口→机制→边界次注');
   // 首屏输入框不再带预填值，模板占位符为中性文案
   assert.match(html, /<textarea id="questionInput"[^>]*placeholder="输入你的研究问题…"[^>]*><\/textarea>/);
   assert.ok(html.includes('placeholder="输入你的研究问题…"'));
