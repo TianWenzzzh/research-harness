@@ -57,13 +57,13 @@ const ROLES = [
 const STAGE_ROLE_INDEX = { frame: 0, scout: 1, design: 2, analyze: 3, draft: 4, review: 5, finalize: 0 };
 
 const CATEGORY_ZH = {
-  overreach: '过度推断 overreach',
-  no_evidence: '无依据 no_evidence',
-  number_mismatch: '数字不一致 number_mismatch',
-  citation: '引用 citation',
-  limitation: '局限 limitation',
-  methodology: '方法 methodology',
-  other: '其他 other'
+  overreach: '过度推断',
+  no_evidence: '无依据',
+  number_mismatch: '数字不一致',
+  citation: '引用',
+  limitation: '局限',
+  methodology: '方法',
+  other: '其他'
 };
 
 const RELEVANCE_ZH = { high: '高', medium: '中', background: '背景', weak: '弱' };
@@ -75,14 +75,17 @@ const WB_WIDTH_DEFAULT = 348;
 const WB_KEY_STEP = 16;
 const WB_KEY_SHIFT_STEP = 48;
 
-// T-10C F-01 / F-04 / F-02 固定文案
+// T-10C F-01 / F-04 / F-02 固定文案 + T-12C W-G1-04 价值先行重排
 const EMPTY_INPUT_HINT = '请先输入研究问题，或点「载入内置示例任务」一键开始';
+const WELCOME_TITLE = '从一个科研问题开始';
+const WELCOME_LEAD = '7 个阶段接力，证据链逐条可查，审稿拦截由你拍板——最终得到一份可回放、可导出的研究档案。';
 const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
 const WELCOME_MECHANISMS = [
-  '多个科研 Agent 分工，接力完成 7 个阶段',
-  '证据与数字可追溯，点开就能看到依据',
+  '7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案',
+  '证据链可追溯：数字与主张点开就能看到依据',
   '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
 ];
+const GATE_RAIL_TECH = 'HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）';
 const BLOCKER_INTRO_TITLE = '什么是审稿阻断？';
 const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
 
@@ -110,6 +113,8 @@ const view = {
   expandedFinding: null,
   gateForm: null,
   blockerIntroShown: false,
+  mobileSummaryOpen: false,
+  exportPreviewOpen: false,
   gateBarAnimate: false,
   runTimer: null,
   runToken: 0,
@@ -223,22 +228,21 @@ function lastDecisionForFinding(findingId) {
 }
 
 function findingStatusInfo(f) {
-  if (f.status === 'overridden') return { cls: 'warn', label: '人工覆盖 overridden', kind: 'overridden', note: '不算系统通过' };
+  if (f.status === 'overridden') return { cls: 'warn', label: '人工覆盖（不算系统通过）', kind: 'overridden', note: '不算系统通过' };
   if (f.status === 'resolved') {
     const action = decideActionForFinding(f.id);
     if (action === 'edit') return { cls: 'ok', label: '已人工改写', kind: 'rewritten' };
     return { cls: 'ok', label: '已接受修改', kind: 'accepted' };
   }
-  if (f.status === 'dismissed_with_reason') return { cls: 'warn', label: '已带理由忽略 dismissed', kind: 'overridden' };
+  if (f.status === 'dismissed_with_reason') return { cls: 'warn', label: '已带理由忽略', kind: 'overridden' };
   if (f.severity === 'blocker') return { cls: 'danger', label: '待处理 · 阻断', kind: 'open' };
-  if (f.severity === 'major') return { cls: 'warn', label: '提示 major · 不阻断', kind: 'open' };
+  if (f.severity === 'major') return { cls: 'warn', label: '待处理 · 建议', kind: 'open' };
   return { cls: 'warn', label: '待处理 · 建议', kind: 'open' };
 }
 
 function findingSeverityLabel(f) {
-  if (f.severity === 'blocker') return '阻断 blocker';
-  if (f.severity === 'major') return '提示 major';
-  return '建议 minor';
+  if (f.severity === 'blocker') return '阻断';
+  return '建议';
 }
 
 function findingSeverityTagClass(f) {
@@ -261,7 +265,7 @@ function claimStatusInfo(c) {
     return { cls: 'danger', label: `阻断 · ${openBlocker.category}`, row: 'is-blocked' };
   }
   const overridden = findings.find((f) => f.status === 'overridden');
-  if (overridden) return { cls: 'override', label: '人工覆盖 overridden', row: 'is-overridden' };
+  if (overridden) return { cls: 'override', label: '人工覆盖（不算系统通过）', row: 'is-overridden' };
   const resolved = findings.find((f) => f.status === 'resolved');
   if (resolved) {
     const action = decideActionForFinding(resolved.id);
@@ -269,11 +273,11 @@ function claimStatusInfo(c) {
       ? { cls: 'ok', label: '已人工改写', row: 'is-resolved' }
       : { cls: 'ok', label: '已接受修改', row: 'is-resolved' };
   }
-  if (c.verification === 'supported') return { cls: 'ok', label: '已支持 supported', row: '' };
-  if (c.verification === 'weak') return { cls: 'warn', label: '证据较弱 weak', row: '' };
+  if (c.verification === 'supported') return { cls: 'ok', label: '已支持', row: '' };
+  if (c.verification === 'weak') return { cls: 'warn', label: '证据较弱', row: '' };
   if (c.verification === 'needs_evidence' || c.verification === 'unsupported') return { cls: 'warn', label: '待核验', row: '' };
-  if (c.verification === 'contradicted') return { cls: 'danger', label: '矛盾 contradicted', row: '' };
-  return { cls: 'warn', label: `待核验 ${c.verification || ''}`.trim(), row: '' };
+  if (c.verification === 'contradicted') return { cls: 'danger', label: '矛盾', row: '' };
+  return { cls: 'warn', label: '待核验', row: '' };
 }
 
 function categoryLabel(category) {
@@ -289,10 +293,30 @@ function categoryTagClass(category) {
 }
 
 function blockerCategoryLabel(f) {
-  if (f.category === 'overreach') return '阻断 · 过度推断';
-  if (f.category === 'no_evidence') return '阻断 · 无依据';
-  if (f.category === 'number_mismatch') return '阻断 · 数字不一致';
-  return `阻断 · ${CATEGORY_ZH[f.category] || f.category || '其他'}`;
+  if (f.category === 'overreach') return '过度推断';
+  if (f.category === 'no_evidence') return '无依据';
+  if (f.category === 'number_mismatch') return '数字不一致';
+  return CATEGORY_ZH[f.category] || '其他';
+}
+
+// T-12C W-G1-03：技术值以灰色 chip 或「技术详情」折叠呈现；主文案保留白话。
+function techChip(text) {
+  return `<span class="tech-chip">${esc(text)}</span>`;
+}
+
+function techDetailsHTML(lines) {
+  const body = (Array.isArray(lines) ? lines : [lines]).filter((x) => x != null && x !== '').map((x) => esc(x)).join(' · ');
+  if (!body) return '';
+  return `<details class="tech-details"><summary>技术详情</summary><div class="tech-details-body">${body}</div></details>`;
+}
+
+// 仅用于主可见文案中来自运行时数据的技术术语降级（不改运行时/导出数据）。
+function plainTechText(text) {
+  return String(text == null ? '' : text)
+    .replace(/REVIEW\s*与\s*FINALIZE\s*之间/g, '审稿与定稿之间')
+    .replace(/REVIEW\s*→\s*FINALIZE/g, '审稿 → 定稿')
+    .replace(/\bRunBundle\b/g, '结构化数据包')
+    .replace(/\bSessionLog\b/g, '运行记录');
 }
 
 function evidenceMap() {
@@ -351,21 +375,21 @@ function findingResultHTML(f) {
     const gateClosed = view.uiPhase === 'ready' || view.uiPhase === 'done';
     if (gateClosed) {
       if (decision?.action === 'edit') {
-        text += `已按人工文本改写为：${esc(claim?.text || '—')}（记录为 edit）`;
+        text += `已按人工文本改写为：${esc(claim?.text || '—')}`;
       } else {
-        text += `已采用 Reviewer 建议改写为：${esc(claim?.text || '—')}（记录为 accept_fix）`;
+        text += `已采用审稿建议改写为：${esc(claim?.text || '—')}`;
       }
     } else if (decision?.action === 'edit') {
-      text += '已记录人工改写（edit）；待所有阻断项处理完后生成新草稿版本（新版本新 id）';
+      text += '已记录人工改写；待所有阻断项处理完后生成新草稿版本（新版本新 id）';
     } else {
-      text += '已接受修改（accept_fix）；待所有阻断项处理完后生成新草稿版本（新版本新 id）';
+      text += '已接受修改；待所有阻断项处理完后生成新草稿版本（新版本新 id）';
     }
     if (decision?.reason) text += ` · 理由：${esc(decision.reason)}`;
   } else if (f.status === 'overridden') {
-    text += `保留原文，人工覆盖 overridden（不算系统通过）`;
+    text += '保留原文，人工覆盖（不算系统通过）';
     if (decision?.reason) text += ` · 理由：${esc(decision.reason)}`;
   } else {
-    text += '已带理由忽略 dismissed_with_reason';
+    text += '已带理由忽略';
   }
   return `<div class="f-result${cls}">${text}</div>`;
 }
@@ -465,18 +489,21 @@ function renderProgress() {
 
   const rail = $('#gateRail');
   let railCls = '';
-  let railText = 'HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）：未到达';
+  let railState = '未到达';
   if (view.uiPhase === 'waiting_human') {
     railCls = 'waiting';
-    railText = `HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）：等待人工处理 ${pending} 个阻断项`;
+    railState = `${pending} 个阻断项待你拍板`;
   } else if (view.uiPhase === 'ready' || view.uiPhase === 'done') {
     railCls = 'done';
     const n = (s.decisions || []).length;
-    railText = `HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）：已完成（${n} 条人工决定）`;
+    railState = `已完成（${n} 条人工决定）`;
   } else if (view.uiPhase === 'running' || view.uiPhase === 'paused') {
-    railText = 'HUMAN_GATE · 人工闸门（REVIEW → FINALIZE 之间）：尚未到达';
+    railState = '尚未到达';
   }
+  const railText = `人工闸门（审稿 → 定稿之间）：${railState}`;
   rail.className = `gate-rail ${railCls}`;
+  rail.title = `${GATE_RAIL_TECH}：${railState}`;
+  rail.setAttribute('aria-description', `${GATE_RAIL_TECH}：${railState}`);
   rail.innerHTML = `<i class="gr-dot" aria-hidden="true"></i><span class="gr-text">${esc(railText)}</span>`;
 }
 
@@ -600,13 +627,15 @@ function welcomeHTML() {
     `<li class="welcome-mech"><span class="mech-idx" aria-hidden="true">${i + 1}</span><span class="mech-text">${esc(line)}</span></li>`
   ).join('');
   return `<section class="welcome" id="welcomeCard" aria-labelledby="welcomeTitle">` +
-    `<h2 class="welcome-title" id="welcomeTitle">开始一项科研任务</h2>` +
-    `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
-    `<ol class="welcome-mechs" aria-label="协作机制">${mechs}</ol>` +
+    `<h2 class="welcome-title" id="welcomeTitle">${esc(WELCOME_TITLE)}</h2>` +
+    `<p class="welcome-lead" id="welcomeLead">${esc(WELCOME_LEAD)}</p>` +
     `<div class="welcome-entry">` +
     `<button type="button" class="btn welcome-btn" id="btnLoadDemo" data-load-demo="1">载入内置示例任务</button>` +
     `<span class="welcome-hint">一键填充内置演示问题并开始运行 · 离线 · 0 模型调用</span>` +
-    `</div></section>`;
+    `</div>` +
+    `<ol class="welcome-mechs" aria-label="协作机制">${mechs}</ol>` +
+    `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
+    `</section>`;
 }
 
 function blockerSummaryHTML() {
@@ -614,25 +643,23 @@ function blockerSummaryHTML() {
   const blockers = openBlockers();
   if (blockers.length === 0) return '';
   const claims = snap()?.claims || [];
-  const items = blockers.map((f, i) => {
+  const items = blockers.map((f) => {
     const claim = claims.find((c) => c.id === f.claimId);
     const summary = claim ? claim.text : (f.message || f.claimId || f.id);
     const cat = blockerCategoryLabel(f);
     const claimId = f.claimId || f.id;
     return `<button type="button" class="bs-item" data-goto-finding="${esc(f.id)}" aria-label="${esc(`处理 ${claimId}：${cat}`)}">` +
       `<span class="bs-dot" aria-hidden="true"></span>` +
-      `<span class="bs-body">` +
+      `<span class="bs-cat">${esc(cat)}</span>` +
       `<span class="bs-claim">${esc(summary)}</span>` +
-      `<span class="bs-meta"><span class="bs-cat">${esc(cat)}</span><span class="bs-id">${esc(claimId)}</span><span class="bs-go" aria-hidden="true">去处理 →</span></span>` +
-      `</span></button>`;
+      `<span class="bs-go" aria-hidden="true">去处理 →</span>` +
+      `</button>`;
   }).join('');
-  const intro = view.blockerIntroShown
-    ? `<div class="blocker-intro" id="blockerIntro"><div class="bi-title">${esc(BLOCKER_INTRO_TITLE)}</div><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></div>`
-    : '';
-  return `<section class="blocker-summary" id="blockerSummary" role="region" aria-label="${esc(`审稿阻断摘要，${blockers.length} 条待处理`)}">` +
-    `<div class="bs-head"><span class="bs-title">阻断摘要 · ${blockers.length} 条待处理</span><span class="bs-note">处理前不能定稿</span></div>` +
-    intro +
-    `<div class="bs-list">${items}</div>` +
+  const expanded = !!view.mobileSummaryOpen;
+  const toggle = `<button type="button" class="bs-toggle" id="btnSummaryToggle" data-toggle-summary="1" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="blockerSummaryList">${expanded ? '收起' : '展开'} ${blockers.length} 条 ${expanded ? '▴' : '▾'}</button>`;
+  return `<section class="blocker-summary${expanded ? ' expanded' : ' collapsed'}" id="blockerSummary" role="region" aria-label="${esc(`审稿阻断摘要，${blockers.length} 条待处理`)}">` +
+    `<div class="bs-head"><span class="bs-title">阻断摘要 · ${blockers.length} 条待处理</span>${toggle}</div>` +
+    `<div class="bs-list" id="blockerSummaryList">${items}</div>` +
     `</section>`;
 }
 
@@ -664,8 +691,8 @@ function planCardHTML() {
     }
     return '已校验数据集与证据卡（类别在卡片内标注）';
   })();
-  const scopeText = scope.length ? scope.join('；') : '—';
-  const nonGoalText = nonGoals.length ? nonGoals.join('；') : '—';
+  const scopeText = scope.length ? plainTechText(scope.join('；')) : '—';
+  const nonGoalText = nonGoals.length ? plainTechText(nonGoals.join('；')) : '—';
   return `<article class="msg" data-card="plan" id="planCard">${roleAvatar(0)}` +
     `<div class="msg-main">${msgHead(0, '01', stChip)}` +
     `<div class="msg-card">` +
@@ -677,7 +704,8 @@ function planCardHTML() {
     `<div><dt>不回答</dt><dd>${esc(nonGoalText)}</dd></div>` +
     `</dl>` +
     `<div class="plan-foot"><span class="ref-chip">${done ? esc(brief.id) : '待运行'}</span><span class="ref-chip">7 阶段</span><span class="ref-chip">6 个角色</span><span class="ref-chip">离线 · 0 模型调用</span>` +
-    `<span class="note">${done ? `Human Gate 位于 REVIEW 与 FINALIZE 之间；任务问题与范围来自运行产物 ${esc(brief.id)}。` : '点「运行」后，运行时会按 7 阶段依次产出证据卡、分析、草稿、审稿与人工闸门卡。'}</span></div>` +
+    `<span class="note">${done ? `人工闸门位于审稿与定稿之间；任务问题与范围来自运行产物 ${esc(brief.id)}。` : '点「运行」后，运行时会按 7 阶段依次产出证据卡、分析、草稿、审稿与人工闸门卡。'}</span></div>` +
+    (done ? techDetailsHTML([`brief ${brief.id}`, 'HUMAN_GATE 位于 REVIEW 与 FINALIZE 之间']) : '') +
     `</div></div></article>`;
 }
 
@@ -688,7 +716,7 @@ function skeletonCardHTML(def) {
     `<div class="msg-main">${msgHead(roleIdx, def.num, chipHtml('运行中', 'primary'))}` +
     `<div class="msg-card"><div style="font-size:12px;color:var(--text-2);margin-bottom:6px">${esc(def.verb)}…</div>` +
     `<div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>` +
-    `<p class="mini-note">由 Harness 运行时（${esc(snap()?.engineVersion || 'Study Agent')}）执行本阶段；结果与事件写入 SessionLog。</p></div></div></article>`;
+    `<p class="mini-note">由本地运行时（${techChip(snap()?.engineVersion || 'Study Agent')}）执行本阶段；结果与事件写入运行记录。</p></div></div></article>`;
 }
 
 function evidenceCardHTML() {
@@ -703,7 +731,7 @@ function evidenceCardHTML() {
   const art = latestArtifact('evidence_set');
   return `<article class="msg" data-card="evidence">${roleAvatar(1)}` +
     `<div class="msg-main">${msgHead(1, '02', chipHtml('已完成', 'ok'))}` +
-    `<div class="msg-card"><p class="card-lead">检索到 ${cards.length} 张证据卡（${esc(parts.join('、') || '类别见卡片')}），已标注来源、类别、相关性与局限；回执产物 ${esc(art.id)}。</p>` +
+    `<div class="msg-card"><p class="card-lead">检索到 ${cards.length} 张证据卡（${esc(parts.join('、') || '类别见卡片')}），已标注来源、类别、相关性与局限；回执产物 ${techChip(art.id)}。</p>` +
     `<div class="ev-grid">${items}</div>` +
     `<div style="margin-top:7px"><button type="button" class="link-btn" data-open-evidence="1">在证据台账中查看 ${cards.length} 张证据卡 →</button></div>` +
     `</div></div></article>`;
@@ -749,15 +777,18 @@ function draftCardHTML() {
     const info = claimStatusInfo(c);
     const selected = view.selectedClaim === c.id && view.wbTab === 'evidence';
     const refs = [...(c.evidenceIds || []), ...(c.artifactIds || [])]
-      .map((r) => `<span class="ref-chip">${esc(r)}</span>`).join('');
-    return `<button type="button" class="claim ${info.row}" data-claim="${esc(c.id)}" aria-pressed="${selected ? 'true' : 'false'}">` +
+      .map((r) => techChip(r)).join('');
+    return `<button type="button" class="claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(`主张 ${c.id}：${c.text}`)}" aria-pressed="${selected ? 'true' : 'false'}">` +
       `<span class="claim-text">${esc(c.text)}</span>` +
-      `<span class="claim-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="ref-chip">${esc(c.id)}</span>${refs}</span></button>`;
+      `<span class="claim-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${refs}</span></button>`;
   }).join('');
+  const draftTech = draft.supersedes ? `基于上一版修订（新版本保留旧版）` : '';
   return `<article class="msg" data-card="draft">${roleAvatar(4)}` +
     `<div class="msg-main">${msgHead(4, '05', chipHtml('已完成', 'ok'))}` +
-    `<div class="msg-card"><p class="card-lead">草稿只由 Synthesizer 写入；当前 ${claims.length} 条主张逐条挂接证据卡或分析产物（${esc(draft.id)}，v${esc(draft.version)}${draft.supersedes ? `，supersedes ${esc(draft.supersedes)}` : ''}）。点击任意主张，在工作台查看证据卡与审稿状态。</p>` +
-    `<div class="claims" id="draftClaims">${rows}</div></div></div></article>`;
+    `<div class="msg-card"><p class="card-lead">草稿只由 Synthesizer 写入；当前 ${claims.length} 条主张逐条挂接证据卡或分析产物（${techChip(draft.id)}，第 ${esc(draft.version)} 版${draftTech ? `，${draftTech}` : ''}）。点击任意主张，在工作台查看证据卡与审稿状态。</p>` +
+    `<div class="claims" id="draftClaims">${rows}</div>` +
+    techDetailsHTML([`草稿 ${draft.id} · v${draft.version}${draft.supersedes ? ` · supersedes ${draft.supersedes}` : ''}`, `台账 ${ledger.id} · v${ledger.version}`]) +
+    `</div></div></article>`;
 }
 
 function reviewCardHTML() {
@@ -771,9 +802,9 @@ function reviewCardHTML() {
     return `<div class="review-row${isBlocker && f.status === 'open' ? ' blocker' : ''}">` +
       `<div class="rr-main"><div class="rr-top">` +
       tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
-      `<span class="ref-chip">${esc(f.id)}</span>${f.claimId ? `<span class="ref-chip">${esc(f.claimId)}</span>` : ''}` +
+      techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
       tagHtml(info.label, info.cls) +
-      `</div><div class="rr-title">${esc(CATEGORY_ZH[f.category] || f.category)}</div>` +
+      `</div><div class="rr-title">${esc(CATEGORY_ZH[f.category] || '其他')}</div>` +
       `<div class="rr-sub">${esc(truncate(f.message, 180))}</div></div>` +
       (f.claimId ? `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">证据 →</button>` : '') +
       `</div>`;
@@ -795,18 +826,20 @@ function findingBlockHTML(f) {
   const claim = (snap()?.claims || []).find((c) => c.id === f.claimId);
   const isOpenBlocker = f.severity === 'blocker' && f.status === 'open';
   const isOpenMajor = f.severity !== 'blocker' && f.status === 'open';
+  const catLabel = CATEGORY_ZH[f.category] || '其他';
+  const headLabel = `${findingSeverityLabel(f)} · ${catLabel} · ${info.label}${f.claimId ? ` · ${f.claimId}` : ''} · ${f.id}`;
   let h = `<div class="finding" data-finding="${esc(f.id)}" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}">` +
-    `<button type="button" class="finding-head" data-toggle-finding="${esc(f.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="fb-${esc(f.id)}">` +
+    `<button type="button" class="finding-head" data-toggle-finding="${esc(f.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="fb-${esc(f.id)}" aria-label="${esc(headLabel)}">` +
     tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
-    `<span class="ref-chip">${esc(f.id)}</span>` +
-    `<span class="f-title">${esc(CATEGORY_ZH[f.category] || f.category)}${f.claimId ? ` · ${esc(f.claimId)}` : ''}</span>` +
+    techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
+    `<span class="f-title">${esc(catLabel)}</span>` +
     `<span class="tag f-status ${info.cls}">${esc(info.label)}</span>` +
     `<span class="f-caret" aria-hidden="true">${expanded ? '▲' : '▼'}</span></button>`;
   if (expanded) {
     h += `<div class="finding-body" id="fb-${esc(f.id)}">` +
       `<p class="f-msg">${esc(f.message)}</p>` +
-      (f.suggestedAction ? `<div class="suggest-box"><span class="sb-label">Reviewer 建议动作</span><span class="sb-text">${esc(f.suggestedAction)}</span></div>` : '') +
-      (claim ? `<div class="f-claim-line"><span>涉及主张 <span class="ref-chip">${esc(f.claimId)}</span> ${esc(truncate(claim.text, 160))}</span>` +
+      (f.suggestedAction ? `<div class="suggest-box"><span class="sb-label">审稿建议改写</span><span class="sb-text">${esc(f.suggestedAction)}</span></div>` : '') +
+      (claim ? `<div class="f-claim-line"><span>涉及主张 ${esc(truncate(claim.text, 160))}</span>` +
         `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据详情 →</button></div>` : '');
     if (isOpenBlocker) {
       h += `<div class="f-actions">` +
@@ -818,18 +851,27 @@ function findingBlockHTML(f) {
         const mode = view.gateForm.mode;
         const isRewrite = mode === 'rewrite';
         h += `<div class="f-form" id="gateForm">` +
-          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；记录为 edit，生成新草稿版本）' : '忽略理由（必填；将记录为人工覆盖 overridden，不算系统通过）'}</label>` +
+          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '忽略理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
           `<textarea id="gateText" spellcheck="false" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
-          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖 overridden 不等同于系统通过。'}</span>` +
+          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖不等同于系统通过。'}</span>` +
           `<span class="f-form-btns"><button type="button" class="btn sm" data-gate-cancel="1">取消</button>` +
           `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认忽略'}</button></span></div>` +
           `</div>`;
       }
     } else if (isOpenMajor) {
-      h += `<div class="f-readonly">提示项（${esc(f.severity)}）不阻断定稿：保持 open 披露，无需人工处理即可进入定稿；如确需处理，可在审稿闸门查看说明。</div>`;
+      h += `<div class="f-readonly">提示项不阻断定稿：保持公开披露，无需人工处理即可进入定稿；如确需处理，可在审稿闸门查看说明。</div>`;
     } else {
       h += findingResultHTML(f);
     }
+    const decision = lastDecisionForFinding(f.id);
+    h += techDetailsHTML([
+      `finding ${f.id}`,
+      f.claimId ? `claim ${f.claimId}` : '',
+      `category ${f.category}`,
+      `severity ${f.severity}`,
+      `status ${f.status}`,
+      decision ? `decision ${decision.action}` : ''
+    ]);
     h += `</div>`;
   }
   h += `</div>`;
@@ -840,14 +882,17 @@ function gateCardHTML() {
   if (!latestArtifact('review')) return '';
   const findings = sortedFindings();
   const open = openBlockers();
-  const chip = open.length > 0 ? chipHtml(`等待你决定 · ${open.length} 阻断`, 'danger') : chipHtml('人工闸门已完成', 'ok');
+  const chip = open.length > 0 ? chipHtml('等待你决定', 'danger') : chipHtml('人工闸门已完成', 'ok');
   const intro = open.length > 0
-    ? '审稿阻断期间定稿已暂停。Reviewer 只提出问题，是否修改、怎么改写、或带理由忽略，由你决定并留痕。'
+    ? ''
     : '阻断项已全部处理；所有人工决定已写入运行轨迹，并会随研究档案一起导出。';
+  const introDetails = (open.length > 0 && view.blockerIntroShown)
+    ? `<details class="blocker-intro-details" id="blockerIntro"><summary>${esc(BLOCKER_INTRO_TITLE)}</summary><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></details>`
+    : '';
   const blocks = findings.map((f) => findingBlockHTML(f)).join('');
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
-    `<div class="msg-main"><div class="msg-head"><b>人工闸门</b><span class="role">HUMAN_GATE</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
-    `<div class="msg-card gate-card"><p class="card-lead">${esc(intro)}</p>${blocks}</div></div></article>`;
+    `<div class="msg-main"><div class="msg-head"><b>人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
+    `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${blocks}</div></div></article>`;
 }
 
 function finalizeCardHTML() {
@@ -861,7 +906,7 @@ function finalizeCardHTML() {
   const parts = [];
   if (accepted) parts.push(`接受建议 ${accepted} 条`);
   if (edited) parts.push(`人工改写 ${edited} 条`);
-  if (overridden) parts.push(`带理由覆盖 ${overridden} 条（人工覆盖 overridden，不算系统通过）`);
+  if (overridden) parts.push(`带理由覆盖 ${overridden} 条（人工覆盖，不算系统通过）`);
   const summary = parts.join(' · ') || '无需阻断处理';
   const draft = latestDraft();
   const dossier = latestArtifact('dossier');
@@ -870,12 +915,19 @@ function finalizeCardHTML() {
   return `<article class="msg" data-card="finalize" id="finalizeCard">${roleAvatar(0, isDone ? 'ok' : '')}` +
     `<div class="msg-main">${msgHead(0, '07', doneChip)}` +
     `<div class="msg-card final-card">` +
-    `<p class="card-lead">人工闸门已完成：${esc(summary)}${openNonBlockers ? `；提示项保持 open 披露 ${openNonBlockers} 条（不阻断定稿）` : ''}。</p>` +
-    `<div class="gate-summary"><span class="ref-chip">${draft ? esc(draft.id) : '—'}</span>${dossier ? `<span class="ref-chip">${esc(dossier.id)}</span>` : ''}<span class="ref-chip">Markdown</span><span class="ref-chip">JSON RunBundle</span><span class="ref-chip">运行轨迹 ${(snap()?.session || []).length} 条</span></div>` +
-    `<p class="mini-note">人工覆盖 overridden 不等同于系统通过，研究档案中会与 accept_fix / edit 明确区分标注；全部决定与理由写入 SessionLog。</p>` +
+    `<p class="card-lead">人工闸门已完成：${esc(summary)}${openNonBlockers ? `；提示项保持公开披露 ${openNonBlockers} 条（不阻断定稿）` : ''}。</p>` +
+    `<div class="gate-summary"><span class="ref-chip">${draft ? esc(draft.id) : '—'}</span>${dossier ? `<span class="ref-chip">${esc(dossier.id)}</span>` : ''}<span class="ref-chip">Markdown</span><span class="ref-chip">JSON 数据包</span><span class="ref-chip">运行轨迹 ${(snap()?.session || []).length} 条</span></div>` +
+    `<p class="mini-note">人工覆盖不等同于系统通过，研究档案中会与接受修改 / 人工改写明确区分标注；全部决定与理由写入运行轨迹。</p>` +
+    techDetailsHTML([
+      `draft ${draft ? draft.id : '—'}`,
+      dossier ? `dossier ${dossier.id}` : '',
+      `overridden / accept_fix / edit 区分标注`,
+      `RunBundle 字段见 run-bundle.json`,
+      'SessionLog 记录全部决定与理由'
+    ]) +
     `<div class="final-actions">` +
     `<button type="button" class="btn primary" data-export="finalize">${isDone ? '查看导出清单' : '导出研究档案'}</button>` +
-    `<span class="hint">${isDone ? '已生成：research-dossier.md + run-bundle.json + trace.jsonl' : '打开导出清单并下载真实文件（Markdown + JSON RunBundle + 运行轨迹）'}</span>` +
+    `<span class="hint">${isDone ? '已生成：research-dossier.md + run-bundle.json + trace.jsonl' : '打开导出清单并下载真实文件（Markdown + JSON 数据包 + 运行轨迹）'}</span>` +
     `</div></div></div></article>`;
 }
 
@@ -942,9 +994,10 @@ function scrollFindingIntoView(findingId) {
     if (st.position === 'sticky') stickyH = summary.getBoundingClientRect().height;
   }
   const sRect = stream.getBoundingClientRect();
-  const fRect = el.getBoundingClientRect();
-  const desiredTop = sRect.top + stickyH + 10;
-  if (Math.abs(fRect.top - desiredTop) > 2) {
+  const head = el.querySelector('.finding-head') || el;
+  const fRect = head.getBoundingClientRect();
+  const desiredTop = sRect.top + stickyH + 8;
+  if (Math.abs(fRect.top - desiredTop) > 0.5) {
     stream.scrollTop += (fRect.top - desiredTop);
   }
 }
@@ -1067,7 +1120,7 @@ function uiArtifacts() {
       name: '研究档案',
       artifacts: isDone && dossier ? [dossier] : [],
       ready: isDone && !!dossier,
-      desc: 'Markdown + JSON RunBundle + 运行轨迹。',
+      desc: 'Markdown + JSON 数据包 + 运行轨迹。',
       detail: isDone && dossier
         ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定与已知局限；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
         : '',
@@ -1231,7 +1284,8 @@ function gatePanelHTML() {
       `</div></div>`;
   }).join('');
   return summary + `<div class="wb-list">${rows}</div>` +
-    '<p class="mini-note">人工忽略会记录为 overridden（人工覆盖），与 accept_fix / edit 区分，不算系统通过；只有 open blocker 阻断定稿。</p>';
+    '<p class="mini-note">人工忽略会记录为 overridden（人工覆盖），与 accept_fix / edit 区分，不算系统通过；只有 open blocker 阻断定稿。</p>' +
+    techDetailsHTML(['finding/clm 技术 ID 保留可追溯', 'accept_fix / edit / override / overridden 为契约动作枚举']);
 }
 
 function traceDetail(event) {
@@ -1270,7 +1324,7 @@ function tracePanelHTML() {
       : '') +
     `</div>`;
   const list = events.length === 0
-    ? '<div class="wb-empty">尚未运行：点击「运行」后，SessionLog 事件会按 seq 从 1 连续追加记录。</div>'
+    ? '<div class="wb-empty">尚未运行：点击「运行」后，运行记录事件会按 seq 从 1 连续追加记录。</div>'
     : '<div class="trace-list">' + events.map((e) => `<div class="trace-item kind-${traceKind(e)}">` +
       `<span class="trace-seq">#${e.seq}</span><div class="trace-main">` +
       `<div class="trace-top"><span class="trace-type">${esc(e.type)}</span><span class="trace-actor">${esc(e.actor)}</span>` +
@@ -1504,6 +1558,7 @@ function enterBlocked() {
   view.expandedFinding = open.length ? open[0].id : (sortedFindings(s.findings)[0]?.id || null);
   if (open.length && open[0].claimId) view.selectedClaim = open[0].claimId;
   view.gateForm = null;
+  view.mobileSummaryOpen = false;
   view.keepScroll = false;
   view.scrollToGate = true;
   if (open.length > 0) {
@@ -1580,6 +1635,8 @@ function resetRunUiState(question) {
   view.exportData = null;
   view.replayResult = null;
   view.blockerIntroShown = false;
+  view.mobileSummaryOpen = false;
+  view.exportPreviewOpen = false;
   view.gateBarAnimate = false;
   const ann = $('#gateAnnouncement');
   if (ann) ann.textContent = '';
@@ -1690,7 +1747,7 @@ function buildTraceJsonl() {
 function openExportModal(kind, triggerEl) {
   if (!view.runtime) return;
   if (snap()?.status !== 'done' || openBlockers().length > 0) {
-    showToast('仍有 open blocker，不能定稿导出');
+    showToast('仍有阻断项未处理，暂不能定稿导出');
     return;
   }
   let exported;
@@ -1709,6 +1766,7 @@ function openExportModal(kind, triggerEl) {
   view.finalizedUi = true;
   view.uiPhase = 'done';
   view.modalOpen = true;
+  view.exportPreviewOpen = false;
   view.modalTriggerKind = kind || 'run';
   view.modalTrigger = triggerEl || document.activeElement;
   view.keepScroll = true;
@@ -1731,20 +1789,27 @@ function renderExportModalIfOpen() {
   const data = view.exportData;
   const bundle = data.bundle;
   const traceCount = (bundle.session || []).length;
+  const previewOpen = !!view.exportPreviewOpen;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">×</button></div>` +
-    `<p class="modal-sub">以下文件由 Study Agent 运行时在本地生成（schemaVersion ${esc(bundle.schemaVersion)} · engine ${esc(bundle.engineVersion)}）；点击按钮下载。</p>` +
+    `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
     `<ul class="manifest">` +
-    `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown · 含问题/范围、证据、设计、分析、草稿、审稿、人工决定、局限</span>${tagHtml('真实导出', 'ok')}</li>` +
-    `<li><span class="m-name">run-bundle.json</span><span class="m-desc">RunBundle · mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations</span>${tagHtml('真实导出', 'ok')}</li>` +
-    `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹 ${traceCount} 条事件 · seq 连续递增 · 可回放入口</span>${tagHtml('真实导出', 'ok')}</li>` +
+    `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定</span>${tagHtml('真实导出', 'ok')}</li>` +
+    `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
+    `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
-    `<div class="preview-box"><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
+    `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
+    `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
+    techDetailsHTML([
+      `schemaVersion ${bundle.schemaVersion}`,
+      `engine ${bundle.engineVersion}`,
+      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations'
+    ]) +
     `<div class="modal-foot">` +
-    `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown</button>` +
-    `<button type="button" class="btn" data-download="run-bundle.json">导出 JSON RunBundle</button>` +
-    `<button type="button" class="btn" data-download="trace.jsonl">导出 trace.jsonl</button>` +
+    `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown 档案</button>` +
+    `<button type="button" class="btn" data-download="run-bundle.json">导出 JSON 数据包</button>` +
+    `<button type="button" class="btn" data-download="trace.jsonl">导出运行轨迹</button>` +
     `<span class="spacer"></span>` +
     `<button type="button" class="btn ghost" id="btnCloseModal2">关闭</button>` +
     `</div></div>`;
@@ -1774,13 +1839,13 @@ function handleDownload(name) {
   const data = view.exportData;
   if (name === 'research-dossier.md') {
     downloadTextFile('research-dossier.md', data.markdown, 'text/markdown;charset=utf-8');
-    showToast('已导出 research-dossier.md');
+    showToast('已导出 Markdown 档案');
   } else if (name === 'run-bundle.json') {
     downloadTextFile('run-bundle.json', `${JSON.stringify(data.bundle, null, 2)}\n`, 'application/json;charset=utf-8');
-    showToast('已导出 run-bundle.json');
+    showToast('已导出 JSON 数据包');
   } else if (name === 'trace.jsonl') {
     downloadTextFile('trace.jsonl', data.traceJsonl, 'application/x-ndjson;charset=utf-8');
-    showToast('已导出 trace.jsonl');
+    showToast('已导出运行轨迹');
   }
 }
 
@@ -1858,12 +1923,14 @@ function locateGate(findingId) {
     if (open.length) view.expandedFinding = open[0].id;
   }
   view.gateForm = null;
+  // 移动端跳转前自动折叠摘要（≤420px 摘要为 static，偏移 8px）
+  view.mobileSummaryOpen = false;
   view.keepScroll = true;
   view.scrollToGate = true;
   renderAll();
   const targetId = view.expandedFinding;
   if (targetId) {
-    if (findingId) scrollFindingIntoView(targetId);
+    scrollFindingIntoView(targetId);
     const head = document.querySelector(`#gateCard .finding[data-finding="${targetId}"] .finding-head`);
     if (head) {
       try { head.focus({ preventScroll: true }); } catch { head.focus(); }
@@ -1885,7 +1952,7 @@ function selectClaim(claimId) {
   openWbForContext();
 }
 
-// ---------------- 新建研究（P0-5 最小本地实现） ----------------
+// ---------------- 新建研究（最小本地数据画像实现） ----------------
 
 function openNewModal() {
   view.wbOpen = false;
@@ -1928,23 +1995,26 @@ function renderNewModal() {
         ? `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
           `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
-      body = `<p>${tagHtml('用户材料 user_provided', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
+      body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
         `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
         `<div style="margin-top:6px">${stats}</div>` +
-        `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出 RunBundle）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>`;
+        `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
+        techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
     } else if (r.hasNotes) {
-      body = `<p>${tagHtml('用户材料 user_provided', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
-        `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>`;
+      body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
+        `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>` +
+        techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
     } else {
-      body = `<p>${tagHtml('用户材料 user_provided', 'demo')} 已记录研究问题。</p>` +
-        `<p class="warn-note">需要补充资料或数据（可粘贴 CSV 进行本地数据画像），完整检索/审稿/定稿需要模型（模型适配器为 P1）；当前不会编造证据或引用。可关闭后使用内置演示任务运行完整 7 阶段。</p>`;
+      body = `<p>${tagHtml('用户材料', 'demo')} 已记录研究问题。</p>` +
+        `<p class="warn-note">需要补充资料或数据（可粘贴 CSV 进行本地数据画像），完整检索/审稿/定稿需要模型（模型适配器为 P1）；当前不会编造证据或引用。可关闭后使用内置演示任务运行完整 7 阶段。</p>` +
+        techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
     }
     resultHTML = `<div class="local-result" id="localResult"><h3>本地基础产物（最小能力）：${esc(r.question)}</h3>${body}</div>`;
   }
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="newTitle">` +
     `<div class="modal-head"><h2 id="newTitle">新建研究 · 本地数据画像（最小能力）</h2>` +
     `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭新建研究">×</button></div>` +
-    `<p class="modal-sub">当前为最小本地能力（P0-5）：输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；资料/笔记仅本地接收。全部在浏览器本地处理，不上传、不持久化、不调用模型；不执行完整检索、证据链、审稿与导出，无法完成处会明确标注“需要补充资料/需要模型”。</p>` +
+    `<p class="modal-sub">输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；全部在浏览器本地处理，不上传、不保存，也不调用模型。完整 7 阶段需要补充资料或模型，无法完成处会明确标注。</p>` +
     (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
     `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
     `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
@@ -2060,6 +2130,8 @@ function resetDemo(showMsg) {
   view.expandedFinding = null;
   view.gateForm = null;
   view.blockerIntroShown = false;
+  view.mobileSummaryOpen = false;
+  view.exportPreviewOpen = false;
   view.gateBarAnimate = false;
   view.finalizedUi = false;
   view.exportData = null;
@@ -2080,10 +2152,25 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
       '[data-load-demo],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
-      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay]'
+      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-toggle-summary')) {
+      view.mobileSummaryOpen = !view.mobileSummaryOpen;
+      view.keepScroll = true;
+      renderStream();
+      const btn = document.getElementById('btnSummaryToggle');
+      if (btn) btn.focus();
+      return;
+    }
+    if (target.hasAttribute('data-toggle-preview')) {
+      view.exportPreviewOpen = !view.exportPreviewOpen;
+      renderExportModalIfOpen();
+      const btn = document.getElementById('btnTogglePreview');
+      if (btn) btn.focus();
+      return;
+    }
     if (target.hasAttribute('data-load-demo')) {
       loadBuiltInDemo();
       return;
@@ -2127,7 +2214,7 @@ function bindEvents() {
             if (remaining[0]?.claimId) view.selectedClaim = remaining[0].claimId;
             view.keepScroll = true;
             renderAll();
-            showToast('已接受建议改写（记录为 accept_fix）');
+            showToast('已接受建议修改');
           } else if (next.status === 'done') {
             view.uiPhase = 'ready';
             view.finalizedUi = false;
@@ -2188,7 +2275,7 @@ function bindEvents() {
           if (remaining[0]?.claimId) view.selectedClaim = remaining[0].claimId;
           view.keepScroll = true;
           renderAll();
-          showToast(mode === 'rewrite' ? '已保存手动改写（记录为 edit）' : '已记录为人工覆盖 overridden（不算系统通过）');
+          showToast(mode === 'rewrite' ? '已保存手动改写' : '已记录为人工覆盖（不算系统通过）');
         } else if (next.status === 'done') {
           view.uiPhase = 'ready';
           view.finalizedUi = false;
@@ -2309,7 +2396,7 @@ function bindEvents() {
         ? document.getElementById('exportModal')
         : (view.newModalOpen ? document.getElementById('newModal') : null);
       if (activeModal) {
-        const focusables = $$('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', activeModal)
+        const focusables = $$('button:not([disabled]), summary, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', activeModal)
           .filter((el) => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0);
         if (focusables.length > 0) {
           const first = focusables[0];
@@ -2406,7 +2493,7 @@ function updateGateConfirmState() {
       : '内容不能为空：请输入改写后的主张文本。';
   } else if (hint) {
     hint.textContent = view.gateForm && view.gateForm.mode === 'ignore'
-      ? '理由不能为空；人工覆盖 overridden 不等同于系统通过。'
+      ? '理由不能为空；人工覆盖不等同于系统通过。'
       : '保存后将按人工文本修订草稿并写入运行轨迹。';
   }
 }
