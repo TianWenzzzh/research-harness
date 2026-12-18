@@ -554,7 +554,7 @@ try {
       headings: Array.from(root.querySelectorAll('.dp-section-title')).map((x) => x.textContent.trim()),
       lead: root.querySelector('.dp-lead')?.textContent.trim() || '',
       charts, items,
-      sources: { count: rows.length, rows, labels, headers, tableAria: table?.getAttribute('aria-label') || '', tableRole: table?.getAttribute('role') || '', wrap: wrap ? { tabindex: wrap.getAttribute('tabindex'), role: wrap.getAttribute('role'), aria: wrap.getAttribute('aria-label') || '', focusable: wrap.tabIndex === 0, rect: rectOf(wrap), fits: (() => { const wr = wrap.getBoundingClientRect(); return wr.left >= -1 && wr.right <= innerWidth + 1 && wr.width > 0; })() } : null },
+      sources: { count: rows.length, rows, labels, headers, tableAria: table?.getAttribute('aria-label') || '', tableRole: table?.getAttribute('role') || '', wrap: wrap ? { attrs: Array.from(wrap.attributes).map((a) => a.name), tabindex: wrap.getAttribute('tabindex'), role: wrap.getAttribute('role'), aria: wrap.getAttribute('aria-label') || '', focusable: wrap.tabIndex === 0, hasScrollCopy: /可滚动查看/.test(wrap.outerHTML), rect: rectOf(wrap), fits: (() => { const wr = wrap.getBoundingClientRect(); return wr.left >= -1 && wr.right <= innerWidth + 1 && wr.width > 0; })() } : null },
       rootTech,
       links: root.querySelectorAll('a').length, hrefs: root.querySelectorAll('[href]').length, scripts: root.querySelectorAll('script').length,
       rect: rectOf(root), fits: r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0,
@@ -654,7 +654,8 @@ try {
         if (info.dl === 'research-dossier.md') break;
       }
       const reachedMdTab = modalTabSeq.some((x) => x.dl === 'research-dossier.md');
-      const reachedPreviewWrapper = modalTabSeq.some((x) => /dossier-chart-scroll|dossier-table-wrap/.test(x.cls));
+      const reachedPreviewWrapper = modalTabSeq.some((x) => /dossier-chart-scroll/.test(x.cls));
+      const modalTableWrapTabbed = modalTabSeq.some((x) => /dossier-table-wrap/.test(x.cls));
       if (!reachedMdTab) await evaluate("document.querySelector('#exportModal [data-download=\"research-dossier.md\"]').focus()");
 
       // 下载真实导出的 bundle / dossier，独立对照
@@ -741,8 +742,10 @@ try {
         modalPreview.sources.labels.join('|') === '证据|类别|引文|原文定位|哈希|来源 / 许可|局限' &&
         modalPreview.sources.headers.length === 7 && modalPreview.sources.headers.every((h) => h.scope === 'col') &&
         modalPreview.sources.tableAria === '证据来源表' &&
-        modalPreview.sources.wrap && modalPreview.sources.wrap.tabindex === '0' && modalPreview.sources.wrap.role === 'region' &&
-        /证据来源表/.test(modalPreview.sources.wrap.aria || '') && modalPreview.sources.wrap.focusable && modalPreview.sources.wrap.fits;
+        modalPreview.sources.wrap && modalPreview.sources.wrap.tabindex === null && modalPreview.sources.wrap.role === null &&
+        modalPreview.sources.wrap.aria === '' && modalPreview.sources.wrap.focusable === false &&
+        modalPreview.sources.wrap.hasScrollCopy === false && modalPreview.sources.wrap.attrs.every((a) => a === 'class') &&
+        modalPreview.sources.wrap.fits;
       const visibleHits = T19_FORBIDDEN_VISIBLE.filter((tok) => modalPreview.visibleText.includes(tok));
       const rootTech = modalPreview.rootTech?.[0];
       const noVisibleEnums = visibleHits.length === 0 &&
@@ -766,7 +769,7 @@ try {
         previewAx.chartGroup && previewAx.chartGroup.role === 'group' && /^图表：/.test(previewAx.chartGroup.name) &&
         previewAx.chartSvg && ['img', 'image'].includes(previewAx.chartSvg.role) && previewAx.chartSvg.name.length > 0 &&
         previewAx.chartScroll && previewAx.chartScroll.role === 'region' && /可横向滚动查看/.test(previewAx.chartScroll.name) &&
-        previewAx.tableWrap && previewAx.tableWrap.role === 'region' && /证据来源表/.test(previewAx.tableWrap.name) &&
+        (!previewAx.tableWrap || (previewAx.tableWrap.role !== 'region' && !/证据来源表/.test(previewAx.tableWrap.name || ''))) &&
         previewAx.table && previewAx.table.role === 'table' && previewAx.table.name === '证据来源表' &&
         previewAx.toggle && previewAx.toggle.role === 'button' && /Markdown 原文预览/.test(previewAx.toggle.name) &&
         previewAx.downloadMd && previewAx.downloadMd.role === 'button' && /导出 Markdown/.test(previewAx.downloadMd.name) &&
@@ -809,7 +812,8 @@ try {
         wbTabSeq.push(info);
         if (/dossier-chart-scroll|dossier-table-wrap/.test(info.cls)) break;
       }
-      const wbReachedPreview = wbTabSeq.some((x) => /dossier-chart-scroll|dossier-table-wrap/.test(x.cls) && x.inside && x.visible && x.focusVisible);
+      const wbReachedPreview = wbTabSeq.some((x) => /dossier-chart-scroll/.test(x.cls) && x.inside && x.visible && x.focusVisible);
+      const wbTableWrapTabbed = wbTabSeq.some((x) => /dossier-table-wrap/.test(x.cls));
       const wbTabInside = wbTabSeq.every((x) => x.inside || x.id === 'btnWbClose' || x.id === 'btnWbToggle');
       // 关闭工作台
       await click('#btnWbClose');
@@ -825,12 +829,17 @@ try {
         JSON.stringify(a.items) === JSON.stringify(b.items) &&
         JSON.stringify(a.charts.map(chartCompareKey)) === JSON.stringify(b.charts.map(chartCompareKey)) &&
         JSON.stringify(a.sources.rows) === JSON.stringify(b.sources.rows) &&
+        JSON.stringify(a.sources.wrap ? { attrs: a.sources.wrap.attrs, tabindex: a.sources.wrap.tabindex, role: a.sources.wrap.role, aria: a.sources.wrap.aria, focusable: a.sources.wrap.focusable, hasScrollCopy: a.sources.wrap.hasScrollCopy } : null) ===
+          JSON.stringify(b.sources.wrap ? { attrs: b.sources.wrap.attrs, tabindex: b.sources.wrap.tabindex, role: b.sources.wrap.role, aria: b.sources.wrap.aria, focusable: b.sources.wrap.focusable, hasScrollCopy: b.sources.wrap.hasScrollCopy } : null) &&
         JSON.stringify(a.rootTech) === JSON.stringify(b.rootTech);
       const wbTruthOk = wbPreview.missing === false && wbPreview.sectionAria === '研究档案预览' &&
         wbPreview.links === 0 && wbPreview.hrefs === 0 && wbPreview.scripts === 0 &&
         wbPreview.charts.length === expectedCharts.length &&
         wbPreview.sources.count === expectedRows.length &&
         wbPreview.sources.rows.every((row, i) => JSON.stringify(row) === JSON.stringify(expectedRows[i])) &&
+        wbPreview.sources.wrap && wbPreview.sources.wrap.tabindex === null && wbPreview.sources.wrap.role === null &&
+        wbPreview.sources.wrap.aria === '' && wbPreview.sources.wrap.focusable === false &&
+        wbPreview.sources.wrap.hasScrollCopy === false && wbPreview.sources.wrap.attrs.every((a) => a === 'class') &&
         JSON.stringify(wbPreview.items) === JSON.stringify(modalPreview.items) &&
         T19_FORBIDDEN_VISIBLE.every((tok) => !wbPreview.visibleText.includes(tok)) &&
         wbPreview.fits && wbPreview.overflowDoc <= 0 && wbPreview.overflowBody <= 0 &&
@@ -838,7 +847,7 @@ try {
         wbAx.section && wbAx.section.role === 'region' && wbAx.section.name === '研究档案预览' &&
         wbAx.chartGroup && wbAx.chartGroup.role === 'group' && /^图表：/.test(wbAx.chartGroup.name) &&
         wbAx.chartSvg && ['img', 'image'].includes(wbAx.chartSvg.role) && wbAx.chartSvg.name.length > 0 &&
-        wbAx.tableWrap && wbAx.tableWrap.role === 'region' && /证据来源表/.test(wbAx.tableWrap.name) &&
+        (!wbAx.tableWrap || (wbAx.tableWrap.role !== 'region' && !/证据来源表/.test(wbAx.tableWrap.name || ''))) &&
         wbAx.table && wbAx.table.role === 'table' && wbAx.table.name === '证据来源表';
       const storagePhase1 = await evaluate("({ writes: Array.isArray(window.__storageWrites) ? window.__storageWrites.slice() : [], keys: Object.keys(localStorage).length + Object.keys(sessionStorage).length, cookie: document.cookie, netCalls: Array.isArray(window.__netCalls) ? window.__netCalls.slice() : [] })");
 
@@ -1082,9 +1091,9 @@ try {
           quick1.overflowDoc <= 0 && quick1.overflowBody <= 0 && quick1.modalOverflowX <= 0 && (quick1.clippedOverflow?.length || 0) === 0 &&
           Object.values(abnormalResults).every((x) => x.overflowDoc <= 0 && x.overflowBody <= 0 && x.modalOverflowX <= 0),
         t19aKeyboard: reachedDemo && reachedQuick && acceptSeq.length === 3 && readyFocus.dataExport === 'finalize' && readyFocus.inFinalize &&
-          reachedMdTab && reachedPreviewWrapper && modalTabSeq.every((x) => x.inside && x.visible && x.focusVisible) &&
+          reachedMdTab && reachedPreviewWrapper && !modalTableWrapTabbed && modalTabSeq.every((x) => x.inside && x.visible && x.focusVisible) &&
           modalTabSeq.filter((x) => x.dl).every((x) => x.fullInView) &&
-          afterEsc.hidden && afterEsc.dataExport === 'finalize' && afterEsc.inFinalize && wbReachedPreview && wbTabInside,
+          afterEsc.hidden && afterEsc.dataExport === 'finalize' && afterEsc.inFinalize && wbReachedPreview && !wbTableWrapTabbed && wbTabInside,
         t19aTruthAndConsistency: bundleSummaryOk && summaryPreviewOk && chartPreviewOk && sourcesPreviewOk && exportConsistentOk &&
           modalStructureOk && previewConsistent(modalPreview, wbPreview) && wbTruthOk && svgCompare.equal,
         t19aAccessibleNames: previewAxOk && wbAx.section?.name === '研究档案预览' && wbAx.chartGroup?.name?.startsWith('图表：') &&
