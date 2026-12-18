@@ -78,6 +78,14 @@ test('T-17A 左栏只复用现有 claims/evidence/numberRefs 真值，不写死�
   assert.ok(fn.includes('gate-claim-details') && fn.includes('gate-claim-summary'), '窄屏左栏主张需默认摘要折叠');
   assert.ok(fn.includes('window.innerWidth <= 420') && fn.includes('narrowGate'), '窄屏折叠仅作用于 ≤420px');
   assert.ok(fn.includes('证据卡 ${evIds.length}') && fn.includes('复算值 ${nrs.length}'), '摘要需显示证据数与复算值数');
+  assert.ok(fn.includes('gate-claim-collapse') && fn.includes('收起主张'), '展开态提供收起主张的可见摘要标签');
+  const syncStart = app.indexOf('function syncGateClaimFolding()');
+  assert.ok(syncStart >= 0, '缺少跨 420px 断点的 gateClaimDetails open 同步函数');
+  const syncEnd = app.indexOf('function syncLayout()', syncStart);
+  const syncSrc = app.slice(syncStart, syncEnd);
+  assert.ok(syncSrc.includes("window.innerWidth <= 420") && syncSrc.includes('el.open = shouldOpen'), 'resize 同步应按断点设置 claim details open');
+  const resizeStart = app.indexOf("window.addEventListener('resize'");
+  assert.ok(resizeStart >= 0 && app.slice(resizeStart, resizeStart + 900).includes('syncGateClaimFolding()'), 'resize 监听需调用折叠同步');
   // 不写死任何内置演示 ID / 数值 / 假证据
   for (const fake of ['clm-011', 'clm-012', 'fnd-003', 'ev-004', 'ev-005', 'n=395']) {
     assert.equal(fn.includes(fake), false, `左栏不得写死演示数据：${fake}`);
@@ -144,6 +152,9 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.ok(css.includes('.gate-claim-summary{display:none}'), '桌面默认隐藏移动摘要头');
   assert.match(css, /@media \(max-width:420px\)\{[\s\S]*?\.gate-claim-summary\{[^}]*display:\s*flex/, '≤420px 显示主张摘要折叠头');
   assert.ok(css.includes('.gate-claim-details:not([open]) > .gate-claim-body{display:none}'), '折叠时隐藏完整主张与证据细节');
+  assert.match(css, /@media \(max-width:420px\)\{[\s\S]*?\.gate-claim-details\[open\][^{]*\.gate-claim-summary-head[\s\S]*?display:\s*none/, '展开主张后隐藏重复状态/计数');
+  assert.match(css, /\.gate-claim-details\[open\][^{]*\.gate-claim-summary-text\{display:\s*none\}/, '展开主张后隐藏重复主张文本');
+  assert.match(css, /@media \(max-width:420px\)\{[\s\S]*?\.gate-claim-details\[open\][^{]*\.gate-claim-collapse\{display:\s*inline-flex\}/, '展开主张后保留可访问的收起标签');
 
   const { html } = buildToTemp(t);
   for (const needle of ['人工覆盖（不算系统通过）', '写理由覆盖', '接受修改', '手动改写', '带理由忽略', '查看证据链', 'gate-ev-details', '条主张引用']) {

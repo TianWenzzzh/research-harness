@@ -202,7 +202,8 @@ const view = {
   newModalResult: null,
   newModalError: null,
   routeResult: null,
-  lastMobile: false
+  lastMobile: false,
+  lastGateNarrow: false
 };
 
 // 运行前“研究任务路由/范围守卫”：纯离线确定性 UI 前置，不创建 runtime、不写事件/产物/导出。
@@ -1228,8 +1229,10 @@ function gateClaimColumnHTML() {
     return `<article class="gate-claim ${info.row}" data-gate-claim="${esc(c.id)}">` +
       `<details class="gate-claim-details" data-gate-claim-details="${esc(c.id)}"${narrowGate ? '' : ' open'}>` +
         `<summary class="gate-claim-summary">` +
-          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span><span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span></span>` +
+          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span></span>` +
           `<span class="gate-claim-summary-text">${esc(claimText)}</span>` +
+          `<span class="gate-claim-collapse">收起主张</span>` +
+          `<span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span>` +
         `</summary>` +
         `<div class="gate-claim-body">` +
           `<div class="gate-claim-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</div>` +
@@ -2027,6 +2030,14 @@ function initResizer() {
     else return;
     e.preventDefault();
     setWbWidth(next);
+  });
+}
+
+function syncGateClaimFolding() {
+  const narrow = window.innerWidth <= 420;
+  $$('#gateColClaim .gate-claim-details').forEach((el) => {
+    const shouldOpen = !narrow;
+    if (el.open !== shouldOpen) el.open = shouldOpen;
   });
 }
 
@@ -3310,6 +3321,11 @@ function bindEvents() {
       view.mobileAgentsOpen = false;
       view.lastMobile = nowMobile;
     }
+    const nowGateNarrow = window.innerWidth <= 420;
+    if (nowGateNarrow !== view.lastGateNarrow) {
+      view.lastGateNarrow = nowGateNarrow;
+      syncGateClaimFolding();
+    }
     syncLayout();
     autoSizeInput();
   });
@@ -3339,6 +3355,7 @@ function init() {
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
+  view.lastGateNarrow = window.innerWidth <= 420;
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();

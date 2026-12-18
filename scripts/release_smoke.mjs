@@ -2771,7 +2771,21 @@ async function main() {
         if (firstClaimDetail) {
           firstClaimDetail.open = true;
           const b = firstClaimDetail.querySelector('.gate-claim-body');
-          firstClaimOpen = { open: firstClaimDetail.open, bodyVisible: !!b && b.getBoundingClientRect().height > 0, bodyText: b ? b.textContent : '' };
+          const s = firstClaimDetail.querySelector('.gate-claim-summary');
+          const sh = s ? s.querySelector('.gate-claim-summary-head') : null;
+          const st = s ? s.querySelector('.gate-claim-summary-text') : null;
+          const sc = s ? s.querySelector('.gate-claim-collapse') : null;
+          firstClaimOpen = {
+            open: firstClaimDetail.open,
+            bodyVisible: !!b && b.getBoundingClientRect().height > 0,
+            bodyText: b ? b.textContent : '',
+            summaryHeight: s ? Math.round(s.getBoundingClientRect().height * 10) / 10 : 0,
+            headDisplay: sh ? getComputedStyle(sh).display : null,
+            textDisplay: st ? getComputedStyle(st).display : null,
+            collapseDisplay: sc ? getComputedStyle(sc).display : null,
+            collapseText: sc ? sc.textContent.trim() : '',
+            summaryVisibleText: s ? s.innerText.trim() : ''
+          };
           firstClaimDetail.open = false;
         }
         const findingDetails = Array.from(document.querySelectorAll('#gateCard .finding')).map((f) => {
@@ -2840,8 +2854,13 @@ async function main() {
         mobile.findingDetails.slice(0, 3).every((f, i) => f.severity === 'blocker' && (i === 0 ? f.hasBody && f.bodyVisible : !f.hasBody)) &&
         mobile.findingDetails.slice(3).every((f) => !f.hasBody);
       const mobileActionHitOk = !!mobile.actionHit && mobile.actionHit.disabled === false && mobile.actionHit.hitSelf === true && mobile.actionHit.inView === true;
+      const mobileM05Ok = !!mobile.firstClaimOpen &&
+        mobile.firstClaimOpen.summaryHeight > 0 && mobile.firstClaimOpen.summaryHeight <= 36 &&
+        mobile.firstClaimOpen.headDisplay === 'none' && mobile.firstClaimOpen.textDisplay === 'none' &&
+        mobile.firstClaimOpen.collapseDisplay !== 'none' && mobile.firstClaimOpen.collapseText.length > 0 &&
+        mobile.firstClaimOpen.summaryVisibleText.length > 0;
       const ok320 = mobileColsOk && mobileActionsOk && scrollDistanceOk && mobileEvidenceOk &&
-        mobileClaimSummaryOk && mobileFindingsFoldOk && mobileActionHitOk &&
+        mobileClaimSummaryOk && mobileFindingsFoldOk && mobileActionHitOk && mobileM05Ok &&
         mobile.overflow <= 0 && mobile.bodyOverflow <= 0 &&
         mobile.callout.includes('人工覆盖') && mobile.callout.includes('不算系统通过');
 
@@ -2856,13 +2875,110 @@ async function main() {
       return {
         ok: ok1440 && wbOpenOk && ok1366 && ok320 && mobileClickOk.findingStatus === 'resolved',
         detail: {
-          flags: { ok1440, wbOpenOk, ok1366, ok320, colsOk, widthOk, claimsOk, evidenceOk, toggleOk, decisionsOk, copyOk, colDescOk, gdClaimsOk, mobileColsOk, mobileActionsOk, scrollDistanceOk, mobileEvidenceOk, mobileClaimSummaryOk, mobileFindingsFoldOk, mobileActionHitOk, mobileClickOk: mobileClickOk.findingStatus === 'resolved' },
+          flags: { ok1440, wbOpenOk, ok1366, ok320, colsOk, widthOk, claimsOk, evidenceOk, toggleOk, decisionsOk, copyOk, colDescOk, gdClaimsOk, mobileColsOk, mobileActionsOk, scrollDistanceOk, mobileEvidenceOk, mobileClaimSummaryOk, mobileFindingsFoldOk, mobileActionHitOk, mobileM05Ok, mobileClickOk: mobileClickOk.findingStatus === 'resolved' },
           info: { ...info, claimCards: undefined, evidence: undefined, decItems: undefined },
           wbOpen,
           evToggle,
           compact,
           mobile,
           mobileClickOk
+        }
+      };
+    });
+
+    // ---------- 9b3. T-17 复验 M-03：跨 420px 断点 resize 不刷新时主张折叠/可见同步 ----------
+    await test('t17a-gate-claim-folding-resize', async () => {
+      const snapshot = () => evaluate(`(() => {
+        const gate = document.getElementById('gateCard');
+        const stream = document.getElementById('stream');
+        const firstBlocker = document.querySelector('#gateCard .finding[data-severity="blocker"]');
+        const firstId = firstBlocker?.getAttribute('data-finding');
+        const act = document.querySelector('#gateCard [data-decision-for="' + firstId + '"] .f-actions .btn');
+        const claims = Array.from(document.querySelectorAll('#gateColClaim .gate-claim')).map((art) => {
+          const d = art.querySelector('.gate-claim-details');
+          const s = d?.querySelector('.gate-claim-summary');
+          const b = d?.querySelector('.gate-claim-body');
+          return {
+            id: d?.getAttribute('data-gate-claim-details'),
+            open: d?.open ?? null,
+            summaryDisplay: s ? getComputedStyle(s).display : null,
+            bodyDisplay: b ? getComputedStyle(b).display : null,
+            bodyH: b ? Math.round(b.getBoundingClientRect().height) : 0,
+            articleH: Math.round(art.getBoundingClientRect().height),
+            visibleText: (art.innerText || '').trim(),
+            evOpens: Array.from(art.querySelectorAll('.gate-ev-details')).map((x) => x.open)
+          };
+        });
+        return {
+          width: innerWidth,
+          overflow: document.documentElement.scrollWidth - window.innerWidth,
+          bodyOverflow: document.body.scrollWidth - window.innerWidth,
+          streamOverflow: stream ? stream.scrollWidth - stream.clientWidth : 0,
+          gateWidth: gate ? Math.round(gate.getBoundingClientRect().width) : 0,
+          gridCols: getComputedStyle(document.getElementById('gateBoard')).gridTemplateColumns,
+          claims,
+          firstId,
+          dist: act && gate ? Math.round(act.getBoundingClientRect().top - gate.getBoundingClientRect().top) : null
+        };
+      })()`);
+      const noBlankAndOverflow = (s) => s.overflow <= 0 && s.bodyOverflow <= 0 && s.streamOverflow <= 0 &&
+        s.claims.length === 4 && s.claims.every((c) => c.visibleText.length > 0 && c.articleH >= 28);
+      const closedOk = (s) => noBlankAndOverflow(s) &&
+        s.gridCols.split(' ').length === 1 &&
+        s.claims.every((c) => c.open === false && c.summaryDisplay !== 'none' && c.bodyH === 0 &&
+          c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
+        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1280;
+      const openOk = (s) => noBlankAndOverflow(s) &&
+        s.claims.every((c) => c.open === true && c.summaryDisplay === 'none' && c.bodyH > 0 &&
+          c.visibleText.includes('查看证据链') && c.visibleText.includes('证据卡'));
+
+      await loadPage(320, 640);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-17A resize 320 阻断态', 15000);
+      await sleep(100);
+      const at320 = await snapshot();
+      const ok320 = closedOk(at320);
+
+      await setViewport(640, 900);
+      await sleep(180);
+      const at640 = await snapshot();
+      const ok640 = openOk(at640);
+
+      await setViewport(320, 640);
+      await sleep(180);
+      const back320 = await snapshot();
+      const okBack320 = closedOk(back320);
+
+      await setViewport(1440, 900);
+      await sleep(180);
+      const at1440 = await snapshot();
+      const ok1440 = openOk(at1440) &&
+        at1440.gridCols.split(' ').length === 3 && at1440.gateWidth >= 1100 &&
+        typeof at1440.dist === 'number' && at1440.dist <= 1280;
+
+      const evBefore = await evaluate(`(() => {
+        const d = document.querySelector('#gateColClaim .gate-ev-details');
+        if (!d) return null;
+        d.open = true;
+        return { open: d.open, id: d.getAttribute('data-gate-evidence') };
+      })()`);
+
+      await setViewport(320, 640);
+      await sleep(180);
+      const final320 = await snapshot();
+      const okFinal320 = closedOk(final320) &&
+        final320.claims[0].evOpens.length > 0 && final320.claims[0].evOpens[0] === true;
+
+      return {
+        ok: ok320 && ok640 && okBack320 && ok1440 && !!evBefore && evBefore.open && okFinal320,
+        detail: {
+          flags: { ok320, ok640, okBack320, ok1440, evPreserved: !!evBefore && evBefore.open, okFinal320 },
+          at320,
+          at640,
+          back320,
+          at1440,
+          evBefore,
+          final320
         }
       };
     });

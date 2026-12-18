@@ -741,6 +741,7 @@
   .gate-claim.is-resolved{border-left-color:var(--ok)}
   .gate-claim-details{min-width:0}
   .gate-claim-summary{display:none}
+  .gate-claim-collapse{display:none}
   .gate-claim-body{display:flex;flex-direction:column;gap:4px;min-width:0}
   .gate-claim-details:not([open]) > .gate-claim-body{display:none}
   .gate-claim-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
@@ -870,11 +871,17 @@
     .gate-col-body{padding:4px 8px;gap:4px}
     .gate-rule{padding:4px 8px}
     .gate-claim{padding:0}
-    .gate-claim-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 24px 4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
     .gate-claim-summary::-webkit-details-marker{display:none}
+    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:4px;margin-left:0}
     .gate-claim-summary-head{display:flex;flex:1 1 100%;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
     .gate-claim-counts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
     .gate-claim-summary-text{flex:1 1 100%;min-width:0;font-size:12px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gate-claim-collapse{display:none;align-items:center;font-size:12px;font-weight:600;line-height:1.45;color:var(--primary)}
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-summary-head,
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-summary-text{display:none}
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-collapse{display:inline-flex}
+    .gate-claim-details[open] > .gate-claim-summary{min-height:32px}
     .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
     .gate-claim-body{padding:8px}
     .gate-decision-item{padding:8px;gap:4px}
@@ -1302,7 +1309,8 @@ const view = {
   newModalResult: null,
   newModalError: null,
   routeResult: null,
-  lastMobile: false
+  lastMobile: false,
+  lastGateNarrow: false
 };
 
 // 运行前“研究任务路由/范围守卫”：纯离线确定性 UI 前置，不创建 runtime、不写事件/产物/导出。
@@ -2328,8 +2336,10 @@ function gateClaimColumnHTML() {
     return `<article class="gate-claim ${info.row}" data-gate-claim="${esc(c.id)}">` +
       `<details class="gate-claim-details" data-gate-claim-details="${esc(c.id)}"${narrowGate ? '' : ' open'}>` +
         `<summary class="gate-claim-summary">` +
-          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span><span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span></span>` +
+          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span></span>` +
           `<span class="gate-claim-summary-text">${esc(claimText)}</span>` +
+          `<span class="gate-claim-collapse">收起主张</span>` +
+          `<span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span>` +
         `</summary>` +
         `<div class="gate-claim-body">` +
           `<div class="gate-claim-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</div>` +
@@ -3127,6 +3137,14 @@ function initResizer() {
     else return;
     e.preventDefault();
     setWbWidth(next);
+  });
+}
+
+function syncGateClaimFolding() {
+  const narrow = window.innerWidth <= 420;
+  $$('#gateColClaim .gate-claim-details').forEach((el) => {
+    const shouldOpen = !narrow;
+    if (el.open !== shouldOpen) el.open = shouldOpen;
   });
 }
 
@@ -4410,6 +4428,11 @@ function bindEvents() {
       view.mobileAgentsOpen = false;
       view.lastMobile = nowMobile;
     }
+    const nowGateNarrow = window.innerWidth <= 420;
+    if (nowGateNarrow !== view.lastGateNarrow) {
+      view.lastGateNarrow = nowGateNarrow;
+      syncGateClaimFolding();
+    }
     syncLayout();
     autoSizeInput();
   });
@@ -4439,6 +4462,7 @@ function init() {
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
+  view.lastGateNarrow = window.innerWidth <= 420;
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();

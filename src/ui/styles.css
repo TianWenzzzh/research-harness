@@ -732,6 +732,7 @@
   .gate-claim.is-resolved{border-left-color:var(--ok)}
   .gate-claim-details{min-width:0}
   .gate-claim-summary{display:none}
+  .gate-claim-collapse{display:none}
   .gate-claim-body{display:flex;flex-direction:column;gap:4px;min-width:0}
   .gate-claim-details:not([open]) > .gate-claim-body{display:none}
   .gate-claim-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
@@ -861,11 +862,17 @@
     .gate-col-body{padding:4px 8px;gap:4px}
     .gate-rule{padding:4px 8px}
     .gate-claim{padding:0}
-    .gate-claim-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 24px 4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
     .gate-claim-summary::-webkit-details-marker{display:none}
+    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:4px;margin-left:0}
     .gate-claim-summary-head{display:flex;flex:1 1 100%;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
     .gate-claim-counts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
     .gate-claim-summary-text{flex:1 1 100%;min-width:0;font-size:12px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gate-claim-collapse{display:none;align-items:center;font-size:12px;font-weight:600;line-height:1.45;color:var(--primary)}
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-summary-head,
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-summary-text{display:none}
+    .gate-claim-details[open] > .gate-claim-summary .gate-claim-collapse{display:inline-flex}
+    .gate-claim-details[open] > .gate-claim-summary{min-height:32px}
     .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
     .gate-claim-body{padding:8px}
     .gate-decision-item{padding:8px;gap:4px}
