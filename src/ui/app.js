@@ -6,9 +6,8 @@ import { BUILT_IN_INPUTS } from './generated-data.js';
 import { ResearchRuntime, WORKFLOW_STEPS } from '../harness/runtime.js';
 import { compareRuns } from '../harness/replay.js';
 import { CATEGORY_LABELS } from '../harness/evidence.js';
-import { parseCsv } from '../harness/csv.js';
-import { coerceNumber, describeNumeric } from '../harness/stats.js';
 import { routeQuestion as routeText } from './routing.js';
+import { buildQuickProfile, renderQuickProfileExtrasHTML } from './quick-profile.js';
 import { renderDossierPreviewHTML } from './dossier-preview.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
@@ -2728,6 +2727,16 @@ function handleDownload(name) {
   }
 }
 
+function downloadQuickProfileReport() {
+  const r = view.newModalResult;
+  if (!r || typeof r.reportMarkdown !== 'string' || r.reportMarkdown === '') {
+    showToast('暂无可导出的画像报告');
+    return;
+  }
+  downloadTextFile(r.reportFile || 'quick-profile-report.md', r.reportMarkdown, 'text/markdown;charset=utf-8');
+  showToast('已导出画像报告（浏览器内生成）');
+}
+
 // ---------------- 回放 ----------------
 
 function runReplay() {
@@ -2981,9 +2990,10 @@ function renderNewModal() {
           techDetailsHTML(['路由 local_profile（仅本地画像）', '材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'])
         : `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
           techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
+      const extras = (quick || r.quick) && Array.isArray(r.charts) ? renderQuickProfileExtrasHTML(r) : '';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
         `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
-        `<div style="margin-top:8px">${stats}</div>` + note;
+        `<div style="margin-top:8px">${stats}</div>` + extras + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
         `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>` +
@@ -3033,40 +3043,8 @@ function restoreNewFields(q, csv, notes) {
   if (nEl) nEl.value = notes;
 }
 
-function profileFromCsv(csv) {
-  let table;
-  try {
-    table = parseCsv(csv, { delimiter: 'auto', hasHeader: true });
-  } catch (err) {
-    return { ok: false, error: `CSV 解析失败：${err && err.message ? err.message : String(err)}` };
-  }
-  if (!table.columns.length || table.rowCount === 0) {
-    return { ok: false, error: 'CSV 没有可解析的数据行或表头；请检查格式。' };
-  }
-  const columns = table.columns.map((name) => {
-    const values = table.rows.map((row) => row[name]);
-    const nonMissing = values.filter((v) => !(v === null || v === undefined || String(v).trim() === ''));
-    const numeric = nonMissing.length > 0 && nonMissing.every((v) => coerceNumber(v) !== null);
-    const missingCount = numeric
-      ? values.filter((v) => coerceNumber(v) === null).length
-      : values.filter((v) => v === null || v === undefined || String(v).trim() === '').length;
-    return {
-      name,
-      type: numeric ? 'numeric' : 'categorical',
-      missingCount,
-      uniqueCount: new Set(nonMissing.map((v) => String(v))).size,
-      values,
-      numeric
-    };
-  });
-  const stats = columns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
-  return {
-    ok: true,
-    rowCount: table.rowCount,
-    columnCount: table.columnCount,
-    columns: columns.map(({ name, type, missingCount, uniqueCount }) => ({ name, type, missingCount, uniqueCount })),
-    stats
-  };
+function profileFromCsv(csv, question) {
+  return buildQuickProfile(csv, question);
 }
 
 function submitNewResearch() {
@@ -3081,14 +3059,16 @@ function submitNewResearch() {
   if (quick) {
     if (!csv) {
       view.newModalError = '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。';
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       focusCsv();
       return;
     }
-    const profile = profileFromCsv(csv);
+    const profile = profileFromCsv(csv, q || '本地 CSV 数据');
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       focusCsv();
@@ -3103,7 +3083,13 @@ function submitNewResearch() {
       rowCount: profile.rowCount,
       columnCount: profile.columnCount,
       columns: profile.columns,
-      stats: profile.stats
+      stats: profile.stats,
+      summary: profile.summary,
+      status: profile.status,
+      statusText: profile.statusText,
+      charts: profile.charts,
+      reportMarkdown: profile.reportMarkdown,
+      reportFile: 'quick-profile-report.md'
     };
     renderNewModal();
     restoreNewFields(rawQ, rawCsv, rawNotes);
@@ -3122,6 +3108,7 @@ function submitNewResearch() {
     const profile = profileFromCsv(csv);
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       return;
@@ -3201,10 +3188,14 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
       '[data-load-demo],[data-quick-profile],[data-route-action],[data-goto-artifact],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
-      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
+      '[data-export],[data-download],[data-profile-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-profile-download')) {
+      downloadQuickProfileReport();
+      return;
+    }
     if (target.hasAttribute('data-quick-profile')) {
       openQuickProfileModal(target);
       return;

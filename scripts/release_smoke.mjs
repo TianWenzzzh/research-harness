@@ -3993,9 +3993,41 @@ async function main() {
           evidenceCards: document.querySelectorAll('#streamInner [data-card="evidence"]').length,
           reviewCards: document.querySelectorAll('#streamInner [data-card="review"]').length,
           exportButtons: document.querySelectorAll('#localResult [data-export], #localResult [data-download], #exportModal [data-download]').length,
+          extras: Boolean(el?.querySelector('.quick-profile-extras')),
+          extrasStatus: el?.querySelector('.quick-profile-extras [role="status"]')?.textContent || '',
+          extrasSummary: Boolean(el?.querySelector('.quick-profile-extras [aria-label="画像摘要"]')),
+          chartCount: el ? el.querySelectorAll('.dossier-chart').length : 0,
+          charts: Array.from(el?.querySelectorAll('.dossier-chart') || []).map((f) => {
+            const svg = f.querySelector('svg');
+            return {
+              groupAria: f.getAttribute('aria-label') || '',
+              svgRole: svg?.getAttribute('role') || '',
+              svgAria: svg?.getAttribute('aria-label') || '',
+              hasTitle: Boolean(svg?.querySelector('title')),
+              hasDesc: Boolean(svg?.querySelector('desc')),
+              text: svg?.textContent || ''
+            };
+          }),
+          profileBtn: (() => {
+            const b = el?.querySelector('[data-profile-download]');
+            return b ? { file: b.getAttribute('data-profile-download'), aria: b.getAttribute('aria-label') || '', text: b.textContent.trim() } : null;
+          })(),
+          links: (el?.querySelectorAll('a[href]') || []).length,
           storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
         };
       })()`);
+      const chartText = result.charts.map((c) => c.text).join('\n');
+      const chartsOk = result.extras && result.extrasSummary && result.chartCount >= 2 &&
+        result.charts.length === result.chartCount &&
+        result.charts.every((c) => c.groupAria.startsWith('图表：') && c.svgRole === 'img' && c.svgAria.length > 0 &&
+          c.hasTitle && c.hasDesc && /n\s*=\s*3/.test(c.text) && !/https?:\/\/|<script|@font-face|Math\.random/i.test(c.text)) &&
+        chartText.includes('score') && chartText.includes('hours') &&
+        chartText.includes('13.50') && chartText.includes('5.00') &&
+        chartText.includes('2/3') && chartText.includes('缺失 1') &&
+        result.extrasStatus.includes('已从 3 行 × 3 列计算画像') &&
+        result.profileBtn && result.profileBtn.file === 'quick-profile-report.md' &&
+        result.profileBtn.aria.includes('导出画像报告') && result.profileBtn.text.includes('导出画像报告') &&
+        result.links === 0;
       const resultOk = result.text.includes('用户材料') && result.text.includes('3 行 × 3 列') &&
         result.text.includes('score') && result.text.includes('hours') && result.text.includes('均值') &&
         result.text.includes('以上仅为本地数据画像与描述统计，不构成证据链研究，也不包含证据卡、引用、审稿或 7 阶段；证据链研究当前离线不可用，P1 可选云端适配器路线待提供。') &&
@@ -4003,8 +4035,24 @@ async function main() {
         result.xss === null && result.img === false && result.script === false &&
         result.statusChip.includes('待运行') && result.progress === '0 / 7 完成' && result.welcomeVisible &&
         result.planCards === 0 && result.evidenceCards === 0 && result.reviewCards === 0 &&
-        result.exportButtons === 0 && result.storage === 0;
+        result.exportButtons === 0 && result.storage === 0 && chartsOk;
       await contrast('quick-profile-result-1440');
+      // T-19B 导出画像报告：浏览器内生成并下载
+      await click('#localResult [data-profile-download]');
+      await waitForFile(join(downloadDir, 'quick-profile-report.md'), 8000);
+      await sleep(200);
+      const reportText = readFileSync(join(downloadDir, 'quick-profile-report.md'), 'utf8');
+      const reportOk = reportText.includes('# 本地数据画像报告') &&
+        reportText.includes('3 行 × 3 列') && reportText.includes('score') && reportText.includes('hours') &&
+        reportText.includes('13.50') && reportText.includes('5.00') &&
+        reportText.includes('<svg') && reportText.includes('## 4. 确定性内联 SVG 图表') &&
+        reportText.includes('学习时间与成绩') && reportText.includes('不构成证据链研究') && reportText.includes('7 阶段') &&
+        !reportText.includes('<img') && !reportText.includes('<script') &&
+        !/localStorage|sessionStorage|https?:\/\/|@font-face|@import/i.test(reportText);
+      const afterDownload = await evaluate(`({
+        storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length,
+        xss: window.__t15cXss ?? null
+      })`);
       await click('#newCancel');
       await waitFor(`document.getElementById('newModal').hidden`, '关闭快速画像');
       const afterClose = await evaluate(`({
@@ -4030,14 +4078,88 @@ async function main() {
         ok: modalOk &&
           emptyErr.text === '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。' && emptyErr.role === 'alert' && emptyErr.activeId === 'newCsv' &&
           noRowsErr.text === 'CSV 没有可解析的数据行或表头；请检查格式。' && noRowsErr.activeId === 'newCsv' && noRowsErr.csvValue === 'id,score,hours' &&
-          resultOk && afterClose.activeId === 'btnQuickProfile' && afterClose.storage === 0 && afterClose.modalResultGone &&
+          resultOk && reportOk && afterDownload.storage === 0 && afterDownload.xss === null &&
+          afterClose.activeId === 'btnQuickProfile' && afterClose.storage === 0 && afterClose.modalResultGone &&
           legacy.title === '新建研究 · 本地数据画像（最小能力）' &&
           legacy.sub.startsWith('输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计') &&
           legacy.labels.join('|') === '研究问题（必填）|粘贴 CSV（可选，第一行表头，逗号/分号分隔）|粘贴资料 / 笔记（可选）' &&
           legacy.hasNotes === true && legacy.submit === '生成基础产物（本地）' && legacy.closeLabel === '关闭新建研究' &&
           legacy.activeId === 'newQuestion',
-        detail: { modal, emptyErr, noRowsErr, result: { ...result, text: result.text.slice(0, 260) }, afterClose, legacy }
+        detail: { modal, emptyErr, noRowsErr, result: { ...result, text: result.text.slice(0, 260), charts: result.charts.map((c) => ({ ...c, text: c.text.slice(0, 100) })) }, report: reportText.slice(0, 200), reportOk, afterDownload, afterClose, legacy }
       };
+    });
+
+    await test('t19b-quick-profile-responsive-and-abnormal', async () => {
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of [[1366, 768], [640, 800], [320, 640]]) {
+        await loadPage(w, h);
+        await click('#btnQuickProfile');
+        await waitFor(`!document.getElementById('newModal').hidden`, `T-19B ${w} 快速画像弹窗`, 8000);
+        await setTextArea('#newCsv', 'score,hours,group\n12,3,A\n15,5,A\n18,7,B\n');
+        await click('#newSubmit');
+        await waitFor(`Boolean(document.querySelector('#localResult .quick-profile-extras'))`, `T-19B ${w} 画像增强`, 8000);
+        await sleep(120);
+        const info = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const extras = document.querySelector('#localResult .quick-profile-extras');
+          const charts = Array.from(document.querySelectorAll('#localResult .dossier-chart'));
+          const svgs = charts.map((c) => c.querySelector('svg'));
+          const btn = document.querySelector('#localResult [data-profile-download]');
+          const br = btn ? btn.getBoundingClientRect() : null;
+          return {
+            extras: Boolean(extras),
+            charts: charts.length,
+            svgsOk: svgs.length === charts.length && svgs.every((s) => s && s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').includes('n = 3')),
+            status: extras?.querySelector('[role="status"]')?.textContent || '',
+            btnVisible: !!br && br.width > 0 && br.height > 0 && br.left >= -1 && br.right <= innerWidth + 1,
+            btnAria: btn?.getAttribute('aria-label') || '',
+            btnFile: btn?.getAttribute('data-profile-download') || '',
+            chartFit: charts.every((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; }),
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth,
+            modalOverflowX: modal ? modal.scrollWidth - modal.clientWidth : 0,
+            links: (document.querySelectorAll('#localResult a[href]') || []).length,
+            storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+          };
+        })()`);
+        if (w === 320) await contrast('t19b-quick-profile-320');
+        // 无数值列：明确状态 + 仅覆盖图，不伪造均值图
+        await setTextArea('#newCsv', 'name,city\nAlice,Beijing\nBob,Shanghai\n');
+        await click('#newSubmit');
+        await waitFor(`document.querySelector('#localResult .qp-status')?.textContent.includes('未检测到')`, `T-19B ${w} 无数值列状态`, 8000);
+        const abnormal = await evaluate(`({
+          status: document.querySelector('#localResult .qp-status')?.textContent || '',
+          charts: document.querySelectorAll('#localResult .dossier-chart').length,
+          noMeans: !Array.from(document.querySelectorAll('#localResult .dossier-chart svg')).some((s) => (s.getAttribute('aria-label') || '').includes('数值字段均值')),
+          text: document.getElementById('localResult')?.innerText || '',
+          storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+        })`);
+        // 仅表头：报错并清理旧结果，不残留旧画像
+        await setTextArea('#newCsv', 'id,score');
+        await click('#newSubmit');
+        await waitFor(`document.querySelector('#newModal .form-error')?.textContent.includes('没有可解析的数据行')`, `T-19B ${w} 仅表头错误`, 8000);
+        const headerOnly = await evaluate(`({
+          error: document.querySelector('#newModal .form-error')?.textContent || '',
+          role: document.querySelector('#newModal .form-error')?.getAttribute('role'),
+          resultGone: !document.getElementById('localResult'),
+          storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+        })`);
+        const ok = info.extras && info.charts >= 2 && info.svgsOk &&
+          info.status.includes('已从 3 行 × 3 列计算画像') &&
+          info.btnVisible && info.btnAria.includes('导出画像报告') && info.btnFile === 'quick-profile-report.md' &&
+          info.chartFit && info.overflowDoc <= 0 && info.overflowBody <= 0 && info.modalOverflowX <= 0 &&
+          info.links === 0 && info.storage === 0 &&
+          abnormal.status.includes('未检测到') && abnormal.charts >= 1 && abnormal.noMeans &&
+          abnormal.text.includes('没有可计算描述统计的数值列') && abnormal.storage === 0 &&
+          headerOnly.error === 'CSV 没有可解析的数据行或表头；请检查格式。' && headerOnly.role === 'alert' &&
+          headerOnly.resultGone && headerOnly.storage === 0;
+        results[`${w}x${h}`] = { ok, info, abnormal: { ...abnormal, text: abnormal.text.slice(0, 140) }, headerOnly };
+        if (!ok) okAll = false;
+        await click('#newCancel');
+        await waitFor(`document.getElementById('newModal').hidden`, `T-19B ${w} 关闭快速画像`, 8000);
+      }
+      return { ok: okAll, detail: results };
     });
 
     await test('t15d-quick-profile-preserves-workbench-1440', async () => {
