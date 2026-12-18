@@ -55,6 +55,7 @@
   button{cursor:pointer;background:none;border:0;padding:0}
   button:disabled{cursor:not-allowed}
   :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+  #gateTitle:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
   h1,h2,h3,h4,h5,p,ul,ol,dl,dd,dt{margin:0}
   ul,ol{padding:0;list-style:none}
   textarea{font-family:inherit}
@@ -405,7 +406,7 @@
   .ev-mini{border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 8px;background:var(--surface-2);min-width:0}
   .ev-mini .ev-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
   .ev-mini .ev-id{font-family:var(--mono);font-size:12px;color:var(--muted)}
-  .ev-mini h4{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:4px;word-break:break-word}
+  .ev-mini h3{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:4px;word-break:break-word}
   .ev-mini p{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word}
   .tag{display:inline-flex;align-items:center;font-size:12px;font-weight:600;line-height:1.6;padding:0 4px;border-radius:4px;border:1px solid var(--border);background:var(--surface-3);color:var(--text-2);white-space:nowrap}
   .tag.demo{background:var(--surface-3);color:var(--text-2);border-color:var(--border)}
@@ -1032,7 +1033,7 @@
 
 </style>
 </head>
-<body>
+<body tabindex="-1">
 <div class="app wb-closed" id="app">
 
   <aside class="sidebar" id="sidebar" aria-label="导航与科研 Agent 列表">
@@ -1186,8 +1187,13 @@ function fmt(value, digits = 2) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value < 0.001) return '< 0.001';
+  if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
+}
+
+function fmtPExpression(value) {
+  const text = fmtP(value);
+  return text.startsWith('<') ? `p ${text}` : `p = ${text}`;
 }
 
 function truncate(text, max) {
@@ -1353,6 +1359,9 @@ const view = {
   modalOpen: false,
   modalTrigger: null,
   modalTriggerKind: null,
+  modalIsolation: false,
+  modalIsolationPriorAriaHidden: null,
+  modalIsolationPriorInert: false,
   exportData: null,
   replayResult: null,
   finalizedUi: false,
@@ -2055,7 +2064,7 @@ function routeResultHTML() {
   ).join('');
   const accentClass = r.route === 'evidence_chain_research' ? 'route-warn' : 'route-neutral';
   return `<section id="routeResult" class="route-card ${accentClass}" data-route="${esc(r.route)}" role="region" aria-labelledby="routeResultTitle" aria-describedby="routeResultReason">` +
-    `<div class="route-head"><span class="route-tag">${esc(copy.tag)}</span><h3 class="route-title" id="routeResultTitle" tabindex="-1">${esc(copy.title)}</h3></div>` +
+    `<div class="route-head"><span class="route-tag">${esc(copy.tag)}</span><h2 class="route-title" id="routeResultTitle" tabindex="-1">${esc(copy.title)}</h2></div>` +
     `<p class="route-reason" id="routeResultReason">${esc(copy.reason)}</p>` +
     `<p class="route-extra">${esc(copy.extra)}</p>` +
     `<div class="route-actions">${actions}</div>` +
@@ -2067,7 +2076,7 @@ function routeReceiptHTML() {
   const r = view.routeResult;
   if (!r || r.route !== 'builtin_demo') return '';
   return `<section id="routeReceipt" class="route-card route-receipt" role="status" aria-live="polite" aria-label="路由结果：内置证据链演示">` +
-    `<div class="route-head"><span class="route-tag">已路由</span><h3 class="route-title">${esc(ROUTE_RECEIPT_COPY.title)}</h3></div>` +
+    `<div class="route-head"><span class="route-tag">已路由</span><h2 class="route-title">${esc(ROUTE_RECEIPT_COPY.title)}</h2></div>` +
     `<p class="route-reason">${esc(ROUTE_RECEIPT_COPY.reason)}</p>` +
     `<div class="route-actions"><button type="button" class="route-btn" data-route-action="scroll-plan">查看演示范围</button></div>` +
     techDetailsHTML([`route builtin_demo`, `reason ${r.reasonCode}`, '已进入内置演示；路由回执不写入事件/产物/导出']) +
@@ -2138,7 +2147,7 @@ function planCardHTML() {
   return `<article class="msg" data-card="plan" id="planCard">${roleAvatar(0)}` +
     `<div class="msg-main">${msgHead(0, '01', stChip)}` +
     `<div class="msg-card">` +
-    `<h3 class="plan-q" id="planQuestion" tabindex="-1">${esc(question)}</h3>` +
+    `<h2 class="plan-q" id="planQuestion" tabindex="-1">${esc(question)}</h2>` +
     `<dl class="scope-grid">` +
     `<div><dt>研究对象 / 范围</dt><dd>${esc(scopeText)}</dd></div>` +
     `<div><dt>交付物</dt><dd>${esc(deliverable)}</dd></div>` +
@@ -2169,7 +2178,7 @@ function evidenceCardHTML() {
   const parts = Object.entries(counts).map(([cat, n]) => `${n} 张${categoryLabel(cat)}`);
   const items = cards.map((c) => `<div class="ev-mini">` +
     `<div class="ev-top">${tagHtml(categoryLabel(c.category), categoryTagClass(c.category))}</div>` +
-    `<h4>${esc(c.title)}</h4><p>${esc(c.quote)}</p></div>`).join('');
+    `<h3>${esc(c.title)}</h3><p>${esc(c.quote)}</p></div>`).join('');
   const art = latestArtifact('evidence_set');
   return `<article class="msg" data-card="evidence">${roleAvatar(1)}` +
     `<div class="msg-main">${msgHead(1, '02', chipHtml('已完成', 'ok'))}` +
@@ -2197,7 +2206,7 @@ function analysisCardHTML() {
   rows.push(`<tr><td>G3 均值 / 中位数 / 样本标准差</td><td class="num">${fmt(summary.mean)} / ${fmt(summary.median)} / ${fmt(summary.stdev)}</td><td>范围 ${esc(summary.min ?? '—')}–${esc(summary.max ?? '—')}</td></tr>`);
   for (const key of corrKeys) {
     const c = a.correlations[key];
-    rows.push(`<tr><td>r（${esc(key)} × ${esc(a.target || 'G3')}）</td><td class="num">${fmt(c.r, 3)}</td><td>n = ${esc(c.n)} · p = ${esc(fmtP(c.pValue))} · 缺失对 ${esc(c.missingPairs ?? '—')} · 关联非因果</td></tr>`);
+    rows.push(`<tr><td>r（${esc(key)} × ${esc(a.target || 'G3')}）</td><td class="num">${fmt(c.r, 3)}</td><td>n = ${esc(c.n)} · ${esc(fmtPExpression(c.pValue))} · 缺失对 ${esc(c.missingPairs ?? '—')} · 关联非因果</td></tr>`);
   }
   const prov = profile?.payload?.provenance || a.provenance || {};
   const sourceLine = prov.citation ? truncate(prov.citation, 120) : (prov.datasetPath || '数据来源见来源清单');
@@ -2428,7 +2437,7 @@ function gateDecisionColumnHTML() {
     const isOpenMajor = f.severity !== 'blocker' && f.status === 'open';
     const isOverride = f.status === 'overridden' || decision?.action === 'override';
     const claimText = plainTechText(claim?.text || '—');
-    const claimLine = `<p class="gd-claim"><strong>涉及主张：</strong>${esc(claimText)}</p>`;
+    const claimLine = `<p class="gd-claim" id="gd-claim-${esc(f.id)}"><strong>涉及主张：</strong>${esc(claimText)}</p>`;
     const actionCtx = `${cat}${f.claimId ? `（${f.claimId}）` : ''}`;
     let body = '';
     if (isOpenBlocker) {
@@ -2459,7 +2468,7 @@ function gateDecisionColumnHTML() {
     const statusLabel = isOverride ? '人工覆盖，不算系统通过' : info.label;
     const headStatus = isOverride ? '' : tagHtml(info.label, info.cls, 'f-status');
     const stateCls = isOverride ? ' is-override' : (f.status === 'resolved' ? ' is-done' : '');
-    return `<section class="gate-decision-item${stateCls}" data-decision-for="${esc(f.id)}" data-decision-severity="${esc(f.severity)}" data-decision-status="${esc(f.status)}" aria-label="${esc(`处理 ${cat}${f.claimId ? `（${f.claimId}）` : ''}：${statusLabel}${claim ? `；涉及主张：${claimText}` : ''}`)}">` +
+    return `<section class="gate-decision-item${stateCls}" data-decision-for="${esc(f.id)}" data-decision-severity="${esc(f.severity)}" data-decision-status="${esc(f.status)}" aria-label="${esc(`处理 ${cat}${f.claimId ? `（${f.claimId}）` : ''}：${statusLabel}`)}" aria-describedby="gd-claim-${esc(f.id)}">` +
       `<div class="gd-head"><span class="gd-cat">${esc(cat)}</span>${headStatus}</div>` +
       body + claimLine + `</section>`;
   }).join('');
@@ -2501,7 +2510,7 @@ function gateCardHTML() {
     `</section>` +
     `</div>`;
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
-    `<div class="msg-main"><div class="msg-head"><b>人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
+    `<div class="msg-main"><div class="msg-head"><b id="gateTitle" tabindex="-1">人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
     `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${board}</div></div></article>`;
 }
 
@@ -3271,6 +3280,26 @@ function setDrawerTabOrder(container, tabbable) {
   });
 }
 
+function syncModalBackgroundIsolation() {
+  const app = $('#app');
+  if (!app) return;
+  const shouldIsolate = !!(view.modalOpen || view.newModalOpen);
+  if (shouldIsolate && !view.modalIsolation) {
+    view.modalIsolationPriorAriaHidden = app.getAttribute('aria-hidden');
+    view.modalIsolationPriorInert = app.hasAttribute('inert');
+    app.setAttribute('inert', '');
+    app.setAttribute('aria-hidden', 'true');
+    view.modalIsolation = true;
+  } else if (!shouldIsolate && view.modalIsolation) {
+    if (!view.modalIsolationPriorInert) app.removeAttribute('inert');
+    if (view.modalIsolationPriorAriaHidden == null) app.removeAttribute('aria-hidden');
+    else app.setAttribute('aria-hidden', view.modalIsolationPriorAriaHidden);
+    view.modalIsolation = false;
+    view.modalIsolationPriorAriaHidden = null;
+    view.modalIsolationPriorInert = false;
+  }
+}
+
 function syncDrawerAccessibility() {
   const mobile = isMobile();
   const sidebar = $('#sidebar');
@@ -3458,6 +3487,18 @@ function clearRunTimer() {
   }
 }
 
+function focusGateEntry() {
+  const title = document.getElementById('gateTitle');
+  if (title) {
+    try { title.focus({ preventScroll: true }); } catch { title.focus(); }
+    return;
+  }
+  const head = document.querySelector('#gateCard .finding-head');
+  if (head) {
+    try { head.focus({ preventScroll: true }); } catch { head.focus(); }
+  }
+}
+
 function enterBlocked() {
   const s = snap();
   view.uiPhase = 'waiting_human';
@@ -3478,6 +3519,7 @@ function enterBlocked() {
     if (ann) ann.textContent = `审稿拦下 ${open.length} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。`;
   }
   renderAll();
+  focusGateEntry();
 }
 
 function advanceOneStep() {
@@ -3800,6 +3842,7 @@ function openExportModal(kind, triggerEl) {
   const modal = $('#exportModal');
   const closeBtn = document.getElementById('btnCloseModal');
   if (closeBtn) closeBtn.focus();
+  syncModalBackgroundIsolation();
   if (modal) {
     modal.scrollTop = 0;
     const body = modal.querySelector('.modal-body');
@@ -3861,6 +3904,7 @@ function closeExportModal() {
   view.modalOpen = false;
   modal.hidden = true;
   modal.innerHTML = '';
+  syncModalBackgroundIsolation();
   const kind = view.modalTriggerKind;
   const prior = view.modalTrigger;
   view.modalTrigger = null;
@@ -4062,6 +4106,7 @@ function openNewModal(triggerEl) {
   renderNewModal();
   const q = $('#newQuestion');
   if (q) q.focus();
+  syncModalBackgroundIsolation();
 }
 
 function openQuickProfileModal(triggerEl) {
@@ -4081,6 +4126,7 @@ function openQuickProfileModal(triggerEl) {
   renderNewModal();
   const csv = $('#newCsv');
   if (csv) csv.focus();
+  syncModalBackgroundIsolation();
 }
 
 function closeNewModal() {
@@ -4091,6 +4137,7 @@ function closeNewModal() {
   const modal = $('#newModal');
   modal.hidden = true;
   modal.innerHTML = '';
+  syncModalBackgroundIsolation();
   const trigger = view.newModalTrigger;
   view.newModalTrigger = null;
   view.newModalMode = 'new';
@@ -4320,6 +4367,7 @@ function resetDemo(showMsg) {
     modal.innerHTML = '';
   }
   if (view.newModalOpen) closeNewModal();
+  syncModalBackgroundIsolation();
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
@@ -4809,6 +4857,7 @@ const { ContextAssembler } = __require("src/harness/context.js");
 const { GateManager, GateError } = __require("src/harness/gates.js");
 const { createBuiltInToolset } = __require("src/harness/toolset.js");
 const { exportRunBundle, ExportError } = __require("src/harness/export.js");
+const { dedupeLimitations } = __require("src/harness/limitations.js");
 const { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
 const { compareRuns } = __require("src/harness/replay.js");
 const { parseCsv } = __require("src/harness/csv.js");
@@ -5666,7 +5715,7 @@ class ResearchRuntime {
         push(card.limitations);
       }
     }
-    return limits;
+    return dedupeLimitations(limits);
   }
 
   snapshot() {
@@ -9237,7 +9286,8 @@ __modules["src/harness/export.js"] = function(__require) {
 const { CATEGORY_LABELS } = __require("src/harness/evidence.js");
 const { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
 const { validateGateDecision } = __require("src/harness/gates.js");
-const { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } = __require("src/harness/dossier-content.js");
+const { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary, verificationLevelLabelFor } = __require("src/harness/dossier-content.js");
+const { dedupeLimitations } = __require("src/harness/limitations.js");
 
 const SCHEMA_VERSION = '0.2.1';
 
@@ -9269,7 +9319,6 @@ function fmtNum(value, digits = 4) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value === 0) return '< 0.0001';
   if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
 }
@@ -9351,12 +9400,7 @@ function buildRunBundle({
     out.at = event.at;
     return out;
   });
-  const uniqueLimitations = [];
-  for (const item of limitations) {
-    if (typeof item === 'string' && item.trim() !== '' && !uniqueLimitations.includes(item)) {
-      uniqueLimitations.push(item);
-    }
-  }
+  const uniqueLimitations = dedupeLimitations(limitations);
   const bundle = {
     schemaVersion: SCHEMA_VERSION,
     engineVersion,
@@ -9592,8 +9636,12 @@ function renderDossierMarkdown(bundle) {
 
   lines.push('## 8. 已知局限');
   lines.push('');
-  for (const lim of bundle.limitations ?? []) {
-    lines.push(`- ${lim}`);
+  if (Array.isArray(bundle.limitations) && bundle.limitations.length > 0) {
+    for (const lim of bundle.limitations) {
+      lines.push(`- ${lim}`);
+    }
+  } else {
+    lines.push('（无已知局限）');
   }
   lines.push('');
 
@@ -9646,7 +9694,7 @@ function renderDossierMarkdown(bundle) {
   lines.push(`- 主张数：${vs.claimCount}（supported ${vs.claimVerification?.supported ?? 0}；weak ${vs.claimVerification?.weak ?? 0}；needs_evidence ${vs.claimVerification?.needs_evidence ?? 0}；unsupported ${vs.claimVerification?.unsupported ?? 0}；contradicted ${vs.claimVerification?.contradicted ?? 0}；not_checked ${vs.claimVerification?.not_checked ?? 0}）`);
   lines.push(`- 审稿发现：共 ${vs.findings?.total ?? 0} 条（blocker ${vs.findings?.bySeverity?.blocker ?? 0}、major ${vs.findings?.bySeverity?.major ?? 0}、minor ${vs.findings?.bySeverity?.minor ?? 0}）；open ${vs.findings?.open ?? 0}、resolved ${vs.findings?.resolved ?? 0}、overridden ${vs.findings?.overridden ?? 0}、dismissed_with_reason ${vs.findings?.dismissedWithReason ?? 0}`);
   lines.push(`- 人工决定：${vs.decisionsCount} 条（accept_fix ${vs.decisionsByAction?.accept_fix ?? 0}、edit ${vs.decisionsByAction?.edit ?? 0}、override ${vs.decisionsByAction?.override ?? 0}、request_more ${vs.decisionsByAction?.request_more ?? 0}）`);
-  lines.push(`- 验证级别：${vs.verificationLevelLabel}；${vs.verificationLevelNote}`);
+  lines.push(`- 验证级别：${verificationLevelLabelFor(vs.replay && typeof vs.replay === 'object' ? vs.replay : { status: vs.replayStatus })}；${vs.verificationLevelNote ?? '未做 L3/L4（定义待负责人/外部资料确认）'}`);
   lines.push(`- 确定性校验：session=${vs.checks?.session ?? 'unknown'}；claims=${vs.checks?.claims ?? 'unknown'}；provenance=${vs.checks?.provenance ?? 'unknown'}；analysis=${vs.checks?.analysis ?? 'unknown'}`);
   lines.push(`- 回放状态：${vs.replay?.status ?? 'unknown'}（${vs.replayStatusLabel ?? '—'}；模式 ${vs.replay?.mode ?? '—'}；比较 artifacts ${vs.replay?.comparedArtifacts ?? '—'}、events ${vs.replay?.comparedEvents ?? '—'}、claims ${vs.replay?.comparedClaims ?? '—'}、findings ${vs.replay?.comparedFindings ?? '—'}、decisions ${vs.replay?.comparedDecisions ?? '—'}）`);
   if (vs.replay?.note) lines.push(`- 回放说明：${vs.replay.note}`);
@@ -9894,6 +9942,187 @@ function exportRunBundle({
 }
 
 return { SCHEMA_VERSION, ExportError, buildRunBundle, renderDossierMarkdown, serializeRunBundle, exportRunBundle };
+};
+
+__modules["src/harness/limitations.js"] = function(__require) {
+'use strict';
+// 确定性局限去重/合并：纯函数、无随机/网络/时间依赖。
+// 对近似重复（字符 n-gram / 子序列相似度）做合并；合并时保留较长文本并补齐未被覆盖的子句，
+// 避免丢失彼此不同的真实风险；同一对象在调用之间保持顺序稳定。
+
+const ID_TOKEN_RE = /\b[a-z][a-z0-9]*-\d+\b/gi;
+const THRESHOLD = 0.42;
+const CLAUSE_COVER_THRESHOLD = 0.58;
+
+function normalize(text) {
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/[\s，。；、：（）()「」“”"'·.,;:!?\-—–_/\\]+/g, '');
+}
+
+function ngrams(text, size) {
+  const s = normalize(text);
+  const out = new Set();
+  for (let i = 0; i <= s.length - size; i++) out.add(s.slice(i, i + size));
+  return out;
+}
+
+function jaccard(a, b, size) {
+  const A = ngrams(a, size);
+  const B = ngrams(b, size);
+  let inter = 0;
+  for (const x of A) if (B.has(x)) inter += 1;
+  const union = A.size + B.size - inter;
+  return union === 0 ? 1 : inter / union;
+}
+
+function lcsRatio(a, b) {
+  const A = normalize(a);
+  const B = normalize(b);
+  if (A.length + B.length === 0) return 1;
+  let prev = new Uint16Array(B.length + 1);
+  for (let i = 1; i <= A.length; i++) {
+    const cur = new Uint16Array(B.length + 1);
+    for (let j = 1; j <= B.length; j++) {
+      cur[j] = A[i - 1] === B[j - 1] ? prev[j - 1] + 1 : Math.max(prev[j], cur[j - 1]);
+    }
+    prev = cur;
+  }
+  return (2 * prev[B.length]) / (A.length + B.length);
+}
+
+function editRatio(a, b) {
+  const A = normalize(a);
+  const B = normalize(b);
+  const maxLen = Math.max(A.length, B.length);
+  if (maxLen === 0) return 1;
+  let prev = new Uint16Array(B.length + 1);
+  for (let j = 0; j <= B.length; j++) prev[j] = j;
+  for (let i = 1; i <= A.length; i++) {
+    const cur = new Uint16Array(B.length + 1);
+    cur[0] = i;
+    for (let j = 1; j <= B.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (A[i - 1] === B[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return 1 - prev[B.length] / maxLen;
+}
+
+function similarity(a, b) {
+  return Math.max(
+    jaccard(a, b, 1),
+    jaccard(a, b, 2),
+    jaccard(a, b, 3),
+    lcsRatio(a, b),
+    editRatio(a, b)
+  );
+}
+
+function splitClauses(text) {
+  return String(text ?? '').split(/[；。]/).map((s) => s.trim()).filter(Boolean);
+}
+
+function idsIn(text) {
+  const out = [];
+  const re = new RegExp(ID_TOKEN_RE.source, 'gi');
+  let m;
+  while ((m = re.exec(String(text ?? ''))) !== null) {
+    if (!out.some((x) => x.toLowerCase() === m[0].toLowerCase())) out.push(m[0]);
+  }
+  return out;
+}
+
+function tryMergeIdentifierClause(existing, incoming) {
+  const eIds = idsIn(existing);
+  const iIds = idsIn(incoming);
+  if (eIds.length === 0 || iIds.length === 0) return null;
+  const strip = (s) => normalize(String(s).replace(new RegExp(ID_TOKEN_RE.source, 'gi'), ''));
+  if (strip(existing) !== strip(incoming)) return null;
+  const mergedIds = [...eIds];
+  for (const id of iIds) {
+    if (!mergedIds.some((x) => x.toLowerCase() === id.toLowerCase())) mergedIds.push(id);
+  }
+  let first = true;
+  const re = new RegExp(ID_TOKEN_RE.source, 'gi');
+  return String(existing).replace(re, () => {
+    if (first) {
+      first = false;
+      return mergedIds.join('、');
+    }
+    return '';
+  });
+}
+
+function mergeClauses(base, other) {
+  const clauses = splitClauses(base);
+  for (const incoming of splitClauses(other)) {
+    const nIn = normalize(incoming);
+    if (!nIn) continue;
+    let covered = false;
+    for (let i = 0; i < clauses.length; i++) {
+      const existing = clauses[i];
+      const nEx = normalize(existing);
+      if (nEx === nIn || nEx.includes(nIn)) {
+        covered = true;
+        break;
+      }
+      if (nIn.includes(nEx)) {
+        clauses[i] = incoming;
+        covered = true;
+        break;
+      }
+      const mergedIds = tryMergeIdentifierClause(existing, incoming);
+      if (mergedIds) {
+        clauses[i] = mergedIds;
+        covered = true;
+        break;
+      }
+      if (similarity(existing, incoming) >= CLAUSE_COVER_THRESHOLD) {
+        if (incoming.length > existing.length + 4) clauses[i] = incoming;
+        covered = true;
+        break;
+      }
+    }
+    if (!covered) clauses.push(incoming);
+  }
+  return `${clauses.join('；')}。`;
+}
+
+function mergeTwo(a, b) {
+  return a.length >= b.length ? mergeClauses(a, b) : mergeClauses(b, a);
+}
+
+function dedupeLimitations(list) {
+  let items = (Array.isArray(list) ? list : [])
+    .filter((x) => typeof x === 'string' && x.trim() !== '')
+    .map((x) => x.trim());
+  let changed = true;
+  while (changed) {
+    changed = false;
+    let best = null;
+    for (let i = 0; i < items.length; i++) {
+      for (let j = i + 1; j < items.length; j++) {
+        const score = similarity(items[i], items[j]);
+        if (score >= THRESHOLD && (!best || score > best.score)) {
+          best = { i, j, score };
+        }
+      }
+    }
+    if (!best) break;
+    const merged = mergeTwo(items[best.i], items[best.j]);
+    const next = [];
+    for (let k = 0; k < items.length; k++) {
+      if (k === best.i) next.push(merged);
+      else if (k !== best.j) next.push(items[k]);
+    }
+    items = next;
+    changed = true;
+  }
+  return items;
+}
+
+return { dedupeLimitations };
 };
 
 __modules["src/harness/verifier.js"] = function(__require) {
@@ -10717,6 +10946,7 @@ __modules["src/harness/agents.js"] = function(__require) {
 const { CATEGORY_LABELS } = __require("src/harness/evidence.js");
 const { resolvePath } = __require("src/harness/verifier.js");
 const { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } = __require("src/harness/dossier-content.js");
+const { dedupeLimitations } = __require("src/harness/limitations.js");
 
 const CAUSAL_TERMS = ['导致', '决定', '造成', '直接提高', '直接提升', '必然', '证明', '主要原因', '因果'];
 const NEGATION_RE = /不|并非|无法|不能|不可|避免|未/;
@@ -10743,8 +10973,13 @@ function fmt(value, digits = 2) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value < 0.001) return '< 0.001';
+  if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
+}
+
+function fmtPExpression(value) {
+  const text = fmtP(value);
+  return text.startsWith('<') ? `p ${text}` : `p = ${text}`;
 }
 
 function latestArtifact(context, type) {
@@ -11091,7 +11326,7 @@ function buildClaims({ analysis, cards, analysisId, brief = null, revisionContex
     const extra = ordinalNote ? '有序等级按数值计算，仅作探索性关联描述；' : '';
     claims.push({
       id: nextId(),
-      text: `${feature} 与最终成绩 G3 的 Pearson 相关系数 r = ${fmt(c.r, 3)}（n = ${c.n}，双侧 p = ${fmtP(c.pValue)}，缺失对数 ${c.missingPairs}）；${extra}该结果为观察性关联，不代表因果关系。`,
+      text: `${feature} 与最终成绩 G3 的 Pearson 相关系数 r = ${fmt(c.r, 3)}（n = ${c.n}，双侧 ${fmtPExpression(c.pValue)}，缺失对数 ${c.missingPairs}）；${extra}该结果为观察性关联，不代表因果关系。`,
       section: 'results',
       claimType: 'empirical',
       evidenceIds: [],
@@ -11329,6 +11564,7 @@ function runSynthesizerRevision({ context, tools }) {
   const cards = clone(evidenceSet.payload.cards ?? []);
   const realPublicCardIds = new Set(cards.filter((c) => c.category === 'real_public').map((c) => c.id));
   const claims = clone(prevLedger.payload.claims ?? []);
+  const originalClaimTexts = new Map(claims.map((c) => [c.id, c.text]));
   const findingsById = new Map((review?.payload.findings ?? []).map((f) => [f.id, f]));
   const analysisId = analysis.id;
   const study = analysis.payload.correlations?.studytime;
@@ -11384,7 +11620,28 @@ function runSynthesizerRevision({ context, tools }) {
     }
 
     if (finding.category === 'no_evidence') {
-      claim.text = `待验证假设（原主张 ${claim.id}）：该主题与研究问题的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持，不作为研究结论。`;
+      const originalText = originalClaimTexts.get(claim.id) || claim.text;
+      const evidenceCount = (claim.evidenceIds ?? []).length;
+      const artifactCount = (claim.artifactIds ?? []).length;
+      const corrFeatures = [...new Set((claim.numberRefs ?? [])
+        .map((ref) => (ref && typeof ref.sourcePath === 'string' ? ref.sourcePath.match(/^correlations\.([^.]+)\./) : null))
+        .filter(Boolean)
+        .map((m) => m[1]))];
+      const corrDescriptions = corrFeatures.map((feature) => {
+        const corr = analysis.payload.correlations?.[feature];
+        if (corr && corr.status === 'ok' && typeof corr.r === 'number') {
+          return `${feature} 与最终成绩 G3 的观察性关联（r = ${fmt(corr.r, 3)}，n = ${corr.n}，不代表因果）`;
+        }
+        return `${feature} 的关联`;
+      });
+      const supportParts = [];
+      if (corrDescriptions.length > 0) supportParts.push(`现有分析产物仅提供 ${corrDescriptions.join('；')}作为背景复算值`);
+      else if (artifactCount > 0) supportParts.push('现有分析产物仅作背景参考');
+      if (evidenceCount > 0) supportParts.push(`已挂接证据卡 ${evidenceCount} 张`);
+      const supportText = supportParts.length > 0
+        ? `${supportParts.join('，')}，不能作为该主题的证据或结论；${evidenceCount > 0 ? '' : '未挂接证据卡，'}需补充可核对证据后再讨论`
+        : '该主题与研究问题的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持';
+      claim.text = `待验证假设（原主张 ${claim.id}）：原主张内容「${originalText}」所指主题，${supportText}，不作为研究结论。`;
       claim.claimType = 'hypothesis';
       claim.verification = 'needs_evidence';
       claim.section = 'open_questions';
@@ -11694,15 +11951,16 @@ function runFinalizeAgent({ context, tools }) {
   const claims = clone(ledger.payload.claims ?? []);
   const findings = clone(task.findings ?? review.payload.findings ?? []);
   const decisions = stripDecisionTimestamps(task.decisions ?? []);
-  const limitations = [];
+  const rawLimitations = [];
   const pushLimit = (text) => {
-    if (typeof text === 'string' && text.trim() !== '' && !limitations.includes(text)) limitations.push(text);
+    if (typeof text === 'string' && text.trim() !== '') rawLimitations.push(text);
   };
   for (const lim of protocol.payload.limitations ?? []) pushLimit(lim);
   for (const lim of analysis.payload.limitations ?? []) pushLimit(lim);
   for (const lim of task.extraLimitations ?? []) pushLimit(lim);
   pushLimit('相关不等于因果：全部统计结果来自观察性数据。');
   pushLimit('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
+  const limitations = dedupeLimitations(rawLimitations);
 
   const dossierProvenance = clone(task.provenance ?? datasetProfile.payload.provenance ?? null);
   const charts = buildDossierCharts({
@@ -12207,6 +12465,15 @@ const VERIFICATION_LEVEL = 'L0–L2';
 const VERIFICATION_LEVEL_LABEL = 'L0–L2 确定性校验 + 同环境回放';
 const VERIFICATION_LEVEL_NOTE = '未做 L3/L4（定义待负责人/外部资料确认）';
 
+/** 验证级别表述按真实回放状态条件化：未回放/回放失败/不一致不得写成已同环境回放。 */
+function verificationLevelLabelFor(replay) {
+  const status = replay && typeof replay === 'object' ? replay.status : undefined;
+  if (status === 'consistent') return VERIFICATION_LEVEL_LABEL;
+  if (status === 'inconsistent') return 'L0–L2 确定性校验（回放不一致）';
+  if (status === 'failed') return 'L0–L2 确定性校验（回放失败）';
+  return 'L0–L2 确定性校验（未回放）';
+}
+
 function fmt(value, digits = 2) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return value.toFixed(digits);
@@ -12566,7 +12833,7 @@ function buildVerificationSummary({
     decisionsCount: decisionList.length,
     decisionsByAction: fixedCounts(['accept_fix', 'edit', 'override', 'request_more'], decisionAction),
     verificationLevel: VERIFICATION_LEVEL,
-    verificationLevelLabel: VERIFICATION_LEVEL_LABEL,
+    verificationLevelLabel: verificationLevelLabelFor(replay),
     verificationLevelNote: VERIFICATION_LEVEL_NOTE,
     l3l4: 'not_done',
     checks: {
@@ -12581,7 +12848,7 @@ function buildVerificationSummary({
   };
 }
 
-return { VERIFICATION_LEVEL, VERIFICATION_LEVEL_LABEL, VERIFICATION_LEVEL_NOTE, escapeXml, buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary };
+return { VERIFICATION_LEVEL, VERIFICATION_LEVEL_LABEL, VERIFICATION_LEVEL_NOTE, verificationLevelLabelFor, escapeXml, buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary };
 };
 __require("src/ui/app.js");
 })();

@@ -5,6 +5,7 @@
 import { CATEGORY_LABELS } from './evidence.js';
 import { resolvePath } from './verifier.js';
 import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } from './dossier-content.js';
+import { dedupeLimitations } from './limitations.js';
 
 const CAUSAL_TERMS = ['导致', '决定', '造成', '直接提高', '直接提升', '必然', '证明', '主要原因', '因果'];
 const NEGATION_RE = /不|并非|无法|不能|不可|避免|未/;
@@ -31,8 +32,13 @@ function fmt(value, digits = 2) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value < 0.001) return '< 0.001';
+  if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
+}
+
+function fmtPExpression(value) {
+  const text = fmtP(value);
+  return text.startsWith('<') ? `p ${text}` : `p = ${text}`;
 }
 
 function latestArtifact(context, type) {
@@ -379,7 +385,7 @@ function buildClaims({ analysis, cards, analysisId, brief = null, revisionContex
     const extra = ordinalNote ? '有序等级按数值计算，仅作探索性关联描述；' : '';
     claims.push({
       id: nextId(),
-      text: `${feature} 与最终成绩 G3 的 Pearson 相关系数 r = ${fmt(c.r, 3)}（n = ${c.n}，双侧 p = ${fmtP(c.pValue)}，缺失对数 ${c.missingPairs}）；${extra}该结果为观察性关联，不代表因果关系。`,
+      text: `${feature} 与最终成绩 G3 的 Pearson 相关系数 r = ${fmt(c.r, 3)}（n = ${c.n}，双侧 ${fmtPExpression(c.pValue)}，缺失对数 ${c.missingPairs}）；${extra}该结果为观察性关联，不代表因果关系。`,
       section: 'results',
       claimType: 'empirical',
       evidenceIds: [],
@@ -617,6 +623,7 @@ export function runSynthesizerRevision({ context, tools }) {
   const cards = clone(evidenceSet.payload.cards ?? []);
   const realPublicCardIds = new Set(cards.filter((c) => c.category === 'real_public').map((c) => c.id));
   const claims = clone(prevLedger.payload.claims ?? []);
+  const originalClaimTexts = new Map(claims.map((c) => [c.id, c.text]));
   const findingsById = new Map((review?.payload.findings ?? []).map((f) => [f.id, f]));
   const analysisId = analysis.id;
   const study = analysis.payload.correlations?.studytime;
@@ -672,7 +679,28 @@ export function runSynthesizerRevision({ context, tools }) {
     }
 
     if (finding.category === 'no_evidence') {
-      claim.text = `待验证假设（原主张 ${claim.id}）：该主题与研究问题的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持，不作为研究结论。`;
+      const originalText = originalClaimTexts.get(claim.id) || claim.text;
+      const evidenceCount = (claim.evidenceIds ?? []).length;
+      const artifactCount = (claim.artifactIds ?? []).length;
+      const corrFeatures = [...new Set((claim.numberRefs ?? [])
+        .map((ref) => (ref && typeof ref.sourcePath === 'string' ? ref.sourcePath.match(/^correlations\.([^.]+)\./) : null))
+        .filter(Boolean)
+        .map((m) => m[1]))];
+      const corrDescriptions = corrFeatures.map((feature) => {
+        const corr = analysis.payload.correlations?.[feature];
+        if (corr && corr.status === 'ok' && typeof corr.r === 'number') {
+          return `${feature} 与最终成绩 G3 的观察性关联（r = ${fmt(corr.r, 3)}，n = ${corr.n}，不代表因果）`;
+        }
+        return `${feature} 的关联`;
+      });
+      const supportParts = [];
+      if (corrDescriptions.length > 0) supportParts.push(`现有分析产物仅提供 ${corrDescriptions.join('；')}作为背景复算值`);
+      else if (artifactCount > 0) supportParts.push('现有分析产物仅作背景参考');
+      if (evidenceCount > 0) supportParts.push(`已挂接证据卡 ${evidenceCount} 张`);
+      const supportText = supportParts.length > 0
+        ? `${supportParts.join('，')}，不能作为该主题的证据或结论；${evidenceCount > 0 ? '' : '未挂接证据卡，'}需补充可核对证据后再讨论`
+        : '该主题与研究问题的关系需要补充可核对证据后再讨论；当前没有证据卡或分析产物支持';
+      claim.text = `待验证假设（原主张 ${claim.id}）：原主张内容「${originalText}」所指主题，${supportText}，不作为研究结论。`;
       claim.claimType = 'hypothesis';
       claim.verification = 'needs_evidence';
       claim.section = 'open_questions';
@@ -982,15 +1010,16 @@ export function runFinalizeAgent({ context, tools }) {
   const claims = clone(ledger.payload.claims ?? []);
   const findings = clone(task.findings ?? review.payload.findings ?? []);
   const decisions = stripDecisionTimestamps(task.decisions ?? []);
-  const limitations = [];
+  const rawLimitations = [];
   const pushLimit = (text) => {
-    if (typeof text === 'string' && text.trim() !== '' && !limitations.includes(text)) limitations.push(text);
+    if (typeof text === 'string' && text.trim() !== '') rawLimitations.push(text);
   };
   for (const lim of protocol.payload.limitations ?? []) pushLimit(lim);
   for (const lim of analysis.payload.limitations ?? []) pushLimit(lim);
   for (const lim of task.extraLimitations ?? []) pushLimit(lim);
   pushLimit('相关不等于因果：全部统计结果来自观察性数据。');
   pushLimit('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
+  const limitations = dedupeLimitations(rawLimitations);
 
   const dossierProvenance = clone(task.provenance ?? datasetProfile.payload.provenance ?? null);
   const charts = buildDossierCharts({

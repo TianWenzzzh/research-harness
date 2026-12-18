@@ -4986,6 +4986,247 @@ async function main() {
       };
     });
 
+    // ---------- 9d. T-21B 键盘启动内置演示后闸门焦点落点可见、Tab 顺序连贯 ----------
+    await test('t21b-keyboard-start-gate-focus-visible-and-tab-order', async () => {
+      const results = {};
+      let okAll = true;
+      for (const mode of ['demo-button', 'question-input']) {
+        await loadPage(1440, 900);
+        if (mode === 'demo-button') {
+          await evaluate("document.getElementById('btnLoadDemo').focus()");
+          await keyTap('Enter', 'Enter', 13, 0, '\r');
+        } else {
+          await evaluate(`(() => {
+            const el = document.getElementById('questionInput');
+            el.value = ${JSON.stringify(expectedRun.inputs.mission.question)};
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+            el.focus();
+            return true;
+          })()`);
+          await keyTap('Enter', 'Enter', 13, 0, '\r');
+        }
+        await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", `T-21B ${mode} 键盘启动进入闸门`, 15000);
+        await sleep(160);
+        const focused = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el ? el.getBoundingClientRect() : null;
+          const st = el ? getComputedStyle(el) : null;
+          const stream = document.getElementById('stream').getBoundingClientRect();
+          return {
+            tag: el?.tagName || '', id: el?.id || '', text: (el?.textContent || '').trim().slice(0, 40),
+            inGate: !!el?.closest?.('#gateCard'),
+            isGateTitle: el?.id === 'gateTitle',
+            isFindingHead: !!el?.matches?.('#gateCard .finding-head'),
+            visible: !!r && r.width > 0 && r.height > 0 && r.top >= stream.top - 1 && r.bottom <= stream.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1,
+            outline: st ? st.outlineStyle + ' ' + st.outlineWidth : '',
+            notBody: el !== document.body && el !== document.documentElement
+          };
+        })()`);
+        await keyTap('Tab', 'Tab', 9);
+        await sleep(60);
+        const afterTab = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el ? el.getBoundingClientRect() : null;
+          const st = el ? getComputedStyle(el) : null;
+          const stream = document.getElementById('stream').getBoundingClientRect();
+          return {
+            tag: el?.tagName || '', id: el?.id || '',
+            inGate: !!el?.closest?.('#gateCard'),
+            visible: !!r && r.width > 0 && r.height > 0 && r.top >= stream.top - 1 && r.bottom <= stream.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1,
+            outline: st ? st.outlineStyle + ' ' + st.outlineWidth : ''
+          };
+        })()`);
+        const ok = focused.notBody && focused.inGate && (focused.isGateTitle || focused.isFindingHead) &&
+          focused.visible && focused.outline.includes('solid 2px') &&
+          afterTab.inGate && afterTab.visible && afterTab.outline.includes('solid 2px');
+        results[mode] = { focused, afterTab, ok };
+        if (!ok) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9e. T-21B 模态打开隔离 #app（inert + aria-hidden）、AX 隐藏背景、关闭恢复 ----------
+    await test('t21b-modal-background-isolation-ax-and-restore', async () => {
+      const axState = async () => {
+        const { nodes } = await sendPage('Accessibility.getFullAXTree');
+        const live = nodes.filter((n) => !n.ignored).map((n) => ({ role: n.role?.value || '', name: n.name?.value || '' }));
+        return {
+          mainCount: live.filter((x) => x.role === 'main').length,
+          researchInputCount: live.filter((x) => x.role === 'textbox' && x.name === '研究问题').length,
+          dialogNames: live.filter((x) => x.role === 'dialog').map((x) => x.name),
+          naiveResearchLabel: live.filter((x) => x.name === '研究问题').length
+        };
+      };
+      const modalState = async (modalId) => evaluate(`(() => {
+        const app = document.getElementById('app');
+        const modal = document.getElementById(${JSON.stringify(modalId)});
+        const active = document.activeElement;
+        return {
+          appInert: app.hasAttribute('inert'),
+          appAriaHidden: app.getAttribute('aria-hidden'),
+          modalHidden: modal.hidden,
+          activeInsideModal: !!active?.closest?.(${JSON.stringify('#' + modalId)}),
+          activeId: active?.id || '',
+          activeTag: active?.tagName || ''
+        };
+      })()`);
+      const closedState = async (expectedFocusId) => evaluate(`(() => {
+        const app = document.getElementById('app');
+        const active = document.activeElement;
+        return {
+          appInert: app.hasAttribute('inert'),
+          appAriaHidden: app.getAttribute('aria-hidden'),
+          activeId: active?.id || '',
+          activeInsideInert: !!active?.closest?.('[inert]'),
+          focusOk: ${JSON.stringify(expectedFocusId)} ? active?.id === ${JSON.stringify(expectedFocusId)} : !!active,
+          focusVisible: active?.matches?.(':focus-visible') || false
+        };
+      })()`);
+
+      await loadPage(1440, 900);
+      const baselineAx = await axState();
+      const details = {};
+
+      // 1) 新建研究模态：#btnNew 键盘 Enter 打开
+      await evaluate("document.getElementById('btnNew').focus()");
+      await keyTap('Enter', 'Enter', 13, 0, '\r');
+      await waitFor("!document.getElementById('newModal').hidden", 'T-21B 新建研究模态打开');
+      await sleep(120);
+      const newOpen = await modalState('newModal');
+      const newAx = await axState();
+      let newTabLeaks = 0;
+      for (let i = 0; i < 14; i++) {
+        await keyTap('Tab', 'Tab', 9);
+        const inside = await evaluate("!!document.activeElement?.closest?.('#newModal')");
+        if (!inside) newTabLeaks += 1;
+      }
+      await evaluate("document.getElementById('newQuestion').focus()");
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor("document.getElementById('newModal').hidden", 'T-21B 新建研究模态关闭');
+      await sleep(100);
+      const newClosed = await closedState('btnNew');
+      const newClosedAx = await axState();
+      const newOk = newOpen.appInert && newOpen.appAriaHidden === 'true' && newOpen.activeInsideModal &&
+        newAx.mainCount === 0 && newAx.researchInputCount === 0 && newTabLeaks === 0 &&
+        !newClosed.appInert && newClosed.appAriaHidden === null && newClosed.activeId === 'btnNew' &&
+        !newClosed.activeInsideInert && newClosed.focusOk &&
+        newClosedAx.mainCount === baselineAx.mainCount && newClosedAx.researchInputCount === baselineAx.researchInputCount;
+      details.newModal = { newOpen, newAx, newTabLeaks, newClosed, newClosedAx, baselineAx, newOk };
+
+      // 2) 快速画像模态：打开隔离、关闭恢复并回到触发入口
+      await evaluate("document.getElementById('btnQuickProfile').focus()");
+      await keyTap('Enter', 'Enter', 13, 0, '\r');
+      await waitFor("!document.getElementById('newModal').hidden", 'T-21B 快速画像模态打开');
+      await sleep(120);
+      const quickOpen = await modalState('newModal');
+      const quickAx = await axState();
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor("document.getElementById('newModal').hidden", 'T-21B 快速画像模态关闭');
+      await sleep(100);
+      const quickClosed = await closedState('btnQuickProfile');
+      const quickOk = quickOpen.appInert && quickOpen.appAriaHidden === 'true' && quickOpen.activeInsideModal &&
+        quickAx.mainCount === 0 && quickAx.researchInputCount === 0 &&
+        !quickClosed.appInert && quickClosed.appAriaHidden === null && quickClosed.activeId === 'btnQuickProfile' &&
+        !quickClosed.activeInsideInert && quickClosed.focusOk;
+      details.quickModal = { quickOpen, quickAx, quickClosed, quickOk };
+
+      // 3) 导出模态：完成闸门后打开，AX 仅保留模态内容；关闭后恢复触发按钮
+      await click('#btnLoadDemo');
+      await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-21B 导出流程到闸门', 15000);
+      for (const b of expectedBlockers) {
+        await expandFinding(b.id);
+        await click(`[data-gate-action="accept"][data-finding="${b.id}"]`);
+        await waitFor(`document.querySelector('.finding[data-finding="${b.id}"]')?.getAttribute('data-status') === 'resolved'`, `T-21B accept ${b.id}`, 10000);
+      }
+      await waitFor("document.getElementById('statusChip').textContent.includes('可定稿')", 'T-21B 可定稿', 15000);
+      await click('#btnRun');
+      await waitFor("!document.getElementById('exportModal').hidden", 'T-21B 导出模态打开');
+      await sleep(120);
+      const exportOpen = await modalState('exportModal');
+      const exportAx = await axState();
+      let exportTabLeaks = 0;
+      for (let i = 0; i < 12; i++) {
+        await keyTap('Tab', 'Tab', 9);
+        const inside = await evaluate("!!document.activeElement?.closest?.('#exportModal')");
+        if (!inside) exportTabLeaks += 1;
+      }
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor("document.getElementById('exportModal').hidden", 'T-21B 导出模态关闭');
+      await sleep(100);
+      const exportClosed = await closedState('btnRun');
+      const exportClosedAx = await axState();
+      const exportOk = exportOpen.appInert && exportOpen.appAriaHidden === 'true' && exportOpen.activeInsideModal &&
+        exportAx.mainCount === 0 && exportAx.researchInputCount === 0 && exportTabLeaks === 0 &&
+        exportAx.dialogNames.length >= 1 && exportAx.dialogNames.some((n) => n.includes('研究档案已生成')) &&
+        !exportClosed.appInert && exportClosed.appAriaHidden === null && exportClosed.activeId === 'btnRun' &&
+        !exportClosed.activeInsideInert && exportClosed.focusOk &&
+        exportClosedAx.mainCount === baselineAx.mainCount && exportClosedAx.researchInputCount === baselineAx.researchInputCount;
+      details.exportModal = { exportOpen, exportAx, exportTabLeaks, exportClosed, exportClosedAx, exportOk };
+
+      return { ok: newOk && quickOk && exportOk, detail: details };
+    });
+
+    // ---------- 9f. T-21B P2：闸门标题层级不跳级、region 名称简洁（≤80） ----------
+    await test('t21b-p2-heading-hierarchy-and-region-names', async () => {
+      await loadPage(1440, 900);
+      await click('#btnLoadDemo');
+      await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-21B P2 闸门态', 15000);
+      await sleep(200);
+      const info = await evaluate(`(() => {
+        const headings = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map((h) => {
+          const st = getComputedStyle(h);
+          const hidden = !!h.closest('[hidden]') || st.display === 'none';
+          return { level: Number(h.tagName.slice(1)), tag: h.tagName, cls: typeof h.className === 'string' ? h.className : '', text: (h.textContent || '').trim().slice(0, 24), fontSize: parseFloat(st.fontSize), hidden };
+        });
+        const decisionRegions = Array.from(document.querySelectorAll('#gateCard .gate-decision-item')).map((el) => {
+          const label = el.getAttribute('aria-label') || '';
+          const descId = el.getAttribute('aria-describedby') || '';
+          const desc = descId ? document.getElementById(descId) : null;
+          return {
+            tag: el.tagName, label, labelLen: label.length, descId,
+            descExists: !!desc, descText: (desc?.textContent || '').slice(0, 80),
+            hasClaimText: (desc?.textContent || '').includes('涉及主张'),
+            claimInside: !!el.querySelector('.gd-claim')
+          };
+        });
+        const styleSizes = {
+          routeTitle: getComputedStyle(document.querySelector('#routeReceipt .route-title')).fontSize,
+          planTitle: getComputedStyle(document.getElementById('planQuestion')).fontSize,
+          evTitle: getComputedStyle(document.querySelector('#streamInner .ev-mini h3')).fontSize,
+          gateH2: getComputedStyle(document.querySelector('#gateCard .gate-col-head h2')).fontSize,
+          legendH3: getComputedStyle(document.querySelector('#gateCard .gd-legend-item h3')).fontSize
+        };
+        return {
+          headings, decisionRegions, styleSizes,
+          routeTag: document.querySelector('#routeReceipt .route-title')?.tagName || '',
+          planTag: document.getElementById('planQuestion')?.tagName || '',
+          evTag: document.querySelector('#streamInner .ev-mini h3')?.tagName || '',
+          routeTitleFs: styleSizes.routeTitle, planTitleFs: styleSizes.planTitle, evTitleFs: styleSizes.evTitle
+        };
+      })()`);
+      const { nodes } = await sendPage('Accessibility.getFullAXTree');
+      const regions = nodes.filter((n) => !n.ignored && n.role?.value === 'region').map((n) => ({ name: n.name?.value || '', desc: n.description?.value || '' }));
+      const visibleLevels = info.headings.filter((h) => !h.hidden).map((h) => h.level);
+      const noSkip = visibleLevels.length > 0 && visibleLevels[0] === 1 &&
+        visibleLevels.every((lv, i) => i === 0 || lv <= visibleLevels[i - 1] + 1);
+      const sizesOk = info.styleSizes.routeTitle === '16px' && info.styleSizes.planTitle === '16px' &&
+        info.styleSizes.evTitle === '13px' && info.styleSizes.gateH2 === '14px' && info.styleSizes.legendH3 === '13px';
+      const tagsOk = info.routeTag === 'H2' && info.planTag === 'H2' && info.evTag === 'H3';
+      const decisionOk = info.decisionRegions.length === 5 && info.decisionRegions.every((d) =>
+        d.tag === 'SECTION' && d.labelLen > 10 && d.labelLen <= 80 && d.descExists && d.hasClaimText && d.claimInside);
+      const regionsOk = regions.length >= 10 && regions.every((r) => r.name.length > 0 && r.name.length <= 80) &&
+        regions.some((r) => r.name === '主张与证据') && regions.some((r) => r.name === 'Reviewer 审稿发现') && regions.some((r) => r.name === '你的决定');
+      return {
+        ok: noSkip && sizesOk && tagsOk && decisionOk && regionsOk,
+        detail: {
+          visibleLevels, styleSizes: info.styleSizes, tags: { route: info.routeTag, plan: info.planTag, evidence: info.evTag },
+          decisionRegions: info.decisionRegions.map((d) => ({ label: d.label, labelLen: d.labelLen, descId: d.descId, descExists: d.descExists, hasClaimText: d.hasClaimText })),
+          regions: regions.map((r) => ({ name: r.name, nameLen: r.name.length, descLen: (r.desc || '').length })),
+          noSkip, sizesOk, tagsOk, decisionOk, regionsOk
+        }
+      };
+    });
+
     // ---------- 10. 无 console error / 无外部请求 ----------
     await test('zero-console-errors-and-zero-external-requests', async () => {
       const external = requestUrls.filter((u) => /^(https?|wss?):/i.test(u));

@@ -5,7 +5,8 @@
 import { CATEGORY_LABELS } from './evidence.js';
 import { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } from './verifier.js';
 import { validateGateDecision } from './gates.js';
-import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } from './dossier-content.js';
+import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary, verificationLevelLabelFor } from './dossier-content.js';
+import { dedupeLimitations } from './limitations.js';
 
 export const SCHEMA_VERSION = '0.2.1';
 
@@ -37,7 +38,6 @@ function fmtNum(value, digits = 4) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value === 0) return '< 0.0001';
   if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
 }
@@ -119,12 +119,7 @@ export function buildRunBundle({
     out.at = event.at;
     return out;
   });
-  const uniqueLimitations = [];
-  for (const item of limitations) {
-    if (typeof item === 'string' && item.trim() !== '' && !uniqueLimitations.includes(item)) {
-      uniqueLimitations.push(item);
-    }
-  }
+  const uniqueLimitations = dedupeLimitations(limitations);
   const bundle = {
     schemaVersion: SCHEMA_VERSION,
     engineVersion,
@@ -360,8 +355,12 @@ export function renderDossierMarkdown(bundle) {
 
   lines.push('## 8. 已知局限');
   lines.push('');
-  for (const lim of bundle.limitations ?? []) {
-    lines.push(`- ${lim}`);
+  if (Array.isArray(bundle.limitations) && bundle.limitations.length > 0) {
+    for (const lim of bundle.limitations) {
+      lines.push(`- ${lim}`);
+    }
+  } else {
+    lines.push('（无已知局限）');
   }
   lines.push('');
 
@@ -414,7 +413,7 @@ export function renderDossierMarkdown(bundle) {
   lines.push(`- 主张数：${vs.claimCount}（supported ${vs.claimVerification?.supported ?? 0}；weak ${vs.claimVerification?.weak ?? 0}；needs_evidence ${vs.claimVerification?.needs_evidence ?? 0}；unsupported ${vs.claimVerification?.unsupported ?? 0}；contradicted ${vs.claimVerification?.contradicted ?? 0}；not_checked ${vs.claimVerification?.not_checked ?? 0}）`);
   lines.push(`- 审稿发现：共 ${vs.findings?.total ?? 0} 条（blocker ${vs.findings?.bySeverity?.blocker ?? 0}、major ${vs.findings?.bySeverity?.major ?? 0}、minor ${vs.findings?.bySeverity?.minor ?? 0}）；open ${vs.findings?.open ?? 0}、resolved ${vs.findings?.resolved ?? 0}、overridden ${vs.findings?.overridden ?? 0}、dismissed_with_reason ${vs.findings?.dismissedWithReason ?? 0}`);
   lines.push(`- 人工决定：${vs.decisionsCount} 条（accept_fix ${vs.decisionsByAction?.accept_fix ?? 0}、edit ${vs.decisionsByAction?.edit ?? 0}、override ${vs.decisionsByAction?.override ?? 0}、request_more ${vs.decisionsByAction?.request_more ?? 0}）`);
-  lines.push(`- 验证级别：${vs.verificationLevelLabel}；${vs.verificationLevelNote}`);
+  lines.push(`- 验证级别：${verificationLevelLabelFor(vs.replay && typeof vs.replay === 'object' ? vs.replay : { status: vs.replayStatus })}；${vs.verificationLevelNote ?? '未做 L3/L4（定义待负责人/外部资料确认）'}`);
   lines.push(`- 确定性校验：session=${vs.checks?.session ?? 'unknown'}；claims=${vs.checks?.claims ?? 'unknown'}；provenance=${vs.checks?.provenance ?? 'unknown'}；analysis=${vs.checks?.analysis ?? 'unknown'}`);
   lines.push(`- 回放状态：${vs.replay?.status ?? 'unknown'}（${vs.replayStatusLabel ?? '—'}；模式 ${vs.replay?.mode ?? '—'}；比较 artifacts ${vs.replay?.comparedArtifacts ?? '—'}、events ${vs.replay?.comparedEvents ?? '—'}、claims ${vs.replay?.comparedClaims ?? '—'}、findings ${vs.replay?.comparedFindings ?? '—'}、decisions ${vs.replay?.comparedDecisions ?? '—'}）`);
   if (vs.replay?.note) lines.push(`- 回放说明：${vs.replay.note}`);

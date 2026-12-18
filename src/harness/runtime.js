@@ -9,6 +9,7 @@ import { ContextAssembler } from './context.js';
 import { GateManager, GateError } from './gates.js';
 import { createBuiltInToolset } from './toolset.js';
 import { exportRunBundle, ExportError } from './export.js';
+import { dedupeLimitations } from './limitations.js';
 import { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } from './verifier.js';
 import { compareRuns } from './replay.js';
 import { parseCsv } from './csv.js';
@@ -876,7 +877,7 @@ export class ResearchRuntime {
         push(card.limitations);
       }
     }
-    return limits;
+    return dedupeLimitations(limits);
   }
 
   snapshot() {
