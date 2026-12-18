@@ -220,7 +220,7 @@ function sourcesSection(sources, idPrefix, sectionTag) {
   }).join('');
   return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +
     `<${sectionTag} class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（${list.length} 条）</${sectionTag}>` +
-    `<div class="dossier-table-wrap" tabindex="0" role="region" aria-label="证据来源表（可滚动查看）">` +
+    `<div class="dossier-table-wrap">` +
     `<table class="stat-table dossier-sources-table" aria-label="证据来源表">` +
     `<thead><tr><th scope="col">证据</th><th scope="col">类别</th><th scope="col">引文</th><th scope="col">原文定位</th><th scope="col">哈希</th><th scope="col">来源 / 许可</th><th scope="col">局限</th></tr></thead>` +
     `<tbody>${rows}</tbody></table></div></section>`;

@@ -1602,6 +1602,14 @@ async function main() {
           const wraps = Array.from(document.querySelectorAll('#exportModal .dossier-preview [tabindex="0"]'));
           const r = preview ? preview.getBoundingClientRect() : null;
           const mr = modal ? modal.getBoundingClientRect() : null;
+          const overlap = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
+          const tableWrap = document.querySelector('#exportModal .dossier-table-wrap');
+          const toastEl = document.getElementById('toast');
+          const toastStyle = getComputedStyle(toastEl);
+          const toastRect = toastEl.getBoundingClientRect();
+          const modalHead = modal ? modal.querySelector('.modal-head') : null;
+          const modalBody = modal ? modal.querySelector('.modal-body') : null;
+          const modalActions = Array.from(document.querySelectorAll('#exportModal .modal-foot .btn, #exportModal .modal-close'));
           const chartMetrics = charts.map((fig) => {
             const svg = fig.querySelector('.dossier-chart-scroll svg');
             const scroller = fig.querySelector('.dossier-chart-scroll');
@@ -1650,7 +1658,31 @@ async function main() {
             sourceRows: document.querySelectorAll('#exportModal .dossier-sources-table tbody tr').length,
             tableAria: tables.every((t) => t.getAttribute('aria-label') === '证据来源表'),
             thScope: Array.from(document.querySelectorAll('#exportModal .dossier-sources-table thead th')).every((th) => th.getAttribute('scope') === 'col'),
-            wrapsFocusable: wraps.length >= 3 && wraps.every((el) => el.getAttribute('role') === 'region' && (el.getAttribute('aria-label') || '').length > 0),
+            wrapsFocusable: wraps.length === charts.length && wraps.length >= 2 && wraps.every((el) => el.classList.contains('dossier-chart-scroll') && el.getAttribute('role') === 'region' && /可横向滚动查看/.test(el.getAttribute('aria-label') || '')),
+            tableWrap: tableWrap ? {
+              tabindex: tableWrap.getAttribute('tabindex'),
+              role: tableWrap.getAttribute('role'),
+              aria: tableWrap.getAttribute('aria-label') || '',
+              focusable: tableWrap.tabIndex === 0,
+              scrollable: tableWrap.scrollWidth > tableWrap.clientWidth + 1,
+              fits: (() => { const tr = tableWrap.getBoundingClientRect(); return tr.width > 0 && tr.left >= -1 && tr.right <= innerWidth + 1; })()
+            } : null,
+            toast: {
+              shown: toastEl.classList.contains('show'),
+              top: toastStyle.top,
+              role: toastEl.getAttribute('role'),
+              live: toastEl.getAttribute('aria-live'),
+              pointerEvents: toastStyle.pointerEvents,
+              text: toastEl.textContent.trim(),
+              height: Math.round(toastRect.height),
+              bottom: Math.round(toastRect.bottom),
+              modalTop: mr ? Math.round(mr.top) : null,
+              gap: mr ? Number((mr.top - toastRect.bottom).toFixed(2)) : null,
+              overlapModal: overlap(toastRect, mr),
+              overlapHead: overlap(toastRect, modalHead ? modalHead.getBoundingClientRect() : null),
+              overlapBody: overlap(toastRect, modalBody ? modalBody.getBoundingClientRect() : null),
+              overlapActions: modalActions.reduce((acc, el) => acc + overlap(toastRect, el.getBoundingClientRect()), 0)
+            },
             sourcesLayout: {
               display: table ? getComputedStyle(table).display : '',
               hashWidth: hashTd ? Math.round(hashTd.getBoundingClientRect().width) : 0,
@@ -1730,7 +1762,11 @@ async function main() {
             scroller.scrollLeft = before;
             return { ok: true, scale: Number(scale.toFixed(3)), renderedWidth: Math.round(rect.width), viewBoxWidth: vb.width, minRendered: Number(minRendered.toFixed(2)), scrollable: scroller.scrollWidth > scroller.clientWidth + 1, scrollWorked: scrolled > 0 };
           });
-          const headings = Array.from(document.querySelectorAll('#workbench .artifact-detail h3, #workbench .artifact-detail h4, #workbench .artifact-detail h5')).map((x) => ({ tag: x.tagName, text: x.textContent.trim().slice(0, 12) }));
+          const headings = Array.from(document.querySelectorAll('#workbench .artifact-detail h3, #workbench .artifact-detail h4, #workbench .artifact-detail h5')).map((x) => ({ tag: x.tagName, text: x.textContent.trim().slice(0, 12), fontSize: getComputedStyle(x).fontSize }));
+          const artifactHeading = artifact ? artifact.querySelector('h3') : null;
+          const previewHeading = preview ? preview.querySelector('.dp-head-title') : null;
+          const wbTableWrap = document.querySelector('#workbench .dossier-table-wrap');
+          const wbTable = document.querySelector('#workbench .dossier-sources-table');
           const visibleText = (() => {
             if (!preview) return '';
             const clone = preview.cloneNode(true);
@@ -1745,6 +1781,19 @@ async function main() {
             text: preview?.innerText || '',
             visibleText,
             tableAria: document.querySelectorAll('#workbench .dossier-table-wrap[role="region"][tabindex="0"]').length,
+            tableLabel: wbTable ? wbTable.getAttribute('aria-label') || '' : '',
+            tableWrap: wbTableWrap ? {
+              tabindex: wbTableWrap.getAttribute('tabindex'),
+              role: wbTableWrap.getAttribute('role'),
+              aria: wbTableWrap.getAttribute('aria-label') || '',
+              focusable: wbTableWrap.tabIndex === 0,
+              scrollable: wbTableWrap.scrollWidth > wbTableWrap.clientWidth + 1
+            } : null,
+            previewAria: preview ? preview.getAttribute('aria-label') || '' : '',
+            headingSizes: {
+              artifact: artifactHeading ? parseFloat(getComputedStyle(artifactHeading).fontSize) : null,
+              preview: previewHeading ? parseFloat(getComputedStyle(previewHeading).fontSize) : null
+            },
             links: document.querySelectorAll('#workbench .dossier-preview a').length,
             overflowDoc: document.documentElement.scrollWidth - innerWidth,
             overflowBody: document.body.scrollWidth - innerWidth,
@@ -1779,6 +1828,13 @@ async function main() {
           modalInfo.summaryText.includes('L0–L2') && modalInfo.summaryText.includes('回放一致') && visibleOk &&
           modalInfo.sourcesText.includes(String(expectedEvidenceCount)) && modalInfo.sourceRows === expectedEvidenceCount &&
           modalInfo.tableAria && modalInfo.thScope && modalInfo.wrapsFocusable &&
+          modalInfo.tableWrap && modalInfo.tableWrap.tabindex === null && modalInfo.tableWrap.role === null &&
+          modalInfo.tableWrap.aria === '' && modalInfo.tableWrap.focusable === false &&
+          modalInfo.tableWrap.scrollable === false && modalInfo.tableWrap.fits &&
+          modalInfo.toast.shown && modalInfo.toast.top === '4px' && modalInfo.toast.role === 'status' && modalInfo.toast.live === 'polite' &&
+          modalInfo.toast.pointerEvents === 'none' && modalInfo.toast.text === '研究档案已生成：可下载真实文件' &&
+          modalInfo.toast.overlapModal === 0 && modalInfo.toast.overlapHead === 0 && modalInfo.toast.overlapBody === 0 &&
+          modalInfo.toast.overlapActions === 0 && modalInfo.toast.gap >= 7.5 &&
           modalInfo.sourcesLayout.display === 'block' && modalInfo.sourcesLayout.hashWidth >= 180 && modalInfo.sourcesLayout.catWidth >= 180 &&
           modalInfo.sourcesLayout.labels.join('|') === '证据|类别|引文|原文定位|哈希|来源 / 许可|局限' &&
           modalInfo.sourcesLayout.hashLabelPseudo.includes('哈希') && modalInfo.sourcesLayout.hashOverflow <= 1 &&
@@ -1789,10 +1845,15 @@ async function main() {
           reachedToggle && reachedDownload && tabSeq.length > 0 && tabSeq.every((t) => t.inside && t.inView);
         const wbHeadingsOk = wbInfo.headings.some((x) => x.tag === 'H3' && x.text.includes('研究档案')) &&
           wbInfo.headings.some((x) => x.tag === 'H4' && x.text.includes('研究档案预览')) &&
-          wbInfo.headings.some((x) => x.tag === 'H5' && x.text.includes('数据图表'));
+          wbInfo.headings.some((x) => x.tag === 'H5' && x.text.includes('数据图表')) &&
+          wbInfo.previewAria === '研究档案预览' &&
+          wbInfo.headingSizes.artifact === 13 && wbInfo.headingSizes.preview <= wbInfo.headingSizes.artifact;
         const wbOk = wbInfo.charts === modalInfo.charts && wbInfo.svgsOk && chartScaleOk(wbInfo.chartMetrics) &&
           wbInfo.sourceRows === modalInfo.sourceRows &&
-          wbInfo.tableAria >= 1 && wbInfo.text.includes(expectedCards[0].sourceLocator) && wbInfo.text.includes(expectedCards[0].sourceHash) &&
+          wbInfo.tableAria === 0 && wbInfo.tableLabel === '证据来源表' &&
+          wbInfo.tableWrap && wbInfo.tableWrap.tabindex === null && wbInfo.tableWrap.role === null &&
+          wbInfo.tableWrap.aria === '' && wbInfo.tableWrap.focusable === false && wbInfo.tableWrap.scrollable === false &&
+          wbInfo.text.includes(expectedCards[0].sourceLocator) && wbInfo.text.includes(expectedCards[0].sourceHash) &&
           wbInfo.text.includes(String(expectedEvidenceCount)) && wbInfo.links === 0 &&
           visibleForbidden.every((x) => !wbInfo.visibleText.includes(x)) &&
           wbInfo.overflowDoc <= 0 && wbInfo.overflowBody <= 0 && wbInfo.fits &&
@@ -4297,6 +4358,66 @@ async function main() {
         if (!ok) okAll = false;
         await click('#newCancel');
         await waitFor(`document.getElementById('newModal').hidden`, `T-19B ${w} 关闭快速画像`, 8000);
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    await test('t20a-f01-quick-profile-toast-clearance-all-viewports', async () => {
+      const viewports = [[1440, 900], [1366, 768], [640, 800], [320, 640]];
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of viewports) {
+        await loadPage(w, h);
+        await click('#btnQuickProfile');
+        await waitFor(`!document.getElementById('newModal').hidden`, `F-T20-01 ${w} 快速画像弹窗`, 8000);
+        await setTextArea('#newCsv', 'score,hours,group\n12,3,A\n15,5,A\n18,7,B\n');
+        await click('#newSubmit');
+        await waitFor(`Boolean(document.querySelector('#localResult .quick-profile-extras'))`, `F-T20-01 ${w} 画像增强`, 8000);
+        await evaluate(`document.querySelector('#localResult [data-profile-download]')?.scrollIntoView({ block: 'center' })`);
+        await sleep(120);
+        await click('#localResult [data-profile-download]');
+        await sleep(120);
+        const info = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const toast = document.getElementById('toast');
+          const tr = toast.getBoundingClientRect();
+          const mr = modal ? modal.getBoundingClientRect() : null;
+          const ts = getComputedStyle(toast);
+          const overlap = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
+          const actions = Array.from(document.querySelectorAll('#newModal .modal-foot .btn, #newModal .modal-close, #localResult [data-profile-download]'));
+          const btn = document.querySelector('#localResult [data-profile-download]');
+          const br = btn ? btn.getBoundingClientRect() : null;
+          return {
+            shown: toast.classList.contains('show'),
+            text: toast.textContent.trim(),
+            top: ts.top,
+            role: toast.getAttribute('role'),
+            live: toast.getAttribute('aria-live'),
+            pointerEvents: ts.pointerEvents,
+            toastRect: { top: Math.round(tr.top), bottom: Math.round(tr.bottom), height: Math.round(tr.height) },
+            modalTop: mr ? Math.round(mr.top) : null,
+            modalBottom: mr ? Math.round(mr.bottom) : null,
+            gap: mr ? Number((mr.top - tr.bottom).toFixed(2)) : null,
+            overlapModal: overlap(tr, mr),
+            overlapActions: actions.reduce((acc, el) => acc + overlap(tr, el.getBoundingClientRect()), 0),
+            btnVisible: !!br && br.width > 0 && br.height > 0 && br.top >= -1 && br.bottom <= innerHeight + 1,
+            btnHit: (() => {
+              if (!br) return false;
+              const el = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
+              return !!el && (el === btn || btn.contains(el));
+            })(),
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth
+          };
+        })()`);
+        const ok = info.shown && info.text === '已导出画像报告（浏览器内生成）' && info.top === '4px' &&
+          info.role === 'status' && info.live === 'polite' && info.pointerEvents === 'none' &&
+          info.overlapModal === 0 && info.overlapActions === 0 && info.gap >= 7.5 &&
+          info.btnVisible && info.btnHit && info.overflowDoc <= 0 && info.overflowBody <= 0;
+        results[`${w}x${h}`] = { ok, ...info };
+        if (!ok) okAll = false;
+        await click('#newCancel');
+        await waitFor(`document.getElementById('newModal').hidden`, `F-T20-01 ${w} 关闭快速画像`, 8000);
       }
       return { ok: okAll, detail: results };
     });

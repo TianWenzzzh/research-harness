@@ -701,10 +701,13 @@
   .preview-box pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
   .modal-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
   #exportModal{padding-top:32px;padding-bottom:8px}
-  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 56px)}
+  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden;margin-top:32px;max-height:calc(100vh - 72px)}
   #exportModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
   #exportModal .modal-foot{flex:none;margin-top:8px}
   #exportModal:not([hidden]) ~ .toast{top:4px}
+  #newModal{padding-top:32px;padding-bottom:8px}
+  #newModal .modal{margin-top:32px;max-height:calc(100vh - 72px)}
+  #newModal:not([hidden]) ~ .toast{top:4px}
   .local-result h3:focus{outline:2px solid var(--primary);outline-offset:2px}
   .modal-foot .spacer{flex:1}
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
@@ -719,7 +722,9 @@
   /* T-19A 应用内研究档案预览（工作台 / 导出弹窗共用） */
   .dossier-preview{border:0;border-radius:0;background:transparent;padding:0;margin:8px 0 12px;min-width:0}
   .dp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-  .dp-head h3,.dp-head h4,.dp-head h5{font-size:14px;font-weight:700;color:var(--text);line-height:1.4}
+  .dp-head h3,.dp-head h4,.dp-head h5{font-weight:700;color:var(--text);line-height:1.4}
+  .dp-head h3{font-size:14px}
+  .dp-head h4,.dp-head h5{font-size:13px}
   .dp-lead{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:8px;word-break:break-word}
   .dp-section{margin-top:12px;min-width:0}
   .dp-section-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;margin-bottom:8px}
