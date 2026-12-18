@@ -1,26 +1,41 @@
 # T-17 设计走查 · 审稿闸门三栏（主张与证据 / Reviewer 审稿发现 / 你的决定）
 
-> 任务：T-17 设计走查（仅写 `design/`，本轮只新增 `design/t-17-review.md`）
-> 日期：2026-12-18
+> 任务：T-17 设计走查 + 修正版复验（仅写 `design/`，本轮只更新 `design/t-17-review.md`）
+> 日期：2026-12-18（第一轮针对 `5cb26de`；修正版复验针对 `f4266ef`）
 > 分支：`design/t-17-review`（从最新 `main` `2558b9e` 切出）
-> 评审对象：`feat/t-17a-gate-three-column` @ `5cb26de88dbb48d5abf842a864763489b2f7e58e`（基线 `main` `2558b9e`）
-> 提交与产物核对：
-> - `release/study-agent.html`：**573014 B**，SHA-256 `f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b`（与任务卡一致）
-> - 评审依据：[t-16b-review-adversarial-override-draft.html](t-16b-review-adversarial-override-draft.html)、[c2-spec.md](c2-spec.md) v1.4（§14 T-13、§15 T-15 及既有 T-12B 规则）、[tokens.json](tokens.json) 1.4.0
-> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 加载 target 的 `release/study-agent.html`）；视口 1440×900 / 1366×768 / 320×640
+> 评审对象：
+> - 第一轮：`feat/t-17a-gate-three-column` @ `5cb26de88dbb48d5abf842a864763489b2f7e58e`，release **573014 B**，SHA-256 `f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b`
+> - **修正版复验（当前）**：`feat/t-17a-gate-three-column` @ `f4266ef70d33cd67715c633480f98571539f590f`（基线 `main` `2558b9e`），release **575883 B**，SHA-256 `298a988beae8f64310c274395752a1c5762c10dab896eb9185ccd7ea2c2173d3`（与任务卡一致）
+> 评审依据：[t-16b-review-adversarial-override-draft.html](t-16b-review-adversarial-override-draft.html)、[c2-spec.md](c2-spec.md) v1.4（§14 T-13、§15 T-15 及既有 T-12B 规则）、[tokens.json](tokens.json) 1.4.0
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 加载 target 的 `release/study-agent.html`）；视口 1440×900 / 1366×768 / 320×640；另测 1440×900 工作台展开（348px）
 > 范围：只做视觉/交互走查记录，**未改业务代码、`tests/`、`docs/`**；截图与测量为本地临时脚本产出（`private/t17-review-shots/`，未入库）。
 > 口径：**G1 Gate 尚未签核；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0**；不把自动走查写成用户可用、无障碍合规或 G1 通过。
 
-## 0. 结论
+## 0. 结论（修正版 `f4266ef` 复验）
 
-**结论：需修正（允许继续迭代，不建议按当前状态进入下一 Gate）。**
+**结论：仍需修正（blocker 0 / major 1 / 已关闭 minor 4；当前不建议通过）。**
 
-- 统计：**blocker 0 / major 2 / minor 4**。
-- 结构与核心行为已具备：桌面三栏（主张与证据 → Reviewer 审稿发现 → 你的决定）、320 单列同顺序、证据真值、三类动作与理由校验、override 文案（「人工覆盖，不算系统通过」）与警告态、对比度、ID/aria 主体均保留；`feat/t-17a` 自身单测 **178/178**、`release_smoke` **45/45** 通过。
-- 但有两处 **major 视觉/可达性**问题必须先处理：桌面三栏被窄消息气泡限制为每栏约 **225px 外宽 / 200.7px 内容宽**，导致左栏高达 **3809px**（1440）/ **3760px**（1366），中/右栏结束后出现约 2000px 的单列空白区；320 单列下首个决定动作位于闸门顶部下方约 **4,350–4,700px**（约 18–20 个流视口），虽然滚动后可达可点，但“动作可达”成本过高。
-- 次要问题：override 状态卡内文案重复 + 括号/逗号不统一；override 左 3px 语义条颜色被 `border-color` 简写覆盖成浅黄；决定区按钮高 26.2px（既有 `.btn.sm` 基线，现成为主决策控件，低于 T-13 小号 28px 规则）；1366 紧凑模式隐藏三栏列头说明并单行截断涉及主张（首屏动作仍可见）。
+- **M-01 已关闭**：桌面三栏已脱离 764px 聊天气泡；1440 闸门 1180px / 板 1114px / 三栏 363.3px，1366 闸门 1106px / 板 1040px / 三栏 338.7px，工作台展开 1440 闸门 832px / 板 766px / 三栏 247.3px，均无横向溢出；列高从 3809/1169/1653 收敛到 1106/897/1300（1440），不再有大面积单列空白。
+- **M-02 仍开放（major）**：320 首个决定动作距闸门顶部由 4,675px 降到 **2,628.4px（-43.8%）**，确实明显改善；但 **2,628px 仍不可接受**：320×640 的 `#stream` 实际可视高仅 **240.3px**，2,628px ≈ **10.9 个流视口**（约 11 屏；按完整 640px 视口计也需 **4.1 屏**），且首屏没有跳到决定区的入口（固定条「去处理」只跳到 finding 头）。**明确阈值/最小改造要求见 §6.1**：必须做到（A）首屏提供「跳到你的决定」一次点击可达，或（B）无跳转时闸门顶部到首个决定动作 ≤ **1,280px**（2×320×640 视口高度）；当前为阈值的 **2.05×**。
+- **m-01 已关闭（决定卡内）**：override 结论在决定卡内只出现 **1 次**（`countNew=1 / countOld=0`），保留理由；finding 头 / claim flag / toast 仍沿用既有括号写法（`人工覆盖（不算系统通过）`），全页逐字统一见 §6.5 观察。
+- **m-02 已关闭**：override 左 3px 强调条实测 `border-left-color = rgb(181, 71, 8)`（`#b54708`），其余边框 `#f3d08a`，背景 `rgb(255,250,235)`。
+- **m-03 已关闭**：`.btn.sm` 增加 `min-height:28px`；决定区动作与表单按钮实测高 **28px**（宽 66/66/78；320 下 101/101/210），满足 T-13 小号 ≥28px 与任务要求。
+- **m-04 已关闭**：1366 紧凑模式不再隐藏列头说明（三栏 `headP` 均 `display:block`，高 18.6px），`gd-claim` 不再单行截断；首条 finding 与 3 个动作仍在 1366 首屏内（动作 top 594.2–622.2 < stream bottom 633.5）。
+- 修正版自身验证：单测 **178/178**、`release_smoke` **45/45**、0 console/page/外部请求、对比度 0 违规（最低 4.93:1）、证据真值与折叠展开一致、ID/aria 主体保留。
 
-## 1. 发现清单（blocker / major / minor）
+### 0.1 两轮状态总表
+
+| 编号 | 第一轮（5cb26de） | 修正版（f4266ef）实测 | 状态 |
+|---|---|---|---|
+| **M-01** | 三栏 224.7px、左栏 3808.8px、右侧约 2000px 空白 | 1440：三栏 **363.3px**，列高 1105.9 / 897.4 / 1300；1366：三栏 **338.7px**；工作台展开 247.3px；溢出全 0 | **已关闭** |
+| **M-02** | 320 首个决定动作距闸门顶部 4,674.9px | **2,628.4px**（板顶起 2,513.2px）；gate 高 4058.1px；仍 ≈10.9 个 240px 流视口；无跳转入口（见 §6.1 阈值） | **仍开放（major）** |
+| **m-01** | override 决定卡 3 次重复 + 标点不统一 | 决定卡 `人工覆盖，不算系统通过` **1 次**、旧括号 **0 次**；理由保留；全页 finding/claim/toast 仍用括号版（观察） | **已关闭（决定卡）** |
+| **m-02** | override 左强调条 `rgb(243,208,138)` | 左 3px `rgb(181,71,8)`（`#b54708`） | **已关闭** |
+| **m-03** | 按钮 26.2px | 决定区/表单按钮 **28px**（`min-height:28px`） | **已关闭** |
+| **m-04** | 1366 隐藏列头说明 + 截断涉及主张 | 1366 三栏 `headP` 可见（18.6px），`gd-claim` 完整；首屏 3 动作可见 | **已关闭** |
+| 附加 | — | 左栏证据按 id 去重（2 个唯一证据详情）、默认折叠；`.gate-claim .nr-item` 静态 0 边框/0 阴影（当前 gate 关联主张 `numberRefs=0` 未触发） | **通过（附覆盖说明）** |
+
+## 1. 第一轮发现清单（5cb26de，历史记录；修正状态见 §0.1 / §6）
 
 | 编号 | 级别 | 位置 / 期望（T-16B / c2-spec） | 实际 / 复现 | 截图 / 证据 |
 |---|---|---|---|---|
@@ -104,7 +119,7 @@
 5. **m-03**：给决定区/闸门表单按钮 `.f-actions .btn.sm`、`#gateConfirm`、`[data-gate-cancel]` 增加 `min-height`（至少 28px；移动建议 32–40px），并复测 320 无溢出、动作仍在可视区可点。
 6. **m-04**：确认 1366 紧凑模式是否必须隐藏全部列头说明；若不希望隐藏，可至少保留 Decision 列头短提示（如「写理由覆盖不算系统通过」）或把该紧凑降级写入 `c2-spec.md` / `tokens.json` 作为明确例外（本轮设计不擅改产品代码）。
 
-## 4. 实际验证命令与结果（target 分支快照）
+## 4. 第一轮实际验证命令与结果（5cb26de，历史记录）
 
 在 `5cb26de` 快照（`git archive 5cb26de` 解包到临时目录；工作区仅新增本评审文档）执行：
 
@@ -127,9 +142,100 @@ expectedRuntime: { blockers: 3, majors: 2, claims: 12, evidence: 5, findings: 5,
 
 设计侧 Chrome 157 / CDP 走查（本地临时脚本，未入库）：见 §1/§2 三视口数据与 `private/t17-review-shots/` 截图；结果 ≠ 产品验收，也 ≠ 无障碍合规或用户验证。
 
-## 5. 未覆盖与残余风险
+## 5. 第一轮未覆盖与残余风险（历史记录；修正版复验见 §6）
 
-1. **1366 首屏**：首条 finding（fnd-003）标题与 3 个动作按钮实测在首屏内可见，但三栏内容量导致整板仍需长滚动；加宽后需重新确认 1366 首屏仍满足“首条 finding + 3 动作可见”。
-2. **数据覆盖**：当前闸门关联主张无 `numberRefs`、内置数据无 `number_mismatch` finding；复算值区块、`number_mismatch` 默认展开、>2 张证据卡折叠等分支仅在代码层存在，未用真实门控数据触发；不为此编造数据。
-3. **无障碍口径**：对比度与焦点/命中测试通过，但未做 NVDA/VoiceOver 人工走查；既有折叠 finding `aria-controls` 指向未渲染 body 的情况未清理。
+1. **1366 首屏**：首条 finding（fnd-003）标题与 3 个动作按钮实测在首屏内可见，但三栏内容量导致整板仍需长滚动；加宽后需重新确认 1366 首屏仍满足“首条 finding + 3 动作可见”。（修正版已复验：仍满足，见 §6.6。）
+2. **数据覆盖**：当前闸门关联主张无 `numberRefs`、内置数据无 `number_mismatch` finding；复算值区块、`number_mismatch` 默认展开、>2 张证据卡折叠等分支仅在代码层存在，未用真实门控数据触发；不为此编造数据。（修正版同样未触发，见 §6.7。）
+3. **无障碍口径**：对比度与焦点/命中测试通过，但未做 NVDA/VoiceOver 人工走查；既有折叠 finding `aria-controls` 指向未渲染 body 的情况未清理。（修正版保留同一既有观察，见 §6.7。）
 4. **口径不变**：**G1 Gate 尚未签核；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0**；未发布、未发帖、未改产品代码或 `tests/`；本评审不构成对外发布授权。
+
+---
+
+## 6. 修正版复验（f4266ef，2026-12-18）
+
+### 6.1 重点判定：2,628px 是否仍不可接受
+
+**判定：仍不可接受，M-02 维持 major，不关闭。**
+
+- 实测：320×640 下 `#gateCard` 高 4058.1px，`#gateBoard` 高 3930px，单列从 claim→review→decision；首个开放 blocker（fnd-003）的「接受修改」按钮 top 2869.7px、gate 顶 top 241.3px → **距闸门顶部 2,628.4px**（距板顶 2,513.2px）。相比第一轮 4,674.9px 降低 43.8%，但：
+  - 320×640 的 `#stream` 可视区仅 **233.5–473.8 = 240.3px 高**（顶栏 + 流程条 + 固定条 + 136px 级 Composer 占去其余空间），2,628px ≈ **10.9 个流视口**；
+  - 即使按完整 640px 视口计，也需滚过 **4.1 屏**才能看到第一个决策按钮；
+  - 首屏无“跳到你的决定”入口：固定条「去处理（3）」只跳 finding 头（在中栏，位于 decision 栏之前），从该处到决定动作仍需再经过中栏剩余内容与决定栏头；
+  - 当前必须连续滚动 2,628px 才能开始处理第一个阻断项，而三个动作与理由表单是闸门核心操作；这只能算“可滚到”，不能算合理的“动作可达”。
+- **明确通过阈值（二选一，必须满足其一）**：
+  1. **跳转方案（推荐，最小改造）**：在 320（建议 ≤420px 或全视口）闸门顶部首屏可见位置（闸门卡头部/固定条内）提供一个真实可聚焦的「**跳到你的决定（N）**」按钮/锚点，保留现有三栏 DOM 顺序不变；一次激活后把 `#gateColDecision` 首个开放 blocker 决定卡滚入 `#stream` 可视区，使 3 个动作按钮完整可见并移动焦点（到决定卡标题或首动作），且不遮挡 Composer；键盘 Enter/Space 可达、`aria-controls`/`aria-label` 明确。这样距离不再是阻塞条件，但仍须复验 320 一次点击后 3 动作可见、无横向溢出。
+  2. **压缩方案（不加跳转时）**：将 **闸门顶部 → 首个开放 blocker 决定动作** 的距离压到 **≤ 1,280 CSS px（2 × 320×640 视口高度；约 5 个当前 240px 流视口；更理想 ≤ 960px）**。当前 2,628.4px 为阈值的 **2.05×**；需继续在移动端压缩左栏 4 条主张 + 中栏 5 条 finding（如默认仅显示摘要/折叠），但不得隐藏 3 个动作、理由校验、证据真值展开与 `data-*` / aria。
+- 复验要求（修正后）：320×640 实测给出「闸门顶部→首个决定动作」像素值；若选 A，给出首屏按钮位置、点击后首个决定卡与三动作 rect、焦点落点、命中测试、0 溢出；若选 B，给出 ≤1,280px 的实测值；截图放本地 `private/`。
+
+### 6.2 逐项核对（对应第一轮编号）
+
+| 编号 | 核对项 | 修正版实测（Chrome 157 / CDP） | 结论 |
+|---|---|---|---|
+| **M-01** | 三栏脱离 764px / 列宽 / 列高 / 溢出 | 1440×900：`#gateCard` **1180px**，`#gateBoard` **1114px**，三栏 `363.328px × 3` gap 12，列高 `1105.9 / 897.4 / 1300`，板高 1300px（原 3808.8）；1366×768：闸门 **1106px**、板 **1040px**、三栏 `338.7px × 3`，列高 `1138.2 / 818.2 / 1401.1`；1440 工作台展开（348px）：闸门 **832px**、板 **766px**、三栏 `247.3px × 3`，列高 `1508.2 / 1110.4 / 1662.3`，0 溢出（doc/body/stream/gate/board/cols），首屏动作 top 649.4–713.4 < stream bottom 749.5 | **已关闭** |
+| **M-02** | 320 单列同顺序 / 动作可达 | 单列 262px，顺序 `claim top 356.5 → review top 1665.9 → decision top 2660.8`；首动作距闸门顶 **2,628.4px**；动作 28px 高、hit-test=true；仍需改造（见 §6.1） | **仍开放（major）** |
+| **m-01** | override 文案去重与统一 | 320/1440 override 后决定卡：`countNew=1`（`人工覆盖，不算系统通过`）、`countOld=0`；文本 `人工覆盖，不算系统通过 · 理由：保留原文并说明局限`；理由保留。全页 `mainHasNew=true` & `mainHasOld=true`（finding 头 / claim flag / toast 仍为括号版） | **已关闭（决定卡）**；全页统一见观察 O-01 |
+| **m-02** | override 左 3px 强调条 | 计算样式 `border-left-width:3px`、`border-left-color:rgb(181, 71, 8)`；其余边 `rgb(243,208,138)`；背景 `rgb(255,250,235)`；`.gd-override` p 色 `rgb(181,71,8)`，strong 色 `rgb(16,24,40)` | **已关闭** |
+| **m-03** | 决定/表单按钮 ≥28px | `.btn.sm{min-height:28px}`；1440/1366 动作 `66/66/78 × 28`，320 动作 `101/101/210 × 28`；表单确认 66×28、取消 42×28 | **已关闭** |
+| **m-04** | 1366 列头说明 / 涉及主张 | 1366 三栏 `headP` 均 `display:block`、高 18.6px（“运行时草稿与证据集；不重算、不编造” / “只在真实运行时产生；不预渲染假发现” / “三种既有动作；覆盖不算系统通过”）；`gd-claim` 完整文本不再 clamp | **已关闭** |
+| 附加 | `.gate-claim .nr-item` 层级 2 | CSS 设置 `border:0;border-radius:0;box-shadow:none;background:var(--surface-2)`；闸门内结构层级扫描最大链为 `msg-card.gate-card → 内层卡片`（2 层），无新增第 3 层；但当前 gate 关联 4 条主张 `numberRefs=0`，未触发真实 `.nr-item`（仅静态核对，未造数据） | **静态通过（覆盖说明）** |
+
+### 6.3 桌面与工作台展开数据
+
+| 视口 / 状态 | 闸门宽 | 板宽 | 三栏宽 | 列高（claim / review / decision） | 横向溢出 | 首屏动作 |
+|---|---|---|---|---|---|---|
+| 1440×900 | 1180px | 1114px | 363.3px ×3 | 1105.9 / 897.4 / 1300 | 全 0 | top 631.4–659.4（stream 205.5–749.5） |
+| 1366×768 | 1106px | 1040px | 338.7px ×3 | 1138.2 / 818.2 / 1401.1 | 全 0 | top 594.2–622.2（stream 204.5–633.5） |
+| 1440 工作台展开（348px） | 832px | 766px | 247.3px ×3 | 1508.2 / 1110.4 / 1662.3 | 全 0 | top 649.4–713.4（stream 205.5–749.5） |
+| 320×640 | 296px | 262px（单列） | 262px | 1297.4 / 982.9 / 1625.7 | 全 0 | 首动作 top 2869.7（距闸门顶 2628.4） |
+
+### 6.4 证据真值与折叠/去重
+
+- 左栏 4 条主张 `clm-011 / clm-012 / clm-001 / clm-002`：id、主张文本与 runtime 完全一致；`gate-claim-foot` 分别显示“证据：2 / 1 / 1 张证据卡（见下方摘要）”与“未挂接可引用证据卡”。
+- 证据按 id 去重后仅 **2 个唯一 `<details class="gate-ev-details">`**：`ev-004`、`ev-005`，默认 `open=false`（高度各 78.9px）；摘要含类别标签「演示语料 · 非真实文献」、标题、引用计数「被 2 条主张引用」（与 runtime 全量 12 条主张引用数一致）；展开后正文包含完整 `quote`、`sourceLocator`（原文定位）、`sourceHash` 短哈希首 8 + 末 5 位、`limitations`、来源与完整技术详情；无假哈希/假引用/外链。
+- `evTruth` 逐项通过：2 个详情 id 匹配、默认折叠、摘要标题/类别/引用数、展开正文引文/定位/短哈希/局限全部匹配 runtime。无 `numberRefs` 关联主张，故复算值区未渲染；不造数据。
+- 中栏 5 条 finding 顺序与属性（`fnd-003/004/005 blocker open`、`fnd-001/002 major open`）与 runtime 一致；右栏 5 条决定项顺序、状态、3 动作/0 动作与 `data-finding` 一致；主可见文案无禁用技术枚举；`#gateCard a[href]=0`；0 外部请求。
+
+### 6.5 决定区 / override / 表单
+
+- 320 首个开放 blocker 动作按钮：接受修改 101×28、手动改写 101×28、带理由忽略 210×28；滚动后中心 `elementFromPoint` 命中按钮；表单打开后 `#gateForm` 全在 stream 内（top 285.7 / bottom 466.1，stream 233.5–473.8），`#gateText` 聚焦，确认按钮初始 disabled，`hit=true`，无溢出。
+- override 后：决定卡 `gate-decision-item is-override`，背景 `rgb(255,250,235)`，左边 3px `rgb(181,71,8)`；卡内文本 `过度推断 / 涉及主张：… / 人工覆盖，不算系统通过 · 理由：保留原文并说明局限`；`countNew=1 / countOld=0`；badge 3→2、状态芯片 `等你拍板 · 2 项`。
+- **观察 O-01（非阻塞，既有文案口径）**：决定卡已统一为「人工覆盖，不算系统通过」，但 finding 头 / claim flag / toast 仍为 `人工覆盖（不算系统通过）`（`mainHasOld=true`）；如要求全页逐字统一，需单列文案任务卡并同步既有测试断言，不在本轮视觉阻塞项内。
+- **观察 O-02**：动作按钮 28px 满足 T-13 小号 ≥28px 与任务要求，但仍低于移动端常见 40–44px 触控示例；如需提升触控可用性，可另评估移动端将 `.f-actions .btn.sm` 提到 32–40px（需复测 320 无溢出）。
+
+### 6.6 对比度 / 字号 / ID & ARIA / T-13 / T-15
+
+- 对比度（全页可见文本合成背景扫描）：1440 / 1366 各 375 节点、320 412 节点、320 override 后 413 节点；最低均 **4.93:1**（既有「等待人工处理」禁用态/状态字），违规 **0**。override 组合：`#b54708` on `#fffaeb` = 5.20:1。
+- 字号：`#gateCard` 可见信息字号仅 **12 / 13 / 14px**；无 <12px 信息文本；`.gate-ev-summary` 12px、`.gate-claim-text` 13px（320 12px）。
+- 层级：`.gate-col` 无边框/阴影；`.gate-ev-details` 无边框；结构链最大为 `msg-card.gate-card → gate-claim / gate-decision-item / gate-col-head` 两层，无新增第三层卡片框；`.gate-claim .nr-item` 静态去框。
+- 阻断红色预算/语义：未增加大面积红底；review 列头 3px 顶条、finding 左 3px + 小标签；override 警告态琥珀而非绿色。
+- ID/aria：`gateBoard` / 三栏 id / 三栏标题 id 均存在且无重复；`aria-labelledby` 可解析；决定项 `aria-label` 含类别、状态与主张文本（不再仅截断 100 字）；finding 保留 `data-* / data-toggle-finding / aria-expanded / aria-controls`；`#gateForm/#gateText/#gateConfirm/#gateHint` 保留。既有折叠 finding `aria-controls` 指向未渲染 body（`fnd-004/005/001/002`）仍为既有行为（展开后存在），非 T-17 引入。
+- 0 console error / 0 page exception / 0 log error / 0 外部请求 / 0 localStorage+sessionStorage+cookie 写入。
+
+### 6.7 修正版验证命令与结果
+
+在 `f4266ef` 快照（`git archive f4266ef` 解包到 `/tmp/t17a2`）执行：
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+298a988beae8f64310c274395752a1c5762c10dab896eb9185ccd7ea2c2173d3  release/study-agent.html
+575883 release/study-agent.html
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..178
+# tests 178
+# pass 178
+# fail 0
+# duration_ms 4105.121237
+
+$ node scripts/release_smoke.mjs --html release/study-agent.html
+summary: { total: 45, passed: 45, failed: 0 }
+expectedRuntime: { blockers: 3, majors: 2, claims: 12, evidence: 5, findings: 5, eventsAtGate: 41 }
+```
+
+修正版截图（本地 `private/t17-review-shots/`，未提交）：`18-r2-gate-1440-first-screen.png`、`19-r2-gate-1440-board-top.png`、`20-r2-gate-1440-evidence-expanded.png`、`21-r2-gate-1440-wb-open.png`、`22-r2-gate-1366-first-screen.png`、`23-r2-gate-1366-board-top.png`、`24-r2-gate-320-first-screen.png`、`25-r2-gate-320-board-top.png`、`26-r2-gate-320-actions.png`、`27-r2-gate-320-ignore-form.png`、`28-r2-gate-320-after-override.png`。
+
+### 6.8 修正版结论与下一步
+
+- **当前结论：仍需修正（blocker 0 / major 1：M-02；minor 0 开放，O-01/O-02 为观察）**。M-01 与全部 4 项 minor 已关闭，证据真值、折叠去重、override 文案/语义/色条、对比度、ID/aria 与 T-13/T-15 规则均已通过复核。
+- **唯一阻塞项**：320 首个决定动作 2,628.4px，仍不可接受；按 §6.1 完成（A）一次点击「跳到你的决定」跳转 **或**（B）压到 ≤1,280px，并附 320 实测与截图后即可申请复验关闭。
+- **口径**：**G1 Gate 尚未签核；结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0**；本轮只改 `design/t-17-review.md`，未改产品代码 / `tests/` / `docs/`；未发布、未发帖。
