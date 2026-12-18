@@ -1,9 +1,9 @@
 # T-18C 内部自测报告（非真人测试 · Chrome + Edge 计划）
 
-> 日期：2026-12-18（最终复验）  
+> 日期：2026-12-18（最终复验 R2）  
 > 性质：**内部自测（非真人测试）**。本文为自动化浏览器脚本与只读核对记录，不是用户研究、不是真人走查、不是读屏器人工验收，也不能替代无障碍合规评估。  
 > 角色：红队与质量（独立于工程；只写入 `tests/redteam/` 与 `docs/qa/`，未修改产品代码、`tests/unit/`、`design/`、`release/`）  
-> 验收对象：PR #54 `feat/t-18b-dossier-export` **最终 head `d1dde7ae0488d95df85d0e2bbc3f20db4d498393`**（含 C1 修正 `636c8f3`、C2 修正 `d1dde7a`；main 基线 `0ec0a16c4f5935143cdf628f7c3b8ee9d26a5a63`）；`release/study-agent.html` **618,219 bytes / SHA-256 `ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707`**（`build.mjs` 重建与 `d1dde7a` 一致）。  
+> 验收对象：PR #54 `feat/t-18b-dossier-export` **最终 head `46c0294f7f49be005142b571f4bb37a0a12eedc7`**（含 C1 修正 `636c8f3`、C2 修正 `d1dde7a`、F1 修正 `46c0294`；main 基线 `0ec0a16c4f5935143cdf628f7c3b8ee9d26a5a63`）；`release/study-agent.html` **619,059 bytes / SHA-256 `37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806`**（`build.mjs` 重建与 `46c0294` 一致）。  
 > 自测脚本：`tests/redteam/t18c-internal-selftest.mjs`（真实 Chrome/CDP；支持 `CHROME_BIN` 指向 Microsoft Edge）。  
 > 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；本报告不能写成“用户可用 / 无障碍合规 / 已完成签核”。
 
@@ -37,7 +37,7 @@ $ /usr/local/bin/google-chrome --version
 Google Chrome 157.0.8103.38
 ```
 
-- **Edge 复现步骤（安装 Edge 后由持有环境者补跑；同一脚本、同一 head `d1dde7a`、同一 release）**：
+- **Edge 复现步骤（安装 Edge 后由持有环境者补跑；同一脚本、同一 head `46c0294`、同一 release）**：
   1. 确认 Edge 可执行路径（Linux 常见 `/usr/bin/microsoft-edge-stable` 或 `/usr/bin/microsoft-edge`；Windows 常见 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`；macOS 常见 `/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge`）。
   2. 运行：`CHROME_BIN=/path/to/msedge node tests/redteam/t18c-internal-selftest.mjs --report private/t18c/edge-report.json`
   3. 核对输出 JSON 的 `browser` 字段应为 `Edg/...`（而非 `Chrome/...`），并确认 `total: 12`、`ok: true` 与逐 case `flags`；若 Edge 版本不支持 `--headless=new`，仅调整脚本启动参数，不改变断言或 CSS 视口/缩放度量。
@@ -56,7 +56,7 @@ Google Chrome 157.0.8103.38
   5. 按 `Escape` 关闭导出弹窗并核对焦点回到定稿导出按钮。
 - 每个 case 检查：空态/闸门/定稿/导出弹窗四态的横向溢出、对比度（WCAG 相对亮度阈值 4.5:1，字号≥24 或 ≥18.66 粗体按 3:1）；静态扫描外部 `href/src` 属性；CDP `Network.requestWillBeSent` 外链/非本地请求；Console/Page/Log 错误；注入的 `Storage.prototype.setItem` 与 `document.cookie` 写入监控；`localStorage/sessionStorage` 键数与 `document.cookie`。
 
-## 3. 最终自测结果（Chrome 157.0.8103.38 · head `d1dde7a` · 12/12 PASS、退出码 0）
+## 3. 最终自测结果（Chrome 157.0.8103.38 · head `46c0294` · 12/12 PASS、退出码 0）
 
 命令与实际输出摘要：
 
@@ -121,28 +121,20 @@ PASS 1440x900@100% ... PASS 320x640@150% （12 行 PASS）
   - 12/12 case `modalButtonsInView=true`，四态横向溢出均 0；键盘焦点陷阱不逃逸。
 - **结论**：**C2 关闭（verified）**。
 
-### 4.3 新增回归 finding F1 — **P1 / major（仍开放，阻塞 379 项全绿）**：从移动侧栏打开「新建研究」弹窗后关闭，焦点丢失到 `body`（原返回目标 `#btnNew` 已因 C1 `inert` 不可聚焦）
+### 4.3 F1 — **已关闭（verified）**：从移动侧栏打开「新建研究」弹窗后关闭，焦点曾丢失到 `body`
 
-- **文件与行号（`d1dde7a`）**：
-  - `src/ui/app.js:2860-2873`（`openNewModal`）：打开新建研究弹窗时执行 `view.mobileAgentsOpen = false; syncLayout()`（第 2863 行），把仍含触发按钮 `#btnNew` 的侧栏关闭并置 `inert`。
-  - `src/ui/app.js:2896-2921`（`closeNewModal`）：`target = (trigger && trigger.isConnected) ? trigger : ...`（2917 行）仍选中 `#btnNew`；`target.focus()`（2920 行）作用于 `inert` 子树内元素失败，且没有回退到可见入口 `#btnMobileAgents`，弹窗隐藏后焦点停在 `body`。
-  - `src/ui/app.js:2082-2098`（`setDrawerTabOrder`）：C1 给关闭态抽屉加 `inert` + 容器 `tabIndex=-1`（正确）；与 2917-2920 旧返回逻辑冲突。
-- **期望**：关闭新建研究弹窗（取消/Esc/关闭按钮）后，焦点应返回**可见且可聚焦**的入口：推荐 `#btnMobileAgents`（☰，移动端打开侧栏的可见入口）或重新打开侧栏并聚焦 `#btnNew`；不得停在 `body` 或离屏/`inert` 控件。
-- **实际（真实 Chrome，`320×640@100%` 真实抽屉流程）**：
-  1. 打开 `release/study-agent.html`（head `d1dde7a`，618,219 B / `ef69d805…f707`），视口 320×640；
-  2. 点 ☰ `#btnMobileAgents` 打开侧栏（焦点入 `#btnSideClose`，`sidebar.inert=false`）；
-  3. 点 `#btnNew` 打开新建研究弹窗（`newQuestion` 获焦，侧栏自动关闭：`sideOpen=false, inert=true, btnNewTab=-1`）；
-  4. 点 `#newCancel`（或按 Esc）关闭弹窗 → **`document.activeElement` 为 `BODY`（`id=""`）**，`inert=true`、`sideOpen=false`、`btnNewTab=-1`。
-  - 自动复现：`node tests/redteam/g1-ui-chrome.redteam.mjs` → **378/379**，唯一失败 `C.wg107-320-new-research-close-focus-return`（detail `{"newFocusReturn":""}`）；该断言在 `761cf36` 基线通过（返回 `btnNew`）。
-  - 说明：这是 C1 修正（`636c8f3`）引入的交互回归；`t18c-internal-selftest.mjs` 12 个缩放/主流程 case 未覆盖新建研究弹窗，既有 379 项回归断言捕获了它。未修改/未弱化该断言。
-- **建议（本轮红队不改产品代码）**：
-  - 在 `closeNewModal` 选择焦点返回目标时判断目标是否可见/不在 `inert` 子树；若触发按钮位于关闭的移动侧栏内，回退到 `#btnMobileAgents`（或将 `view.mobileAgentsOpen` 恢复为 true 后聚焦 `#btnNew`）。
-  - 修复后与本轮红队确认 `C.wg107-320-new-research-close-focus-return` 的期望（旧断言固定 `btnNew`；若采用回退 ☰，需红队按新可见契约同步断言并保留「焦点不得为 body/不得落入 inert」的加强项），并补 1440 桌面与 320/640 移动 Esc/取消/关闭按钮路径。
+- **原问题（`d1dde7a` 基线）**：C1 给关闭态移动侧栏加 `inert` 后，`closeNewModal`（`src/ui/app.js:2896-2921`）仍把焦点返回已 `inert` 的 `#btnNew`（`openNewModal` 第 2863 行关闭侧栏），`focus()` 失败后停在 `body`；真实 320×640 流程取消/Esc 后 `activeElement` 为 `BODY`，`C.wg107-320-new-research-close-focus-return` 失败（378/379）。
+- **工程修正（只读核对，`46c0294`）**：`src/ui/app.js:2896-2940` `closeNewModal` 用 `isVisibleFocusable` 校验候选目标（排除 `[inert]` 内/不可见元素）；识别触发来自 `#sidebar`（2917 行），移动端侧栏入口回退 `#btnMobileAgents`（2919 行），桌面/其他入口回退 `#btnNew`；取消/Esc/关闭按钮统一走该路径。新增单测与 smoke `t18c-new-modal-close-focus-return-320-640-1440`（9 组）。
+- **最终实测（`46c0294`，Chrome 157）**：
+  - 379 项 Chrome 套件 **379/379 全绿（退出码 0）**：`C.wg107`（320）按新可见契约已更新为期望 `btnMobileAgents` 并扩展取消/Esc/关闭按钮三种方式——均 `id=btnMobileAgents, visible=true, inSidebar=false, inInert=false, sidebarOpen=false, sidebarInert=true, modalHidden=true`；`D.wg107`（1440）三种方式均 `id=btnNew, visible=true, inInert=false, modalHidden=true`。
+  - 红队额外独立 CDP 验证 **1440×900 / 640×640 / 320×640 × 取消/Esc/关闭按钮 9/9 通过**（桌面回 `btnNew`；640/320 回 `btnMobileAgents`，可见、未进入 inert/关闭侧栏，overflow 0）。
+  - `t18c-internal-selftest.mjs` 12/12、退出码 0 保持（C1/C2 关闭验证不变）。
+- **结论**：**F1 关闭（verified）**；原失败断言已按新可见契约更新并加强（未删除/未弱化），无新回归。
 
-## 5. 结论与边界（T-18C 最终复验 `d1dde7a`）
+## 5. 结论与边界（T-18C 最终复验 R2 `46c0294`）
 
 - **Chrome 内部自测 12/12 通过、退出码 0**：0 外链、0 console/page/log 报错、无存储写入、对比度 48 次扫描 0 违规（最低 4.93:1）、无横向溢出、键盘主流程全部完成。
-- **C1、C2 均已关闭（verified）**：150% 缩放下关闭侧栏不再进入 Tab 顺序；320×640@125%/150% 导出弹窗底部按钮初始全部在视口内且内容区可滚动。
-- **新增 1 项 P1（F1，开放）**：移动侧栏「新建研究」弹窗关闭后焦点丢失到 `body`（`src/ui/app.js:2896-2921` 与 C1 `inert` 冲突）；导致 379 项 Chrome 套件 **378/379**，需工程修复后再合并。
+- **C1、C2、F1 均已关闭（verified）**：150% 缩放下关闭侧栏不再进入 Tab 顺序；320×640@125%/150% 导出弹窗底部按钮初始全部在视口内且内容区可滚动；新建研究弹窗取消/Esc/关闭按钮关闭后焦点回可见入口（320/640 回 `#btnMobileAgents`、1440 回 `#btnNew`），1440/640/320 共 9 组独立验证通过。
+- **无开放 P0/P1**：379 项 Chrome 套件 **379/379 全绿**、T-18C 12/12、Node 192/192、`release_smoke` 51/51、`check`/`privacy` 通过（filesScanned 124，0 命中）、release **619,059 B / `37a1c2ec…2806`** 与 `46c0294` 一致。
 - **Edge 未运行**（环境无 Edge，已保留探针输出与复现步骤，未编造结果）。
 - **性质与口径**：本报告为**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动检查通过不等于用户可用或无障碍合规。

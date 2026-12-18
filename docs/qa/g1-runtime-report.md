@@ -30,6 +30,8 @@
 
 > **T-18B 最终复验（2026-12-18 · PR #54 head `d1dde7a` · C1/C2 修正）**：红队基于 `d1dde7ae0488d95df85d0e2bbc3f20db4d498393`（含 `636c8f3` C1、`d1dde7a` C2）新建 `redteam/t-18b-dossier-final`，保留 379 项并更新 `T18B.browser-export-existing-fields-sections-contracts` 的 release 断言为 **618,219 B / SHA-256 `ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707`**（通过；`build.mjs` 重建与 `d1dde7a` 一致）。结果：`t18c-internal-selftest.mjs` **12/12 PASS、退出码 0**（**C1 `closedDrawerNotInTabOrder`、C2 `modalButtonsInView` 在 640@150%/320@125%/150% 真通过，C1/C2 关闭 verified**；Edge 环境限制保留）；Node **191/191**、`release_smoke` **50/50**、`check`/`privacy` 通过（filesScanned 124，0 命中）、`g1-findings-repro` 15/15。**但 `g1-ui-chrome.redteam.mjs` 为 378/379，唯一失败 `C.wg107-320-new-research-close-focus-return`（`newFocusReturn=""`）**：C1 给关闭侧栏加 `inert` 后，`closeNewModal`（`src/ui/app.js:2896-2921`）仍把焦点返回已 inert 的 `#btnNew`（`src/ui/app.js:2863` 打开弹窗时关闭侧栏），focus 失败后停在 `body`——**新增 P1 finding F1（开放，阻塞合并）**；未修改/未弱化断言。详见 **§20** 与 `docs/qa/t18c-internal-selftest.md` §4.3。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-18B 最终复验 R2（2026-12-18 · PR #54 head `46c0294` · F1 修正）**：工程 `46c0294` 修复 F1（`closeNewModal` 关闭前校验目标可见且可聚焦、排除 `[inert]` 内元素；移动侧栏入口回退 `#btnMobileAgents`，桌面/其他入口回退 `#btnNew`）。红队 rebase 到 `46c0294f7f49be005142b571f4bb37a0a12eedc7`，更新 379 项脚本 release 断言为 **619,059 B / SHA-256 `37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806`**，并按新可见契约更新 `C.wg107` 期望为 `btnMobileAgents` 且加强为 320/1440 各取消/Esc/关闭按钮三种方式（校验可见、不在 `inert`/侧栏内、侧栏关闭且 `inert`）。独立复跑：`g1-ui-chrome.redteam.mjs` **379/379 全绿**；`t18c-internal-selftest.mjs` **12/12 PASS、退出码 0**（C1/C2 保持关闭）；`t18b` 额外独立验证 1440/640/320 × 取消/Esc/关闭按钮 **9/9 通过**；Node **192/192**、`release_smoke` **51/51**、`g1-findings-repro` 15/15、`check`/`privacy` 通过（filesScanned 124，0 命中）、`build.mjs` 重建 619,059 B / `37a1c2ec…2806` 与 `46c0294` 一致、`contracts.md` 未改。**F1 关闭（verified）；最终 findings：0 blocker / 0 major / 0 minor**；Edge 环境限制保留。详见 **§21**。
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1634,3 +1636,38 @@ art-dossier-v1: fnv1a64:234503a14f7c39b1
 - **最终 findings**：**1 项 P1 开放（F1，C1 修正引入的新建研究弹窗焦点返回回归）**；无 P0。因 F1，`g1-ui-chrome.redteam.mjs` 当前 **378/379** 未全绿，**PR #54 及本轮复验分支不应在 F1 修复前合并**；红队未修改产品代码、未弱化/替换任何断言（F1 由既有 T-18A 回归断言真实捕获）。
 - **Edge 环境限制保留**：本环境无 Edge，`t18c-internal-selftest.mjs` 仅 Chrome 运行；探针输出与安装后复现步骤保留在 `docs/qa/t18c-internal-selftest.md` §1。
 - **口径不变**：**G1 Gate 尚未签核**；T-18C 为内部自测（非真人测试）；未做读屏器/真人验收；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；脚本/自动对比度通过不等于用户可用或无障碍合规。
+
+## 21. T-18B 最终复验 R2（PR #54 head `46c0294` · F1 关闭记录）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读核对；本轮只改 `tests/redteam/` 与 `docs/qa/`，未修改产品代码、`tests/unit/`、`design/`、`release/`）  
+> 分支：`redteam/t-18b-dossier-final`（rebase 到 PR #54 head `46c0294f7f49be005142b571f4bb37a0a12eedc7`；相对该 head 仅改红队文件）  
+> 验收对象：`release/study-agent.html` **619,059 bytes / SHA-256 `37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806`**（`git show 46c0294:release/study-agent.html` 与 `build.mjs` 重建一致）；`docs/contracts.md` 仍为 `cb251ad7…f6c`，相对 `0ec0a16` 无改动。  
+> 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；T-18C 为内部自测（非真人测试）。
+
+### 21.1 工程修正核对（只读，`46c0294`）
+
+- `46c0294 fix(t-18c): 新建研究弹窗关闭后焦点回退到可见入口`：`src/ui/app.js:2896-2940`（`closeNewModal`）改为用 `isVisibleFocusable` 校验候选目标；识别触发是否来自 `#sidebar`（2917 行），移动端侧栏入口回退 `#btnMobileAgents`（2919 行），桌面/其他入口回退 `#btnNew`；`mode='quick'` 仍优先原触发/快照焦点；目标不可见时再回退可见 `#btnMobileAgents`/`#btnNew`；取消、Esc、关闭按钮共用同一路径（`openNewModal` 仍在 `src/ui/app.js:2863` 关闭移动侧栏并置 `inert`，`setDrawerTabOrder` 仍维持 C1 的 `inert`/`tabIndex=-1`）。新增单测与 smoke `t18c-new-modal-close-focus-return-320-640-1440`（9 组）。
+- 红队更新（仅断言加强/按新可见契约同步，不删弱）：
+  - `T18B_RELEASE_BYTES=619059`、`T18B_RELEASE_SHA=37a1c2ec…2806`（`T18B.browser-export-existing-fields-sections-contracts` 内 `releaseOk=true`）。
+  - `C.wg107-320-new-research-close-focus-return`：期望由旧 `btnNew` 更新为新可见契约 `btnMobileAgents`（☰），并扩展为 320 下取消/Esc/关闭按钮三种方式，逐次断言 `activeElement.id==='btnMobileAgents'`、可见（rect 在视口内）、不在侧栏/不在 `inert`、侧栏关闭且 `inert=true`、弹窗隐藏。
+  - `D.wg107-new-research-close-focus-return`：保留桌面期望 `btnNew`，同样扩展取消/Esc/关闭按钮三种方式，断言 `btnNew` 可见、不在 `inert`、弹窗隐藏。
+  - 总检查数保持 **379**（375 旧 + 9 T18B），未删除/弱化任何既有断言。
+
+### 21.2 最终实测结果（`46c0294`，Chrome 157.0.8103.38 / Node 22.23.4）
+
+| 项 | 实测 | 结果 |
+|---|---|---|
+| **379 项 Chrome 套件** | `node tests/redteam/g1-ui-chrome.redteam.mjs` → **379/379，退出码 0**；`T18B.*` 9/9 PASS；`C.wg107`：320 取消/Esc/关闭按钮均 `id=btnMobileAgents, visible=true, inSidebar=false, inInert=false, sidebarOpen=false, sidebarInert=true, modalHidden=true`；`D.wg107`：1440 取消/Esc/关闭按钮均 `id=btnNew, visible=true, inInert=false, modalHidden=true`；release 断言 `619059 / 37a1c2ec…2806` PASS | **全绿** |
+| **F1 独立 9 组验证** | 独立 CDP 脚本（1440×900、640×640、320×640 × 取消/Esc/关闭按钮）：1440 全部 `btnNew`（可见、未 inert、overflow 0）；640 与 320 全部 `btnMobileAgents`（可见、不在侧栏/inert、`sidebarOpen=false` 且 `sidebarInert=true`、overflow 0）；`ALL9_OK=true`，退出码 0 | **9/9 通过** |
+| **T-18C 内部自测** | `node tests/redteam/t18c-internal-selftest.mjs` → **12/12 PASS、退出码 0**；C1 `closedDrawerNotInTabOrder=true` 12/12（含 640@150%、320@150%，首 Tab=`btnMobileAgents`，sidebar `inert=true`）；C2 `modalButtonsInView=true` 12/12（含 320@125%/150%，4 按钮全在视口内，`.modal-body` 内部滚动）；0 外链/0 报错/无存储/对比度 48 扫描 0 违规（最低 4.93:1，320@150 为 5.19:1）/四态溢出 0/键盘主流程 12/12 | **通过（非真人测试）** |
+| **Node / repro / smoke** | Node `node --test tests/unit/*.test.js tests/redteam/*.test.js` **192/192**；`g1-findings-repro.mjs` **15/15**；`release_smoke.mjs` **51/51** | **通过** |
+| **check / privacy / build** | `check.mjs`/`privacy_scan.mjs` 通过（filesScanned 124，0 命中）；`build.mjs` 重建 **619,059 B / `37a1c2ec…2806`** 与 `46c0294` 一致；`contracts.md` 未改；T-18B 固定时钟哈希/CSV 复算/摘要/证据表/第 1–9 节回归全部保持 PASS | **通过** |
+
+### 21.3 Findings 与结论（最终）
+
+- **F1 关闭（verified）**：移动侧栏打开的「新建研究」弹窗关闭后焦点不再丢失到 `body`，取消/Esc/关闭按钮三种方式在 320/640 均回退可见 `#btnMobileAgents`，1440 桌面回退 `#btnNew`；原失败断言 `C.wg107` 已按新可见契约更新并加强，379 项全绿，无新回归。
+- **C1、C2 保持关闭（verified）**：150% 缩放关闭侧栏移出 Tab 顺序、320@125%/150% 导出弹窗底部 4 按钮初始可见且内容区滚动，均由 `t18c-internal-selftest.mjs` 12/12 实测确认。
+- **本轮最终 findings：0 blocker / 0 major / 0 minor（无 P0/P1）**；T-18B 数据面 9/9 `T18B.*` 保持通过；C1/C2/F1 均已关闭。
+- **Edge 环境限制保留**：本环境无 Edge，未运行、未编造；探针输出与安装后同脚本复现步骤保留在 `docs/qa/t18c-internal-selftest.md` §1。
+- **口径不变**：**G1 Gate 尚未签核**；T-18C 为内部自测（非真人测试）；未做读屏器/真人验收；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/脚本通过不等于用户可用或无障碍合规。

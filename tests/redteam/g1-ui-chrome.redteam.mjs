@@ -705,8 +705,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 316947;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:234503a14f7c39b1';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 618219;
-const T18B_RELEASE_SHA = 'ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707';
+const T18B_RELEASE_BYTES = 619059;
+const T18B_RELEASE_SHA = '37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806';
 
 const tmp = mkdtempSync(join(tmpdir(), 'rt-g1-chrome-'));
 const profileDir = join(tmp, 'profile'); const downloadDir = join(tmp, 'downloads');
@@ -2743,8 +2743,23 @@ try {
   await scanGlyphs('320-new-result');
   await scanNesting('320-new-result');
   await click('#newCancel'); await waitFor("document.getElementById('newModal').hidden", '320 关闭新建研究');
-  const newFocusReturn = await evaluate("document.activeElement?.id");
-  check('C.wg107-320-new-research-close-focus-return', newFocusReturn === 'btnNew', { newFocusReturn });
+  const newModalFocusProbe = `(() => {
+    const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return { id: el?.id || '', tag: el?.tagName || '', inSidebar: !!el?.closest?.('#sidebar'), inInert: !!el?.closest?.('[inert]'),
+      visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+      sidebarOpen: document.getElementById('sidebar').classList.contains('open'), sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+      modalHidden: document.getElementById('newModal').hidden };
+  })()`;
+  const newFocusAfter = { cancel: await evaluate(newModalFocusProbe) };
+  for (const method of ['escape', 'close-button']) {
+    await click('#btnMobileAgents'); await waitFor("document.getElementById('sidebar').classList.contains('open')", '320 侧栏重开');
+    await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '320 新建研究重开'); await sleep(60);
+    if (method === 'escape') await pressKey('Escape', 'Escape', 27); else await click('#btnCloseNew');
+    await waitFor("document.getElementById('newModal').hidden", '320 关闭新建研究 ' + method); await sleep(80);
+    newFocusAfter[method] = await evaluate(newModalFocusProbe);
+  }
+  const newFocusOk = (x) => x.id === 'btnMobileAgents' && x.visible && !x.inSidebar && !x.inInert && !x.sidebarOpen && x.sidebarInert && x.modalHidden;
+  check('C.wg107-320-new-research-close-focus-return', newFocusOk(newFocusAfter.cancel) && newFocusOk(newFocusAfter.escape) && newFocusOk(newFocusAfter['close-button']), { newFocusAfter });
 
   // ================= D. 新建研究（最小本地）：CSV 驱动、无持久化、注入隔离 =================
   await load(1440, 900);
@@ -2812,8 +2827,15 @@ try {
   const inj = await evaluate(`({ xss: window.__xss ?? null, imgCount: document.querySelectorAll('#localResult img, #newModal img').length, scriptCount: document.querySelectorAll('#newModal script').length, text: document.getElementById('localResult').innerText.slice(0, 500) })`);
   check('D.new-research-injection-isolated', inj.xss === null && inj.imgCount === 0 && inj.scriptCount === 0 && inj.text.includes('<img'), inj);
   await click('#newCancel'); await waitFor("document.getElementById('newModal').hidden", '关闭新建研究');
-  const newFocusReturn1440 = await evaluate("document.activeElement?.id");
-  check('D.wg107-new-research-close-focus-return', newFocusReturn1440 === 'btnNew', { newFocusReturn1440 });
+  const newFocusAfter1440 = { cancel: await evaluate(newModalFocusProbe) };
+  for (const method of ['escape', 'close-button']) {
+    await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '新建研究重开'); await sleep(60);
+    if (method === 'escape') await pressKey('Escape', 'Escape', 27); else await click('#btnCloseNew');
+    await waitFor("document.getElementById('newModal').hidden", '关闭新建研究 ' + method); await sleep(80);
+    newFocusAfter1440[method] = await evaluate(newModalFocusProbe);
+  }
+  const newFocusOk1440 = (x) => x.id === 'btnNew' && x.visible && !x.inInert && x.modalHidden;
+  check('D.wg107-new-research-close-focus-return', newFocusOk1440(newFocusAfter1440.cancel) && newFocusOk1440(newFocusAfter1440.escape) && newFocusOk1440(newFocusAfter1440['close-button']), { newFocusAfter1440 });
   await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", '注入后内置演示仍受门控');
   const afterInj = await evaluate(`({ roles: document.querySelectorAll('#agentList .agent-row').length, blockers: Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"]')).length, openBlockers: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, status: document.getElementById('statusChip').textContent.trim(), summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length })`);
   check('D.demo-gate-unaffected-after-injection', afterInj.roles === 6 && afterInj.blockers === 3 && afterInj.openBlockers === afterInj.blockers && afterInj.summaryItems === afterInj.openBlockers && afterInj.status === `等你拍板 · ${afterInj.openBlockers} 项`, afterInj);
