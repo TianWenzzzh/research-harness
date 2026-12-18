@@ -202,7 +202,8 @@ const view = {
   newModalResult: null,
   newModalError: null,
   routeResult: null,
-  lastMobile: false
+  lastMobile: false,
+  lastGateNarrow: false
 };
 
 // 运行前“研究任务路由/范围守卫”：纯离线确定性 UI 前置，不创建 runtime、不写事件/产物/导出。
@@ -1129,26 +1130,9 @@ function findingBlockHTML(f) {
       findingEvidenceDetailsHTML(f) +
       (claim ? `<div class="f-claim-line"><span>涉及主张 ${esc(truncate(plainTechText(claim.text), 160))}</span>` +
         `<button type="button" class="link-btn" data-jump-claim="${esc(f.claimId)}">查看证据链 ${icon('arrow-right')}</button></div>` : '');
-    if (isOpenBlocker) {
-      h += `<div class="f-actions">` +
-        `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}">接受修改</button>` +
-        `<button type="button" class="btn sm" data-gate-action="rewrite" data-finding="${esc(f.id)}">手动改写</button>` +
-        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}">带理由忽略</button>` +
-        `</div>`;
-      if (view.gateForm && view.gateForm.findingId === f.id) {
-        const mode = view.gateForm.mode;
-        const isRewrite = mode === 'rewrite';
-        h += `<div class="f-form" id="gateForm">` +
-          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '忽略理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
-          `<textarea id="gateText" spellcheck="false" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
-          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖不等同于系统通过。'}</span>` +
-          `<span class="f-form-btns"><button type="button" class="btn sm" data-gate-cancel="1">取消</button>` +
-          `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认忽略'}</button></span></div>` +
-          `</div>`;
-      }
-    } else if (isOpenMajor) {
+    if (isOpenMajor) {
       h += `<div class="f-readonly">提示项不阻断定稿：保持公开披露，无需人工处理即可进入定稿；如确需处理，可在审稿闸门查看说明。</div>`;
-    } else {
+    } else if (!isOpenBlocker) {
       h += findingResultHTML(f);
     }
     const decision = lastDecisionForFinding(f.id);
@@ -1166,6 +1150,166 @@ function findingBlockHTML(f) {
   return h;
 }
 
+function gateClaimEvidenceHTML(card, eid, refCount) {
+  const refs = typeof refCount === 'number' ? refCount : 0;
+  if (!card) {
+    return `<details class="gate-ev-details" data-gate-evidence="${esc(eid)}">` +
+      `<summary class="gate-ev-summary"><span class="gate-ev-title">未找到证据卡</span><span class="gate-ev-refcount">被 ${refs} 条主张引用</span><span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span></summary>` +
+      `<div class="gate-ev-body"><p class="gate-field">未找到证据卡</p>${techDetailsHTML([`evidenceId ${eid}`])}</div>` +
+      `</details>`;
+  }
+  const rel = card.relevance ? `<p class="gate-field"><strong>相关性：</strong>${esc(RELEVANCE_ZH[card.relevance] || card.relevance)}</p>` : '';
+  const locator = card.sourceLocator ? `<p class="gate-field"><strong>原文定位：</strong>${esc(card.sourceLocator)}</p>` : '';
+  const hashDetail = card.sourceHash
+    ? `<p class="gate-field"><strong>内容校验：</strong>${esc(hashAlgLabel(card))} ${techChip(shortHash(card.sourceHash))}${card.sourceHashTarget ? ` · 目标 ${esc(card.sourceHashTarget)}` : ''}</p>`
+    : '';
+  const limits = card.limitations ? `<p class="gate-field"><strong>局限：</strong>${esc(card.limitations)}</p>` : '';
+  const tech = techDetailsHTML([
+    `evidenceId ${card.id}`,
+    `sourceHash ${card.sourceHash || '未提供'}`,
+    `algorithm ${card.sourceHashAlgorithm || '—'}`,
+    `target ${card.sourceHashTarget || '—'}`,
+    `license ${card.license || '未提供'}`,
+    `source ${card.source || '—'}`,
+    `url ${card.url || '未提供'}`,
+    `licenseUrl ${card.licenseUrl || '未提供'}`
+  ]);
+  const summary = `<summary class="gate-ev-summary">` +
+    `<span class="gate-ev-tags">${tagHtml(categoryLabel(card.category), categoryTagClass(card.category))}</span>` +
+    `<span class="gate-ev-refcount">被 ${refs} 条主张引用</span>` +
+    `<span class="gate-ev-title">${esc(card.title)}</span>` +
+    `<span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span>` +
+    `</summary>`;
+  const body = `<div class="gate-ev-body">` +
+    rel +
+    `<blockquote class="gate-ev-quote">“${esc(card.quote)}”</blockquote>` +
+    locator + hashDetail +
+    `<p class="gate-field"><strong>来源：</strong>${esc(card.source || '—')}${card.authors ? ` · ${esc(card.authors)}` : ''}${card.year ? ` · ${esc(card.year)}` : ''}</p>` +
+    limits + tech + `</div>`;
+  return `<details class="gate-ev-details" data-gate-evidence="${esc(card.id)}">${summary}${body}</details>`;
+}
+
+function gateClaimColumnHTML() {
+  const claims = snap()?.claims || [];
+  const ordered = sortedFindings();
+  const ids = [];
+  for (const f of ordered) {
+    if (f.claimId && !ids.includes(f.claimId) && claims.some((c) => c.id === f.claimId)) ids.push(f.claimId);
+  }
+  if (ids.length === 0) return '<p class="gate-empty">暂无关联主张。</p>';
+  const cardMap = evidenceMap();
+  const review = latestArtifact('review');
+  const report = review?.payload?.verificationReport || null;
+  const seenEvidence = new Set();
+  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 420;
+  return ids.map((id) => {
+    const c = claims.find((x) => x.id === id);
+    const info = claimStatusInfo(c);
+    const nrs = c.numberRefs || [];
+    const failures = verificationFailuresForClaim(c.id);
+    const evIds = c.evidenceIds || [];
+    const freshEv = evIds.filter((eid) => !seenEvidence.has(eid));
+    for (const eid of freshEv) seenEvidence.add(eid);
+    const evHint = evIds.length
+      ? (freshEv.length
+        ? `<span class="gate-claim-evline"><strong>证据：</strong>${evIds.length} 张证据卡（见下方证据卡摘要）</span>`
+        : `<span class="gate-claim-evline"><strong>证据：</strong>${evIds.length} 张证据卡（已在前文主张下列出）</span>`)
+      : '<span class="gate-empty">未挂接可引用证据卡。</span>';
+    const evidenceHtml = freshEv.length
+      ? `<div class="gate-claim-sec gate-evidence-list">` +
+        freshEv.map((eid) => gateClaimEvidenceHTML(cardMap[eid], eid, referencedClaimsForEvidence(eid).length)).join('') +
+        `</div>`
+      : '';
+    const nrHtml = nrs.length
+      ? `<div class="gate-claim-sec"><h3 class="gate-sec-title">复算值（${nrs.length} 项）</h3>` +
+        numberRefsRowsHTML(nrs, c, { failures, consistent: !!(report && report.status === 'pass' && (report.failures || []).length === 0) }) +
+        `<p class="gate-note">复算值来自本地确定性统计产物与 Verifier 核对（按 sourcePath 读取）；相关不等于因果。</p></div>`
+      : '';
+    const claimText = plainTechText(c.text);
+    return `<article class="gate-claim ${info.row}" data-gate-claim="${esc(c.id)}">` +
+      `<details class="gate-claim-details" data-gate-claim-details="${esc(c.id)}"${narrowGate ? '' : ' open'}>` +
+        `<summary class="gate-claim-summary">` +
+          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span></span>` +
+          `<span class="gate-claim-summary-text">${esc(claimText)}</span>` +
+          `<span class="gate-claim-collapse">收起主张</span>` +
+          `<span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span>` +
+        `</summary>` +
+        `<div class="gate-claim-body">` +
+          `<div class="gate-claim-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</div>` +
+          `<p class="gate-claim-text">${esc(claimText)}</p>` +
+          `<div class="gate-claim-foot">${evHint}<button type="button" class="link-btn" data-jump-claim="${esc(c.id)}">查看证据链 ${icon('arrow-right')}</button></div>` +
+          nrHtml + evidenceHtml +
+          techDetailsHTML([
+            `claim ${c.id}`,
+            `verification ${c.verification || '—'}`,
+            `evidenceIds ${evIds.join(', ') || '—'}`,
+            `numberRefs ${nrs.length}`,
+            `findings ${findingsForClaim(c.id).map((f) => f.id).join(', ') || '—'}`
+          ]) +
+        `</div>` +
+      `</details>` +
+      `</article>`;
+  }).join('');
+}
+
+function gateDecisionColumnHTML() {
+  const findings = sortedFindings();
+  const claims = snap()?.claims || [];
+  if (findings.length === 0) return '<p class="gate-empty">暂无需要人工决定的事项。</p>';
+  const items = findings.map((f) => {
+    const info = findingStatusInfo(f);
+    const decision = lastDecisionForFinding(f.id);
+    const claim = f.claimId ? claims.find((c) => c.id === f.claimId) : null;
+    const cat = CATEGORY_ZH[f.category] || '其他';
+    const isOpenBlocker = f.severity === 'blocker' && f.status === 'open';
+    const isOpenMajor = f.severity !== 'blocker' && f.status === 'open';
+    const isOverride = f.status === 'overridden' || decision?.action === 'override';
+    const claimText = plainTechText(claim?.text || '—');
+    const claimLine = `<p class="gd-claim"><strong>涉及主张：</strong>${esc(claimText)}</p>`;
+    let body = '';
+    if (isOpenBlocker) {
+      body += `<div class="f-actions">` +
+        `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}">接受修改</button>` +
+        `<button type="button" class="btn sm" data-gate-action="rewrite" data-finding="${esc(f.id)}">手动改写</button>` +
+        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}">带理由忽略</button>` +
+        `</div>`;
+      if (view.gateForm && view.gateForm.findingId === f.id) {
+        const mode = view.gateForm.mode;
+        const isRewrite = mode === 'rewrite';
+        body += `<div class="f-form" id="gateForm">` +
+          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '忽略理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
+          `<textarea id="gateText" spellcheck="false" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
+          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖不等同于系统通过。'}</span>` +
+          `<span class="f-form-btns"><button type="button" class="btn sm" data-gate-cancel="1">取消</button>` +
+          `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认忽略'}</button></span></div>` +
+          `</div>`;
+      }
+    } else if (isOpenMajor) {
+      body += `<p class="gd-note">提示项不阻断定稿：保持公开披露，无需人工处理。</p>`;
+    } else if (isOverride) {
+      body += `<p class="gd-record gd-override"><strong>人工覆盖，不算系统通过</strong>${decision?.reason ? ` · 理由：${esc(decision.reason)}` : ''}</p>`;
+    } else {
+      const actionText = decision ? decisionLabel(decision.action) : info.label;
+      body += `<p class="gd-record"><strong>${esc(actionText)}</strong>${decision?.reason ? ` · 理由：${esc(decision.reason)}` : ''}</p>`;
+    }
+    const statusLabel = isOverride ? '人工覆盖，不算系统通过' : info.label;
+    const headStatus = isOverride ? '' : tagHtml(info.label, info.cls, 'f-status');
+    const stateCls = isOverride ? ' is-override' : (f.status === 'resolved' ? ' is-done' : '');
+    return `<section class="gate-decision-item${stateCls}" data-decision-for="${esc(f.id)}" data-decision-severity="${esc(f.severity)}" data-decision-status="${esc(f.status)}" aria-label="${esc(`处理 ${cat}${f.claimId ? `（${f.claimId}）` : ''}：${statusLabel}${claim ? `；涉及主张：${claimText}` : ''}`)}">` +
+      `<div class="gd-head"><span class="gd-cat">${esc(cat)}</span>${headStatus}</div>` +
+      body + claimLine + `</section>`;
+  }).join('');
+  const callout = `<div class="override-callout" role="note" aria-label="人工覆盖说明">` +
+    `<strong>写理由覆盖 ≠ 系统通过</strong>` +
+    `<p>写理由覆盖仅记为「人工覆盖，不算系统通过」：保留原文并留下你的理由，不伪装为已修正；导出档案与运行轨迹都会保留覆盖标记与理由。</p></div>`;
+  const legend = `<div class="gate-decision-legend" aria-label="三种人工决定说明">` +
+    `<div class="gd-legend-item"><h3>接受修改</h3><p>按 Reviewer 建议改写；生成新草稿版本，审稿发现记为已处理。</p></div>` +
+    `<div class="gd-legend-item"><h3>手动改写</h3><p>写入非空改写文本；生成新草稿版本，审稿发现记为已处理。</p></div>` +
+    `<div class="gd-legend-item"><h3>写理由覆盖</h3><p>填写非空理由保留原文；记为人工覆盖，不算系统通过，绝不记为已处理。</p></div>` +
+    `</div>`;
+  return items + callout + legend;
+}
+
 function gateCardHTML() {
   if (!latestArtifact('review')) return '';
   const findings = sortedFindings();
@@ -1177,10 +1321,24 @@ function gateCardHTML() {
   const introDetails = (open.length > 0 && view.blockerIntroShown)
     ? `<details class="blocker-intro-details" id="blockerIntro"><summary>${esc(BLOCKER_INTRO_TITLE)}</summary><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></details>`
     : '';
-  const blocks = findings.map((f) => findingBlockHTML(f)).join('');
+  const gateRule = `<div class="gate-rule"><strong>闸门规则不变：</strong>有阻断不能定稿 / 导出</div>`;
+  const board = `<div class="gate-board" id="gateBoard">` +
+    `<section class="gate-col gate-col-claim" data-gate-col="claim" aria-labelledby="gateColClaimTitle">` +
+      `<div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>` +
+      `<div class="gate-col-body" id="gateColClaim">${gateClaimColumnHTML()}</div>` +
+    `</section>` +
+    `<section class="gate-col gate-col-review" data-gate-col="review" aria-labelledby="gateColReviewTitle">` +
+      `<div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>` +
+      `<div class="gate-col-body" id="gateColReview">${findings.map((f) => findingBlockHTML(f)).join('')}${gateRule}</div>` +
+    `</section>` +
+    `<section class="gate-col gate-col-decision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">` +
+      `<div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；覆盖不算系统通过</p></div>` +
+      `<div class="gate-col-body" id="gateColDecision">${gateDecisionColumnHTML()}</div>` +
+    `</section>` +
+    `</div>`;
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
     `<div class="msg-main"><div class="msg-head"><b>人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
-    `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${blocks}</div></div></article>`;
+    `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${board}</div></div></article>`;
 }
 
 function finalizeCardHTML() {
@@ -1872,6 +2030,14 @@ function initResizer() {
     else return;
     e.preventDefault();
     setWbWidth(next);
+  });
+}
+
+function syncGateClaimFolding() {
+  const narrow = window.innerWidth <= 420;
+  $$('#gateColClaim .gate-claim-details').forEach((el) => {
+    const shouldOpen = !narrow;
+    if (el.open !== shouldOpen) el.open = shouldOpen;
   });
 }
 
@@ -3155,6 +3321,11 @@ function bindEvents() {
       view.mobileAgentsOpen = false;
       view.lastMobile = nowMobile;
     }
+    const nowGateNarrow = window.innerWidth <= 420;
+    if (nowGateNarrow !== view.lastGateNarrow) {
+      view.lastGateNarrow = nowGateNarrow;
+      syncGateClaimFolding();
+    }
     syncLayout();
     autoSizeInput();
   });
@@ -3184,6 +3355,7 @@ function init() {
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
+  view.lastGateNarrow = window.innerWidth <= 420;
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();
