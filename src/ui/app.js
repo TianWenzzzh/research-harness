@@ -1585,7 +1585,7 @@ function uiArtifacts() {
       ready: isDone && !!dossier,
       desc: 'Markdown + JSON 数据包 + 运行轨迹。',
       detail: isDone && dossier
-        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定与已知局限；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
+        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定、${dossier.payload.charts?.length ?? 0} 幅内联 SVG 图表、验证摘要（${dossier.payload.verificationSummary?.verificationLevel || '—'}）与证据来源表；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
         : '',
       producer: dossier?.producedBy,
       tool: (dossier?.toolIds || []).join(', ') || '—',

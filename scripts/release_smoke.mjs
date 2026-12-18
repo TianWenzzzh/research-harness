@@ -1473,6 +1473,8 @@ async function main() {
       const okExpanded = expanded.hidden === false && expanded.aria === 'true' &&
         expanded.text === '收起 Markdown 原文预览' &&
         expanded.preview.includes('# Study Agent 研究档案') && expanded.preview.includes('人工覆盖') &&
+        expanded.preview.includes('## 10. 数据图表（确定性内联 SVG）') && expanded.preview.includes('<svg') &&
+        expanded.preview.includes('## 11. 验证摘要') && expanded.preview.includes('## 12. 证据来源表') &&
         expanded.tabindex === '0' && expanded.maxHeight === '200px' && expanded.overflowY === 'auto';
 
       for (const name of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl']) {
@@ -1490,6 +1492,33 @@ async function main() {
       const seqOk = bundle.session.every((e, i) => e.seq === i + 1);
       const traceSeqOk = traceLines.length === bundle.session.length && traceLines.every((e, i) => e.seq === i + 1);
       const exportCompare = exportMatchesRuntime(expectedDoneRun.bundle, bundle);
+      const dossierArtifact = bundle.artifacts.find((a) => a.type === 'dossier');
+      const charts = bundle.charts || dossierArtifact?.payload?.charts || [];
+      const vs = bundle.verificationSummary || dossierArtifact?.payload?.verificationSummary;
+      const evSources = bundle.evidenceSources || dossierArtifact?.payload?.evidenceSources || [];
+      const chartsOk = Array.isArray(charts) && charts.length >= 2 && charts.every((c) => c &&
+        typeof c.svg === 'string' && c.svg.startsWith('<svg') && c.svg.includes('viewBox="0 0 ') &&
+        /n\s*=\s*395/.test(c.svg) && /CC-BY-4\.0/.test(c.svg) && /UCI|Student Performance/i.test(c.svg) &&
+        c.dataCategory === 'real_public' && c.sampleSize === 395 &&
+        !/Math\.random|https?:\/\/|<image|<use|@font-face|@import|url\(|<script/i.test(c.svg) &&
+        !c.svg.includes('ev-004') && !c.svg.includes('ev-005'));
+      const vsOk = !!vs && vs.evidenceCount === expectedEvidenceCount && vs.claimCount === expectedClaimsCount &&
+        vs.findings?.total === expectedFindingsCount && vs.findings?.overridden === 1 && vs.findings?.resolved === 2 &&
+        vs.findings?.open === expectedMajors.length && vs.verificationLevel === 'L0–L2' &&
+        /确定性校验/.test(vs.verificationLevelLabel || '') && /同环境回放/.test(vs.verificationLevelLabel || '') &&
+        /L3\/L4/.test(vs.verificationLevelNote || '') && vs.replay?.status === 'consistent' &&
+        vs.checks?.session === 'pass' && vs.checks?.claims === 'pass' && vs.checks?.provenance === 'pass' && vs.checks?.analysis === 'pass';
+      const evSourcesOk = Array.isArray(evSources) && evSources.length === expectedEvidenceCount &&
+        evSources.filter((s) => s.category === 'real_public').length === 3 &&
+        evSources.filter((s) => s.category === 'demo_corpus').length === 2 &&
+        evSources.every((s) => typeof s.quote === 'string' && s.quote.length > 0 &&
+          typeof s.sourceLocator === 'string' && s.sourceLocator.length > 0 &&
+          /^(?:sha256:)?[0-9a-f]{64}$/.test(s.sourceHash || '') &&
+          typeof s.limitations === 'string' && s.limitations.length > 0);
+      const mdNewOk = md.includes('## 10. 数据图表（确定性内联 SVG）') && md.includes('<svg') &&
+        md.includes('## 11. 验证摘要') && md.includes('L0–L2') && md.includes('回放状态：consistent') &&
+        md.includes('## 12. 证据来源表') && md.includes('real_public') && md.includes('demo_corpus') &&
+        md.includes('引文') && md.includes('原文定位') && md.includes('哈希') && md.includes('局限');
       const okFiles = md.includes('# Study Agent 研究档案') && md.includes('人工覆盖') && md.includes('不伪装成系统通过') && md.includes('overridden') &&
         md.includes(expectedDecisions[0].reason) && md.includes(expectedDecisions[2].editedText) &&
         !md.includes('研枢') && !md.includes('演示占位') &&
@@ -1505,6 +1534,7 @@ async function main() {
         Array.isArray(bundle.claims) && bundle.claims.length === expectedClaimsCount &&
         bundle.hashes && typeof bundle.hashes.outputs['art-draft-v2'] === 'string' &&
         Array.isArray(bundle.limitations) && bundle.limitations.length > 0 &&
+        chartsOk && vsOk && evSourcesOk && mdNewOk &&
         seqOk && traceSeqOk &&
         exportCompare.ok === true &&
         !JSON.stringify(bundle).includes('研枢');

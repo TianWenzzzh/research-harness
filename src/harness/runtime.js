@@ -9,7 +9,8 @@ import { ContextAssembler } from './context.js';
 import { GateManager, GateError } from './gates.js';
 import { createBuiltInToolset } from './toolset.js';
 import { exportRunBundle, ExportError } from './export.js';
-import { verifyClaims, verifyProvenance, verifySession } from './verifier.js';
+import { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } from './verifier.js';
+import { compareRuns } from './replay.js';
 import { parseCsv } from './csv.js';
 import {
   runFrameAgent,
@@ -87,6 +88,8 @@ export class ResearchRuntime {
   #runStartedSeq = null;
   #error = null;
   #options;
+  #guardConfig;
+  #enableReplayVerification;
 
   constructor({
     mission,
@@ -100,13 +103,17 @@ export class ResearchRuntime {
     guardConfig = { maxRetriesPerStep: 1, maxToolCallsPerRun: 200, maxTurns: 50 },
     runId = 'run-001',
     scoutQuery = '数学成绩 学习时间 家庭支持 数据集 背景 方法',
-    scoutLimit = 6
+    scoutLimit = 6,
+    enableReplayVerification = true
   } = {}) {
     if (!mission || typeof mission !== 'object') throw new RuntimeError('INVALID_CONFIG', 'Runtime 需要 mission');
     if (!dataset || typeof dataset.csvText !== 'string') throw new RuntimeError('INVALID_CONFIG', 'Runtime 需要含 csvText 的 dataset');
     if (typeof clock !== 'function') throw new RuntimeError('INVALID_CONFIG', 'clock 必须是函数');
+    if (typeof enableReplayVerification !== 'boolean') throw new RuntimeError('INVALID_CONFIG', 'enableReplayVerification 必须是布尔值');
 
     this.#options = { evidenceSource, scoutQuery, scoutLimit };
+    this.#guardConfig = clone(guardConfig);
+    this.#enableReplayVerification = enableReplayVerification;
     this.#dataset = dataset;
     let parsedDataset = null;
     try {
@@ -277,6 +284,115 @@ export class ResearchRuntime {
     return null;
   }
 
+  #verificationReports() {
+    const session = verifySession({
+      sessionEvents: this.#session.events,
+      workspace: this.#workspace,
+      evidenceCards: this.#currentEvidenceCards(),
+      claims: this.#claims,
+      findings: this.#findings,
+      decisions: this.#decisions,
+      extraIds: [this.#dataset.id, this.#dataset.name, 'gate-01'].filter(Boolean)
+    });
+    const claims = verifyClaims({
+      claims: this.#claims,
+      evidenceCards: this.#currentEvidenceCards(),
+      artifacts: this.#workspace.list(),
+      findings: this.#findings,
+      decisions: this.#decisions
+    });
+    const provenance = verifyProvenance({
+      evidenceCards: this.#currentEvidenceCards(),
+      provenance: this.#provenance
+    });
+    const analysis = verifyAnalysisArtifacts({ artifacts: this.#workspace.list() });
+    const gate = this.#gateManager.canFinalize();
+    return { session, claims, provenance, analysis, gate };
+  }
+
+  /**
+   * 实际执行一次同环境确定性回放探针（同一输入/选项/人工决定），比较至 FINALIZE 前状态。
+   * 探针禁用嵌套回放校验，避免递归；返回值仅含确定性计数与差异，不含时间戳。
+   */
+  #computeReplayStatus() {
+    const originalSnap = this.snapshot();
+    const cutoffSeq = originalSnap.session.length;
+    try {
+      const probe = new ResearchRuntime({
+        mission: clone(this.#initialMission),
+        dataset: this.#dataset,
+        evidenceCards: clone(this.#catalogEvidenceCards),
+        evidenceSource: this.#options.evidenceSource,
+        inputHashes: { ...this.#inputHashes },
+        provenance: clone(this.#provenance),
+        extraLimitations: [...this.#extraLimitations],
+        clock: this.#clock,
+        guardConfig: clone(this.#guardConfig),
+        runId: this.#runId,
+        scoutQuery: this.#options.scoutQuery,
+        scoutLimit: this.#options.scoutLimit,
+        enableReplayVerification: false
+      });
+      const atGate = probe.run();
+      if (atGate.status !== 'waiting_human') {
+        return {
+          status: 'inconsistent',
+          mode: 'same_environment',
+          comparedThrough: 'pre_finalize',
+          differences: [{ path: 'status', left: 'waiting_human', right: atGate.status }],
+          note: '回放探针未进入 HUMAN_GATE'
+        };
+      }
+      const decisions = clone(this.#decisions).map(sanitizeDecision);
+      for (const decision of decisions) probe.applyGateDecisions([decision]);
+      const probeSnap = probe.snapshot();
+      if (probeSnap.session.length < cutoffSeq) {
+        return {
+          status: 'inconsistent',
+          mode: 'same_environment',
+          comparedThrough: 'pre_finalize',
+          differences: [{ path: 'session.length', left: cutoffSeq, right: probeSnap.session.length }],
+          note: '回放探针事件数少于当前运行'
+        };
+      }
+      const allowedIds = new Set();
+      for (const event of probeSnap.session) {
+        if (event.seq <= cutoffSeq && event.type === 'artifact_created' && typeof event.payload?.artifactId === 'string') {
+          allowedIds.add(event.payload.artifactId);
+        }
+      }
+      const truncatedSession = probeSnap.session.filter((e) => e.seq <= cutoffSeq);
+      const truncated = {
+        ...probeSnap,
+        artifacts: probeSnap.artifacts.filter((a) => allowedIds.has(a.id)),
+        session: truncatedSession,
+        events: truncatedSession
+      };
+      const comparison = compareRuns(originalSnap, truncated, { ignoreCheckpoints: true });
+      return {
+        status: comparison.consistent ? 'consistent' : 'inconsistent',
+        mode: 'same_environment',
+        comparedThrough: 'pre_finalize',
+        comparedArtifacts: originalSnap.artifacts.length,
+        comparedEvents: cutoffSeq,
+        comparedClaims: originalSnap.claims.length,
+        comparedFindings: originalSnap.findings.length,
+        comparedDecisions: originalSnap.decisions.length,
+        checkpointsIgnored: true,
+        differences: comparison.differences.slice(0, 10),
+        note: '同环境确定性回放（比较至 FINALIZE 前：artifacts/session/claims/findings/decisions；未比较 checkpoint；未做跨环境/模型调用回放）'
+      };
+    } catch (err) {
+      return {
+        status: 'failed',
+        mode: 'same_environment',
+        comparedThrough: 'pre_finalize',
+        differences: [{ path: 'error', left: null, right: err?.message ?? String(err) }],
+        note: '回放探针执行失败'
+      };
+    }
+  }
+
   // ---- Agent 执行（仅通过 ContextAssembler + ToolRegistry） ----
 
   #runPhaseExecutor(stepDef) {
@@ -370,6 +486,14 @@ export class ResearchRuntime {
     }
 
     if (stepDef.id === 'finalize') {
+      const verification = this.#verificationReports();
+      const replayStatus = this.#enableReplayVerification
+        ? this.#computeReplayStatus()
+        : {
+          status: 'not_checked',
+          mode: 'nested_replay_probe',
+          note: '内部回放探针运行不重复执行回放校验'
+        };
       const context = this.#assemble({
         roleId: 'conductor',
         artifactIds: this.#artifactIds(
@@ -391,7 +515,14 @@ export class ResearchRuntime {
           findings: clone(this.#findings),
           provenance: clone(this.#provenance),
           extraLimitations: clone(this.#extraLimitations),
-          datasetRefId: dataset.id ?? dataset.name
+          datasetRefId: dataset.id ?? dataset.name,
+          verification: {
+            session: verification.session,
+            claims: verification.claims,
+            provenance: verification.provenance,
+            analysis: verification.analysis,
+            replay: replayStatus
+          }
         }
       });
       const result = runFinalizeAgent({ context, tools: this.#tools });
@@ -789,27 +920,7 @@ export class ResearchRuntime {
   }
 
   verify() {
-    const session = verifySession({
-      sessionEvents: this.#session.events,
-      workspace: this.#workspace,
-      evidenceCards: this.#currentEvidenceCards(),
-      claims: this.#claims,
-      findings: this.#findings,
-      decisions: this.#decisions,
-      extraIds: [this.#dataset.id, 'gate-01'].filter(Boolean)
-    });
-    const claims = verifyClaims({
-      claims: this.#claims,
-      evidenceCards: this.#currentEvidenceCards(),
-      artifacts: this.#workspace.list(),
-      findings: this.#findings,
-      decisions: this.#decisions
-    });
-    const provenance = verifyProvenance({
-      evidenceCards: this.#currentEvidenceCards(),
-      provenance: this.#provenance
-    });
-    const gate = this.#gateManager.canFinalize();
+    const { session, claims, provenance, gate } = this.#verificationReports();
     return { session, claims, provenance, gate };
   }
 

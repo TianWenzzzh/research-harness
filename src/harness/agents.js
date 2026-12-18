@@ -4,6 +4,7 @@
 
 import { CATEGORY_LABELS } from './evidence.js';
 import { resolvePath } from './verifier.js';
+import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } from './dossier-content.js';
 
 const CAUSAL_TERMS = ['导致', '决定', '造成', '直接提高', '直接提升', '必然', '证明', '主要原因', '因果'];
 const NEGATION_RE = /不|并非|无法|不能|不可|避免|未/;
@@ -991,6 +992,21 @@ export function runFinalizeAgent({ context, tools }) {
   pushLimit('相关不等于因果：全部统计结果来自观察性数据。');
   pushLimit('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
 
+  const dossierProvenance = clone(task.provenance ?? datasetProfile.payload.provenance ?? null);
+  const charts = buildDossierCharts({
+    analysis: analysis.payload,
+    datasetProfile: datasetProfile.payload,
+    provenance: dossierProvenance
+  });
+  const evidenceSources = buildEvidenceSourceTable(cards);
+  const verificationSummary = buildVerificationSummary({
+    evidenceCards: cards,
+    claims,
+    findings,
+    decisions,
+    reports: task.verification ?? null
+  });
+
   const payload = {
     brand: 'Study Agent',
     schemaVersion: '0.2.1',
@@ -1017,8 +1033,11 @@ export function runFinalizeAgent({ context, tools }) {
       markdown: draft.payload.markdown,
       revisionNote: draft.payload.revisionNote
     },
+    charts,
+    verificationSummary,
+    evidenceSources,
     limitations,
-    provenance: clone(task.provenance ?? datasetProfile.payload.provenance ?? null),
+    provenance: dossierProvenance,
     note: '本档案由 Study Agent 确定性运行时生成；相关不等于因果；演示数据/语料仅用于机制演示。'
   };
   const sourceIds = [
