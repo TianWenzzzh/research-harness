@@ -142,7 +142,7 @@ test('T-19A 样式契约：预览图表/表格响应式、可滚动容器、无�
   const css = read('src/ui/styles.css').replace(/\/\*[\s\S]*?\*\//g, '');
   assert.match(css, /\.dossier-preview\{[^}]*\}/, '缺少 .dossier-preview 样式');
   assert.match(css, /\.dossier-chart-scroll\{[^}]*overflow-x:\s*auto/, '图表容器需可横向滚动');
-  assert.match(css, /\.dossier-chart-scroll svg\{[^}]*max-width:\s*100%[^}]*height:\s*auto/, '图表 SVG 需响应式缩放');
+  assert.match(css, /\.dossier-chart-scroll svg\{[^}]*max-width:\s*none[^}]*width:\s*auto/, '图表 SVG 需保持自然尺寸（窄屏真实横向滚动，不缩小文字）');
   assert.match(css, /\.dossier-table-wrap\{[^}]*overflow-x:\s*auto/, '证据来源表容器需可横向滚动');
   assert.equal(/@font-face|@import/.test(css), false, '不得引入外部字体/样式');
 });

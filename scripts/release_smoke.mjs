@@ -1431,8 +1431,8 @@ async function main() {
         previewToggleControls: document.getElementById('btnTogglePreview')?.getAttribute('aria-controls'),
         previewText: document.getElementById('exportPreview')?.textContent || '',
         previewTabindex: document.getElementById('exportPreview')?.getAttribute('tabindex'),
-        techOpen: document.querySelector('#exportModal .tech-details')?.hasAttribute('open') ?? null,
-        techText: document.querySelector('#exportModal .tech-details')?.textContent || '',
+        techOpen: document.querySelector('#exportModal .modal-body > .tech-details')?.hasAttribute('open') ?? null,
+        techText: document.querySelector('#exportModal .modal-body > .tech-details')?.textContent || '',
         statusChip: document.getElementById('statusChip').textContent.trim(),
         progressText: document.getElementById('progressText').textContent,
         stage7Class: document.querySelector('#stages .stage[data-phase="FINALIZE"]')?.className,
@@ -1602,17 +1602,65 @@ async function main() {
           const wraps = Array.from(document.querySelectorAll('#exportModal .dossier-preview [tabindex="0"]'));
           const r = preview ? preview.getBoundingClientRect() : null;
           const mr = modal ? modal.getBoundingClientRect() : null;
+          const chartMetrics = charts.map((fig) => {
+            const svg = fig.querySelector('.dossier-chart-scroll svg');
+            const scroller = fig.querySelector('.dossier-chart-scroll');
+            if (!svg || !scroller) return { ok: false };
+            const vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { width: 760 };
+            const rect = svg.getBoundingClientRect();
+            const scale = vb.width > 0 ? rect.width / vb.width : 0;
+            const rendered = Array.from(svg.querySelectorAll('text')).map((t) => parseFloat(getComputedStyle(t).fontSize) * scale);
+            const minRendered = rendered.length ? Math.min(...rendered) : 0;
+            const before = scroller.scrollLeft;
+            scroller.scrollLeft = 120;
+            const scrolled = scroller.scrollLeft;
+            scroller.scrollLeft = before;
+            return {
+              ok: true, scale: Number(scale.toFixed(3)), renderedWidth: Math.round(rect.width), viewBoxWidth: vb.width,
+              minRendered: Number(minRendered.toFixed(2)),
+              scrollable: scroller.scrollWidth > scroller.clientWidth + 1, scrollWorked: scrolled > 0,
+              scrollW: scroller.scrollWidth, clientW: scroller.clientWidth
+            };
+          });
+          const visibleText = (() => {
+            if (!preview) return '';
+            const clone = preview.cloneNode(true);
+            clone.querySelectorAll('.tech-details').forEach((n) => n.remove());
+            return clone.innerText || '';
+          })();
+          const hashTd = document.querySelector('#exportModal .dossier-sources-table tbody td[data-label="哈希"]');
+          const catTd = document.querySelector('#exportModal .dossier-sources-table tbody td[data-label="类别"]');
+          const firstRow = document.querySelector('#exportModal .dossier-sources-table tbody tr');
+          const table = document.querySelector('#exportModal .dossier-sources-table');
+          const bw = (el) => {
+            if (!el) return 0;
+            const st = getComputedStyle(el);
+            return Math.max(parseFloat(st.borderTopWidth) || 0, parseFloat(st.borderLeftWidth) || 0, parseFloat(st.borderRightWidth) || 0, parseFloat(st.borderBottomWidth) || 0);
+          };
           return {
             present: !!preview,
             charts: charts.length,
             svgsOk: svgs.length === charts.length && svgs.every((s) => s && s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').length > 0 && s.querySelector('title') && s.querySelector('desc')),
             chartGroupsNamed: charts.every((f) => f.getAttribute('role') === 'group' && (f.getAttribute('aria-label') || '').startsWith('图表：')),
+            chartMetrics,
+            figcaptions: document.querySelectorAll('#exportModal .dossier-chart figcaption').length,
             summaryText: modal?.querySelector('[aria-labelledby="export-dossier-verification-title"]')?.textContent || '',
             sourcesText: modal?.querySelector('[aria-labelledby="export-dossier-sources-title"]')?.textContent || '',
+            visibleText,
             sourceRows: document.querySelectorAll('#exportModal .dossier-sources-table tbody tr').length,
             tableAria: tables.every((t) => t.getAttribute('aria-label') === '证据来源表'),
             thScope: Array.from(document.querySelectorAll('#exportModal .dossier-sources-table thead th')).every((th) => th.getAttribute('scope') === 'col'),
             wrapsFocusable: wraps.length >= 3 && wraps.every((el) => el.getAttribute('role') === 'region' && (el.getAttribute('aria-label') || '').length > 0),
+            sourcesLayout: {
+              display: table ? getComputedStyle(table).display : '',
+              hashWidth: hashTd ? Math.round(hashTd.getBoundingClientRect().width) : 0,
+              catWidth: catTd ? Math.round(catTd.getBoundingClientRect().width) : 0,
+              rowHeight: firstRow ? Math.round(firstRow.getBoundingClientRect().height) : 0,
+              labels: Array.from(document.querySelectorAll('#exportModal .dossier-sources-table tbody tr:first-child td')).map((td) => td.getAttribute('data-label')),
+              hashLabelPseudo: hashTd ? getComputedStyle(hashTd, '::before').content : '',
+              hashOverflow: hashTd ? hashTd.scrollWidth - hashTd.clientWidth : 0
+            },
+            borderLayers: { chart: bw(charts[0]), preview: bw(preview), modal: bw(modal) },
             previewText: preview?.innerText || '',
             previewHtml: preview?.innerHTML || '',
             links: document.querySelectorAll('#exportModal .dossier-preview a').length,
@@ -1628,7 +1676,7 @@ async function main() {
         const tabSeq = [];
         let reachedToggle = false;
         let reachedDownload = false;
-        for (let i = 0; i < 14; i++) {
+        for (let i = 0; i < 16; i++) {
           await keyTap('Tab', 'Tab', 9);
           const cur = await evaluate(`(() => {
             const el = document.activeElement;
@@ -1656,12 +1704,36 @@ async function main() {
         await click('#wbPanel [data-artifact="dossier"]');
         await waitFor(`Boolean(document.querySelector('#workbench .artifact-detail .dossier-preview'))`, `T-19A ${w} 工作台档案预览`, 8000);
         await sleep(240);
-        const wbInfo = await evaluate(`(() => {
+        const measureWb = `(() => {
           const preview = document.querySelector('#workbench .artifact-detail .dossier-preview');
           const panel = document.getElementById('wbPanel');
+          const artifact = document.querySelector('#workbench .artifact-detail');
           const r = preview ? preview.getBoundingClientRect() : null;
+          const charts = Array.from(document.querySelectorAll('#workbench .dossier-chart'));
+          const bw = (el) => {
+            if (!el) return 0;
+            const st = getComputedStyle(el);
+            return Math.max(parseFloat(st.borderTopWidth) || 0, parseFloat(st.borderLeftWidth) || 0, parseFloat(st.borderRightWidth) || 0, parseFloat(st.borderBottomWidth) || 0);
+          };
+          const chartMetrics = charts.map((fig) => {
+            const svg = fig.querySelector('.dossier-chart-scroll svg');
+            const scroller = fig.querySelector('.dossier-chart-scroll');
+            if (!svg || !scroller) return { ok: false };
+            const vb = svg.viewBox && svg.viewBox.baseVal ? svg.viewBox.baseVal : { width: 760 };
+            const rect = svg.getBoundingClientRect();
+            const scale = vb.width > 0 ? rect.width / vb.width : 0;
+            const rendered = Array.from(svg.querySelectorAll('text')).map((t) => parseFloat(getComputedStyle(t).fontSize) * scale);
+            const minRendered = rendered.length ? Math.min(...rendered) : 0;
+            const before = scroller.scrollLeft;
+            scroller.scrollLeft = 120;
+            const scrolled = scroller.scrollLeft;
+            scroller.scrollLeft = before;
+            return { ok: true, scale: Number(scale.toFixed(3)), renderedWidth: Math.round(rect.width), viewBoxWidth: vb.width, minRendered: Number(minRendered.toFixed(2)), scrollable: scroller.scrollWidth > scroller.clientWidth + 1, scrollWorked: scrolled > 0 };
+          });
+          const headings = Array.from(document.querySelectorAll('#workbench .artifact-detail h3, #workbench .artifact-detail h4, #workbench .artifact-detail h5')).map((x) => ({ tag: x.tagName, text: x.textContent.trim().slice(0, 12) }));
           return {
-            charts: document.querySelectorAll('#workbench .dossier-chart').length,
+            charts: charts.length,
+            chartMetrics,
             svgsOk: Array.from(document.querySelectorAll('#workbench .dossier-chart svg')).every((s) => s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').length > 0),
             sourceRows: document.querySelectorAll('#workbench .dossier-sources-table tbody tr').length,
             text: preview?.innerText || '',
@@ -1671,30 +1743,67 @@ async function main() {
             overflowBody: document.body.scrollWidth - innerWidth,
             fits: !r || (r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0),
             panelScrollW: panel ? panel.scrollWidth : 0,
-            panelClientW: panel ? panel.clientWidth : 0
+            panelClientW: panel ? panel.clientWidth : 0,
+            borderLayers: { chart: bw(charts[0]), preview: bw(preview), artifact: bw(artifact) },
+            headings,
+            wbWidth: Math.round(document.getElementById('workbench').getBoundingClientRect().width)
           };
-        })()`);
+        })()`;
+        const wbInfo = await evaluate(measureWb);
+        let narrowInfo = null;
+        if (w > 1023) {
+          await evaluate(`document.getElementById('wbResizer').focus()`);
+          await keyTap('Home', 'Home', 36);
+          await sleep(220);
+          narrowInfo = await evaluate(measureWb);
+        }
         const expectedCards = expectedAtGate.evidenceCards;
         const sourcesTruth = expectedCards.every((c) => (c.sourceLocator || '') && modalInfo.previewText.includes(c.sourceLocator) &&
           (c.sourceHash || '') && modalInfo.previewText.includes(c.sourceHash));
+        const chartScaleOk = (list) => list.length >= 2 && list.every((c) => c.ok && c.scale >= 0.99 && c.minRendered >= 11 && c.scrollable && c.scrollWorked);
+        const visibleForbidden = ['charts /', 'verificationSummary', 'evidenceSources', 'real_public', 'demo_corpus', 'accept_fix', 'request_more', 'analysis: pass', 'session: pass', 'not_done', 'status consistent', 'charts 为空'];
+        const visibleOk = visibleForbidden.every((x) => !modalInfo.visibleText.includes(x)) &&
+          ['真实公开', '演示语料', '采纳修改', '运行日志', '通过', '未做', '回放一致', '证据来源表', '验证摘要'].every((x) => modalInfo.visibleText.includes(x));
         const modalOk = modalInfo.present && modalInfo.charts >= 2 && modalInfo.svgsOk && modalInfo.chartGroupsNamed &&
+          chartScaleOk(modalInfo.chartMetrics) && modalInfo.figcaptions === 0 &&
           modalInfo.previewText.includes('n = 395') && /Pearson/.test(modalInfo.previewText) && /G3 分组均值比较/.test(modalInfo.previewText) &&
           modalInfo.previewText.includes(`证据数`) && modalInfo.summaryText.includes(String(expectedEvidenceCount)) &&
           modalInfo.summaryText.includes(String(expectedClaimsCount)) && modalInfo.summaryText.includes(String(expectedFindingsCount)) &&
-          modalInfo.summaryText.includes('L0–L2') && modalInfo.summaryText.includes('consistent') && modalInfo.summaryText.includes('回放一致') &&
+          modalInfo.summaryText.includes('L0–L2') && modalInfo.summaryText.includes('回放一致') && visibleOk &&
           modalInfo.sourcesText.includes(String(expectedEvidenceCount)) && modalInfo.sourceRows === expectedEvidenceCount &&
           modalInfo.tableAria && modalInfo.thScope && modalInfo.wrapsFocusable &&
+          modalInfo.sourcesLayout.display === 'block' && modalInfo.sourcesLayout.hashWidth >= 180 && modalInfo.sourcesLayout.catWidth >= 180 &&
+          modalInfo.sourcesLayout.labels.join('|') === '证据|类别|引文|原文定位|哈希|来源 / 许可|局限' &&
+          modalInfo.sourcesLayout.hashLabelPseudo.includes('哈希') && modalInfo.sourcesLayout.hashOverflow <= 1 &&
+          modalInfo.borderLayers.chart >= 1 && modalInfo.borderLayers.preview === 0 && modalInfo.borderLayers.modal >= 1 &&
           sourcesTruth && modalInfo.links === 0 && modalInfo.hrefs === 0 &&
           modalInfo.overflowDoc <= 0 && modalInfo.overflowBody <= 0 && modalInfo.previewFits &&
           modalInfo.activeId === 'btnCloseModal' && modalInfo.storage === 0 &&
           reachedToggle && reachedDownload && tabSeq.length > 0 && tabSeq.every((t) => t.inside && t.inView);
-        const wbOk = wbInfo.charts === modalInfo.charts && wbInfo.svgsOk && wbInfo.sourceRows === modalInfo.sourceRows &&
+        const wbHeadingsOk = wbInfo.headings.some((x) => x.tag === 'H3' && x.text.includes('研究档案')) &&
+          wbInfo.headings.some((x) => x.tag === 'H4' && x.text.includes('研究档案预览')) &&
+          wbInfo.headings.some((x) => x.tag === 'H5' && x.text.includes('数据图表'));
+        const wbOk = wbInfo.charts === modalInfo.charts && wbInfo.svgsOk && chartScaleOk(wbInfo.chartMetrics) &&
+          wbInfo.sourceRows === modalInfo.sourceRows &&
           wbInfo.tableAria >= 1 && wbInfo.text.includes(expectedCards[0].sourceLocator) && wbInfo.text.includes(expectedCards[0].sourceHash) &&
           wbInfo.text.includes(String(expectedEvidenceCount)) && wbInfo.links === 0 &&
           wbInfo.overflowDoc <= 0 && wbInfo.overflowBody <= 0 && wbInfo.fits &&
-          wbInfo.panelScrollW <= wbInfo.panelClientW + 1;
+          wbInfo.panelScrollW <= wbInfo.panelClientW + 1 &&
+          wbInfo.borderLayers.chart >= 1 && wbInfo.borderLayers.preview === 0 && wbInfo.borderLayers.artifact >= 1 && wbHeadingsOk &&
+          (!narrowInfo || (narrowInfo.wbWidth <= 300 && chartScaleOk(narrowInfo.chartMetrics) &&
+            narrowInfo.overflowDoc <= 0 && narrowInfo.overflowBody <= 0 && narrowInfo.fits));
         const ok = modalOk && wbOk;
-        results[`${w}x${h}`] = { ok, modalOk, wbOk, modal: { ...modalInfo, previewText: modalInfo.previewText.slice(0, 320), previewHtml: undefined }, wb: { ...wbInfo, text: wbInfo.text.slice(0, 240) }, tabSeq };
+        results[`${w}x${h}`] = {
+          ok, modalOk, wbOk,
+          modal: {
+            ...modalInfo,
+            previewText: modalInfo.previewText.slice(0, 240), previewHtml: undefined,
+            visibleText: modalInfo.visibleText.slice(0, 240)
+          },
+          wb: { ...wbInfo, text: wbInfo.text.slice(0, 180) },
+          narrow: narrowInfo ? { wbWidth: narrowInfo.wbWidth, chartMetrics: narrowInfo.chartMetrics, overflowDoc: narrowInfo.overflowDoc } : null,
+          tabSeq
+        };
         if (!ok) okAll = false;
       }
       return { ok: okAll, detail: results };
@@ -2379,8 +2488,8 @@ async function main() {
           previewBoxHidden: document.getElementById('exportPreviewBox')?.hidden,
           previewToggleAria: document.getElementById('btnTogglePreview')?.getAttribute('aria-expanded'),
           previewToggleText: document.getElementById('btnTogglePreview')?.textContent.trim(),
-          techOpen: document.querySelector('#exportModal .tech-details')?.hasAttribute('open') ?? null,
-          techText: document.querySelector('#exportModal .tech-details')?.textContent || '',
+          techOpen: document.querySelector('#exportModal .modal-body > .tech-details')?.hasAttribute('open') ?? null,
+          techText: document.querySelector('#exportModal .modal-body > .tech-details')?.textContent || '',
           buttons: buttons.map((b) => ({ text: b.textContent.trim(), ...rect(b) })),
           buttonsInViewport: buttons.every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }),
           buttonsStacked: buttons.length === 4 && buttons.every((b, i) => i === 0 || b.getBoundingClientRect().top >= buttons[i - 1].getBoundingClientRect().bottom - 1),
@@ -2412,6 +2521,8 @@ async function main() {
         return {
           shown: t.classList.contains('show'),
           top: getComputedStyle(t).top,
+          bottom: tr.bottom,
+          height: Math.round(tr.height),
           text: t.textContent.trim(),
           overlapButtons: overlap.reduce((a, b) => Math.max(a, b), 0),
           overlapComposer: cw * ch,
@@ -2432,7 +2543,8 @@ async function main() {
         info.buttons.length === 4 && info.buttons.map((b) => b.text).join(',') === '导出 Markdown 档案,导出 JSON 数据包,导出运行轨迹,关闭' &&
         info.buttonsInViewport && info.buttonsStacked &&
         info.activeId === 'btnCloseModal' &&
-        toastModal.shown && toastModal.top === '84px' && toastModal.overlapButtons === 0 &&
+        toastModal.shown && toastModal.top === '4px' && toastModal.overlapButtons === 0 &&
+        toastModal.bottom <= info.modalRect.top + 1 &&
         toastModal.overlapComposer === 0 && toastModal.pointerEvents === 'none' &&
         scan.violationCount === 0;
       await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27, nativeVirtualKeyCode: 27 });
@@ -3982,7 +4094,7 @@ async function main() {
         const el = document.getElementById('localResult');
         return {
           text: el?.innerText || '',
-          techText: el?.querySelector('.tech-details')?.textContent || '',
+          techText: Array.from(el?.querySelectorAll('.tech-details') || []).map((t) => t.textContent || '').join(' '),
           xss: window.__t15cXss ?? null,
           img: el?.querySelector('img') ? true : false,
           script: el?.querySelector('script') ? true : false,
@@ -4013,6 +4125,8 @@ async function main() {
             return b ? { file: b.getAttribute('data-profile-download'), aria: b.getAttribute('aria-label') || '', text: b.textContent.trim() } : null;
           })(),
           links: (el?.querySelectorAll('a[href]') || []).length,
+          activeId: document.activeElement?.id,
+          modalScrollTop: document.querySelector('#newModal .modal')?.scrollTop || 0,
           storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
         };
       })()`);
@@ -4035,7 +4149,8 @@ async function main() {
         result.xss === null && result.img === false && result.script === false &&
         result.statusChip.includes('待运行') && result.progress === '0 / 7 完成' && result.welcomeVisible &&
         result.planCards === 0 && result.evidenceCards === 0 && result.reviewCards === 0 &&
-        result.exportButtons === 0 && result.storage === 0 && chartsOk;
+        result.exportButtons === 0 && result.storage === 0 && chartsOk &&
+        result.activeId === 'localResultTitle';
       await contrast('quick-profile-result-1440');
       // T-19B 导出画像报告：浏览器内生成并下载
       await click('#localResult [data-profile-download]');
@@ -4106,15 +4221,20 @@ async function main() {
           const charts = Array.from(document.querySelectorAll('#localResult .dossier-chart'));
           const svgs = charts.map((c) => c.querySelector('svg'));
           const btn = document.querySelector('#localResult [data-profile-download]');
-          const br = btn ? btn.getBoundingClientRect() : null;
+          const title = document.getElementById('localResultTitle');
+          const mr = modal ? modal.getBoundingClientRect() : null;
+          const tr = title ? title.getBoundingClientRect() : null;
           return {
             extras: Boolean(extras),
             charts: charts.length,
             svgsOk: svgs.length === charts.length && svgs.every((s) => s && s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').includes('n = 3')),
             status: extras?.querySelector('[role="status"]')?.textContent || '',
-            btnVisible: !!br && br.width > 0 && br.height > 0 && br.left >= -1 && br.right <= innerWidth + 1,
             btnAria: btn?.getAttribute('aria-label') || '',
             btnFile: btn?.getAttribute('data-profile-download') || '',
+            activeId: document.activeElement?.id,
+            modalScrollTop: modal ? modal.scrollTop : 0,
+            modalScrollable: !!modal && modal.scrollHeight > modal.clientHeight + 1,
+            titleInView: !!mr && !!tr && tr.top >= mr.top - 1 && tr.top < mr.bottom,
             chartFit: charts.every((c) => { const r = c.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; }),
             overflowDoc: document.documentElement.scrollWidth - innerWidth,
             overflowBody: document.body.scrollWidth - innerWidth,
@@ -4124,6 +4244,15 @@ async function main() {
           };
         })()`);
         if (w === 320) await contrast('t19b-quick-profile-320');
+        // M-06：导出按钮在结果区底部，滚动后应可见可点（初始视口聚焦结果标题）
+        await evaluate(`document.querySelector('#localResult [data-profile-download]')?.scrollIntoView({ block: 'center' })`);
+        await sleep(120);
+        const btnAfterScroll = await evaluate(`(() => {
+          const btn = document.querySelector('#localResult [data-profile-download]');
+          if (!btn) return { visible: false };
+          const r = btn.getBoundingClientRect();
+          return { visible: r.width > 0 && r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1 };
+        })()`);
         // 无数值列：明确状态 + 仅覆盖图，不伪造均值图
         await setTextArea('#newCsv', 'name,city\nAlice,Beijing\nBob,Shanghai\n');
         await click('#newSubmit');
@@ -4147,19 +4276,83 @@ async function main() {
         })`);
         const ok = info.extras && info.charts >= 2 && info.svgsOk &&
           info.status.includes('已从 3 行 × 3 列计算画像') &&
-          info.btnVisible && info.btnAria.includes('导出画像报告') && info.btnFile === 'quick-profile-report.md' &&
+          info.activeId === 'localResultTitle' && info.modalScrollable && info.modalScrollTop > 0 && info.titleInView &&
+          info.btnAria.includes('导出画像报告') && info.btnFile === 'quick-profile-report.md' && btnAfterScroll.visible &&
           info.chartFit && info.overflowDoc <= 0 && info.overflowBody <= 0 && info.modalOverflowX <= 0 &&
           info.links === 0 && info.storage === 0 &&
           abnormal.status.includes('未检测到') && abnormal.charts >= 1 && abnormal.noMeans &&
           abnormal.text.includes('没有可计算描述统计的数值列') && abnormal.storage === 0 &&
           headerOnly.error === 'CSV 没有可解析的数据行或表头；请检查格式。' && headerOnly.role === 'alert' &&
           headerOnly.resultGone && headerOnly.storage === 0;
-        results[`${w}x${h}`] = { ok, info, abnormal: { ...abnormal, text: abnormal.text.slice(0, 140) }, headerOnly };
+        results[`${w}x${h}`] = { ok, info, btnAfterScroll, abnormal: { ...abnormal, text: abnormal.text.slice(0, 140) }, headerOnly };
         if (!ok) okAll = false;
         await click('#newCancel');
         await waitFor(`document.getElementById('newModal').hidden`, `T-19B ${w} 关闭快速画像`, 8000);
       }
       return { ok: okAll, detail: results };
+    });
+
+    await test('t19-design-review-long-fields-and-14-columns', async () => {
+      await loadPage(640, 800);
+      await click('#btnQuickProfile');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-19 长字段快速画像弹窗', 8000);
+      const longName = 'a_very_long_field_name_that_exceeds_available_label_width_abcdefghijklmnopqrstuvwxyz';
+      const longOther = '另一个特别特别特别特别特别特别特别特别特别特别长的字段名称用于测试换行';
+      await setTextArea('#newCsv', `${longName},${longOther}\n1,2\n3,4\n`);
+      await click('#newSubmit');
+      await waitFor(`Boolean(document.querySelector('#localResult .dossier-chart svg'))`, 'T-19 长字段画像结果', 8000);
+      const longInfo = await evaluate(`(() => {
+        const svg = document.querySelector('#localResult .dossier-chart svg');
+        const vb = svg.viewBox.baseVal;
+        const bounds = Array.from(svg.querySelectorAll('text')).map((t) => { const b = t.getBBox(); return { text: t.textContent || '', x: b.x, right: b.x + b.width }; });
+        const labels = Array.from(svg.querySelectorAll('text[text-anchor="end"]')).map((t) => t.textContent || '');
+        const desc = svg.querySelector('desc')?.textContent || '';
+        const fig = svg.closest('.dossier-chart');
+        return {
+          vbW: vb.width, minX: Math.min(...bounds.map((b) => b.x)), maxRight: Math.max(...bounds.map((b) => b.right)),
+          labels, desc, figAria: fig?.getAttribute('aria-label') || '',
+          links: (document.querySelectorAll('#localResult a[href]') || []).length,
+          storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+        };
+      })()`);
+      const longOk = longInfo.minX >= -1 && longInfo.maxRight <= longInfo.vbW + 1 && longInfo.labels.length >= 2 &&
+        longInfo.labels.every((t) => !t.includes(longName) && !t.includes(longOther)) &&
+        longInfo.labels.some((t) => t.includes('…')) &&
+        longInfo.desc.includes(longName) && longInfo.desc.includes(longOther) &&
+        longInfo.figAria.includes(longName) && longInfo.figAria.includes(longOther) &&
+        longInfo.links === 0 && longInfo.storage === 0;
+      const names = Array.from({ length: 14 }, (_, i) => `c${i + 1}`);
+      const csv14 = `${names.join(',')}\n${names.map((_, i) => String(i + 1)).join(',')}\n${names.map((_, i) => String((i + 1) * 2)).join(',')}\n${names.map((_, i) => String((i + 1) * 3)).join(',')}\n`;
+      await setTextArea('#newCsv', csv14);
+      await click('#newSubmit');
+      await waitFor(`document.getElementById('localResult')?.innerText.includes('c14') === true`, 'T-19 14 列画像结果', 8000);
+      await sleep(100);
+      const cols14 = await evaluate(`(() => {
+        const tables = Array.from(document.querySelectorAll('#localResult table.stat-table'));
+        const statsTable = tables.length >= 2 ? tables[1] : null;
+        const statsRows = statsTable ? statsTable.querySelectorAll('tbody tr').length : 0;
+        const firstChart = document.querySelector('#localResult .dossier-chart svg');
+        const labels = firstChart ? Array.from(firstChart.querySelectorAll('text[text-anchor="end"]')).map((t) => t.textContent || '') : [];
+        return {
+          statsRows, labels, labelCount: labels.length, hasC14: labels.some((t) => t.includes('c14')),
+          info: document.querySelector('#localResult .quick-profile-extras [role="status"]')?.textContent || '',
+          text: document.getElementById('localResult')?.innerText || '',
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+        };
+      })()`);
+      const colsOk = cols14.statsRows === 14 && cols14.labelCount === 14 && cols14.hasC14 &&
+        cols14.info.includes('数值列 14 个') && cols14.text.includes('c14') &&
+        cols14.overflow <= 0 && cols14.storage === 0;
+      await click('#newCancel');
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-19 关闭弹窗', 8000);
+      return {
+        ok: longOk && colsOk,
+        detail: {
+          longInfo: { ...longInfo, desc: longInfo.desc.slice(0, 160) }, longOk,
+          cols14: { ...cols14, labels: cols14.labels.slice(0, 16), text: cols14.text.slice(0, 160) }, colsOk
+        }
+      };
     });
 
     await test('t15d-quick-profile-preserves-workbench-1440', async () => {

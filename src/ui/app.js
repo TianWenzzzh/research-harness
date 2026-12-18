@@ -1650,6 +1650,7 @@ function artifactsPanelHTML(items) {
     const dossierPreview = dossierPayload
       ? renderDossierPreviewHTML({
         idPrefix: 'wb-dossier',
+        headingLevel: 4,
         charts: dossierPayload.charts,
         verificationSummary: dossierPayload.verificationSummary,
         evidenceSources: dossierPayload.evidenceSources
@@ -3006,7 +3007,7 @@ function renderNewModal() {
     const resultTitle = quick || r.quick
       ? `本地数据画像（仅本地）：${esc(r.question)}`
       : `本地基础产物（最小能力）：${esc(r.question)}`;
-    resultHTML = `<div class="local-result" id="localResult"><h3>${resultTitle}</h3>${body}</div>`;
+    resultHTML = `<div class="local-result" id="localResult"><h3 id="localResultTitle" tabindex="-1">${resultTitle}</h3>${body}</div>`;
   }
   const title = quick ? '快速画像 · 本地 CSV' : '新建研究 · 本地数据画像（最小能力）';
   const subtitle = quick
@@ -3031,7 +3032,21 @@ function renderNewModal() {
     `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">${esc(submitLabel)}</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
     `</div>`;
   modal.hidden = false;
-  if (view.newModalResult) modal.scrollTop = modal.scrollHeight;
+  if (view.newModalResult) {
+    const box = modal.querySelector('.modal');
+    const titleEl = modal.querySelector('#localResultTitle');
+    if (box && titleEl) {
+      const boxRect = box.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const delta = titleRect.top - boxRect.top - 12;
+      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
+      if (typeof titleEl.focus === 'function') {
+        try { titleEl.focus({ preventScroll: true }); } catch { titleEl.focus(); }
+      }
+    } else if (box) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
 }
 
 function restoreNewFields(q, csv, notes) {

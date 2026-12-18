@@ -55,7 +55,7 @@
   button{cursor:pointer;background:none;border:0;padding:0}
   button:disabled{cursor:not-allowed}
   :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
-  h1,h2,h3,h4,p,ul,ol,dl,dd,dt{margin:0}
+  h1,h2,h3,h4,h5,p,ul,ol,dl,dd,dt{margin:0}
   ul,ol{padding:0;list-style:none}
   textarea{font-family:inherit}
   [hidden]{display:none !important}
@@ -707,9 +707,12 @@
   .preview-box{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;max-height:200px;overflow:auto;margin-bottom:12px}
   .preview-box pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
   .modal-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden}
+  #exportModal{padding-top:32px;padding-bottom:8px}
+  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 56px)}
   #exportModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
   #exportModal .modal-foot{flex:none;margin-top:8px}
+  #exportModal:not([hidden]) ~ .toast{top:4px}
+  .local-result h3:focus{outline:2px solid var(--primary);outline-offset:2px}
   .modal-foot .spacer{flex:1}
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
   .field label{font-size:12px;font-weight:600;color:var(--text-2)}
@@ -721,30 +724,32 @@
   .local-result p{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:4px;word-break:break-word}
   .local-result .warn-note{border:0;background:var(--warn-bg);color:var(--warn);border-radius:var(--radius-xs);padding:8px 12px;font-size:12px;line-height:1.5}
   /* T-19A 应用内研究档案预览（工作台 / 导出弹窗共用） */
-  .dossier-preview{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface);padding:12px 12px;margin:8px 0 12px;min-width:0}
+  .dossier-preview{border:0;border-radius:0;background:transparent;padding:0;margin:8px 0 12px;min-width:0}
   .dp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-  .dp-head h3{font-size:14px;font-weight:700;color:var(--text);line-height:1.4}
+  .dp-head h3,.dp-head h4,.dp-head h5{font-size:14px;font-weight:700;color:var(--text);line-height:1.4}
   .dp-lead{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:8px;word-break:break-word}
   .dp-section{margin-top:12px;min-width:0}
   .dp-section-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;margin-bottom:8px}
   .dp-empty{font-size:12px;color:var(--text-2);line-height:1.5;background:var(--surface-2);border-radius:var(--radius-xs);padding:8px 12px;word-break:break-word}
   .dossier-chart{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;margin-bottom:8px;min-width:0}
   .dossier-chart:last-child{margin-bottom:0}
-  .dossier-chart-cap{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
-  .dossier-chart-cap strong{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;word-break:break-word}
-  .dp-meta{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word;overflow-wrap:anywhere}
-  .dossier-chart-scroll{overflow-x:auto;max-width:100%;min-width:0;border-radius:var(--radius-xs);background:var(--surface)}
-  .dossier-chart-scroll svg{display:block;max-width:100%;height:auto}
-  .dp-desc{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word}
+  .dossier-chart-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;width:100%;min-width:0;border-radius:var(--radius-xs);background:var(--surface)}
+  .dossier-chart-scroll svg{display:block;max-width:none;width:auto;height:auto}
   .dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
   .dp-item{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;min-width:0}
   .dp-item .dp-k{font-size:12px;font-weight:600;color:var(--muted);line-height:1.45;margin-bottom:4px}
   .dp-item .dp-v{font-size:13px;font-weight:600;color:var(--text);line-height:1.5;word-break:break-word;overflow-wrap:anywhere}
   .dp-item .dp-sub{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
   .dp-note{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:8px;word-break:break-word}
+  .dp-tech{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
   .dossier-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface)}
-  .dossier-sources-table{margin:0;min-width:640px}
-  .dossier-sources-table th,.dossier-sources-table td{white-space:normal;overflow-wrap:anywhere}
+  .dossier-sources-table{display:block;width:100%;min-width:0;margin:0}
+  .dossier-sources-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dossier-sources-table tbody{display:block;width:100%}
+  .dossier-sources-table tr{display:block;border-bottom:1px solid var(--border);padding:8px 12px}
+  .dossier-sources-table tr:last-child{border-bottom:0}
+  .dossier-sources-table td{display:flex;gap:8px;width:100%;min-width:0;border:0;padding:4px 0;white-space:normal;overflow-wrap:anywhere;color:var(--text-2);font-size:12px;line-height:1.5}
+  .dossier-sources-table td::before{content:attr(data-label);flex:0 0 80px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
   .dossier-sources-table td.dp-hash{font-family:var(--mono);font-size:12px;color:var(--text-2);word-break:break-all}
   /* T-19B 快速画像增强（摘要 / 图表 / 导出画像报告） */
   .quick-profile-extras{margin-top:12px;min-width:0}
@@ -2797,6 +2802,7 @@ function artifactsPanelHTML(items) {
     const dossierPreview = dossierPayload
       ? renderDossierPreviewHTML({
         idPrefix: 'wb-dossier',
+        headingLevel: 4,
         charts: dossierPayload.charts,
         verificationSummary: dossierPayload.verificationSummary,
         evidenceSources: dossierPayload.evidenceSources
@@ -4153,7 +4159,7 @@ function renderNewModal() {
     const resultTitle = quick || r.quick
       ? `本地数据画像（仅本地）：${esc(r.question)}`
       : `本地基础产物（最小能力）：${esc(r.question)}`;
-    resultHTML = `<div class="local-result" id="localResult"><h3>${resultTitle}</h3>${body}</div>`;
+    resultHTML = `<div class="local-result" id="localResult"><h3 id="localResultTitle" tabindex="-1">${resultTitle}</h3>${body}</div>`;
   }
   const title = quick ? '快速画像 · 本地 CSV' : '新建研究 · 本地数据画像（最小能力）';
   const subtitle = quick
@@ -4178,7 +4184,21 @@ function renderNewModal() {
     `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">${esc(submitLabel)}</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
     `</div>`;
   modal.hidden = false;
-  if (view.newModalResult) modal.scrollTop = modal.scrollHeight;
+  if (view.newModalResult) {
+    const box = modal.querySelector('.modal');
+    const titleEl = modal.querySelector('#localResultTitle');
+    if (box && titleEl) {
+      const boxRect = box.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const delta = titleRect.top - boxRect.top - 12;
+      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
+      if (typeof titleEl.focus === 'function') {
+        try { titleEl.focus({ preventScroll: true }); } catch { titleEl.focus(); }
+      }
+    } else if (box) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
 }
 
 function restoreNewFields(q, csv, notes) {
@@ -6175,9 +6195,17 @@ __modules["src/ui/quick-profile.js"] = function(__require) {
 // - 从用户粘贴的 CSV 实算字段概览、描述统计、画像摘要与确定性内联 SVG 图表；
 // - 生成可在浏览器内下载的画像报告 Markdown（不写存储、不联网、不调用模型、不进入 7 阶段）；
 // - 图表与报告均标注样本量与字段；空/异常 CSV 给出明确状态，不伪造统计值。
+// T-19 设计走查修复：SVG 文本不越界（截断提示+完整文本可访问+描述换行）、数值列 >8 不静默截断、技术枚举折叠。
 
 const { parseCsv } = __require("src/harness/csv.js");
 const { coerceNumber, describeNumeric } = __require("src/harness/stats.js");
+
+const STATUS_ZH = {
+  ok: '画像正常',
+  no_numeric: '无数值列',
+  numeric_no_values: '数值列无有效值',
+  insufficient_n: '样本不足'
+};
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
@@ -6208,6 +6236,58 @@ function isBlank(value) {
   return value === null || value === undefined || String(value).trim() === '';
 }
 
+function charWidth(ch, fontSize) {
+  return /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.58;
+}
+
+function textWidth(text, fontSize) {
+  let width = 0;
+  for (const ch of String(text == null ? '' : text)) width += charWidth(ch, fontSize);
+  return width;
+}
+
+function fitLabel(text, maxWidth, fontSize) {
+  const source = String(text == null ? '' : text);
+  const ell = '…';
+  if (textWidth(source, fontSize) <= maxWidth) return source;
+  const avail = Math.max(0, maxWidth - charWidth(ell, fontSize));
+  let out = '';
+  let width = 0;
+  for (const ch of source) {
+    const w = charWidth(ch, fontSize);
+    if (width + w > avail) break;
+    out += ch;
+    width += w;
+  }
+  return `${out}${ell}`;
+}
+
+function wrapByWidth(text, maxWidth, fontSize) {
+  const source = String(text == null ? '' : text);
+  const lines = [];
+  let line = '';
+  let width = 0;
+  for (const ch of source) {
+    if (ch === '\n') {
+      lines.push(line);
+      line = '';
+      width = 0;
+      continue;
+    }
+    const w = charWidth(ch, fontSize);
+    if (line !== '' && width + w > maxWidth) {
+      lines.push(line);
+      line = ch;
+      width = w;
+    } else {
+      line += ch;
+      width += w;
+    }
+  }
+  if (line !== '' || lines.length === 0) lines.push(line);
+  return lines;
+}
+
 function baseChartMeta({ id, title, kind, description, sampleSize, fields }) {
   return {
     id,
@@ -6219,7 +6299,7 @@ function baseChartMeta({ id, title, kind, description, sampleSize, fields }) {
     n: sampleSize,
     sampleSize,
     fields: fields.slice(),
-    source: '用户本地 CSV（user_provided）',
+    source: '用户本地 CSV（用户提供）',
     license: '用户提供（未指定许可）',
     missingStrategy: 'available_case'
   };
@@ -6233,14 +6313,20 @@ function buildMeansChart(stats, rowCount) {
   const fields = rows.map((r) => r.feature);
   const width = 760;
   const rowH = 24;
-  const top = 74;
-  const left = 120;
-  const right = 230;
+  const left = 196;
+  const right = 240;
   const plotW = width - left - right;
-  const plotBottom = top + rows.length * rowH;
-  const height = plotBottom + 96;
   const title = `数值字段均值（样本行 n = ${rowCount}）`;
   const description = `按用户 CSV 可用样本计算数值字段均值；字段：${fields.join('、')}；缺失值不填补；观察性描述，不代表因果。`;
+  const descLines = wrapByWidth(description, width - 32, 12);
+  const top = 46 + descLines.length * 16 + 10;
+  const plotBottom = top + rows.length * rowH;
+  const footerLines = [
+    `样本行数 n = ${rowCount} · 字段：${fields.join('、')} · 缺失值不填补（按可用样本 n 计算）`,
+    '来源：用户本地 CSV（用户提供） · 浏览器内确定性计算，不上传、不联网'
+  ].flatMap((line) => wrapByWidth(line, width - 32, 12));
+  const footerStart = plotBottom + 56;
+  const height = footerStart + footerLines.length * 16 + 8;
   const values = rows.map((r) => r.mean);
   let lo = Math.min(0, ...values);
   let hi = Math.max(0, ...values);
@@ -6253,7 +6339,9 @@ function buildMeansChart(stats, rowCount) {
   parts.push(`<title>${escapeXml(title)}</title>`);
   parts.push(`<desc>${escapeXml(description)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
-  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+  descLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${46 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
   parts.push(`<line x1="${zeroX.toFixed(1)}" y1="${top - 4}" x2="${zeroX.toFixed(1)}" y2="${plotBottom}" stroke="#94a3b8" stroke-width="1"/>`);
   for (const tick of [lo, (lo + hi) / 2, hi]) {
     const x = xOf(tick);
@@ -6266,16 +6354,13 @@ function buildMeansChart(stats, rowCount) {
     const barY = top + index * rowH + 4;
     const x1 = xOf(Math.min(0, row.mean));
     const x2 = xOf(Math.max(0, row.mean));
-    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(row.feature)}</text>`);
+    const label = fitLabel(row.feature, left - 24, 12);
+    parts.push(`<g><title>${escapeXml(row.feature)}</title><text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(label)}</text></g>`);
     parts.push(`<rect x="${x1.toFixed(1)}" y="${barY}" width="${Math.max(0, x2 - x1).toFixed(1)}" height="14" fill="#0d9488"/>`);
     parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">${fmt(row.mean, 2)} · n=${row.n} · 缺失 ${row.missing}</text>`);
   });
-  const footer = [
-    `样本行数 n = ${rowCount} · 字段：${fields.join('、')} · 缺失值不填补（按可用样本 n 计算）`,
-    `来源：用户本地 CSV（user_provided） · 浏览器内确定性计算，不上传、不联网`
-  ];
-  footer.forEach((line, index) => {
-    parts.push(`<text x="16" y="${plotBottom + 56 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  footerLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
   });
   parts.push('</svg>');
   return {
@@ -6303,37 +6388,42 @@ function buildCoverageChart(columnInfos, rowCount, columnCount) {
   const fields = shown.map((r) => r.field);
   const width = 760;
   const rowH = 24;
-  const top = 74;
-  const left = 140;
+  const left = 196;
   const right = 240;
   const plotW = width - left - right;
-  const plotBottom = top + shown.length * rowH;
-  const height = plotBottom + 96;
   const title = `字段有效样本覆盖（n = ${rowCount} 行）`;
   const truncated = allRows.length > shown.length ? `；共 ${columnCount} 个字段，展示缺失最多的前 ${shown.length} 个` : '';
   const description = `按用户 CSV 实际统计各字段非缺失有效值数量与缺失数量；字段：${fields.join('、')}${truncated}；缺失值不填补。`;
+  const descLines = wrapByWidth(description, width - 32, 12);
+  const top = 46 + descLines.length * 16 + 10;
+  const plotBottom = top + shown.length * rowH;
+  const footerLines = [
+    `样本行数 n = ${rowCount} · 列数 ${columnCount} · 展示字段：${fields.join('、')}${truncated}`,
+    '来源：用户本地 CSV（用户提供） · 浏览器内确定性计算，不上传、不联网'
+  ].flatMap((line) => wrapByWidth(line, width - 32, 12));
+  const footerStart = plotBottom + 56;
+  const height = footerStart + footerLines.length * 16 + 8;
   const parts = [];
   parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
   parts.push(`<title>${escapeXml(title)}</title>`);
   parts.push(`<desc>${escapeXml(description)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
-  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+  descLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${46 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
   parts.push(`<line x1="${left}" y1="${top - 4}" x2="${left}" y2="${plotBottom}" stroke="#cbd5e1" stroke-width="1"/>`);
   shown.forEach((row, index) => {
     const y = top + index * rowH + 16;
     const barY = top + index * rowH + 4;
     const ratio = row.total > 0 ? row.valid / row.total : 0;
     const barW = Math.max(0, ratio) * plotW;
-    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(row.field)}</text>`);
+    const label = fitLabel(row.field, left - 24, 12);
+    parts.push(`<g><title>${escapeXml(row.field)}</title><text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(label)}</text></g>`);
     parts.push(`<rect x="${left}" y="${barY}" width="${barW.toFixed(1)}" height="14" fill="#2563eb"/>`);
     parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">${row.valid}/${row.total} · 缺失 ${row.missing}</text>`);
   });
-  const footer = [
-    `样本行数 n = ${rowCount} · 列数 ${columnCount} · 展示字段：${fields.join('、')}${truncated}`,
-    `来源：用户本地 CSV（user_provided） · 浏览器内确定性计算，不上传、不联网`
-  ];
-  footer.forEach((line, index) => {
-    parts.push(`<text x="16" y="${plotBottom + 56 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  footerLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
   });
   parts.push('</svg>');
   return {
@@ -6364,14 +6454,15 @@ function buildReportMarkdown(profile, question) {
   const stats = Array.isArray(p.stats) ? p.stats : [];
   const charts = Array.isArray(p.charts) ? p.charts : [];
   const q = question == null ? '' : mdUserText(question);
+  const statusLabel = STATUS_ZH[p.status] || '未知状态';
   const lines = [];
   lines.push('# 本地数据画像报告');
   lines.push('');
-  lines.push('> 用户材料（user_provided） · 浏览器内本地生成 · 0 模型调用');
+  lines.push('> 用户材料（用户提供） · 浏览器内本地生成 · 0 模型调用');
   lines.push('');
   lines.push(`- 研究问题：${q || '（未填写，仅本地 CSV 数据）'}`);
   lines.push(`- 数据规模：${p.rowCount ?? summary.rowCount ?? 0} 行 × ${p.columnCount ?? summary.columnCount ?? 0} 列`);
-  lines.push(`- 画像状态：${p.status || '—'} — ${mdCell(p.statusText || '')}`);
+  lines.push(`- 画像状态：${statusLabel} — ${mdCell(p.statusText || '')}`);
   lines.push('- 生成方式：浏览器内确定性计算，不上传、不联网、不写入浏览器存储；不进入 7 阶段，不生成证据卡、引用或审稿发现。');
   lines.push('');
   lines.push('## 1. 摘要');
@@ -6407,7 +6498,7 @@ function buildReportMarkdown(profile, question) {
     for (const chart of charts) {
       lines.push(`### ${mdCell(chart.title)}`);
       lines.push('');
-      lines.push(`- 样本量：n = ${chart.sampleSize}；字段：${(chart.fields || []).join('、')}；数据类别：${chart.dataCategory}`);
+      lines.push(`- 样本量：n = ${chart.sampleSize}；字段：${(chart.fields || []).join('、')}；数据类别：用户提供`);
       lines.push(`- 描述：${mdCell(chart.description)}`);
       lines.push('');
       lines.push(chart.svg);
@@ -6426,6 +6517,7 @@ function buildReportMarkdown(profile, question) {
 /**
  * 从用户 CSV 生成快速画像（纯本地、确定性）。
  * @param {string} csvText
+ * @param {string} [question]
  */
 function buildQuickProfile(csvText, question) {
   if (typeof csvText !== 'string' || csvText.trim() === '') {
@@ -6461,7 +6553,7 @@ function buildQuickProfile(csvText, question) {
   const columns = rawColumns.map(({ name, type, missingCount, uniqueCount, validCount }) => ({
     name, type, missingCount, uniqueCount, validCount
   }));
-  const stats = rawColumns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
+  const stats = rawColumns.filter((c) => c.numeric).map((c) => describeNumeric(c.values, { label: c.name }));
   const numericColumnCount = rawColumns.filter((c) => c.numeric).length;
   const categoricalColumnCount = rawColumns.length - numericColumnCount;
   const missingTotal = rawColumns.reduce((acc, c) => acc + c.missingCount, 0);
@@ -6512,6 +6604,7 @@ function buildQuickProfile(csvText, question) {
     stats,
     summary,
     status,
+    statusLabel: STATUS_ZH[status] || '未知状态',
     statusText,
     charts
   };
@@ -6519,23 +6612,40 @@ function buildQuickProfile(csvText, question) {
   return result;
 }
 
+function isValidChart(chart) {
+  return !!(chart && typeof chart === 'object' && typeof chart.svg === 'string' && /^\s*<svg[\s>]/i.test(chart.svg));
+}
+
+function techDetailsHTML(summary, lines) {
+  const body = (Array.isArray(lines) ? lines : []).filter(Boolean).map((line) => `<span>${esc(line)}</span>`).join(' · ');
+  return `<details class="tech-details"><summary>${esc(summary)}</summary><div class="dp-tech">${body}</div></details>`;
+}
+
 function renderChart(chart, index) {
   const item = chart && typeof chart === 'object' ? chart : {};
   const title = typeof item.title === 'string' && item.title.trim() !== '' ? item.title : `图表 ${index + 1}`;
-  const svg = typeof item.svg === 'string' && /^\s*<svg[\s>]/i.test(item.svg) ? item.svg : '';
+  const svg = item.svg;
   const fields = Array.isArray(item.fields) ? item.fields : [];
+  const fieldsText = fields.join('、');
   const sample = item.sampleSize != null ? item.sampleSize : item.n;
-  const meta = `样本量 n=${sample == null ? '—' : sample} · 数据类别 ${item.dataCategory || 'user_provided'} · 字段 ${fields.join('、') || '—'}`;
-  const origin = `来源：${item.source || '用户本地 CSV（user_provided）'} · 许可：${item.license || '用户提供（未指定许可）'}`;
-  return `<figure class="dossier-chart" role="group" aria-label="${esc(`图表：${title}`)}">` +
-    `<figcaption class="dossier-chart-cap"><strong>${esc(title)}</strong>` +
-    `<span class="dp-meta">${esc(meta)}</span>` +
-    `<span class="dp-meta">${esc(origin)}</span></figcaption>` +
-    (svg
-      ? `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可滚动查看）`)}">${svg}</div>`
-      : '<p class="dp-empty">该图表未提供内联 SVG。</p>') +
-    (item.description ? `<p class="dp-desc">${esc(item.description)}</p>` : '') +
+  const aria = fieldsText ? `图表：${title}（字段：${fieldsText}）` : `图表：${title}`;
+  const techLines = [
+    `id ${textOf(item.id)}`,
+    `类型 ${textOf(item.kind)}`,
+    `原始类别 ${textOf(item.dataCategory)}`,
+    `样本量 n=${textOf(sample)}`,
+    `字段 ${fieldsText || '—'}`,
+    `来源 ${textOf(item.source)}`,
+    `许可 ${textOf(item.license)}`
+  ];
+  return `<figure class="dossier-chart" role="group" aria-label="${esc(aria)}">` +
+    `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可横向滚动查看）`)}">${svg}</div>` +
+    techDetailsHTML('图表技术详情', techLines) +
     `</figure>`;
+}
+
+function textOf(value) {
+  return value == null || value === '' ? '—' : String(value);
 }
 
 /**
@@ -6545,7 +6655,7 @@ function renderChart(chart, index) {
 function renderQuickProfileExtrasHTML(profile) {
   const p = profile && typeof profile === 'object' ? profile : {};
   const summary = p.summary && typeof p.summary === 'object' ? p.summary : {};
-  const charts = Array.isArray(p.charts) ? p.charts : [];
+  const charts = (Array.isArray(p.charts) ? p.charts : []).filter(isValidChart);
   const rowCount = summary.rowCount != null ? summary.rowCount : '—';
   const item = (key, value) => `<div class="dp-item"><div class="dp-k">${esc(key)}</div><div class="dp-v">${esc(value)}</div></div>`;
   const chartHtml = charts.length
@@ -6576,7 +6686,40 @@ __modules["src/ui/dossier-preview.js"] = function(__require) {
 // T-19A 应用内研究档案预览渲染（工作台 / 导出弹窗共用）。
 // 只消费传入的 charts / verificationSummary / evidenceSources 运行真值；不硬编码演示数字，
 // 不写浏览器存储、不联网、不引入外部字体或外链；所有文本均做 HTML 转义。
-// 内联 SVG 字符串来自确定性运行时产物，仅接受以 <svg 开头的内联标记。
+// 内联 SVG 字符串来自确定性运行时产物，仅接受以 <svg 开头的内联标记；无效图表不渲染、不进入 Tab 停靠点。
+// T-19 设计走查修复：可见文案中文化（内部字段/英文枚举收进折叠技术详情）、可访问标题层级、来源表响应式卡片重排。
+
+const CATEGORY_ZH = {
+  real_public: '真实公开',
+  demo_corpus: '演示语料',
+  synthetic: '合成数据',
+  model_generated: '模型生成',
+  user_provided: '用户提供'
+};
+const CLAIM_VERIFY_ZH = {
+  supported: '有依据',
+  weak: '证据较弱',
+  needs_evidence: '需补证据',
+  unsupported: '无依据',
+  contradicted: '与证据矛盾',
+  not_checked: '未核验'
+};
+const ACTION_ZH = {
+  accept_fix: '采纳修改',
+  edit: '人工改写',
+  override: '带理由覆盖',
+  request_more: '要求补充'
+};
+const CHECK_ZH = {
+  session: '运行日志',
+  claims: '主张核验',
+  provenance: '来源溯源',
+  analysis: '分析复算'
+};
+const CHECK_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
+const SEVERITY_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
+const REPLAY_STATUS_ZH = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
+const REPLAY_MODE_ZH = { same_environment: '同环境', not_executed: '未执行' };
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
@@ -6588,11 +6731,25 @@ function textOrDash(value) {
   return value == null || value === '' ? '—' : String(value);
 }
 
+function labelOf(map, key, fallback) {
+  if (typeof key !== 'string') return fallback == null ? '其他' : fallback;
+  return map[key] || (fallback == null ? '其他' : fallback);
+}
+
 function countsText(map, labels) {
   if (!map || typeof map !== 'object') return '—';
   const entries = Object.entries(map);
   if (entries.length === 0) return '—';
-  return entries.map(([key, value]) => `${labels && labels[key] ? labels[key] : key} ${value}`).join(' · ');
+  return entries.map(([key, value]) => `${labelOf(labels, key)} ${value}`).join(' · ');
+}
+
+function techDetailsHTML(summary, lines) {
+  const body = (Array.isArray(lines) ? lines : []).filter(Boolean).map((line) => `<span>${esc(line)}</span>`).join(' · ');
+  return `<details class="tech-details"><summary>${esc(summary)}</summary><div class="dp-tech">${body}</div></details>`;
+}
+
+function isValidChart(chart) {
+  return !!(chart && typeof chart === 'object' && typeof chart.svg === 'string' && /^\s*<svg[\s>]/i.test(chart.svg));
 }
 
 function chartFields(chart) {
@@ -6621,103 +6778,108 @@ function chartFields(chart) {
 function chartHTML(chart, index) {
   const item = chart && typeof chart === 'object' ? chart : {};
   const title = typeof item.title === 'string' && item.title.trim() !== '' ? item.title : `图表 ${index + 1}`;
-  const svg = typeof item.svg === 'string' && /^\s*<svg[\s>]/i.test(item.svg) ? item.svg : '';
+  const svg = item.svg;
   const fields = chartFields(item);
+  const fieldsText = fields.join('、');
   const sample = item.sampleSize != null ? item.sampleSize : item.n;
-  const category = item.dataCategory || item.category || '—';
-  const meta1 = `样本量 n=${textOrDash(sample)} · 数据类别 ${textOrDash(category)}` +
-    (fields.length ? ` · 字段 ${fields.join('、')}` : '');
-  const meta2 = `来源：${textOrDash(item.source)} · 许可：${textOrDash(item.license)}`;
-  return `<figure class="dossier-chart" role="group" aria-label="${esc(`图表：${title}`)}">` +
-    `<figcaption class="dossier-chart-cap"><strong>${esc(title)}</strong>` +
-    `<span class="dp-meta">${esc(meta1)}</span>` +
-    `<span class="dp-meta">${esc(meta2)}</span></figcaption>` +
-    (svg
-      ? `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可滚动查看）`)}">${svg}</div>`
-      : '<p class="dp-empty">该图表未提供内联 SVG。</p>') +
-    (item.description ? `<p class="dp-desc">${esc(item.description)}</p>` : '') +
+  const rawCategory = textOrDash(item.dataCategory || item.category);
+  const aria = fieldsText ? `图表：${title}（字段：${fieldsText}）` : `图表：${title}`;
+  const techLines = [
+    `id ${textOrDash(item.id)}`,
+    `类型 ${textOrDash(item.kind)}`,
+    `原始类别 ${rawCategory}`,
+    `样本量 n=${textOrDash(sample)}`,
+    `字段 ${fieldsText || '—'}`,
+    `来源 ${textOrDash(item.source)}`,
+    `许可 ${textOrDash(item.license)}`
+  ];
+  return `<figure class="dossier-chart" role="group" aria-label="${esc(aria)}">` +
+    `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可横向滚动查看）`)}">${svg}</div>` +
+    techDetailsHTML('图表技术详情', techLines) +
     `</figure>`;
 }
 
-function chartsSection(charts, idPrefix) {
-  const list = Array.isArray(charts) ? charts : [];
+function chartsSection(charts, idPrefix, sectionTag) {
+  const list = (Array.isArray(charts) ? charts : []).filter(isValidChart);
   const body = list.length
     ? list.map((chart, index) => chartHTML(chart, index)).join('')
-    : '<p class="dp-empty">本次运行未生成图表（charts 为空）。</p>';
+    : '<p class="dp-empty">本次运行未生成图表。</p>';
   return `<section class="dp-section" aria-labelledby="${idPrefix}-charts-title">` +
-    `<h4 class="dp-section-title" id="${idPrefix}-charts-title">数据图表（确定性内联 SVG，${list.length} 幅）</h4>` +
+    `<${sectionTag} class="dp-section-title" id="${idPrefix}-charts-title">数据图表（确定性内联 SVG，${list.length} 幅）</${sectionTag}>` +
     body + `</section>`;
 }
 
-function verificationSection(summary, idPrefix) {
+function verificationSection(summary, idPrefix, sectionTag) {
   if (!summary || typeof summary !== 'object') {
     return `<section class="dp-section" aria-labelledby="${idPrefix}-verification-title">` +
-      `<h4 class="dp-section-title" id="${idPrefix}-verification-title">验证摘要</h4>` +
+      `<${sectionTag} class="dp-section-title" id="${idPrefix}-verification-title">验证摘要</${sectionTag}>` +
       `<p class="dp-empty">本次运行未提供验证摘要。</p></section>`;
   }
   const vs = summary;
   const findings = vs.findings && typeof vs.findings === 'object' ? vs.findings : {};
-  const severity = countsText(findings.bySeverity, { blocker: 'blocker', major: 'major', minor: 'minor' });
-  const claims = countsText(vs.claimVerification);
-  const evidenceCats = countsText(vs.evidenceByCategory);
-  const decisions = countsText(vs.decisionsByAction);
+  const severity = countsText(findings.bySeverity, SEVERITY_ZH);
+  const claims = countsText(vs.claimVerification, CLAIM_VERIFY_ZH);
+  const evidenceCats = countsText(vs.evidenceByCategory, CATEGORY_ZH);
+  const decisions = countsText(vs.decisionsByAction, ACTION_ZH);
   const checks = vs.checks && typeof vs.checks === 'object'
-    ? Object.entries(vs.checks).map(([key, value]) => `${key}: ${value}`).join(' · ')
+    ? Object.entries(vs.checks).map(([key, value]) => `${labelOf(CHECK_ZH, key)}：${labelOf(CHECK_STATUS_ZH, value, '未知')}`).join(' · ')
     : '—';
   const replay = vs.replay && typeof vs.replay === 'object' ? vs.replay : {};
-  const replayStatus = vs.replayStatus || replay.status || '—';
-  const replayLabel = vs.replayStatusLabel || replayStatus;
-  const replayMeta = [replayStatus && replayStatus !== '—' ? `status ${replayStatus}` : '',
-    replay.mode ? `mode ${replay.mode}` : '',
+  const replayRaw = vs.replayStatus || replay.status || '';
+  const replayLabel = vs.replayStatusLabel || (replayRaw ? `回放${labelOf(REPLAY_STATUS_ZH, replayRaw, '状态未知')}` : '—');
+  const replayMeta = [
+    replay.mode ? labelOf(REPLAY_MODE_ZH, replay.mode, replay.mode) : '',
     replay.comparedArtifacts != null ? `产物 ${replay.comparedArtifacts}` : '',
-    replay.comparedEvents != null ? `事件 ${replay.comparedEvents}` : ''].filter(Boolean).join(' · ');
+    replay.comparedEvents != null ? `事件 ${replay.comparedEvents}` : ''
+  ].filter(Boolean).join(' · ');
   const item = (key, value, sub) => `<div class="dp-item"><div class="dp-k">${esc(key)}</div>` +
     `<div class="dp-v">${esc(value)}</div>${sub ? `<div class="dp-sub">${esc(sub)}</div>` : ''}</div>`;
   const level = textOrDash(vs.verificationLevel);
+  const l3l4 = vs.l3l4 ? (vs.l3l4 === 'not_done' ? 'L3/L4：未做' : `L3/L4：${vs.l3l4}`) : '';
   const noteParts = [
     vs.verificationLevelLabel ? String(vs.verificationLevelLabel) : '',
     vs.verificationLevelNote ? String(vs.verificationLevelNote) : '',
-    vs.l3l4 ? `L3/L4：${vs.l3l4}` : ''
+    l3l4
   ].filter(Boolean).join(' · ');
   return `<section class="dp-section" aria-labelledby="${idPrefix}-verification-title">` +
-    `<h4 class="dp-section-title" id="${idPrefix}-verification-title">验证摘要（${esc(level)}）</h4>` +
+    `<${sectionTag} class="dp-section-title" id="${idPrefix}-verification-title">验证摘要（${esc(level)}）</${sectionTag}>` +
     `<div class="dp-grid">` +
     item('证据数', textOrDash(vs.evidenceCount), evidenceCats) +
     item('主张数', textOrDash(vs.claimCount), claims) +
-    item('审稿发现', `共 ${textOrDash(findings.total)} 条（open ${textOrDash(findings.open)} · resolved ${textOrDash(findings.resolved)} · overridden ${textOrDash(findings.overridden)}）`, severity) +
+    item('审稿发现', `共 ${textOrDash(findings.total)} 条（待处理 ${textOrDash(findings.open)} · 已解决 ${textOrDash(findings.resolved)} · 已人工覆盖 ${textOrDash(findings.overridden)}）`, severity) +
     item('人工决定', textOrDash(vs.decisionsCount), decisions) +
-    item('校验状态', textOrDash(vs.checks ? '见明细' : '—'), checks) +
+    item('校验状态', '见下方明细', checks) +
     item('回放状态', replayLabel, replayMeta) +
     `</div>` +
     (noteParts ? `<p class="dp-note">${esc(noteParts)}</p>` : '') +
     `</section>`;
 }
 
-function sourcesSection(sources, idPrefix) {
+function sourcesSection(sources, idPrefix, sectionTag) {
   const list = Array.isArray(sources) ? sources : [];
   if (list.length === 0) {
     return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +
-      `<h4 class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（0 条）</h4>` +
+      `<${sectionTag} class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（0 条）</${sectionTag}>` +
       `<p class="dp-empty">本次运行未提供证据来源。</p></section>`;
   }
   const rows = list.map((src) => {
     const s = src && typeof src === 'object' ? src : {};
-    const category = s.categoryLabel ? `${s.categoryLabel}（${textOrDash(s.category)}）` : textOrDash(s.category);
+    const category = s.categoryLabel || labelOf(CATEGORY_ZH, s.category);
     const idTitle = s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id);
     const origin = [s.source, s.license].filter((x) => x != null && x !== '').join(' · ');
     return `<tr>` +
-      `<td>${esc(idTitle)}</td>` +
-      `<td>${esc(category)}</td>` +
-      `<td>${esc(textOrDash(s.quote))}</td>` +
-      `<td>${esc(textOrDash(s.sourceLocator))}</td>` +
-      `<td class="dp-hash">${esc(textOrDash(s.sourceHash))}</td>` +
-      `<td>${esc(textOrDash(origin))}</td>` +
-      `<td>${esc(textOrDash(s.limitations))}</td>` +
+      `<td data-label="证据">${esc(idTitle)}</td>` +
+      `<td data-label="类别">${esc(category)}</td>` +
+      `<td data-label="引文">${esc(textOrDash(s.quote))}</td>` +
+      `<td data-label="原文定位">${esc(textOrDash(s.sourceLocator))}</td>` +
+      `<td data-label="哈希" class="dp-hash">${esc(textOrDash(s.sourceHash))}</td>` +
+      `<td data-label="来源 / 许可">${esc(textOrDash(origin))}</td>` +
+      `<td data-label="局限">${esc(textOrDash(s.limitations))}</td>` +
       `</tr>`;
   }).join('');
   return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +
-    `<h4 class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（${list.length} 条）</h4>` +
-    `<div class="dossier-table-wrap" tabindex="0" role="region" aria-label="证据来源表（可横向滚动）">` +
+    `<${sectionTag} class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（${list.length} 条）</${sectionTag}>` +
+    `<div class="dossier-table-wrap" tabindex="0" role="region" aria-label="证据来源表（可滚动查看）">` +
     `<table class="stat-table dossier-sources-table" aria-label="证据来源表">` +
     `<thead><tr><th scope="col">证据</th><th scope="col">类别</th><th scope="col">引文</th><th scope="col">原文定位</th><th scope="col">哈希</th><th scope="col">来源 / 许可</th><th scope="col">局限</th></tr></thead>` +
     `<tbody>${rows}</tbody></table></div></section>`;
@@ -6725,21 +6887,41 @@ function sourcesSection(sources, idPrefix) {
 
 /**
  * 把本次运行真值渲染为应用内档案预览 HTML。
- * @param {{idPrefix?: string, charts?: unknown[], verificationSummary?: unknown, evidenceSources?: unknown[]}} options
+ * @param {{idPrefix?: string, headingLevel?: number, charts?: unknown[], verificationSummary?: unknown, evidenceSources?: unknown[]}} options
  */
 function renderDossierPreviewHTML(options) {
   const opts = options && typeof options === 'object' ? options : {};
   const rawPrefix = typeof opts.idPrefix === 'string' && opts.idPrefix.trim() !== '' ? opts.idPrefix.trim() : 'dossier';
   const idPrefix = rawPrefix.replace(/[^A-Za-z0-9_-]/g, '') || 'dossier';
+  const rawLevel = Number(opts.headingLevel);
+  const level = [3, 4, 5].includes(rawLevel) ? rawLevel : 3;
+  const previewTag = `h${level}`;
+  const sectionTag = `h${level + 1}`;
   const charts = Array.isArray(opts.charts) ? opts.charts : [];
+  const validCharts = charts.filter(isValidChart);
   const summary = opts.verificationSummary && typeof opts.verificationSummary === 'object' ? opts.verificationSummary : null;
   const sources = Array.isArray(opts.evidenceSources) ? opts.evidenceSources : [];
+  const techPayload = {
+    fields: ['charts', 'verificationSummary', 'evidenceSources'],
+    charts: charts.map((c) => ({
+      id: c && c.id,
+      kind: c && c.kind,
+      dataCategory: c && (c.dataCategory || c.category),
+      sampleSize: c && (c.sampleSize != null ? c.sampleSize : c.n),
+      source: c && c.source,
+      license: c && c.license,
+      fields: chartFields(c)
+    })),
+    verificationSummary: summary,
+    evidenceSources: sources.map((s) => ({ id: s && s.id, category: s && s.category, sourceHash: s && s.sourceHash }))
+  };
   return `<section class="dossier-preview" aria-label="研究档案预览">` +
-    `<div class="dp-head"><h3>研究档案预览</h3><span class="tag ok">来自本次运行真值</span></div>` +
-    `<p class="dp-lead">以下图表、验证摘要与证据来源表直接读取本次运行导出的 charts / verificationSummary / evidenceSources，与导出文件内容一致。</p>` +
-    chartsSection(charts, idPrefix) +
-    verificationSection(summary, idPrefix) +
-    sourcesSection(sources, idPrefix) +
+    `<div class="dp-head"><${previewTag} class="dp-head-title">研究档案预览</${previewTag}><span class="tag ok">来自本次运行真值</span></div>` +
+    `<p class="dp-lead">以下图表、验证摘要与证据来源表直接取自本次运行真值，与导出文件内容一致；内部字段与原始枚举收在折叠技术详情中。</p>` +
+    chartsSection(validCharts, idPrefix, sectionTag) +
+    verificationSection(summary, idPrefix, sectionTag) +
+    sourcesSection(sources, idPrefix, sectionTag) +
+    techDetailsHTML('技术详情（内部字段与原始枚举）', [`字段：charts / verificationSummary / evidenceSources · 有效图表 ${validCharts.length} / ${charts.length}`, JSON.stringify(techPayload)]) +
     `</section>`;
 }
 

@@ -2,9 +2,17 @@
 // - 从用户粘贴的 CSV 实算字段概览、描述统计、画像摘要与确定性内联 SVG 图表；
 // - 生成可在浏览器内下载的画像报告 Markdown（不写存储、不联网、不调用模型、不进入 7 阶段）；
 // - 图表与报告均标注样本量与字段；空/异常 CSV 给出明确状态，不伪造统计值。
+// T-19 设计走查修复：SVG 文本不越界（截断提示+完整文本可访问+描述换行）、数值列 >8 不静默截断、技术枚举折叠。
 
 import { parseCsv } from '../harness/csv.js';
 import { coerceNumber, describeNumeric } from '../harness/stats.js';
+
+const STATUS_ZH = {
+  ok: '画像正常',
+  no_numeric: '无数值列',
+  numeric_no_values: '数值列无有效值',
+  insufficient_n: '样本不足'
+};
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
@@ -35,6 +43,58 @@ function isBlank(value) {
   return value === null || value === undefined || String(value).trim() === '';
 }
 
+function charWidth(ch, fontSize) {
+  return /[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? fontSize : fontSize * 0.58;
+}
+
+function textWidth(text, fontSize) {
+  let width = 0;
+  for (const ch of String(text == null ? '' : text)) width += charWidth(ch, fontSize);
+  return width;
+}
+
+function fitLabel(text, maxWidth, fontSize) {
+  const source = String(text == null ? '' : text);
+  const ell = '…';
+  if (textWidth(source, fontSize) <= maxWidth) return source;
+  const avail = Math.max(0, maxWidth - charWidth(ell, fontSize));
+  let out = '';
+  let width = 0;
+  for (const ch of source) {
+    const w = charWidth(ch, fontSize);
+    if (width + w > avail) break;
+    out += ch;
+    width += w;
+  }
+  return `${out}${ell}`;
+}
+
+function wrapByWidth(text, maxWidth, fontSize) {
+  const source = String(text == null ? '' : text);
+  const lines = [];
+  let line = '';
+  let width = 0;
+  for (const ch of source) {
+    if (ch === '\n') {
+      lines.push(line);
+      line = '';
+      width = 0;
+      continue;
+    }
+    const w = charWidth(ch, fontSize);
+    if (line !== '' && width + w > maxWidth) {
+      lines.push(line);
+      line = ch;
+      width = w;
+    } else {
+      line += ch;
+      width += w;
+    }
+  }
+  if (line !== '' || lines.length === 0) lines.push(line);
+  return lines;
+}
+
 function baseChartMeta({ id, title, kind, description, sampleSize, fields }) {
   return {
     id,
@@ -46,7 +106,7 @@ function baseChartMeta({ id, title, kind, description, sampleSize, fields }) {
     n: sampleSize,
     sampleSize,
     fields: fields.slice(),
-    source: '用户本地 CSV（user_provided）',
+    source: '用户本地 CSV（用户提供）',
     license: '用户提供（未指定许可）',
     missingStrategy: 'available_case'
   };
@@ -60,14 +120,20 @@ function buildMeansChart(stats, rowCount) {
   const fields = rows.map((r) => r.feature);
   const width = 760;
   const rowH = 24;
-  const top = 74;
-  const left = 120;
-  const right = 230;
+  const left = 196;
+  const right = 240;
   const plotW = width - left - right;
-  const plotBottom = top + rows.length * rowH;
-  const height = plotBottom + 96;
   const title = `数值字段均值（样本行 n = ${rowCount}）`;
   const description = `按用户 CSV 可用样本计算数值字段均值；字段：${fields.join('、')}；缺失值不填补；观察性描述，不代表因果。`;
+  const descLines = wrapByWidth(description, width - 32, 12);
+  const top = 46 + descLines.length * 16 + 10;
+  const plotBottom = top + rows.length * rowH;
+  const footerLines = [
+    `样本行数 n = ${rowCount} · 字段：${fields.join('、')} · 缺失值不填补（按可用样本 n 计算）`,
+    '来源：用户本地 CSV（用户提供） · 浏览器内确定性计算，不上传、不联网'
+  ].flatMap((line) => wrapByWidth(line, width - 32, 12));
+  const footerStart = plotBottom + 56;
+  const height = footerStart + footerLines.length * 16 + 8;
   const values = rows.map((r) => r.mean);
   let lo = Math.min(0, ...values);
   let hi = Math.max(0, ...values);
@@ -80,7 +146,9 @@ function buildMeansChart(stats, rowCount) {
   parts.push(`<title>${escapeXml(title)}</title>`);
   parts.push(`<desc>${escapeXml(description)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
-  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+  descLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${46 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
   parts.push(`<line x1="${zeroX.toFixed(1)}" y1="${top - 4}" x2="${zeroX.toFixed(1)}" y2="${plotBottom}" stroke="#94a3b8" stroke-width="1"/>`);
   for (const tick of [lo, (lo + hi) / 2, hi]) {
     const x = xOf(tick);
@@ -93,16 +161,13 @@ function buildMeansChart(stats, rowCount) {
     const barY = top + index * rowH + 4;
     const x1 = xOf(Math.min(0, row.mean));
     const x2 = xOf(Math.max(0, row.mean));
-    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(row.feature)}</text>`);
+    const label = fitLabel(row.feature, left - 24, 12);
+    parts.push(`<g><title>${escapeXml(row.feature)}</title><text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(label)}</text></g>`);
     parts.push(`<rect x="${x1.toFixed(1)}" y="${barY}" width="${Math.max(0, x2 - x1).toFixed(1)}" height="14" fill="#0d9488"/>`);
     parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">${fmt(row.mean, 2)} · n=${row.n} · 缺失 ${row.missing}</text>`);
   });
-  const footer = [
-    `样本行数 n = ${rowCount} · 字段：${fields.join('、')} · 缺失值不填补（按可用样本 n 计算）`,
-    `来源：用户本地 CSV（user_provided） · 浏览器内确定性计算，不上传、不联网`
-  ];
-  footer.forEach((line, index) => {
-    parts.push(`<text x="16" y="${plotBottom + 56 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  footerLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
   });
   parts.push('</svg>');
   return {
@@ -130,37 +195,42 @@ function buildCoverageChart(columnInfos, rowCount, columnCount) {
   const fields = shown.map((r) => r.field);
   const width = 760;
   const rowH = 24;
-  const top = 74;
-  const left = 140;
+  const left = 196;
   const right = 240;
   const plotW = width - left - right;
-  const plotBottom = top + shown.length * rowH;
-  const height = plotBottom + 96;
   const title = `字段有效样本覆盖（n = ${rowCount} 行）`;
   const truncated = allRows.length > shown.length ? `；共 ${columnCount} 个字段，展示缺失最多的前 ${shown.length} 个` : '';
   const description = `按用户 CSV 实际统计各字段非缺失有效值数量与缺失数量；字段：${fields.join('、')}${truncated}；缺失值不填补。`;
+  const descLines = wrapByWidth(description, width - 32, 12);
+  const top = 46 + descLines.length * 16 + 10;
+  const plotBottom = top + shown.length * rowH;
+  const footerLines = [
+    `样本行数 n = ${rowCount} · 列数 ${columnCount} · 展示字段：${fields.join('、')}${truncated}`,
+    '来源：用户本地 CSV（用户提供） · 浏览器内确定性计算，不上传、不联网'
+  ].flatMap((line) => wrapByWidth(line, width - 32, 12));
+  const footerStart = plotBottom + 56;
+  const height = footerStart + footerLines.length * 16 + 8;
   const parts = [];
   parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
   parts.push(`<title>${escapeXml(title)}</title>`);
   parts.push(`<desc>${escapeXml(description)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
-  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+  descLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${46 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
   parts.push(`<line x1="${left}" y1="${top - 4}" x2="${left}" y2="${plotBottom}" stroke="#cbd5e1" stroke-width="1"/>`);
   shown.forEach((row, index) => {
     const y = top + index * rowH + 16;
     const barY = top + index * rowH + 4;
     const ratio = row.total > 0 ? row.valid / row.total : 0;
     const barW = Math.max(0, ratio) * plotW;
-    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(row.field)}</text>`);
+    const label = fitLabel(row.field, left - 24, 12);
+    parts.push(`<g><title>${escapeXml(row.field)}</title><text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(label)}</text></g>`);
     parts.push(`<rect x="${left}" y="${barY}" width="${barW.toFixed(1)}" height="14" fill="#2563eb"/>`);
     parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">${row.valid}/${row.total} · 缺失 ${row.missing}</text>`);
   });
-  const footer = [
-    `样本行数 n = ${rowCount} · 列数 ${columnCount} · 展示字段：${fields.join('、')}${truncated}`,
-    `来源：用户本地 CSV（user_provided） · 浏览器内确定性计算，不上传、不联网`
-  ];
-  footer.forEach((line, index) => {
-    parts.push(`<text x="16" y="${plotBottom + 56 + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  footerLines.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
   });
   parts.push('</svg>');
   return {
@@ -191,14 +261,15 @@ export function buildReportMarkdown(profile, question) {
   const stats = Array.isArray(p.stats) ? p.stats : [];
   const charts = Array.isArray(p.charts) ? p.charts : [];
   const q = question == null ? '' : mdUserText(question);
+  const statusLabel = STATUS_ZH[p.status] || '未知状态';
   const lines = [];
   lines.push('# 本地数据画像报告');
   lines.push('');
-  lines.push('> 用户材料（user_provided） · 浏览器内本地生成 · 0 模型调用');
+  lines.push('> 用户材料（用户提供） · 浏览器内本地生成 · 0 模型调用');
   lines.push('');
   lines.push(`- 研究问题：${q || '（未填写，仅本地 CSV 数据）'}`);
   lines.push(`- 数据规模：${p.rowCount ?? summary.rowCount ?? 0} 行 × ${p.columnCount ?? summary.columnCount ?? 0} 列`);
-  lines.push(`- 画像状态：${p.status || '—'} — ${mdCell(p.statusText || '')}`);
+  lines.push(`- 画像状态：${statusLabel} — ${mdCell(p.statusText || '')}`);
   lines.push('- 生成方式：浏览器内确定性计算，不上传、不联网、不写入浏览器存储；不进入 7 阶段，不生成证据卡、引用或审稿发现。');
   lines.push('');
   lines.push('## 1. 摘要');
@@ -234,7 +305,7 @@ export function buildReportMarkdown(profile, question) {
     for (const chart of charts) {
       lines.push(`### ${mdCell(chart.title)}`);
       lines.push('');
-      lines.push(`- 样本量：n = ${chart.sampleSize}；字段：${(chart.fields || []).join('、')}；数据类别：${chart.dataCategory}`);
+      lines.push(`- 样本量：n = ${chart.sampleSize}；字段：${(chart.fields || []).join('、')}；数据类别：用户提供`);
       lines.push(`- 描述：${mdCell(chart.description)}`);
       lines.push('');
       lines.push(chart.svg);
@@ -253,6 +324,7 @@ export function buildReportMarkdown(profile, question) {
 /**
  * 从用户 CSV 生成快速画像（纯本地、确定性）。
  * @param {string} csvText
+ * @param {string} [question]
  */
 export function buildQuickProfile(csvText, question) {
   if (typeof csvText !== 'string' || csvText.trim() === '') {
@@ -288,7 +360,7 @@ export function buildQuickProfile(csvText, question) {
   const columns = rawColumns.map(({ name, type, missingCount, uniqueCount, validCount }) => ({
     name, type, missingCount, uniqueCount, validCount
   }));
-  const stats = rawColumns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
+  const stats = rawColumns.filter((c) => c.numeric).map((c) => describeNumeric(c.values, { label: c.name }));
   const numericColumnCount = rawColumns.filter((c) => c.numeric).length;
   const categoricalColumnCount = rawColumns.length - numericColumnCount;
   const missingTotal = rawColumns.reduce((acc, c) => acc + c.missingCount, 0);
@@ -339,6 +411,7 @@ export function buildQuickProfile(csvText, question) {
     stats,
     summary,
     status,
+    statusLabel: STATUS_ZH[status] || '未知状态',
     statusText,
     charts
   };
@@ -346,23 +419,40 @@ export function buildQuickProfile(csvText, question) {
   return result;
 }
 
+function isValidChart(chart) {
+  return !!(chart && typeof chart === 'object' && typeof chart.svg === 'string' && /^\s*<svg[\s>]/i.test(chart.svg));
+}
+
+function techDetailsHTML(summary, lines) {
+  const body = (Array.isArray(lines) ? lines : []).filter(Boolean).map((line) => `<span>${esc(line)}</span>`).join(' · ');
+  return `<details class="tech-details"><summary>${esc(summary)}</summary><div class="dp-tech">${body}</div></details>`;
+}
+
 function renderChart(chart, index) {
   const item = chart && typeof chart === 'object' ? chart : {};
   const title = typeof item.title === 'string' && item.title.trim() !== '' ? item.title : `图表 ${index + 1}`;
-  const svg = typeof item.svg === 'string' && /^\s*<svg[\s>]/i.test(item.svg) ? item.svg : '';
+  const svg = item.svg;
   const fields = Array.isArray(item.fields) ? item.fields : [];
+  const fieldsText = fields.join('、');
   const sample = item.sampleSize != null ? item.sampleSize : item.n;
-  const meta = `样本量 n=${sample == null ? '—' : sample} · 数据类别 ${item.dataCategory || 'user_provided'} · 字段 ${fields.join('、') || '—'}`;
-  const origin = `来源：${item.source || '用户本地 CSV（user_provided）'} · 许可：${item.license || '用户提供（未指定许可）'}`;
-  return `<figure class="dossier-chart" role="group" aria-label="${esc(`图表：${title}`)}">` +
-    `<figcaption class="dossier-chart-cap"><strong>${esc(title)}</strong>` +
-    `<span class="dp-meta">${esc(meta)}</span>` +
-    `<span class="dp-meta">${esc(origin)}</span></figcaption>` +
-    (svg
-      ? `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可滚动查看）`)}">${svg}</div>`
-      : '<p class="dp-empty">该图表未提供内联 SVG。</p>') +
-    (item.description ? `<p class="dp-desc">${esc(item.description)}</p>` : '') +
+  const aria = fieldsText ? `图表：${title}（字段：${fieldsText}）` : `图表：${title}`;
+  const techLines = [
+    `id ${textOf(item.id)}`,
+    `类型 ${textOf(item.kind)}`,
+    `原始类别 ${textOf(item.dataCategory)}`,
+    `样本量 n=${textOf(sample)}`,
+    `字段 ${fieldsText || '—'}`,
+    `来源 ${textOf(item.source)}`,
+    `许可 ${textOf(item.license)}`
+  ];
+  return `<figure class="dossier-chart" role="group" aria-label="${esc(aria)}">` +
+    `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可横向滚动查看）`)}">${svg}</div>` +
+    techDetailsHTML('图表技术详情', techLines) +
     `</figure>`;
+}
+
+function textOf(value) {
+  return value == null || value === '' ? '—' : String(value);
 }
 
 /**
@@ -372,7 +462,7 @@ function renderChart(chart, index) {
 export function renderQuickProfileExtrasHTML(profile) {
   const p = profile && typeof profile === 'object' ? profile : {};
   const summary = p.summary && typeof p.summary === 'object' ? p.summary : {};
-  const charts = Array.isArray(p.charts) ? p.charts : [];
+  const charts = (Array.isArray(p.charts) ? p.charts : []).filter(isValidChart);
   const rowCount = summary.rowCount != null ? summary.rowCount : '—';
   const item = (key, value) => `<div class="dp-item"><div class="dp-k">${esc(key)}</div><div class="dp-v">${esc(value)}</div></div>`;
   const chartHtml = charts.length
