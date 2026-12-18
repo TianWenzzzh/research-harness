@@ -20,6 +20,8 @@
 
 > **T-15E 复验 R2（2026-12-17 · 修正 head `cf5cd47`）**：工程以最小 CSS 变更去除流内 `.fe-card` 边框/圆角/阴影后，红队基于 `cf5cd47` 新建分支 `redteam/t-15e-routing-evidence-r2`，保留原 290 项断言，仅把嵌套扫描改为按“实际可见卡片层（边框或阴影）”计层，并在 1440/320 finding 展开态显式断言 `.fe-card` 四边框/圆角/阴影为 0、容器链 `maxLayer=2`、证据字段仍完整可见。`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **290/290 全绿**、Node 测试 **175/175**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 112，0 命中）、`release_smoke.mjs` **41/41**、`build.mjs` 重建 **559,366 bytes / SHA-256 `4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021`** 与提交一致。**RT-T15E-01 关闭（verified）；本轮剩余 findings 0 blocker / 0 major / 0 minor，T-15 红队通过**；详见 **§15**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-17E 复验更新（2026-12-18 · `feat/t-17a-gate-three-column` @ `5cb26de`）**：按任务卡与 T-13/T-15 保留规则独立复验审稿闸门桌面三栏（主张与证据 / Reviewer 审稿发现 / 你的决定）与 320 单列（分支 `redteam/t-17e-gate-three-column`，仅改 `tests/redteam/` 与 `docs/qa/`）。`g1-findings-repro.mjs` **15/15**、全量 Node **178/178**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 117，0 命中）、`release_smoke.mjs` **45/45**、`build.mjs` 重建 **573,014 bytes / SHA-256 `f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b`** 与提交一致；`g1-ui-chrome.redteam.mjs` **313/319 通过、6 项失败**（同源 finding **RT-T17E-01 minor**：闸门左栏 `numberRefs` 内容出现时 `.gate-claim > .nr-item` 形成第 3 层边框，违反 T-13 §14.3「第 2 层卡片内条目一律不再加边框/阴影」保留规则；6 项均为 ready/export/new-modal 状态下的嵌套扫描失败，未跳过、未删弱）。**新增 findings：0 blocker / 0 major / 1 minor**；详见 **§16**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1289,3 +1291,123 @@ $ node scripts/release_smoke.mjs
 - **本轮剩余 findings**：**0 blocker / 0 major / 0 minor**。
 - **红队侧结论**：`feat/t-15c-routing-evidence` @ `cf5cd47`（PR #41）满足 T-15B/T-15C 规格 v1.4 §15 与 T-15D 快速确认后的红队验收点；原 290 项断言全绿、全量 Node 175/175、`g1-findings-repro` 15/15、`check`/`privacy` 通过、release 重建哈希与提交一致、`release_smoke` 41/41。**T-15 红队通过**（T-15 范围内无剩余 blocker/major/minor）。
 - **边界与口径（不得写成 G1 已签核）**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的数据覆盖边界（内置演示不含 `number_mismatch`，第 3 张证据卡/第 6 项复算值/第 4 条发现折叠路径仅静态核对，未伪造数据）与无障碍人工走查未覆盖项仍然有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 16. T-17E 复验记录（审稿闸门三栏 · `feat/t-17a-gate-three-column` @ `5cb26de`）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 复验基线：`feat/t-17a-gate-three-column` @ `5cb26de88dbb48d5abf842a864763489b2f7e58e`（基线 main `2558b9e577ce2a3e888d5e4e3ea61c0dd2c12726`；PR #41 后续任务）  
+> 分支：`redteam/t-17e-gate-three-column`（从 `5cb26de` 切出，保留 §15 红队测试/报告）  
+> 依据：任务卡（桌面三栏「主张与证据 / Reviewer 审稿发现 / 你的决定」、320 单列、保留三动作与 override 理由校验/「人工覆盖，不算系统通过」）、c2-spec v1.4 §14.3/§15 保留规则（T-13 卡片最多两层；T-15 证据真值/导出/回放/gate 契约不变）  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开重建的 `release/study-agent.html`）  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 16.1 基线先跑旧 290 项断言并记录预期失败（未跳过）
+
+在 `5cb26de` 原样运行上一版 290 项红队脚本：**284 通过 / 6 失败**（均为 T-17 布局有意变化导致的旧选择器/旧位置断言，预期）：
+
+| 旧失败 check | 失败原因（旧断言 vs T-17 新布局） |
+|---|---|
+| `B.keyboard-gate-tab-enter-accept` | T-17 将 finding 三动作移出中栏 finding、放入右栏「你的决定」；旧脚本展开 finding 后只 Tab 40 次，未到达右栏 `accept` 按钮，故 `kbAccepted=false`（finding 仍 open） |
+| `B.wg102-1366-compact-summary-112-first-finding-actions-visible` | 旧选择器只查 `first.querySelectorAll('.f-actions .btn')`（finding 内已无动作，返回空）；实际上 1366 首屏首条 finding 标题与右栏 3 动作均可见 |
+| `B.wg102-1366-jump-offset-actual-sticky+8` | 同上，跳转后右栏 3 动作可见但旧脚本查 finding 内部得到 `actionsVisible=false` |
+| `C.wg101-320-jump-fixed-bar-collapses-summary-offset8-title-actions-visible` | 320 单列下动作在「你的决定」栏（review 栏之后）；跳转聚焦 finding 头后 3 动作不在同一屏（需滚动到决定区），旧脚本要求 finding 内 action-first 同时可见 |
+| `C.wg101-320-jump-summary-item-collapses-offset8-title-actions-visible` | 同上（第二个 blocker 摘要跳转） |
+| `T15.evidence-stream-finding-summary-default-collapsed-truth` | T-17 后 finding 展开体不再包含 `.f-actions`（返回 0），动作移至右栏 `[data-decision-for]` |
+
+**旧断言更新口径（按 T-17 更新，不是弱化）**：
+- 中栏 still 验证 finding 折叠/展开、消息/建议/证据依据/涉及主张/技术详情与 DOM 顺序，并新增「中栏 finding 内无动作（`findingHasActions=false`）」；
+- 右栏决定项验证 3 动作（`accept`/`rewrite`/`ignore`）真实存在、文案/data-finding 正确、可滚动/键盘到达并生效；
+- 键盘路径 Tab 上限 40→320 以真实到达右栏 `accept` 并 Enter，新增验证右栏决定项状态同步 `resolved`；
+- 1366 保留「首条 finding 标题 + 3 动作无需滚动可见」：动作改从右栏决定项读取，并新增三栏等宽/顺序/标题断言；
+- 320 保留摘要先折叠/偏移 7–14px/标题完整可见；动作改为验证中栏无动作、右栏对应决定项存在且 3 动作滚动可达/在 stream 可视区可点击；
+- 其余 284 项断言、`g1-findings-repro.mjs`、`tests/unit/` 未删弱；Chrome 检查由 290 扩展为 **319 项**（新增 T-17 三栏/左栏真值/中栏/右栏/1366/320/override 文案断言）。
+
+### 16.2 T-17 三栏 / 320 单列 / 决定区 / override 文案独立实测
+
+| 要求 | 独立断言与实测 | 结果 |
+|---|---|---|
+| **桌面三栏「主张与证据 / Reviewer 审稿发现 / 你的决定」** | `T17.three-column-1440-grid-order-headings-accents-no-third-border`：1440 `#gateBoard` grid `224.656px 224.672px 224.672px`（3 等分），列顺序左<中<右、top 对齐（441/441/441），标题/kicker 逐字 `主张与证据 / Reviewer 审稿发现 / 你的决定`、`01 / CLAIM / 02 / REVIEW / 03 / DECISION`；列容器 `.gate-col` 四边框全 `0px`；列头 3px 强调色 `rgb(29,78,216)` / `rgb(180,35,24)` / `rgb(181,71,8)`；无横向溢出/无外链/无 P0-5。`T17.three-column-1366-...`：1366 grid 同样 3 等分（224.656/224.672/224.672），紧凑列头说明 `display:none`，首条 finding 标题（过度推断）与右栏 3 动作均在 stream 首屏可视区（无需滚动）；`B.wg102-1366-*` 同步通过 | **通过** |
+| **左栏只复用真实 claims/evidence/numberRefs 真值、无假数据** | `T17.left-column-claims-evidence-truth-no-fake`：左栏 4 条关联主张顺序 `clm-011 → clm-012 → clm-001 → clm-002`（与 Node `runtime.run()` 的 findings 排序去重一致）；主张文本/状态标签/计数与 truth 一致；`clm-011` 2 张卡（`ev-004/ev-005`）、`clm-001/002` 各 1 张（`ev-004`/`ev-005`）、`clm-012` 0 张显示「未挂接可引用证据卡。」；每张 `.gate-ev` 的类别/相关性/标题/完整引文/`原文定位`/短 `SHA-256`（前8+末5）/目标/来源/局限逐字与 truth 卡一致，完整哈希/许可/URL 仅在默认折叠技术详情（`open=false`）、无 `<a>`、主卡无完整哈希；每条含「查看证据链」；`T17.left-column-view-chain-jumps-workbench-claim`：点击左栏 `clm-011` 查看证据链打开工作台证据 tab 并选中 `clm-011` | **通过** |
+| **中栏 Reviewer 审稿发现（保留折叠/证据摘要，无动作）** | `T17.middle-column-findings-order-no-actions-evidence-folded-rule`：5 条 finding 顺序 `fnd-003 → fnd-004 → fnd-005 → fnd-001 → fnd-002`（blocker 优先）与 truth 一致；head 标签 2 枚；所有 finding 内无 `.f-actions`；首条展开体 DOM 顺序 `f-msg → suggest-box → f-evidence-details → f-claim-line → tech-details`；证据摘要默认折叠（`open=false`）且摘要文案 `证据依据：2 张证据卡 · 0 项复算值`；规则条含「闸门规则不变」「存在阻断项时不能进入定稿 / 导出」；`T15.evidence-stream-finding-summary-default-collapsed-truth` 更新后通过（中栏无动作、右栏 3 动作） | **通过** |
+| **右栏「你的决定」：5 项决定、3 动作、图例/提示词、aria、文案** | `T17.right-column-decision-items-actions-legend-callout`：5 个 `.gate-decision-item` 与 5 finding 一一对应（`for/sev/status` 一致、aria 以「处理 」开头）；3 个 open blocker 各恰好 3 个真实 `<button>`：`接受修改 / 手动改写 / 带理由忽略`（`accept/rewrite/ignore`，`data-finding` 对应）；2 个 major 无动作并显示「提示项不阻断定稿…保持公开披露」；图例 3 项 `接受修改 / 手动改写 / 写理由覆盖` 与说明齐全；callout 含「写理由覆盖 ≠ 系统通过」「人工覆盖」「不算系统通过」「导出档案与运行轨迹都会保留覆盖标记与理由」；`T17.gate-three-column-main-copy-no-tech-enums` 主可见文本无 `fnd-/clm-/overreach/no_evidence/number_mismatch/overridden/accept_fix/...`；`A.override-*` 扩展：override 后右栏 `.gd-record` 含「人工覆盖（不算系统通过） · 理由：人工确认保留原句…」、`.gd-override` =「人工覆盖，不算系统通过」、决策项 `is-override`、中栏 finding 结果「人工覆盖（不算系统通过）」、技术与状态仍 `overridden`（不写英文枚举主文案） | **通过** |
+| **320 单列、无溢出、决定区可达、override 理由校验/取消/确认** | `T17.320-single-column-stacked-no-overflow-decision-present`：320 `#gateBoard` 1 列（`262px`），claim→review→decision 纵向堆叠（top 递增、无重叠），三列宽 262≤320、各列 `scrollWidth<=clientWidth`，doc/body/stream/gate 横向溢出均 0；左/中/右标题顺序正确；中栏 finding 内无动作；右栏 5 决定、首条 blocker 3 动作与图例/callout 存在；`T17.320-decision-area-reachable-3-actions-visible`：滚动到首条 blocker 决定项后 3 动作全部位于 `#stream` 可视区、宽高>0 且不超 320；`T17.320-override-form-visible-focus-reason-guard-cancel`：点击「带理由忽略」→ 表单在 `[data-decision-for=fnd-003]` 内、在 stream 可视区、焦点 `#gateText`、空格理由 `#gateConfirm.disabled=true`、非空理由 enabled；取消后表单移除、3 blocker 仍 open、状态仍「等你拍板 · 3 项」；`T17.320-override-copy-record-finding-result-summary-updated`：再次带理由确认后决策项 `overridden/is-override`、`.gd-record` 含「人工覆盖（不算系统通过）」+理由、`.gd-override` =「人工覆盖，不算系统通过」、重新展开 finding 结果含「人工覆盖（不算系统通过）」、摘要变 2 条/固定条 2 处/状态「等你拍板 · 2 项」，无溢出 | **通过** |
+| **保留契约/安全/导出/回放/320/对比度/T-13** | 7 阶段+HUMAN_GATE、三种人工动作、override 必填理由、open blocker 禁导出、导出三文件内容/独立哈希/seq/trace、回放一致、工作台拖宽 300–560、键盘/焦点陷阱、320 抽屉、0 外链/0 console error/0 存储、T-13 字阶/间距/图标/锚点/红预算全部通过；对比度 23 个状态/视口 0 违规（最低 4.93:1）；红像素 1440 顶 0.42% / 闸门 0.66%、1366 顶 0.52%、320 顶 2.42% | **通过** |
+| **T-13 去嵌套（T-17 保留规则）** | 默认阻断态（待处理）与 1440/1366/320 三栏均 ≤2 层；**但在做出任意闸门决定后（ready / 导出弹窗 / 新建弹窗后台等状态），左栏关联主张出现 `numberRefs`（如 `clm-011/clm-012` 的 `correlations.studytime.r/n`），`.gate-claim`（第 2 层，1px 边框）内 `.nr-item`（1px 边框+圆角+`surface-2` 底）形成第 3 层边框** → `T13.nesting:1440-ready`、`1440-export-modal`、`320-export-modal`、`320-new-modal`、`320-new-result` 与 `T13.summary-card-nesting-max-2` 失败（`max=3`，`.nr-item`）。详见 RT-T17E-01 | **失败（minor）** |
+
+### 16.3 实际验收命令与输出（T-17E @ `5cb26de`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..178
+# tests 178
+# pass 178
+# fail 0
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 117, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 117, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 573014,
+  "sha256": "f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b" }
+git show HEAD:release/study-agent.html | sha256sum
+f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b  -
+sha256sum release/study-agent.html
+f4e0e49f9b70a3e87b4484a8fe7ccc7533b5adfd5a442ea6f46d84911e86ce1b  release/study-agent.html
+# 与任务给定哈希一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 45, "passed": 45, "failed": 0 } }
+退出码 0
+（注意：工程 smoke 的 T-17 三栏检查只覆盖初始阻断态（关联主张 numberRefs=0），未覆盖做出决定后左栏出现 numberRefs 的嵌套路径，因此未发现 RT-T17E-01）
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": false, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 319, "passed": 313, "failed": 6,
+    "failedIds": [
+      "T13.nesting:1440-ready",
+      "T13.nesting:1440-export-modal",
+      "T13.nesting:320-export-modal",
+      "T13.nesting:320-new-modal",
+      "T13.nesting:320-new-result",
+      "T13.summary-card-nesting-max-2"
+    ] } }
+退出码 1
+```
+
+- 对比度 23 个状态/视口 0 违规（最低 4.93:1，均为既有禁用/覆盖标签）；新增三栏/320 override/导出/新建弹窗状态无新增违规；**注：对比度全绿不代表嵌套层级合规**。
+- 截图/报告保存于本地 `private/g1-redteam/`（不入库）。
+
+### 16.4 Finding（按 `docs/qa/g1-redteam-plan.md` §1 格式；本轮不修改产品代码）
+
+#### RT-T17E-01 · **minor** · 审稿闸门左栏出现复算值时 `.gate-claim > .nr-item` 形成第 3 层边框（违反 T-13 §14.3 保留规则）
+
+- **对应规格**：c2-spec v1.4 §14.3「层级上限：页面底 → 第 1 层卡片（1px 边框或阴影）→ 第 2 层卡片（finding 等，1px 中性边框）；**第 2 层卡片内条目一律不再加边框/阴影**」；本任务要求保留并继续验证全部断言、T-13 视觉规则不回归。T-17 三栏将左栏设计为第 2 层 bordered card（`.gate-claim`），但复用了全局带边框的 `.nr-item` 复算值行。
+- **位置**：`src/ui/styles.css:727`（`.gate-claim{...border:1px solid var(--border);border-left:3px solid var(--border-strong);...}`）；`src/ui/styles.css:635`（`.nr-item{border:1px solid var(--border);border-radius:8px;padding:8px 12px;background:var(--surface-2);...}`）；`src/ui/app.js:1183`（`gateClaimColumnHTML`）与 `src/ui/app.js:1205`（`numberRefsRowsHTML(...)` 渲染在 `.gate-claim` 内）。
+- **复现输入**：
+  1. 1440/320 打开 `release/study-agent.html` → 点「证据链研究（内置演示）」→ 到「等你拍板」；
+  2. 做出任一闸门决定（如 1440 依次 override `fnd-003` / accept `fnd-004` / edit `fnd-005` 后进入「可定稿」，或 320 对 3 条 blocker 全部「接受修改」）；此时运行时 snapshot 的 `clm-011`、`clm-012` 带 `numberRefs`（`correlations.studytime.r` / `correlations.studytime.n`），闸门左栏渲染 `.gate-claim` 内 `.nr-item`；
+  3. 或直接运行 `node tests/redteam/g1-ui-chrome.redteam.mjs`，失败项 `T13.nesting:1440-ready`（`max=3`，bad: `.nr-item`×2）、`1440-export-modal`、`320-export-modal`、`320-new-modal`、`320-new-result`（bad `.nr-item`×4）与 `T13.summary-card-nesting-max-2`。
+- **期望**：卡片最多 2 层；`.msg-card`（第 1 层）→ `.gate-claim`（第 2 层）内的 `.nr-item` 作为条目不再有边框/阴影，仅用背景/间距分层（`surface-2`）。
+- **实际**：`.gate-claim`（1px 边框）内 `.nr-item` 仍为 `1px solid rgb(227,231,237)` 边框 + 圆角 8 + `surface-2` 底，嵌套层级实测 **3**；初始阻断态（linked claims 无 numberRefs）与 320 单列布局本身正常，故未影响三栏/320/动作/override/导出/回放/对比度；属视觉层级规则回归，定级 **minor**（非 blocker）。
+- **建议补/修复**：保留现有 6 个失败断言；工程可在 `.gate-claim .nr-item` 覆盖为 `border:0;border-radius:0;box-shadow:none;`（保留 `background:var(--surface-2)` 与内部技术信息）或把左栏复算值渲染为无边框背景行；修复后复跑 319/319 并更新 §16（R2）。若设计认为闸门左栏复算值可豁免第三层边框，需在 T-17 规格中明确例外；当前保留规则无例外。
+- **状态**：open（minor；红队 Chrome 脚本 313/319，未跳过/未删弱失败项；工程 smoke 45/45 未覆盖该决定后路径）
+
+### 16.5 结论与边界（T-17E）
+
+- **新增 findings**：**0 blocker / 0 major / 1 minor（RT-T17E-01）**。
+- **T-17A 新布局功能面**：1440/1366 桌面三栏等宽/顺序/标题/强调色、左栏主张与证据真值（4 主张/5 证据卡/无假数据/技术详情折叠）、中栏 5 finding 保留折叠与证据摘要且无动作、右栏 5 决定项/3 动作/图例/覆盖提示/aria、320 单列堆叠无溢出、决定区可滚动达且 3 动作可点、override 空理由禁用/取消不改状态/带理由确认「人工覆盖，不算系统通过」双处文案与摘要/固定条更新、键盘 Tab 到右栏 accept 并 Enter 生效、既有契约/安全/导出/回放/320/对比度/T-13 其余项全部通过（313/319）。旧 290 项断言已按新布局更新并保留（6 项旧失败均为动作位置迁移所致）。
+- **红队侧结论**：`feat/t-17a-gate-three-column` @ `5cb26de` 的 T-17 三栏/320/三动作/override 核心功能与契约均通过，无 blocker/major；**但存在 1 项 minor 的 T-13 嵌套保留规则回归（RT-T17E-01），红队 Chrome 脚本未全绿（313/319）**；按纪律未跳过失败项。建议工程做最小 CSS 修复（`.gate-claim .nr-item` 去框/去圆角）后由红队复跑；**当前不满足“全绿/无剩余 minor”口径，是否由设计走查要求修正由设计与负责人确认**。**红队不签核 G1 Gate。**
+- **口径不变**：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的覆盖边界（内置演示不含 `number_mismatch`、部分折叠路径静态核对、未做 NVDA/VoiceOver 人工读屏与真人无障碍验收）仍有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试通过不等于用户可用或能拿第一。
