@@ -698,6 +698,9 @@
   .preview-box{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;max-height:200px;overflow:auto;margin-bottom:12px}
   .preview-box pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
   .modal-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden}
+  #exportModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+  #exportModal .modal-foot{flex:none;margin-top:8px}
   .modal-foot .spacer{flex:1}
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
   .field label{font-size:12px;font-weight:600;color:var(--text-2)}

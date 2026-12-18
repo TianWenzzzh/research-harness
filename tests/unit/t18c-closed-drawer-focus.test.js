@@ -23,6 +23,20 @@ test('T-18C C1 关闭态抽屉：setDrawerTabOrder 同时处理容器 inert 与�
   assert.ok(app.includes("setDrawerTabOrder($('#workbench'), !isMobile() ? view.wbOpen : view.mobileWbOpen)"), '工作台渲染后仍需同步 Tab 顺序');
 });
 
+test('T-18C C2 导出弹窗：内容区独立滚动、底部动作栏固定在视口内', () => {
+  const app = read('src/ui/app.js');
+  const css = read('src/ui/styles.css');
+  const start = app.indexOf('function renderExportModalIfOpen()');
+  const end = app.indexOf('function closeExportModal()', start);
+  assert.ok(start >= 0 && end > start, '缺少 renderExportModalIfOpen 函数区间');
+  const modal = app.slice(start, end);
+  assert.ok(modal.includes('class="modal-body"'), '导出弹窗需包含独立可滚动内容区 .modal-body');
+  assert.ok(modal.indexOf('class="modal-body"') < modal.indexOf('class="modal-foot"'), '底部动作栏应位于内容区之外');
+  assert.match(css, /#exportModal \.modal\{[^}]*display:\s*flex[^}]*flex-direction:\s*column[^}]*overflow:\s*hidden/);
+  assert.match(css, /#exportModal \.modal-body\{[^}]*min-height:\s*0[^}]*overflow-y:\s*auto/);
+  assert.match(css, /#exportModal \.modal-foot\{[^}]*flex:\s*none/);
+});
+
 test('T-18B 导出弹窗技术详情清单包含 charts / verificationSummary / evidenceSources', () => {
   const app = read('src/ui/app.js');
   const start = app.indexOf('function renderExportModalIfOpen()');

@@ -2627,7 +2627,11 @@ function openExportModal(kind, triggerEl) {
   const modal = $('#exportModal');
   const closeBtn = document.getElementById('btnCloseModal');
   if (closeBtn) closeBtn.focus();
-  if (modal) modal.scrollTop = 0;
+  if (modal) {
+    modal.scrollTop = 0;
+    const body = modal.querySelector('.modal-body');
+    if (body) body.scrollTop = 0;
+  }
 }
 
 function renderExportModalIfOpen() {
@@ -2643,6 +2647,7 @@ function renderExportModalIfOpen() {
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
+    `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
@@ -2659,6 +2664,7 @@ function renderExportModalIfOpen() {
       `charts ${bundle.charts?.length ?? 0}（内联 SVG） · verificationSummary ${bundle.verificationSummary?.verificationLevel || '—'}（回放 ${bundle.verificationSummary?.replayStatus || '—'}） · evidenceSources ${bundle.evidenceSources?.length ?? 0}`,
       'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations/charts/verificationSummary/evidenceSources'
     ]) +
+    `</div>` +
     `<div class="modal-foot">` +
     `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown 档案</button>` +
     `<button type="button" class="btn" data-download="run-bundle.json">导出 JSON 数据包</button>` +

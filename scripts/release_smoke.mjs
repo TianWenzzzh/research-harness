@@ -3471,6 +3471,82 @@ async function main() {
       return { ok: okAll, detail: results };
     });
 
+    // ---------- 9b7. T-18C C2：320×640@125%/150% 导出弹窗底部动作栏初始可见、内容区可滚动 ----------
+    await test('t18c-320-zoom-export-modal-footer-visible', async () => {
+      const results = {};
+      let okAll = true;
+      try {
+        for (const zoom of [1.25, 1.5]) {
+          const { cssW, cssH } = await loadPageZoom(320, 640, zoom);
+          const dlDir = join(tmp, `downloads-t18c-${Math.round(zoom * 100)}`);
+          mkdirSync(dlDir, { recursive: true });
+          try {
+            await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true });
+          } catch { /* fallback below */ }
+          await click('#btnLoadDemo');
+          await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-18C 320@${Math.round(zoom * 100)}% 阻断态`, 15000);
+          const blockers = await evaluate(`Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'))`);
+          for (const id of blockers) {
+            await expandFinding(id);
+            await click(`[data-gate-action="accept"][data-finding="${id}"]`);
+            await waitFor(`document.querySelector('.finding[data-finding="${id}"]')?.getAttribute('data-status') === 'resolved'`, `T-18C 320@${Math.round(zoom * 100)}% accept ${id}`, 8000);
+          }
+          await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, `T-18C 320@${Math.round(zoom * 100)}% 可定稿`, 15000);
+          await click('#btnRun');
+          await waitFor(`!document.getElementById('exportModal').hidden`, `T-18C 320@${Math.round(zoom * 100)}% 导出弹窗`);
+          await sleep(140);
+          const info = await evaluate(`(() => {
+            const modal = document.querySelector('#exportModal .modal');
+            const body = modal.querySelector('.modal-body');
+            const foot = modal.querySelector('.modal-foot');
+            const btns = Array.from(modal.querySelectorAll('.modal-foot .btn'));
+            const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+            return {
+              innerW: innerWidth, innerH: innerHeight,
+              overflow: document.documentElement.scrollWidth - innerWidth,
+              bodyOverflow: document.body.scrollWidth - innerWidth,
+              modal: rect(modal), modalOverflowY: getComputedStyle(modal).overflowY,
+              bodyEl: body ? { scrollH: body.scrollHeight, clientH: body.clientHeight, overflowY: getComputedStyle(body).overflowY } : null,
+              foot: rect(foot),
+              buttons: btns.map((b) => ({ text: b.textContent.trim(), ...rect(b) })),
+              buttonsInViewport: btns.every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }),
+              buttonsStacked: btns.length === 4 && btns.every((b, i) => i === 0 || b.getBoundingClientRect().top >= btns[i - 1].getBoundingClientRect().bottom - 1),
+              activeId: document.activeElement?.id
+            };
+          })()`);
+          const tabSeq = [];
+          for (let i = 0; i < 14; i++) {
+            await keyTap('Tab', 'Tab', 9);
+            const cur = await evaluate(`(() => { const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null; return { id: el?.id || '', dl: el?.getAttribute?.('data-download') || '', inside: !!el?.closest?.('#exportModal'), inView: !!r && r.width > 0 && r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1 }; })()`);
+            tabSeq.push(cur);
+            if (cur.dl === 'research-dossier.md') break;
+          }
+          const reachedMdByTab = tabSeq.some((x) => x.dl === 'research-dossier.md');
+          const tabStayedInside = tabSeq.length > 0 && tabSeq.every((x) => x.inside);
+          if (!reachedMdByTab) await evaluate("document.querySelector('#exportModal [data-download=\"research-dossier.md\"]').focus()");
+          const dlFile = join(dlDir, 'research-dossier.md');
+          await click('[data-download="research-dossier.md"]');
+          const t0 = Date.now();
+          while (!existsSync(dlFile) && Date.now() - t0 < 8000) await sleep(50);
+          await sleep(180);
+          const downloaded = existsSync(dlFile) && readFileSync(dlFile, 'utf8').includes('# Study Agent 研究档案');
+          await keyTap('Escape', 'Escape', 27);
+          await waitFor("document.getElementById('exportModal').hidden", `T-18C 320@${Math.round(zoom * 100)}% Esc 关闭导出弹窗`);
+          const ok = info.innerW === cssW && info.innerH === cssH && info.overflow <= 0 && info.bodyOverflow <= 0 &&
+            info.modalOverflowY === 'hidden' && info.bodyEl && info.bodyEl.overflowY === 'auto' &&
+            info.bodyEl.scrollH > info.bodyEl.clientH &&
+            info.buttons.length === 4 && info.buttonsInViewport && info.buttonsStacked &&
+            info.buttons.every((b) => b.bottom <= info.innerH + 1 && b.top >= -1) &&
+            reachedMdByTab && tabStayedInside && downloaded;
+          results[`320x640@${Math.round(zoom * 100)}%`] = { cssW, cssH, info, tabSeq, reachedMdByTab, tabStayedInside, downloaded, ok };
+          if (!ok) okAll = false;
+        }
+      } finally {
+        try { await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true }); } catch { /* ignore */ }
+      }
+      return { ok: okAll, detail: results };
+    });
+
     // ---------- 9c. T-15C 运行前路由/范围守卫、快速画像与证据前台化 ----------
     await test('t15c-route-guard-evidence-chain-near-question', async () => {
       await loadPage(1440, 900);
