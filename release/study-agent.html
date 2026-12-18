@@ -4028,10 +4028,28 @@ function closeNewModal() {
     applyWbWidth();
   }
   const prevFocus = snapshot && snapshot.focus;
-  const target = (trigger && trigger.isConnected)
-    ? trigger
-    : ((prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') ? prevFocus : document.getElementById('btnNew'));
-  if (target && typeof target.focus === 'function') target.focus();
+  const fromSidebar = !!(trigger && typeof trigger.closest === 'function' && trigger.closest('#sidebar'));
+  const fallback = mode === 'new'
+    ? ((isMobile() && fromSidebar) ? document.getElementById('btnMobileAgents') : document.getElementById('btnNew'))
+    : document.getElementById('btnNew');
+  let target = null;
+  if (mode === 'quick') {
+    if (trigger && isVisibleFocusable(trigger)) target = trigger;
+    else if (prevFocus && isVisibleFocusable(prevFocus)) target = prevFocus;
+    else if (isVisibleFocusable(fallback)) target = fallback;
+  } else if (isVisibleFocusable(fallback)) {
+    target = fallback;
+  } else if (trigger && isVisibleFocusable(trigger)) {
+    target = trigger;
+  }
+  if (!target || !isVisibleFocusable(target)) {
+    const menu = document.getElementById('btnMobileAgents');
+    const newBtn = document.getElementById('btnNew');
+    target = isVisibleFocusable(menu) ? menu : (isVisibleFocusable(newBtn) ? newBtn : (menu || newBtn));
+  }
+  if (target && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  }
 }
 
 function renderNewModal() {

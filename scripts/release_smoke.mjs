@@ -3547,6 +3547,56 @@ async function main() {
       return { ok: okAll, detail: results };
     });
 
+    // ---------- 9b8. T-18C F1：新建研究弹窗关闭焦点返回（1440/640/320 × 取消/Esc/关闭按钮） ----------
+    await test('t18c-new-modal-close-focus-return-320-640-1440', async () => {
+      const results = {};
+      let okAll = true;
+      const closeMethods = [
+        ['cancel', async () => { await click('#newCancel'); }],
+        ['escape', async () => { await keyTap('Escape', 'Escape', 27); }],
+        ['close-button', async () => { await click('#btnCloseNew'); }]
+      ];
+      for (const [w, h] of [[1440, 900], [640, 640], [320, 640]]) {
+        await loadPage(w, h);
+        const mobile = w <= 1023;
+        const expectedFocus = mobile ? 'btnMobileAgents' : 'btnNew';
+        const per = {};
+        for (const [name, closeFn] of closeMethods) {
+          if (mobile) {
+            await click('#btnMobileAgents');
+            await waitFor("document.getElementById('sidebar').classList.contains('open')", `F1 ${w} 侧栏打开`, 8000);
+            await sleep(120);
+          }
+          await click('#btnNew');
+          await waitFor("!document.getElementById('newModal').hidden", `F1 ${w} 新建研究弹窗`, 8000);
+          await sleep(80);
+          await closeFn();
+          await waitFor("document.getElementById('newModal').hidden", `F1 ${w} ${name} 关闭`, 8000);
+          await sleep(100);
+          const after = await evaluate(`(() => {
+            const el = document.activeElement;
+            const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            return {
+              activeId: el?.id || '', tag: el?.tagName || '',
+              insideSidebar: !!el?.closest?.('#sidebar'), insideInert: !!el?.closest?.('[inert]'),
+              visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+              sidebarOpen: document.getElementById('sidebar').classList.contains('open'),
+              sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+              modalHidden: document.getElementById('newModal').hidden,
+              overflow: document.documentElement.scrollWidth - innerWidth
+            };
+          })()`);
+          const ok = after.activeId === expectedFocus && after.visible && !after.insideInert &&
+            after.modalHidden && after.overflow <= 0 &&
+            (mobile ? (!after.sidebarOpen && after.sidebarInert && !after.insideSidebar) : true);
+          per[name] = { after, ok };
+          if (!ok) okAll = false;
+        }
+        results[`${w}x${h}`] = { expectedFocus, per };
+      }
+      return { ok: okAll, detail: results };
+    });
+
     // ---------- 9c. T-15C 运行前路由/范围守卫、快速画像与证据前台化 ----------
     await test('t15c-route-guard-evidence-chain-near-question', async () => {
       await loadPage(1440, 900);

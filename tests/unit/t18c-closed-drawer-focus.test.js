@@ -37,6 +37,17 @@ test('T-18C C2 导出弹窗：内容区独立滚动、底部动作栏固定在�
   assert.match(css, /#exportModal \.modal-foot\{[^}]*flex:\s*none/);
 });
 
+test('T-18C F1 新建研究关闭焦点：移动侧栏入口回退到 #btnMobileAgents，其他入口回退 #btnNew', () => {
+  const app = read('src/ui/app.js');
+  const start = app.indexOf('function closeNewModal()');
+  const end = app.indexOf('function renderNewModal()', start);
+  assert.ok(start >= 0 && end > start, '缺少 closeNewModal 函数区间');
+  const fn = app.slice(start, end);
+  assert.ok(fn.includes('btnMobileAgents'), '移动侧栏打开的新建研究弹窗关闭后需回退到 #btnMobileAgents');
+  assert.ok(fn.includes('isVisibleFocusable'), '关闭焦点前需检查目标可见可聚焦，避免对 inert 内元素 focus 失败');
+  assert.ok(fn.includes("closest('#sidebar')") || fn.includes('closest("#sidebar")'), '需识别弹窗是否由侧栏入口打开');
+});
+
 test('T-18B 导出弹窗技术详情清单包含 charts / verificationSummary / evidenceSources', () => {
   const app = read('src/ui/app.js');
   const start = app.indexOf('function renderExportModalIfOpen()');
