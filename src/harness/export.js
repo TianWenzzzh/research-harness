@@ -6,6 +6,7 @@ import { CATEGORY_LABELS } from './evidence.js';
 import { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } from './verifier.js';
 import { validateGateDecision } from './gates.js';
 import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary, verificationLevelLabelFor } from './dossier-content.js';
+import { dedupeLimitations } from './limitations.js';
 
 export const SCHEMA_VERSION = '0.2.1';
 
@@ -118,12 +119,7 @@ export function buildRunBundle({
     out.at = event.at;
     return out;
   });
-  const uniqueLimitations = [];
-  for (const item of limitations) {
-    if (typeof item === 'string' && item.trim() !== '' && !uniqueLimitations.includes(item)) {
-      uniqueLimitations.push(item);
-    }
-  }
+  const uniqueLimitations = dedupeLimitations(limitations);
   const bundle = {
     schemaVersion: SCHEMA_VERSION,
     engineVersion,

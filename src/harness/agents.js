@@ -5,6 +5,7 @@
 import { CATEGORY_LABELS } from './evidence.js';
 import { resolvePath } from './verifier.js';
 import { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } from './dossier-content.js';
+import { dedupeLimitations } from './limitations.js';
 
 const CAUSAL_TERMS = ['导致', '决定', '造成', '直接提高', '直接提升', '必然', '证明', '主要原因', '因果'];
 const NEGATION_RE = /不|并非|无法|不能|不可|避免|未/;
@@ -1009,15 +1010,16 @@ export function runFinalizeAgent({ context, tools }) {
   const claims = clone(ledger.payload.claims ?? []);
   const findings = clone(task.findings ?? review.payload.findings ?? []);
   const decisions = stripDecisionTimestamps(task.decisions ?? []);
-  const limitations = [];
+  const rawLimitations = [];
   const pushLimit = (text) => {
-    if (typeof text === 'string' && text.trim() !== '' && !limitations.includes(text)) limitations.push(text);
+    if (typeof text === 'string' && text.trim() !== '') rawLimitations.push(text);
   };
   for (const lim of protocol.payload.limitations ?? []) pushLimit(lim);
   for (const lim of analysis.payload.limitations ?? []) pushLimit(lim);
   for (const lim of task.extraLimitations ?? []) pushLimit(lim);
   pushLimit('相关不等于因果：全部统计结果来自观察性数据。');
   pushLimit('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
+  const limitations = dedupeLimitations(rawLimitations);
 
   const dossierProvenance = clone(task.provenance ?? datasetProfile.payload.provenance ?? null);
   const charts = buildDossierCharts({

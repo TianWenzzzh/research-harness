@@ -5166,6 +5166,67 @@ async function main() {
       return { ok: newOk && quickOk && exportOk, detail: details };
     });
 
+    // ---------- 9f. T-21B P2：闸门标题层级不跳级、region 名称简洁（≤80） ----------
+    await test('t21b-p2-heading-hierarchy-and-region-names', async () => {
+      await loadPage(1440, 900);
+      await click('#btnLoadDemo');
+      await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-21B P2 闸门态', 15000);
+      await sleep(200);
+      const info = await evaluate(`(() => {
+        const headings = Array.from(document.querySelectorAll('h1,h2,h3,h4,h5,h6')).map((h) => {
+          const st = getComputedStyle(h);
+          const hidden = !!h.closest('[hidden]') || st.display === 'none';
+          return { level: Number(h.tagName.slice(1)), tag: h.tagName, cls: typeof h.className === 'string' ? h.className : '', text: (h.textContent || '').trim().slice(0, 24), fontSize: parseFloat(st.fontSize), hidden };
+        });
+        const decisionRegions = Array.from(document.querySelectorAll('#gateCard .gate-decision-item')).map((el) => {
+          const label = el.getAttribute('aria-label') || '';
+          const descId = el.getAttribute('aria-describedby') || '';
+          const desc = descId ? document.getElementById(descId) : null;
+          return {
+            tag: el.tagName, label, labelLen: label.length, descId,
+            descExists: !!desc, descText: (desc?.textContent || '').slice(0, 80),
+            hasClaimText: (desc?.textContent || '').includes('涉及主张'),
+            claimInside: !!el.querySelector('.gd-claim')
+          };
+        });
+        const styleSizes = {
+          routeTitle: getComputedStyle(document.querySelector('#routeReceipt .route-title')).fontSize,
+          planTitle: getComputedStyle(document.getElementById('planQuestion')).fontSize,
+          evTitle: getComputedStyle(document.querySelector('#streamInner .ev-mini h3')).fontSize,
+          gateH2: getComputedStyle(document.querySelector('#gateCard .gate-col-head h2')).fontSize,
+          legendH3: getComputedStyle(document.querySelector('#gateCard .gd-legend-item h3')).fontSize
+        };
+        return {
+          headings, decisionRegions, styleSizes,
+          routeTag: document.querySelector('#routeReceipt .route-title')?.tagName || '',
+          planTag: document.getElementById('planQuestion')?.tagName || '',
+          evTag: document.querySelector('#streamInner .ev-mini h3')?.tagName || '',
+          routeTitleFs: styleSizes.routeTitle, planTitleFs: styleSizes.planTitle, evTitleFs: styleSizes.evTitle
+        };
+      })()`);
+      const { nodes } = await sendPage('Accessibility.getFullAXTree');
+      const regions = nodes.filter((n) => !n.ignored && n.role?.value === 'region').map((n) => ({ name: n.name?.value || '', desc: n.description?.value || '' }));
+      const visibleLevels = info.headings.filter((h) => !h.hidden).map((h) => h.level);
+      const noSkip = visibleLevels.length > 0 && visibleLevels[0] === 1 &&
+        visibleLevels.every((lv, i) => i === 0 || lv <= visibleLevels[i - 1] + 1);
+      const sizesOk = info.styleSizes.routeTitle === '16px' && info.styleSizes.planTitle === '16px' &&
+        info.styleSizes.evTitle === '13px' && info.styleSizes.gateH2 === '14px' && info.styleSizes.legendH3 === '13px';
+      const tagsOk = info.routeTag === 'H2' && info.planTag === 'H2' && info.evTag === 'H3';
+      const decisionOk = info.decisionRegions.length === 5 && info.decisionRegions.every((d) =>
+        d.tag === 'SECTION' && d.labelLen > 10 && d.labelLen <= 80 && d.descExists && d.hasClaimText && d.claimInside);
+      const regionsOk = regions.length >= 10 && regions.every((r) => r.name.length > 0 && r.name.length <= 80) &&
+        regions.some((r) => r.name === '主张与证据') && regions.some((r) => r.name === 'Reviewer 审稿发现') && regions.some((r) => r.name === '你的决定');
+      return {
+        ok: noSkip && sizesOk && tagsOk && decisionOk && regionsOk,
+        detail: {
+          visibleLevels, styleSizes: info.styleSizes, tags: { route: info.routeTag, plan: info.planTag, evidence: info.evTag },
+          decisionRegions: info.decisionRegions.map((d) => ({ label: d.label, labelLen: d.labelLen, descId: d.descId, descExists: d.descExists, hasClaimText: d.hasClaimText })),
+          regions: regions.map((r) => ({ name: r.name, nameLen: r.name.length, descLen: (r.desc || '').length })),
+          noSkip, sizesOk, tagsOk, decisionOk, regionsOk
+        }
+      };
+    });
+
     // ---------- 10. 无 console error / 无外部请求 ----------
     await test('zero-console-errors-and-zero-external-requests', async () => {
       const external = requestUrls.filter((u) => /^(https?|wss?):/i.test(u));

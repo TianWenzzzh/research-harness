@@ -151,9 +151,9 @@ test('T-19A 导出文件内容与哈希不回归、回放一致', () => {
   const result = runBuiltInDemo({ root, clock: fixedClock });
   const mdHash = createHash('sha256').update(result.markdown, 'utf8').digest('hex');
   const bundleHash = createHash('sha256').update(`${JSON.stringify(result.bundle, null, 2)}\n`, 'utf8').digest('hex');
-  // T-21B：F-T21-05/06 修正 clm-012 文案与 p 值格式后，确定性导出内容哈希同步更新（仍锁定精确哈希）。
-  assert.equal(mdHash, '7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8', 'research-dossier.md 内容哈希不得变化');
-  assert.equal(bundleHash, '0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771', 'run-bundle.json 内容哈希不得变化');
+  // T-21B：F-T21-05/06/07 修正 clm-012 文案、p 值格式与 limitations 去重合并后，确定性导出内容哈希同步更新（仍锁定精确哈希）。
+  assert.equal(mdHash, '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee', 'research-dossier.md 内容哈希不得变化');
+  assert.equal(bundleHash, '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1', 'run-bundle.json 内容哈希不得变化');
   assert.deepEqual(Object.keys(result.files).sort(), ['research-dossier.md', 'run-bundle.json']);
   const replayed = replayBuiltInDemo({ root, original: result.snapshot, clock: fixedClock });
   assert.equal(replayed.comparison.consistent, true);
