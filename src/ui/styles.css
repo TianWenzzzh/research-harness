@@ -46,7 +46,7 @@
   button{cursor:pointer;background:none;border:0;padding:0}
   button:disabled{cursor:not-allowed}
   :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
-  h1,h2,h3,h4,p,ul,ol,dl,dd,dt{margin:0}
+  h1,h2,h3,h4,h5,p,ul,ol,dl,dd,dt{margin:0}
   ul,ol{padding:0;list-style:none}
   textarea{font-family:inherit}
   [hidden]{display:none !important}
@@ -414,6 +414,8 @@
   .stat-table td{padding:8px 8px 8px 0;border-bottom:1px solid var(--border);color:var(--text-2);vertical-align:top;word-break:break-word}
   .stat-table tr:last-child td{border-bottom:0}
   .stat-table td.num{font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap}
+  .stat-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border-radius:var(--radius-xs);margin-bottom:8px}
+  .stat-table-wrap > .stat-table{width:max-content;min-width:100%}
 
   .claims{display:flex;flex-direction:column;gap:8px}
   .claim{
@@ -698,9 +700,12 @@
   .preview-box{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;max-height:200px;overflow:auto;margin-bottom:12px}
   .preview-box pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
   .modal-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
-  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden}
+  #exportModal{padding-top:32px;padding-bottom:8px}
+  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100vh - 56px)}
   #exportModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
   #exportModal .modal-foot{flex:none;margin-top:8px}
+  #exportModal:not([hidden]) ~ .toast{top:4px}
+  .local-result h3:focus{outline:2px solid var(--primary);outline-offset:2px}
   .modal-foot .spacer{flex:1}
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
   .field label{font-size:12px;font-weight:600;color:var(--text-2)}
@@ -711,6 +716,42 @@
   .local-result h3{font-size:13px;font-weight:700;margin-bottom:4px}
   .local-result p{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:4px;word-break:break-word}
   .local-result .warn-note{border:0;background:var(--warn-bg);color:var(--warn);border-radius:var(--radius-xs);padding:8px 12px;font-size:12px;line-height:1.5}
+  /* T-19A 应用内研究档案预览（工作台 / 导出弹窗共用） */
+  .dossier-preview{border:0;border-radius:0;background:transparent;padding:0;margin:8px 0 12px;min-width:0}
+  .dp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .dp-head h3,.dp-head h4,.dp-head h5{font-size:14px;font-weight:700;color:var(--text);line-height:1.4}
+  .dp-lead{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:8px;word-break:break-word}
+  .dp-section{margin-top:12px;min-width:0}
+  .dp-section-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;margin-bottom:8px}
+  .dp-empty{font-size:12px;color:var(--text-2);line-height:1.5;background:var(--surface-2);border-radius:var(--radius-xs);padding:8px 12px;word-break:break-word}
+  .dossier-chart{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;margin-bottom:8px;min-width:0}
+  .dossier-chart:last-child{margin-bottom:0}
+  .dossier-chart-scroll{overflow-x:auto;overflow-y:hidden;max-width:100%;width:100%;min-width:0;border-radius:var(--radius-xs);background:var(--surface)}
+  .dossier-chart-scroll svg{display:block;max-width:none;width:auto;height:auto}
+  .dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .dp-item{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;min-width:0}
+  .dp-item .dp-k{font-size:12px;font-weight:600;color:var(--muted);line-height:1.45;margin-bottom:4px}
+  .dp-item .dp-v{font-size:13px;font-weight:600;color:var(--text);line-height:1.5;word-break:break-word;overflow-wrap:anywhere}
+  .dp-item .dp-sub{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
+  .dp-note{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:8px;word-break:break-word}
+  .dp-tech{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
+  .dossier-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface)}
+  .dossier-sources-table{display:block;width:100%;min-width:0;margin:0}
+  .dossier-sources-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .dossier-sources-table tbody{display:block;width:100%}
+  .dossier-sources-table tr{display:block;border-bottom:1px solid var(--border);padding:8px 12px}
+  .dossier-sources-table tr:last-child{border-bottom:0}
+  .dossier-sources-table td{display:flex;gap:8px;width:100%;min-width:0;border:0;padding:4px 0;white-space:normal;overflow-wrap:anywhere;color:var(--text-2);font-size:12px;line-height:1.5}
+  .dossier-sources-table td::before{content:attr(data-label);flex:0 0 80px;font-size:12px;font-weight:600;color:var(--muted);line-height:1.5}
+  .dossier-sources-table td.dp-hash{font-family:var(--mono);font-size:12px;color:var(--text-2);word-break:break-all}
+  /* T-19B 快速画像增强（摘要 / 图表 / 导出画像报告） */
+  .quick-profile-extras{margin-top:12px;min-width:0}
+  .qp-status{font-size:12px;font-weight:600;color:var(--text);line-height:1.5;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;margin-bottom:8px;word-break:break-word}
+  .qp-status strong{color:var(--text)}
+  .quick-profile-charts{min-width:0}
+  .qp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;min-width:0}
+  .qp-actions .btn{white-space:normal;max-width:100%;min-width:0}
+  .qp-actions .hint{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word;min-width:0}
   .toast{
     position:fixed;left:50%;top:56px;bottom:auto;transform:translate(-50%,-8px);z-index:120;background:#101828;color:#fff;
     font-size:12px;line-height:1.5;padding:8px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.22);

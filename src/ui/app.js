@@ -6,9 +6,9 @@ import { BUILT_IN_INPUTS } from './generated-data.js';
 import { ResearchRuntime, WORKFLOW_STEPS } from '../harness/runtime.js';
 import { compareRuns } from '../harness/replay.js';
 import { CATEGORY_LABELS } from '../harness/evidence.js';
-import { parseCsv } from '../harness/csv.js';
-import { coerceNumber, describeNumeric } from '../harness/stats.js';
 import { routeQuestion as routeText } from './routing.js';
+import { buildQuickProfile, renderQuickProfileExtrasHTML } from './quick-profile.js';
+import { renderDossierPreviewHTML } from './dossier-preview.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -1644,12 +1644,25 @@ function artifactsPanelHTML(items) {
   let detail = '';
   if (sel) {
     const versions = sel.artifacts.map((x) => `${x.id} · v${x.version} · 不可变记录${x.supersedes ? `（supersedes ${x.supersedes}）` : ''}`).join('<br>');
+    const dossierPayload = sel.key === 'dossier' && sel.artifacts[0] && sel.artifacts[0].payload
+      ? sel.artifacts[0].payload
+      : null;
+    const dossierPreview = dossierPayload
+      ? renderDossierPreviewHTML({
+        idPrefix: 'wb-dossier',
+        headingLevel: 4,
+        charts: dossierPayload.charts,
+        verificationSummary: dossierPayload.verificationSummary,
+        evidenceSources: dossierPayload.evidenceSources
+      })
+      : '';
     detail = `<div class="artifact-detail"><h3>${esc(sel.name)}${sel.artifacts.map((x) => `<span class="ref-chip">${esc(x.id)}</span>`).join('')}<span class="tag ok">已生成</span></h3>` +
       `<p>${esc(sel.detail || sel.desc)}</p>` +
       `<dl class="kv"><dt>产出 Agent</dt><dd>${esc(sel.producer || '—')}</dd>` +
       `<dt>工具</dt><dd>${esc(sel.tool)}</dd>` +
       `<dt>输入引用</dt><dd>${esc(sel.input)}</dd>` +
-      `<dt>版本</dt><dd>${versions}</dd></dl></div>`;
+      `<dt>版本</dt><dd>${versions}</dd></dl>` +
+      dossierPreview + `</div>`;
   }
   const hint = view.uiPhase === 'idle'
     ? '<p class="mini-note" style="margin-bottom:8px">任务尚未运行：产物会在各阶段完成后逐条出现，可点开查看产出 Agent、工具与引用。</p>'
@@ -2646,6 +2659,12 @@ function renderExportModalIfOpen() {
   const bundle = data.bundle;
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
+  const dossierPreview = renderDossierPreviewHTML({
+    idPrefix: 'export-dossier',
+    charts: bundle.charts,
+    verificationSummary: bundle.verificationSummary,
+    evidenceSources: bundle.evidenceSources
+  });
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
@@ -2656,6 +2675,7 @@ function renderExportModalIfOpen() {
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
+    dossierPreview +
     `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
     `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     techDetailsHTML([
@@ -2706,6 +2726,16 @@ function handleDownload(name) {
     downloadTextFile('trace.jsonl', data.traceJsonl, 'application/x-ndjson;charset=utf-8');
     showToast('已导出运行轨迹');
   }
+}
+
+function downloadQuickProfileReport() {
+  const r = view.newModalResult;
+  if (!r || typeof r.reportMarkdown !== 'string' || r.reportMarkdown === '') {
+    showToast('暂无可导出的画像报告');
+    return;
+  }
+  downloadTextFile(r.reportFile || 'quick-profile-report.md', r.reportMarkdown, 'text/markdown;charset=utf-8');
+  showToast('已导出画像报告（浏览器内生成）');
 }
 
 // ---------------- 回放 ----------------
@@ -2952,18 +2982,22 @@ function renderNewModal() {
     let body = '';
     if (r.hasCsv) {
       const rows = r.columns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td class="num">${esc(c.missingCount)}</td><td class="num">${esc(c.uniqueCount)}</td></tr>`).join('');
+      const columnsTable = `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段概览表（可横向滚动）">` +
+        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       const stats = r.stats.length
-        ? `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
+        ? `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="描述统计表（可横向滚动）">` +
+          `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
-          `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
+          `</tbody></table></div>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
       const note = quick || r.quick
         ? `<p class="warn-note">${esc(QUICK_RESULT_NOTE)}</p>` +
           techDetailsHTML(['路由 local_profile（仅本地画像）', '材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'])
         : `<p class="warn-note">已生成基础数据画像与描述统计（仅本地，不上传、不保存）。完整 7 阶段（证据检索、证据链草稿、审稿与可导出研究档案）需要补充资料（可核对证据卡/数据来源）或需要模型（模型适配器为 P1）；离线确定性演示当前绑定内置 UCI 任务，未校验前不会把用户材料写成真实证据或编造引用。</p>` +
           techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
+      const extras = (quick || r.quick) && Array.isArray(r.charts) ? renderQuickProfileExtrasHTML(r) : '';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
-        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
-        `<div style="margin-top:8px">${stats}</div>` + note;
+        columnsTable +
+        `<div style="margin-top:8px">${stats}</div>` + extras + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
         `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>` +
@@ -2976,7 +3010,7 @@ function renderNewModal() {
     const resultTitle = quick || r.quick
       ? `本地数据画像（仅本地）：${esc(r.question)}`
       : `本地基础产物（最小能力）：${esc(r.question)}`;
-    resultHTML = `<div class="local-result" id="localResult"><h3>${resultTitle}</h3>${body}</div>`;
+    resultHTML = `<div class="local-result" id="localResult"><h3 id="localResultTitle" tabindex="-1">${resultTitle}</h3>${body}</div>`;
   }
   const title = quick ? '快速画像 · 本地 CSV' : '新建研究 · 本地数据画像（最小能力）';
   const subtitle = quick
@@ -3001,7 +3035,21 @@ function renderNewModal() {
     `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">${esc(submitLabel)}</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
     `</div>`;
   modal.hidden = false;
-  if (view.newModalResult) modal.scrollTop = modal.scrollHeight;
+  if (view.newModalResult) {
+    const box = modal.querySelector('.modal');
+    const titleEl = modal.querySelector('#localResultTitle');
+    if (box && titleEl) {
+      const boxRect = box.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const delta = titleRect.top - boxRect.top - 12;
+      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
+      if (typeof titleEl.focus === 'function') {
+        try { titleEl.focus({ preventScroll: true }); } catch { titleEl.focus(); }
+      }
+    } else if (box) {
+      box.scrollTop = box.scrollHeight;
+    }
+  }
 }
 
 function restoreNewFields(q, csv, notes) {
@@ -3013,40 +3061,8 @@ function restoreNewFields(q, csv, notes) {
   if (nEl) nEl.value = notes;
 }
 
-function profileFromCsv(csv) {
-  let table;
-  try {
-    table = parseCsv(csv, { delimiter: 'auto', hasHeader: true });
-  } catch (err) {
-    return { ok: false, error: `CSV 解析失败：${err && err.message ? err.message : String(err)}` };
-  }
-  if (!table.columns.length || table.rowCount === 0) {
-    return { ok: false, error: 'CSV 没有可解析的数据行或表头；请检查格式。' };
-  }
-  const columns = table.columns.map((name) => {
-    const values = table.rows.map((row) => row[name]);
-    const nonMissing = values.filter((v) => !(v === null || v === undefined || String(v).trim() === ''));
-    const numeric = nonMissing.length > 0 && nonMissing.every((v) => coerceNumber(v) !== null);
-    const missingCount = numeric
-      ? values.filter((v) => coerceNumber(v) === null).length
-      : values.filter((v) => v === null || v === undefined || String(v).trim() === '').length;
-    return {
-      name,
-      type: numeric ? 'numeric' : 'categorical',
-      missingCount,
-      uniqueCount: new Set(nonMissing.map((v) => String(v))).size,
-      values,
-      numeric
-    };
-  });
-  const stats = columns.filter((c) => c.numeric).slice(0, 8).map((c) => describeNumeric(c.values, { label: c.name }));
-  return {
-    ok: true,
-    rowCount: table.rowCount,
-    columnCount: table.columnCount,
-    columns: columns.map(({ name, type, missingCount, uniqueCount }) => ({ name, type, missingCount, uniqueCount })),
-    stats
-  };
+function profileFromCsv(csv, question) {
+  return buildQuickProfile(csv, question);
 }
 
 function submitNewResearch() {
@@ -3061,14 +3077,16 @@ function submitNewResearch() {
   if (quick) {
     if (!csv) {
       view.newModalError = '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。';
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       focusCsv();
       return;
     }
-    const profile = profileFromCsv(csv);
+    const profile = profileFromCsv(csv, q || '本地 CSV 数据');
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       focusCsv();
@@ -3083,7 +3101,13 @@ function submitNewResearch() {
       rowCount: profile.rowCount,
       columnCount: profile.columnCount,
       columns: profile.columns,
-      stats: profile.stats
+      stats: profile.stats,
+      summary: profile.summary,
+      status: profile.status,
+      statusText: profile.statusText,
+      charts: profile.charts,
+      reportMarkdown: profile.reportMarkdown,
+      reportFile: 'quick-profile-report.md'
     };
     renderNewModal();
     restoreNewFields(rawQ, rawCsv, rawNotes);
@@ -3102,6 +3126,7 @@ function submitNewResearch() {
     const profile = profileFromCsv(csv);
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
       return;
@@ -3181,10 +3206,14 @@ function bindEvents() {
   document.addEventListener('click', (e) => {
     const target = e.target.closest(
       '[data-load-demo],[data-quick-profile],[data-route-action],[data-goto-artifact],[data-goto-gate],[data-goto-finding],[data-jump-claim],[data-toggle-finding],[data-gate-action],[data-gate-cancel],[data-gate-confirm],' +
-      '[data-export],[data-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
+      '[data-export],[data-download],[data-profile-download],[data-wb-tab],[data-claim],[data-open-evidence],[data-evidence-sub],[data-artifact],[data-replay],[data-toggle-summary],[data-toggle-preview]'
     );
     if (!target) return;
 
+    if (target.hasAttribute('data-profile-download')) {
+      downloadQuickProfileReport();
+      return;
+    }
     if (target.hasAttribute('data-quick-profile')) {
       openQuickProfileModal(target);
       return;
