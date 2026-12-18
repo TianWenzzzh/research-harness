@@ -20,6 +20,8 @@
 
 > **T-15E 复验 R2（2026-12-17 · 修正 head `cf5cd47`）**：工程以最小 CSS 变更去除流内 `.fe-card` 边框/圆角/阴影后，红队基于 `cf5cd47` 新建分支 `redteam/t-15e-routing-evidence-r2`，保留原 290 项断言，仅把嵌套扫描改为按“实际可见卡片层（边框或阴影）”计层，并在 1440/320 finding 展开态显式断言 `.fe-card` 四边框/圆角/阴影为 0、容器链 `maxLayer=2`、证据字段仍完整可见。`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **290/290 全绿**、Node 测试 **175/175**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 112，0 命中）、`release_smoke.mjs` **41/41**、`build.mjs` 重建 **559,366 bytes / SHA-256 `4b5e17d817d56c9c1082458e6d7ecc72462b7c5de8bfa63c2a8dbff4d5d6a021`** 与提交一致。**RT-T15E-01 关闭（verified）；本轮剩余 findings 0 blocker / 0 major / 0 minor，T-15 红队通过**；详见 **§15**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-17E 最终三栏复验重建（2026-12-18 · 替代已丢失的 `98dda64` · 基于 main `0c14a11`）**：从 `0c14a11` 新建分支 `redteam/t-17e-final-rebuild`（仅改 `tests/redteam/` 与 `docs/qa/`），按 `0c14a11` 实际实现逐项重建最终三栏复验，**不沿用旧 `694b27e` 319 项作最终版本**，最终 **337 项**全绿：`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **337/337**、全量 Node **178/178**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 117，0 命中）、`release_smoke.mjs` **46/46**、`release/study-agent.html` **579,318 bytes / SHA-256 `37dfbf2dd9d69e274d3a382234369829fd13d16e803b44f5a99cc90d0f4e6288`** 与 main 一致。**findings 0 blocker / 0 major / 0 minor，T-17 红队通过**；详见 **§16**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1289,3 +1291,86 @@ $ node scripts/release_smoke.mjs
 - **本轮剩余 findings**：**0 blocker / 0 major / 0 minor**。
 - **红队侧结论**：`feat/t-15c-routing-evidence` @ `cf5cd47`（PR #41）满足 T-15B/T-15C 规格 v1.4 §15 与 T-15D 快速确认后的红队验收点；原 290 项断言全绿、全量 Node 175/175、`g1-findings-repro` 15/15、`check`/`privacy` 通过、release 重建哈希与提交一致、`release_smoke` 41/41。**T-15 红队通过**（T-15 范围内无剩余 blocker/major/minor）。
 - **边界与口径（不得写成 G1 已签核）**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的数据覆盖边界（内置演示不含 `number_mismatch`，第 3 张证据卡/第 6 项复算值/第 4 条发现折叠路径仅静态核对，未伪造数据）与无障碍人工走查未覆盖项仍然有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 16. T-17E 最终三栏复验重建（替代已丢失的 `98dda64` · main `0c14a11`）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 分支：`redteam/t-17e-final-rebuild`（从 main `0c14a11ce7f3682cb1582e0e68a469afba218035` 新建）  
+> 替代说明：替代已丢失的本地提交 `98dda64`（其对象已不可恢复）；本轮以 `0c14a11` 的实际最终实现为准重新核对并重建最终三栏复验断言与报告，不沿用旧 `694b27e` 的 319 项断言作为最终交付，也不以其覆盖最终实现。  
+> 依据：T-17 最终三栏验收卡（桌面 1440/1366 三栏宽度与主栏占位；320 单列与首决定动作距离 ≤1,280px；4 条主张默认折叠；跨 420px resize 折叠同步；m-05 展开摘要；对比度；0 外链/0 console error；gate/契约/导出/回放/路由/双入口无回归）与 T-13 §14.3 / T-15 §15 保留规则。  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开 `release/study-agent.html`）。  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 16.1 重建范围与断言结构
+
+- 以 `0c14a11` 的 `src/ui/app.js` / `styles.css` / `release/study-agent.html` 实际实现为准（release 与 main 提交哈希一致：579,318 bytes / SHA-256 `37dfbf2d…6288`）。
+- 最终 `tests/redteam/g1-ui-chrome.redteam.mjs` **337 项**：保留 main 既有 290 项 T-15E R2 红队断言（含契约/安全/导出/回放/路由/双入口/320/对比度/T-13），按 T-17 三栏最终布局更新相关选择器/文案/宽度断言，并新增/重建 T-17E 最终三栏断言与 resize/m-05/去重折叠/hit-test/override 文案/`.nr-item` 层级等检查，共 **47 项 T-17E 相关检查**；`g1-findings-repro.mjs` 未改（15/15）。
+- 新增/更新重点：1440/1366/工作台展开三栏宽度与主栏占位；左栏 4 主张 + 证据按 id 去重挂载首个引用主张并默认折叠；中栏 5 finding 无动作、首条 blocker 完整展开其余折叠；右栏决定项 3 动作/图例/callout/aria、override 文案只出现 1 次与左色条；320 单列堆叠、首动作距离 ≤1,280px、真实鼠标 hit-test + accept resolved/徽标 2；不刷新 `320→640→320→1440→320` 折叠同步/无空白条/证据状态保留；m-05 展开摘要高 32px 仅「收起主张」；`.gate-claim .nr-item` 去框层级 2；对比度 25 状态/视口；0 外链/0 console error/0 存储；gate/契约/导出/回放/路由/双入口回归。
+
+### 16.2 最终实现逐项实测（`0c14a11`）
+
+| 要求 | 独立实测（Redteam） | 结果 |
+|---|---|---|
+| 桌面 1440/1366 三栏宽度与主栏占位 | `T17.three-column-1440-*`：`gateWidth=1180`，grid `363.328px / 363.328px / 363.344px`（三列 ≈363），左<中<右、top 对齐、标题/kicker `主张与证据 / Reviewer 审稿发现 / 你的决定`、`01 / CLAIM / 02 / REVIEW / 03 / DECISION`，强调色 `rgb(29,78,216)`/`rgb(180,35,24)`/`rgb(181,71,8)`，列容器 `.gate-col` 边框 0，溢出 0；`T17.three-column-1366-*`：`gateWidth=1106`，grid `338.656 / 338.672 / 338.656`（≈339），三列头说明逐字可见（`运行时草稿与证据集；不重算、不编造` / `只在真实运行时产生；不预渲染假发现` / `三种既有动作；覆盖不算系统通过`），5 条 `.gd-claim` 全文无截断（`scrollWidth<=clientWidth+1`、`line-clamp:none`），首条 finding 标题「过度推断」与右栏 3 动作首屏可见；`T17.widths-1440-workbench-open-832-247x3`：展开工作台后 `gateWidth=832`，grid `247.328×3`，溢出 0 | **通过** |
+| 左栏主张与证据真值、按 id 去重、默认折叠 | `T17.left-column-claims-evidence-dedup-folded-truth-no-fake`：4 条主张顺序 `clm-011 → clm-012 → clm-001 → clm-002`，桌面 `.gate-claim-details` 默认 `open=true`、摘要 `display:none`、body 可见；`clm-011` 脚注「证据：2 张证据卡（见下方证据卡摘要）」并内嵌 **2 个唯一证据** `ev-004/ev-005` 默认 `open=false`、body 高 0；`clm-012` 0 证据显示「未挂接可引用证据卡。」；`clm-001/002` 不重复渲染证据（`nestedEvCount=0`）且脚注「证据：1 张证据卡（已在前文主张下列出）」；打开首张 `ev-004` 后 body 高 308px，类别「演示语料 · 非真实文献」/被 2 条主张引用/相关性与局限/完整引文/`原文定位`/短 SHA-256+目标/来源/技术详情完整哈希许可 URL 与 truth 卡逐项一致；无 `<a>` 外链、主卡无完整哈希；`T17.left-column-view-chain-jumps-workbench-claim`：点击 `clm-011` 查看证据链跳工作台证据 tab 并选中 | **通过** |
+| 中栏 Reviewer 发现与首条完整/其余折叠 | `T17.middle-column-findings-order-no-actions-evidence-folded-rule`：5 条 finding 顺序 `fnd-003/004/005/001/002` 与 truth 一致、head 标签 2 枚、finding 内无动作、首条展开体 DOM 顺序 `f-msg → suggest-box → f-evidence-details → f-claim-line → tech-details`、证据摘要默认折叠、规则条含「闸门规则不变 / 有阻断不能定稿 / 导出」；320 `T17.320-findings-first-blocker-complete-others-folded`：首条 `fnd-003` 展开体可见高 339px、`scrollHeight=clientHeight` 无裁切、无动作、证据摘要折叠，正文含 truth 消息/建议改写/「证据依据：2 张证据卡 · 0 项复算值」/涉及主张全文/查看证据链/技术详情；其余 4 条无 finding body（折叠） | **通过** |
+| 右栏决定区、三动作、override 文案/色条、按钮高度、`.nr-item` | `T17.right-column-decision-items-actions-legend-callout`：5 决定项与 finding 一一对应、aria 以「处理 」开头；3 个 open blocker 各 3 个真实 `<button>`（接受修改/手动改写/带理由忽略，`accept|rewrite|ignore`，`data-finding` 对应，高 28px/`min-height:28px`）；2 个 major 无动作并提示不阻断定稿；图例 3 项与 callout「写理由覆盖 ≠ 系统通过 / 人工覆盖，不算系统通过 / 导出档案与运行轨迹都会保留覆盖标记与理由」齐全；`T17.gate-three-column-main-copy-no-tech-enums` 主文案无 `fnd-/clm-/overreach/no_evidence/number_mismatch/overridden/accept_fix/...`；`A.override-*`：1440 override 后决策项「不算系统通过」计数 1，统一 `人工覆盖，不算系统通过 · 理由：…`、无旧括号文案、左色条 `3px rgb(181,71,8)`、背景 `rgb(255,250,235)`，finding 结果「人工覆盖（不算系统通过）」；`A.accept-edit-*` ready 态 `.gate-claim .nr-item`（≥2 项）四边框 0px/圆角 0px/阴影 none/背景 `rgb(249,250,251)`，所有嵌套扫描 `max=2`（RT-T17E-01 closed verified） | **通过** |
+| 320 单列与首个决定动作距离 ≤1,280 + 4 主张默认折叠 | `T17.320-single-column-stacked-no-overflow-decision-present`：320 `gridCols=262px`、`gateWidth=296`，claim→review→decision 纵向无重叠，doc/body/stream/gate/列溢出 0；首决定动作「接受修改」距闸门顶 **1,248px**（断言 >0 且 ≤1,280），全部 9 个决定动作高 28px/`28px`；`T17.320-claims-4-default-collapsed-summary-truth-toggle`：4 个 `.gate-claim-details` 均 `open=false`、摘要 `display:flex` 高 50.6px、body 高 0、摘要含状态/`证据卡 2/0/1/1`/`复算值 0`/主张文本且无技术枚举；展开首条 body 高 373px，内含 truth 主张文本与「见下方证据卡摘要」，`ev-004` 打开后 body 含 truth 引文与 `原文定位`，关闭后恢复折叠；`T17.320-action-hit-test-and-accept-resolved-badge2`：首动作在 stream 可视区、`elementFromPoint` 命中自身（`hitTag=BUTTON`），CDP 真实 mousePressed/mouseReleased 后 `fnd-003` resolved、决策项 resolved、头状态「已接受修改」、`wbBadge=2`、状态「等你拍板 · 2 项」、摘要 2 条、剩余 open blocker 2、溢出 0；`T17.320-override-*`：表单在决定项内可见且聚焦 `#gateText`、空格理由禁用、非空启用、取消不改状态、确认后统一文案/左色条/计数更新 | **通过** |
+| 跨 420px resize 不刷新 `320→640→320→1440→320` | `T17.resize-320-640-320-1440-320-claims-sync-no-blank-evidence-preserved`：同一 `#gateCard` 引用贯穿（`sameGate=true`，无刷新），状态始终「等你拍板 · 3 项」、5 finding 状态不变；**320** 4 主张 `open=false`、摘要 flex 高 50.6、body 0、article 52.6（article-summary=2 边框）、首动作距离 **1,248px**；**640** 4 主张 `open=true`、摘要 None、body 高 231.5/120.1/172.5/172.5、article 高 249.5/138.1/190.5/190.5（article-body=18 无空白条）、单列 550px、溢出 0；**回 320** 恢复折叠、body 0、article 52.6、距离 1,248；**1440** 4 主张展开、body 高 302/120.1/212.8/212.8、article 320/138.1/230.8/230.8、grid 3 列 363.33、首动作距离 234；打开 `ev-004`（body 高 308.4）；**终 320** 恢复折叠、article 52.6、距离 1,248、溢出 0，`ev-004.open` 保持 true、`ev-005.open=false` | **通过** |
+| m-05 展开摘要高度/内容 | `T17.m05-320-open-claim-summary-height-and-content`：320 展开首条主张后摘要高 **32px ≤36px**，可见文本仅「收起主张」（`summaryVisibleText==='收起主张'`），head/text `display:none`，collapse `display:flex`，不再重复状态/计数/主张文本；正文可见高 790.3px 且打开着的 `ev-004` body 可见（真值引文/`原文定位`/短哈希/来源/局限），article 高 824.3 = summary 32 + body 790.3 + 2；`T17.m05-close-claim-restores-320-summary-and-distance`：再次点击后 `open=false`、摘要恢复内容（`证据卡 2 / 复算值 0 / 主张文本`）、head/text 可见、collapse none、body 0、`ev-004.open` 仍 true、首动作距离恢复 **1,248px**、溢出 0；`scanTypo/scanSpacing/scanNesting('320-t17-m05-open')` 与 `contrast('t17-m05-open-320')` 通过 | **通过** |
+| 640px 单列首动作观察（不改规格） | resize 到 640×900 时首决定动作距闸门顶 **2,000px**、单列 550px、主张展开正常、无溢出；按任务卡仅记录观察，不设 ≤1,280 约束、未改规格 | **仅记录** |
+| 保留契约/安全/导出/回放/路由/双入口/对比度 | 7 阶段+HUMAN_GATE、三种人工动作、override 必填理由、open blocker 禁导出、导出三文件内容/独立哈希/seq/trace、回放一致、工作台拖宽 300–560、键盘/焦点陷阱、320 抽屉/跳转、四类路由（内置精确匹配/快速画像仅本地 CSV/其他科研问题离线不可用+P1/非科研礼貌拒答）、首屏双入口、T-13 字阶/间距/图标/锚点/红预算/去嵌套全部通过；对比度 **25** 个状态/视口 0 违规（最低 4.93:1，均既有禁用/覆盖标签）；红像素 1440 顶 0.42% / 闸门 0.66%、1366 顶 0.52%、320 顶 2.42%；0 外链/0 console/page/log error/0 浏览器存储写入 | **通过** |
+
+### 16.3 实际验收命令与输出（`redteam/t-17e-final-rebuild` @ `0c14a11`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 337, "passed": 337, "failed": 0, "failedIds": [] } }
+退出码 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..178
+# tests 178
+# pass 178
+# fail 0
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 117, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 117, "findings": [] }
+
+$ node scripts/build.mjs
+{ "ok": true, "out": ".../release/study-agent.html", "bytes": 579318,
+  "sha256": "37dfbf2dd9d69e274d3a382234369829fd13d16e803b44f5a99cc90d0f4e6288" }
+git show HEAD:release/study-agent.html | sha256sum
+37dfbf2dd9d69e274d3a382234369829fd13d16e803b44f5a99cc90d0f4e6288  -
+sha256sum release/study-agent.html
+37dfbf2dd9d69e274d3a382234369829fd13d16e803b44f5a99cc90d0f4e6288  release/study-agent.html
+# 与 main 0c14a11 一致；release/ src/ tests/unit/ design/ 无额外改动
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900","1366x768","320x640"],
+  "summary": { "total": 46, "passed": 46, "failed": 0 } }
+退出码 0
+```
+
+- 对比度 25 个状态/视口 0 违规；新增 m-05 展开/320 折叠/resize/accept 状态无新增违规；0 外链/0 console error/0 存储。
+- 截图/报告保存于本地 `private/g1-redteam/`（不入库）。
+
+### 16.4 Findings 与结论（T-17E 最终重建）
+
+- **本轮 findings**：**0 blocker / 0 major / 0 minor**；此前 RT-T15E-01 保持 closed/verified，T-17 过程中的 RT-T17E-01（`.gate-claim .nr-item` 第三层边框）已由最终实现修复并复验：ready 态四边框/圆角/阴影 0、层级 2；M-03 resize 与 m-05 摘要均已 verified。
+- **红队侧结论**：main `0c14a11` 的最终三栏实现满足 T-17 最终验收卡与全部保留规则；重建后的 **337/337** 全绿、`g1-findings-repro` 15/15、Node 178/178、`check`/`privacy` 通过、release 579,318 B / SHA-256 `37dfbf2d…6288` 与 main 一致、`release_smoke` 46/46。**T-17 红队通过**（T-17 范围内无剩余 blocker/major/minor）。
+- **替代口径**：本记录替代已丢失的 `98dda64`；交付分支为 `redteam/t-17e-final-rebuild`（基于 `0c14a11`），不沿用旧 `694b27e` 319 项作最终版本，不以旧内容覆盖最终实现。
+- **口径不变**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的数据覆盖边界与无障碍人工走查未覆盖项仍然有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
