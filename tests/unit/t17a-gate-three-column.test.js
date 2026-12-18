@@ -75,6 +75,9 @@ test('T-17A 左栏只复用现有 claims/evidence/numberRefs 真值，不写死�
   assert.ok(fn.includes('referencedClaimsForEvidence('), '引用数需来自现有主张真值');
   assert.ok(fn.includes('seenEvidence') && fn.includes('new Set()'), '左栏同一 evidence id 只渲染一次');
   assert.ok(fn.includes('gate-ev-summary') && fn.includes('gate-ev-body'), '证据卡需保留摘要与展开体');
+  assert.ok(fn.includes('gate-claim-details') && fn.includes('gate-claim-summary'), '窄屏左栏主张需默认摘要折叠');
+  assert.ok(fn.includes('window.innerWidth <= 420') && fn.includes('narrowGate'), '窄屏折叠仅作用于 ≤420px');
+  assert.ok(fn.includes('证据卡 ${evIds.length}') && fn.includes('复算值 ${nrs.length}'), '摘要需显示证据数与复算值数');
   // 不写死任何内置演示 ID / 数值 / 假证据
   for (const fake of ['clm-011', 'clm-012', 'fnd-003', 'ev-004', 'ev-005', 'n=395']) {
     assert.equal(fn.includes(fake), false, `左栏不得写死演示数据：${fake}`);
@@ -138,6 +141,9 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.match(nrRule[1], /background:\s*var\(--surface-2\)/, '闸门左栏 nr-item 保留 surface-2 背景');
   assert.equal(/\.gate-col-head p\{display:\s*none\}/.test(css), false, '1366 紧凑模式不得隐藏列头说明');
   assert.equal(/\.gd-claim\{[^}]*line-clamp/.test(css), false, '决定区涉及主张不得单行截断');
+  assert.ok(css.includes('.gate-claim-summary{display:none}'), '桌面默认隐藏移动摘要头');
+  assert.match(css, /@media \(max-width:420px\)\{[\s\S]*?\.gate-claim-summary\{[^}]*display:\s*flex/, '≤420px 显示主张摘要折叠头');
+  assert.ok(css.includes('.gate-claim-details:not([open]) > .gate-claim-body{display:none}'), '折叠时隐藏完整主张与证据细节');
 
   const { html } = buildToTemp(t);
   for (const needle of ['人工覆盖（不算系统通过）', '写理由覆盖', '接受修改', '手动改写', '带理由忽略', '查看证据链', 'gate-ev-details', '条主张引用']) {

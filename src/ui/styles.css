@@ -726,10 +726,14 @@
   .gate-col-head h2{font-size:14px;font-weight:700;line-height:1.4;color:var(--text)}
   .gate-col-head p{font-size:12px;line-height:1.55;color:var(--muted);margin-top:4px}
   .gate-col-body{padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .gate-claim{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:8px;padding:8px}
+  .gate-claim{min-width:0;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:8px;padding:8px}
   .gate-claim.is-blocked{border-left-color:var(--danger)}
   .gate-claim.is-overridden{border-left-color:var(--warn)}
   .gate-claim.is-resolved{border-left-color:var(--ok)}
+  .gate-claim-details{min-width:0}
+  .gate-claim-summary{display:none}
+  .gate-claim-body{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .gate-claim-details:not([open]) > .gate-claim-body{display:none}
   .gate-claim-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
   .gate-claim-text{font-size:13px;line-height:1.55;color:var(--text);word-break:break-word}
   .gate-claim-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-width:0}
@@ -851,6 +855,27 @@
     .toast{top:54px}
   }
   @media (max-width:420px){
+    .gate-board{gap:4px;margin-top:8px}
+    .gate-col-head{padding:4px 8px}
+    .gate-col-k{display:none}
+    .gate-col-body{padding:4px 8px;gap:4px}
+    .gate-rule{padding:4px 8px}
+    .gate-claim{padding:0}
+    .gate-claim-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+    .gate-claim-summary::-webkit-details-marker{display:none}
+    .gate-claim-summary-head{display:flex;flex:1 1 100%;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+    .gate-claim-counts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+    .gate-claim-summary-text{flex:1 1 100%;min-width:0;font-size:12px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
+    .gate-claim-body{padding:8px}
+    .gate-decision-item{padding:8px;gap:4px}
+    .finding-head{padding:4px 8px}
+    .finding-body{padding:8px}
+    .finding-body .f-msg{margin-bottom:4px}
+    .suggest-box{padding:8px;margin-bottom:4px}
+    .f-evidence-details{margin-bottom:4px}
+    .f-evidence-details > summary{min-height:24px;padding:4px 0}
+    .f-claim-line{margin-bottom:4px}
     .wb-tab{padding:8px 8px 8px;font-size:12px}
     .wb-tab .cnt{display:none}
     .topbar{flex-wrap:wrap;gap:4px;row-gap:4px;padding:4px 12px}

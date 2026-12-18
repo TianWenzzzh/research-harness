@@ -1199,48 +1199,54 @@ function gateClaimColumnHTML() {
   const cardMap = evidenceMap();
   const review = latestArtifact('review');
   const report = review?.payload?.verificationReport || null;
-  const evidenceOrder = [];
   const seenEvidence = new Set();
-  const claimHtml = ids.map((id) => {
+  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 420;
+  return ids.map((id) => {
     const c = claims.find((x) => x.id === id);
     const info = claimStatusInfo(c);
     const nrs = c.numberRefs || [];
     const failures = verificationFailuresForClaim(c.id);
     const evIds = c.evidenceIds || [];
-    for (const eid of evIds) {
-      if (!seenEvidence.has(eid)) {
-        seenEvidence.add(eid);
-        evidenceOrder.push(eid);
-      }
-    }
+    const freshEv = evIds.filter((eid) => !seenEvidence.has(eid));
+    for (const eid of freshEv) seenEvidence.add(eid);
     const evHint = evIds.length
-      ? `<span class="gate-claim-evline"><strong>证据：</strong>${evIds.length} 张证据卡（见下方摘要）</span>`
+      ? (freshEv.length
+        ? `<span class="gate-claim-evline"><strong>证据：</strong>${evIds.length} 张证据卡（见下方证据卡摘要）</span>`
+        : `<span class="gate-claim-evline"><strong>证据：</strong>${evIds.length} 张证据卡（已在前文主张下列出）</span>`)
       : '<span class="gate-empty">未挂接可引用证据卡。</span>';
+    const evidenceHtml = freshEv.length
+      ? `<div class="gate-claim-sec gate-evidence-list">` +
+        freshEv.map((eid) => gateClaimEvidenceHTML(cardMap[eid], eid, referencedClaimsForEvidence(eid).length)).join('') +
+        `</div>`
+      : '';
     const nrHtml = nrs.length
       ? `<div class="gate-claim-sec"><h3 class="gate-sec-title">复算值（${nrs.length} 项）</h3>` +
         numberRefsRowsHTML(nrs, c, { failures, consistent: !!(report && report.status === 'pass' && (report.failures || []).length === 0) }) +
         `<p class="gate-note">复算值来自本地确定性统计产物与 Verifier 核对（按 sourcePath 读取）；相关不等于因果。</p></div>`
       : '';
+    const claimText = plainTechText(c.text);
     return `<article class="gate-claim ${info.row}" data-gate-claim="${esc(c.id)}">` +
-      `<div class="gate-claim-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</div>` +
-      `<p class="gate-claim-text">${esc(plainTechText(c.text))}</p>` +
-      `<div class="gate-claim-foot">${evHint}<button type="button" class="link-btn" data-jump-claim="${esc(c.id)}">查看证据链 ${icon('arrow-right')}</button></div>` +
-      nrHtml +
-      techDetailsHTML([
-        `claim ${c.id}`,
-        `verification ${c.verification || '—'}`,
-        `evidenceIds ${evIds.join(', ') || '—'}`,
-        `numberRefs ${nrs.length}`,
-        `findings ${findingsForClaim(c.id).map((f) => f.id).join(', ') || '—'}`
-      ]) +
+      `<details class="gate-claim-details" data-gate-claim-details="${esc(c.id)}"${narrowGate ? '' : ' open'}>` +
+        `<summary class="gate-claim-summary">` +
+          `<span class="gate-claim-summary-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span><span class="gate-claim-counts"><span class="claim-count">证据卡 ${evIds.length}</span><span class="claim-count">复算值 ${nrs.length}</span></span><span class="gate-ev-caret" aria-hidden="true">${icon('chevron-down')}</span></span>` +
+          `<span class="gate-claim-summary-text">${esc(claimText)}</span>` +
+        `</summary>` +
+        `<div class="gate-claim-body">` +
+          `<div class="gate-claim-head"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</div>` +
+          `<p class="gate-claim-text">${esc(claimText)}</p>` +
+          `<div class="gate-claim-foot">${evHint}<button type="button" class="link-btn" data-jump-claim="${esc(c.id)}">查看证据链 ${icon('arrow-right')}</button></div>` +
+          nrHtml + evidenceHtml +
+          techDetailsHTML([
+            `claim ${c.id}`,
+            `verification ${c.verification || '—'}`,
+            `evidenceIds ${evIds.join(', ') || '—'}`,
+            `numberRefs ${nrs.length}`,
+            `findings ${findingsForClaim(c.id).map((f) => f.id).join(', ') || '—'}`
+          ]) +
+        `</div>` +
+      `</details>` +
       `</article>`;
   }).join('');
-  const evidenceHtml = evidenceOrder.length
-    ? `<div class="gate-claim-sec gate-evidence-list"><h3 class="gate-sec-title">证据卡摘要（${evidenceOrder.length} 张唯一证据，默认折叠）</h3>` +
-      evidenceOrder.map((eid) => gateClaimEvidenceHTML(cardMap[eid], eid, referencedClaimsForEvidence(eid).length)).join('') +
-      `</div>`
-    : '';
-  return claimHtml + evidenceHtml;
 }
 
 function gateDecisionColumnHTML() {
@@ -1288,7 +1294,7 @@ function gateDecisionColumnHTML() {
     const stateCls = isOverride ? ' is-override' : (f.status === 'resolved' ? ' is-done' : '');
     return `<section class="gate-decision-item${stateCls}" data-decision-for="${esc(f.id)}" data-decision-severity="${esc(f.severity)}" data-decision-status="${esc(f.status)}" aria-label="${esc(`处理 ${cat}${f.claimId ? `（${f.claimId}）` : ''}：${statusLabel}${claim ? `；涉及主张：${claimText}` : ''}`)}">` +
       `<div class="gd-head"><span class="gd-cat">${esc(cat)}</span>${headStatus}</div>` +
-      claimLine + body + `</section>`;
+      body + claimLine + `</section>`;
   }).join('');
   const callout = `<div class="override-callout" role="note" aria-label="人工覆盖说明">` +
     `<strong>写理由覆盖 ≠ 系统通过</strong>` +
@@ -1312,7 +1318,7 @@ function gateCardHTML() {
   const introDetails = (open.length > 0 && view.blockerIntroShown)
     ? `<details class="blocker-intro-details" id="blockerIntro"><summary>${esc(BLOCKER_INTRO_TITLE)}</summary><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></details>`
     : '';
-  const gateRule = `<div class="gate-rule"><strong>闸门规则不变：</strong>存在阻断项时不能进入定稿 / 导出；处理完所有阻断项才能定稿。</div>`;
+  const gateRule = `<div class="gate-rule"><strong>闸门规则不变：</strong>有阻断不能定稿 / 导出</div>`;
   const board = `<div class="gate-board" id="gateBoard">` +
     `<section class="gate-col gate-col-claim" data-gate-col="claim" aria-labelledby="gateColClaimTitle">` +
       `<div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>` +

@@ -2754,6 +2754,48 @@ async function main() {
         }));
         const gateRect = rect(gate);
         const evDetails = Array.from(document.querySelectorAll('#gateColClaim .gate-ev-details'));
+        const claimDetails = Array.from(document.querySelectorAll('#gateColClaim .gate-claim-details')).map((d) => {
+          const s = d.querySelector('.gate-claim-summary');
+          const b = d.querySelector('.gate-claim-body');
+          return {
+            id: d.getAttribute('data-gate-claim-details'),
+            open: d.open,
+            summaryVisible: !!s && s.getBoundingClientRect().height > 0 && getComputedStyle(s).display !== 'none',
+            summaryText: s ? s.innerText.replace(/\\s+/g, ' ').trim() : '',
+            bodyVisible: !!b && b.getBoundingClientRect().height > 0,
+            bodyText: b ? b.textContent : ''
+          };
+        });
+        const firstClaimDetail = document.querySelector('#gateColClaim .gate-claim-details');
+        let firstClaimOpen = null;
+        if (firstClaimDetail) {
+          firstClaimDetail.open = true;
+          const b = firstClaimDetail.querySelector('.gate-claim-body');
+          firstClaimOpen = { open: firstClaimDetail.open, bodyVisible: !!b && b.getBoundingClientRect().height > 0, bodyText: b ? b.textContent : '' };
+          firstClaimDetail.open = false;
+        }
+        const findingDetails = Array.from(document.querySelectorAll('#gateCard .finding')).map((f) => {
+          const b = f.querySelector('.finding-body');
+          return {
+            id: f.getAttribute('data-finding'),
+            severity: f.getAttribute('data-severity'),
+            status: f.getAttribute('data-status'),
+            hasBody: !!b,
+            bodyVisible: !!b && b.getBoundingClientRect().height > 0
+          };
+        });
+        const firstBtn = document.querySelector('#gateCard [data-decision-for="' + firstId + '"] .f-actions .btn');
+        let actionHit = null;
+        if (firstBtn) {
+          firstBtn.scrollIntoView({ block: 'center' });
+          const r = firstBtn.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          actionHit = {
+            disabled: firstBtn.disabled,
+            hitSelf: !!hit && (hit === firstBtn || firstBtn.contains(hit)),
+            inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth
+          };
+        }
         return {
           overflow: document.documentElement.scrollWidth - window.innerWidth,
           bodyOverflow: document.body.scrollWidth - window.innerWidth,
@@ -2764,6 +2806,10 @@ async function main() {
           firstActionTopFromGate: decActions[0] && gateRect ? Math.round(decActions[0].top - gateRect.top) : null,
           evCount: evDetails.length,
           evOpenCount: evDetails.filter((d) => d.open).length,
+          claimDetails,
+          firstClaimOpen,
+          findingDetails,
+          actionHit,
           callout: document.querySelector('#gateCard .override-callout')?.innerText || ''
         };
       })()`);
@@ -2776,23 +2822,47 @@ async function main() {
         mobile.decActions.map((a) => a.action).join(',') === 'accept,rewrite,ignore' &&
         mobile.decActions.every((a) => a.width > 0 && a.height >= 28 && a.minHeight === '28px' && a.right <= 321);
       const scrollDistanceOk = typeof mobile.firstActionTopFromGate === 'number' &&
-        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 2900;
+        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1280;
       const mobileEvidenceOk = mobile.evCount === truthEvIds.length && mobile.evOpenCount === 0;
+      const mobileClaimSummaryOk = mobile.claimDetails.length === truthClaims.length &&
+        mobile.claimDetails.every((d, i) => {
+          const c = truthClaims[i];
+          const evCount = (c.evidenceIds || []).length;
+          const nrCount = (c.numberRefs || []).length;
+          return d.open === false && d.summaryVisible === true && d.bodyVisible === false &&
+            d.summaryText.includes(`证据卡 ${evCount}`) && d.summaryText.includes(`复算值 ${nrCount}`) &&
+            d.summaryText.includes(c.text.slice(0, 6));
+        }) && !!mobile.firstClaimOpen && mobile.firstClaimOpen.open === true && mobile.firstClaimOpen.bodyVisible === true &&
+        mobile.firstClaimOpen.bodyText.includes(truthClaims[0].text) &&
+        mobile.firstClaimOpen.bodyText.includes(truthEvMap[truthEvIds[0]].quote);
+      const mobileFindingsFoldOk = mobile.findingDetails.length === expectedFindingsCount &&
+        mobile.findingDetails[0].id === expectedBlockers[0].id &&
+        mobile.findingDetails.slice(0, 3).every((f, i) => f.severity === 'blocker' && (i === 0 ? f.hasBody && f.bodyVisible : !f.hasBody)) &&
+        mobile.findingDetails.slice(3).every((f) => !f.hasBody);
+      const mobileActionHitOk = !!mobile.actionHit && mobile.actionHit.disabled === false && mobile.actionHit.hitSelf === true && mobile.actionHit.inView === true;
       const ok320 = mobileColsOk && mobileActionsOk && scrollDistanceOk && mobileEvidenceOk &&
+        mobileClaimSummaryOk && mobileFindingsFoldOk && mobileActionHitOk &&
         mobile.overflow <= 0 && mobile.bodyOverflow <= 0 &&
         mobile.callout.includes('人工覆盖') && mobile.callout.includes('不算系统通过');
 
       await contrast('t17a-gate-320');
+      await click(`#gateCard [data-decision-for="${expectedBlockers[0].id}"] [data-gate-action="accept"]`);
+      await waitFor(`document.querySelector('.finding[data-finding="${expectedBlockers[0].id}"]')?.getAttribute('data-status') === 'resolved'`, 'T-17A 320 首个决定动作可点', 8000);
+      const mobileClickOk = await evaluate(`({
+        findingStatus: document.querySelector('.finding[data-finding="${expectedBlockers[0].id}"]')?.getAttribute('data-status'),
+        badge: document.getElementById('wbBadge').textContent
+      })`);
 
       return {
-        ok: ok1440 && wbOpenOk && ok1366 && ok320,
+        ok: ok1440 && wbOpenOk && ok1366 && ok320 && mobileClickOk.findingStatus === 'resolved',
         detail: {
-          flags: { ok1440, wbOpenOk, ok1366, ok320, colsOk, widthOk, claimsOk, evidenceOk, toggleOk, decisionsOk, copyOk, colDescOk, gdClaimsOk, mobileColsOk, mobileActionsOk, scrollDistanceOk, mobileEvidenceOk },
+          flags: { ok1440, wbOpenOk, ok1366, ok320, colsOk, widthOk, claimsOk, evidenceOk, toggleOk, decisionsOk, copyOk, colDescOk, gdClaimsOk, mobileColsOk, mobileActionsOk, scrollDistanceOk, mobileEvidenceOk, mobileClaimSummaryOk, mobileFindingsFoldOk, mobileActionHitOk, mobileClickOk: mobileClickOk.findingStatus === 'resolved' },
           info: { ...info, claimCards: undefined, evidence: undefined, decItems: undefined },
           wbOpen,
           evToggle,
           compact,
-          mobile
+          mobile,
+          mobileClickOk
         }
       };
     });
