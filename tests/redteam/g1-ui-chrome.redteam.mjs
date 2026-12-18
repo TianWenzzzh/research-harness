@@ -8,6 +8,10 @@
 // T-15E（2026-12-17）：按 T-15B/T-15C 规格 v1.4 §15 独立复验 feat/t-15c-routing-evidence @ 7211f7b：
 // 四类运行前路由守卫（精确匹配内置问题/快速画像/离线不可用/非科研礼貌拒答）、首屏双入口、
 // 证据前台化真值与折叠层级、快速画像弹窗（工作台状态/宽度保留与焦点返回）、保留全部契约/安全/导出/回放/320/对比度断言。
+// T-18A（2026-12-18）：独立复验 feat/t-18a-gate-polish @ 9379c88：
+// 闸门动作 aria-label 精确唯一/AX 名称、finding 头键盘切换、Tab 顺序、#gateText aria-describedby 与表单焦点返回、
+// 连续 accept 后焦点落到下一条开放 blocker 或定稿导出、移动工作台/侧栏抽屉 focus trap、Esc/关闭按钮/遮罩关闭与焦点返回、
+// 关闭抽屉移出 Tab 顺序、☰ aria-expanded/aria-controls、1023/1024 断点；保留全部契约/安全/导出/回放/路由/双入口/320/对比度断言。
 // 覆盖：离线单文件、7 阶段 + HUMAN_GATE、三种人工动作、真实导出三文件并独立校验内容/哈希/seq、
 // 回放一致、320px 无横向溢出、键盘路径与焦点可见、对比度 ≥4.5:1、0 外部请求、0 console/page 错误、
 // 反写死（改问题 / 改 CSV 画像变化）与不可信输入隔离。
@@ -3761,6 +3765,592 @@ try {
     t17M05Close.summaryVisibleText.includes('证据卡 2') && t17M05Close.summaryVisibleText.includes('复算值 0') && t17M05Close.summaryVisibleText.includes(truthClaimMap[t17ClaimIds[0]].text.slice(0, 6)) &&
     t17M05Close.bodyVisible === false && t17M05Close.bodyHeight === 0 && t17M05Close.evOpen === true &&
     t17M05Close.dist > 0 && t17M05Close.dist <= 1280 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
+
+  // ================= T-18A：闸门键盘/焦点收尾、可访问名称、移动抽屉 focus trap 独立复验 =================
+  const T18_CAT_ZH = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
+  const T18_ACT_ZH = { accept: '接受修改', rewrite: '手动改写', ignore: '带理由忽略' };
+  const t18Rank = { blocker: 0, major: 1, minor: 2 };
+  const t18Sorted = [...truthFindings].sort((a, b) => ((t18Rank[a.severity] ?? 9) - (t18Rank[b.severity] ?? 9)) || String(a.id).localeCompare(String(b.id)));
+  const t18OpenBlockers = t18Sorted.filter((f) => f.severity === 'blocker' && f.status === 'open');
+  const t18ExpectedActions = [];
+  for (const f of t18OpenBlockers) for (const a of ['accept', 'rewrite', 'ignore']) {
+    t18ExpectedActions.push({ action: a, finding: f.id, label: `${T18_ACT_ZH[a]}：${T18_CAT_ZH[f.category] || '其他'}${f.claimId ? `（${f.claimId}）` : ''}` });
+  }
+  const t18First = t18OpenBlockers[0]?.id;
+  const t18Second = t18OpenBlockers[1]?.id;
+  const t18Third = t18OpenBlockers[2]?.id;
+  const t18HeadSel = (fid) => `#gateCard .finding[data-finding="${fid}"] .finding-head`;
+  const t18ActionSel = (a, fid) => `#gateCard [data-gate-action="${a}"][data-finding="${fid}"]`;
+  async function t18AxInfo(expr) {
+    const rr = await sendPage('Runtime.evaluate', { expression: expr, returnByValue: false, awaitPromise: false });
+    if (rr.exceptionDetails) throw new Error('AX 求值失败：' + (rr.exceptionDetails.exception?.description || rr.exceptionDetails.text || ''));
+    if (!rr.result || !rr.result.objectId) return null;
+    const tree = await sendPage('Accessibility.getPartialAXTree', { objectId: rr.result.objectId, fetchRelatives: false });
+    const node = tree && tree.nodes && tree.nodes[0];
+    if (!node) return null;
+    return { ignored: !!node.ignored, role: node.role?.value || '', name: node.name?.value || '', description: node.description?.value || '' };
+  }
+  async function t18ClickScrim() {
+    const pt = await evaluate(`(() => {
+      const scrim = document.getElementById('scrim');
+      if (!scrim || !scrim.classList.contains('show')) return null;
+      const st = getComputedStyle(scrim);
+      if (st.display === 'none' || st.visibility === 'hidden') return null;
+      for (const y of [Math.floor(innerHeight / 2), Math.floor(innerHeight * 0.75), Math.floor(innerHeight * 0.25)]) {
+        for (let x = 2; x < innerWidth - 2; x += 2) {
+          const el = document.elementFromPoint(x, y);
+          if (el && el.id === 'scrim') return { x, y };
+        }
+      }
+      return null;
+    })()`);
+    if (!pt) return null;
+    await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', buttons: 1, clickCount: 1 });
+    await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(40);
+    return pt;
+  }
+  const t18DrawerStateExpr = `(() => {
+    const vis = (el) => { if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+    const scrim = document.getElementById('scrim');
+    const sr = scrim.getBoundingClientRect();
+    const side = document.getElementById('sidebar'); const wb = document.getElementById('workbench');
+    const sR = side.getBoundingClientRect(); const wR = wb.getBoundingClientRect();
+    const menu = document.getElementById('btnMobileAgents'); const toggle = document.getElementById('btnWbToggle');
+    const el = document.activeElement;
+    return {
+      sidebarOpen: side.classList.contains('open'), wbOpen: wb.classList.contains('open'),
+      scrimShow: scrim.classList.contains('show'), scrimVisible: vis(scrim), scrimCovers: sr.width >= innerWidth - 1 && sr.height >= innerHeight - 1,
+      menuExpanded: menu.getAttribute('aria-expanded'), menuLabel: menu.getAttribute('aria-label'), menuControls: menu.getAttribute('aria-controls'), menuDisplay: getComputedStyle(menu).display,
+      toggleExpanded: toggle.getAttribute('aria-expanded'), toggleControls: toggle.getAttribute('aria-controls'),
+      sidebarRect: { left: sR.left, right: sR.right, width: sR.width }, wbRect: { left: wR.left, right: wR.right, width: wR.width },
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      active: { id: el && el.id ? el.id : '', tag: el ? el.tagName : '', label: (el && el.getAttribute && el.getAttribute('aria-label')) || '', inSidebar: !!(el && el.closest && el.closest('#sidebar')), inWorkbench: !!(el && el.closest && el.closest('#workbench')) }
+    };
+  })()`;
+  const t18RawDrawerExpr = `(() => {
+    const raw = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => ({ id: el.id || '', tag: el.tagName, tabIndex: el.tabIndex }));
+    return {
+      sidebar: raw('#sidebar button, #sidebar a[href], #sidebar input, #sidebar select, #sidebar textarea, #sidebar summary, #sidebar [tabindex]'),
+      workbench: raw('#workbench button, #workbench a[href], #workbench input, #workbench select, #workbench textarea, #workbench summary, #workbench [tabindex]')
+    };
+  })()`;
+
+  // ---- T18.A 桌面 1440×900：闸门动作 aria-label 精确/唯一、AX 名称、finding 头键盘切换、Tab 顺序 ----
+  await load(1440, 900);
+  await click('#btnLoadDemo');
+  await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-18A 1440 闸门');
+  await sleep(180);
+  try { await sendPage('Accessibility.enable'); } catch { /* ignore */ }
+  const t18Gate1440 = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard');
+    const actions = Array.from(gate.querySelectorAll('[data-gate-action]')).map((b) => {
+      const r = b.getBoundingClientRect();
+      return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), label: b.getAttribute('aria-label') || '', text: b.textContent.trim(), rectOk: r.width > 0 && r.height > 0 };
+    });
+    const heads = Array.from(gate.querySelectorAll('.finding[data-finding]')).map((f) => ({ id: f.getAttribute('data-finding'), sev: f.getAttribute('data-severity'), status: f.getAttribute('data-status'), expanded: !!f.querySelector('.finding-body'), headToggle: f.querySelector('.finding-head')?.getAttribute('data-toggle-finding') || '', headAria: f.querySelector('.finding-head')?.getAttribute('aria-expanded') || '' }));
+    const openBlockersDom = Array.from(gate.querySelectorAll('.finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'));
+    return {
+      actions, heads, openBlockersDom,
+      appClosed: document.getElementById('app').classList.contains('wb-closed'),
+      wbDisplay: getComputedStyle(document.getElementById('workbench')).display,
+      btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+      btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex,
+      wbResizerTabIndex: document.getElementById('wbResizer').tabIndex,
+      menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display,
+      sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display,
+      overflow: document.documentElement.scrollWidth - innerWidth
+    };
+  })()`);
+  const t18ActionSeqOk = t18Gate1440.actions.length === t18ExpectedActions.length &&
+    t18Gate1440.actions.every((a, i) => a.action === t18ExpectedActions[i].action && a.finding === t18ExpectedActions[i].finding &&
+      a.label === t18ExpectedActions[i].label && a.text === T18_ACT_ZH[a.action] && a.rectOk) &&
+    new Set(t18Gate1440.actions.map((a) => a.label)).size === t18ExpectedActions.length;
+  const t18HeadsOk = t18Gate1440.heads.map((h) => h.id).join('|') === t18Sorted.map((f) => f.id).join('|') &&
+    t18Gate1440.heads.every((h) => h.headToggle === h.id && (h.headAria === 'true' || h.headAria === 'false') && h.expanded === (h.headAria === 'true')) &&
+    t18Gate1440.openBlockersDom.join('|') === t18OpenBlockers.map((f) => f.id).join('|');
+  check('T18.desktop-1440-gate-actions-labels-order-unique', t18ActionSeqOk && t18HeadsOk, { actions: t18Gate1440.actions, expected: t18ExpectedActions, heads: t18Gate1440.heads, openBlockersDom: t18Gate1440.openBlockersDom });
+  check('T18.desktop-1440-initial-sidebar-workbench-tab-order', t18Gate1440.appClosed && t18Gate1440.wbDisplay === 'none' && t18Gate1440.btnNewTabIndex === 0 &&
+    t18Gate1440.btnWbCloseTabIndex === -1 && t18Gate1440.wbResizerTabIndex === -1 &&
+    t18Gate1440.menuDisplay === 'none' && t18Gate1440.sideCloseDisplay === 'none' && t18Gate1440.overflow <= 0,
+    { appClosed: t18Gate1440.appClosed, wbDisplay: t18Gate1440.wbDisplay, btnNewTabIndex: t18Gate1440.btnNewTabIndex, btnWbCloseTabIndex: t18Gate1440.btnWbCloseTabIndex, wbResizerTabIndex: t18Gate1440.wbResizerTabIndex, menuDisplay: t18Gate1440.menuDisplay, sideCloseDisplay: t18Gate1440.sideCloseDisplay, overflow: t18Gate1440.overflow });
+
+  const t18AxActions = [];
+  for (const exp of t18ExpectedActions) {
+    const ax = await t18AxInfo(`document.querySelector(${JSON.stringify(t18ActionSel(exp.action, exp.finding))})`);
+    t18AxActions.push({ action: exp.action, finding: exp.finding, aria: exp.label, ax });
+  }
+  check('T18.desktop-1440-gate-action-ax-names-match-context', t18AxActions.every((x) => x.ax && !x.ax.ignored && x.ax.role === 'button' && x.ax.name === x.aria),
+    { ax: t18AxActions });
+
+  // finding 头键盘 Enter 展开/收起且焦点保持
+  await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+  const t18HeadInit = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); return { body: !!f.querySelector('.finding-body'), aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+  const t18HeadT1 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); const b = f.querySelector('.finding-body'); return { body: !!b, bodyId: b ? b.id : '', aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+  const t18HeadT2 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); return { body: !!f.querySelector('.finding-body'), aria: h.getAttribute('aria-expanded'), active: document.activeElement === h }; })()`);
+  let t18HeadCollapsed = !t18HeadT2.body;
+  if (t18HeadT2.body) {
+    await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    t18HeadCollapsed = await evaluate(`!document.querySelector('.finding[data-finding="${t18First}"] .finding-body')`);
+  }
+  check('T18.desktop-1440-finding-head-enter-toggle-focus-retained', t18HeadInit.active && t18HeadT1.active && t18HeadT2.active &&
+    t18HeadT1.body === !t18HeadInit.body && t18HeadT1.aria === String(!t18HeadInit.body) &&
+    (t18HeadT1.body ? t18HeadT1.bodyId === `fb-${t18First}` : true) &&
+    t18HeadT2.body === t18HeadInit.body && t18HeadT2.aria === t18HeadInit.aria &&
+    t18HeadInit.controls === `fb-${t18First}` && t18HeadT1.controls === `fb-${t18First}` && t18HeadCollapsed,
+    { t18HeadInit, t18HeadT1, t18HeadT2, t18HeadCollapsed });
+
+  // Tab 顺序：finding 头（其余 4 条）→ 首条 3 动作 → 次条 3 动作
+  await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+  const t18Tabs1440 = [];
+  for (let i = 0; i < 10; i++) {
+    await pressKey('Tab', 'Tab', 9);
+    t18Tabs1440.push(await evaluate(`(() => {
+      const el = document.activeElement; const r = el.getBoundingClientRect(); const st = getComputedStyle(el);
+      return { id: el.id || '', toggle: el.getAttribute('data-toggle-finding') || '', action: el.getAttribute('data-gate-action') || '', finding: el.getAttribute('data-finding') || '', inGate: !!el.closest('#gateCard'), rectOk: r.width > 0 && r.height > 0, inView: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, outline: st.outlineStyle === 'solid' && parseFloat(st.outlineWidth) >= 2 };
+    })()`));
+  }
+  const t18ExpectedTab = [];
+  for (const f of t18Sorted.slice(1)) t18ExpectedTab.push({ kind: 'head', finding: f.id });
+  for (const a of ['accept', 'rewrite', 'ignore']) t18ExpectedTab.push({ kind: 'action', action: a, finding: t18First });
+  for (const a of ['accept', 'rewrite', 'ignore']) t18ExpectedTab.push({ kind: 'action', action: a, finding: t18Second });
+  const t18TabOrderOk = t18Tabs1440.every((x, i) => {
+    const e = t18ExpectedTab[i]; if (!e) return false;
+    return x.inGate && x.rectOk && x.inView && x.outline && (e.kind === 'head' ? (!x.action && x.toggle === e.finding) : (x.action === e.action && x.finding === e.finding));
+  });
+  check('T18.desktop-1440-gate-tab-order-heads-then-actions-visible', t18TabOrderOk, { t18Tabs1440, t18ExpectedTab });
+
+  // 忽略表单：焦点入 #gateText、aria-describedby/可访问描述、空格禁用、非空启用、Tab 顺序、Esc 返回触发按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('ignore', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T-18A 1440 忽略表单');
+  await sleep(100);
+  const t18IgnoreOpen = await evaluate(`(() => {
+    const ta = document.getElementById('gateText'); const form = document.getElementById('gateForm'); const hint = document.getElementById('gateHint');
+    const lbl = document.querySelector('label[for="gateText"]'); const confirm = document.getElementById('gateConfirm');
+    const taR = ta.getBoundingClientRect(); const hR = hint ? hint.getBoundingClientRect() : null; const fR = form ? form.getBoundingClientRect() : null;
+    const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return {
+      activeId: document.activeElement?.id || '', describedBy: ta.getAttribute('aria-describedby'), hintText: (hint?.textContent || '').trim(),
+      hintVisible: !!hint && hR.width > 0 && hR.height > 0, labelFor: !!lbl, labelText: (lbl?.textContent || '').trim(),
+      placeholder: ta.getAttribute('placeholder'), confirmDisabled: confirm?.disabled, confirmText: (confirm?.textContent || '').trim(), confirmAttr: confirm?.getAttribute('data-gate-confirm'),
+      formInDecision: !!(form && dec && dec.contains(form)), taVisible: taR.width > 0 && taR.height > 0, formVisible: !!fR && fR.width > 0 && fR.height > 0,
+      decisionStatus: dec?.getAttribute('data-decision-status'), statusOpen: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'),
+      recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1
+    };
+  })()`);
+  const t18IgnoreTaAx = await t18AxInfo("document.getElementById('gateText')");
+  await evaluate(`(() => { const ta = document.getElementById('gateText'); ta.value = '   '; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const t18IgnoreSpaces = await evaluate("({ disabled: document.getElementById('gateConfirm').disabled === true, hint: document.getElementById('gateHint').textContent.trim() })");
+  await setValue('#gateText', '仅作课程示例，将在局限中说明');
+  const t18IgnoreTextEntered = await evaluate("({ enabled: document.getElementById('gateConfirm').disabled === false, hint: document.getElementById('gateHint').textContent.trim(), hintVisible: document.getElementById('gateHint').getBoundingClientRect().height > 0 })");
+  const t18IgnoreOk = t18IgnoreOpen.activeId === 'gateText' && t18IgnoreOpen.describedBy === 'gateHint' &&
+    t18IgnoreOpen.hintText === '内容不能为空：请填写忽略理由后确认。' && t18IgnoreOpen.hintVisible &&
+    t18IgnoreOpen.labelFor && t18IgnoreOpen.labelText === '忽略理由（必填；记录为人工覆盖，不算系统通过）' &&
+    t18IgnoreOpen.placeholder === '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…' &&
+    t18IgnoreOpen.confirmDisabled === true && t18IgnoreOpen.confirmText === '确认忽略' && t18IgnoreOpen.confirmAttr === 'ignore' &&
+    t18IgnoreOpen.formInDecision && t18IgnoreOpen.taVisible && t18IgnoreOpen.formVisible &&
+    t18IgnoreOpen.decisionStatus === 'open' && t18IgnoreOpen.statusOpen === 'open' && t18IgnoreOpen.recordCount === 0 &&
+    t18IgnoreSpaces.disabled && t18IgnoreTextEntered.enabled && t18IgnoreTextEntered.hintVisible &&
+    t18IgnoreTextEntered.hint === '理由不能为空；人工覆盖不等同于系统通过。' &&
+    t18IgnoreTaAx && !t18IgnoreTaAx.ignored && t18IgnoreTaAx.role === 'textbox' &&
+    (t18IgnoreTaAx.name || '').includes('忽略理由') && (t18IgnoreTaAx.description || '') === t18IgnoreOpen.hintText;
+  check('T18.desktop-1440-ignore-form-focus-aria-describedby-guard', t18IgnoreOk, { t18IgnoreOpen, t18IgnoreSpaces, t18IgnoreTextEntered, t18IgnoreTaAx });
+
+  await evaluate("document.getElementById('gateText').focus()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18FormTab1 = await evaluate("(() => { const el = document.activeElement; return { cancel: !!el?.hasAttribute('data-gate-cancel'), id: el?.id || '', text: (el?.textContent || '').trim() }; })()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18FormTab2 = await evaluate("(() => { const el = document.activeElement; return { confirm: el?.id === 'gateConfirm', id: el?.id || '', text: (el?.textContent || '').trim(), disabled: !!el?.disabled }; })()");
+  await pressKey('Escape', 'Escape', 27); await sleep(120);
+  const t18AfterIgnoreEsc = await evaluate(`(() => {
+    const el = document.activeElement; const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return { form: Boolean(document.getElementById('gateText')), activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '',
+      status: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decisionStatus: dec?.getAttribute('data-decision-status'), recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1, actionsCount: dec ? dec.querySelectorAll('[data-gate-action]').length : -1 };
+  })()`);
+  check('T18.desktop-1440-ignore-form-tab-order-esc-returns-trigger', t18FormTab1.cancel && t18FormTab1.id !== 'gateConfirm' &&
+    t18FormTab2.confirm && !t18FormTab2.disabled && t18FormTab2.text === '确认忽略' &&
+    t18AfterIgnoreEsc.form === false && t18AfterIgnoreEsc.activeAction === 'ignore' && t18AfterIgnoreEsc.activeFinding === t18First &&
+    t18AfterIgnoreEsc.status === 'open' && t18AfterIgnoreEsc.decisionStatus === 'open' && t18AfterIgnoreEsc.recordCount === 0 && t18AfterIgnoreEsc.actionsCount === 3,
+    { t18FormTab1, t18FormTab2, t18AfterIgnoreEsc });
+
+  // 改写表单：焦点、describedby、label/确认文案、Tab 到取消并 Enter 关闭返回触发按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('rewrite', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T-18A 1440 改写表单');
+  await sleep(80);
+  const t18RewriteOpen = await evaluate(`(() => {
+    const ta = document.getElementById('gateText'); const hint = document.getElementById('gateHint'); const lbl = document.querySelector('label[for="gateText"]'); const confirm = document.getElementById('gateConfirm');
+    return { activeId: document.activeElement?.id || '', describedBy: ta.getAttribute('aria-describedby'), hintText: (hint?.textContent || '').trim(), labelText: (lbl?.textContent || '').trim(), placeholder: ta.getAttribute('placeholder'), confirmDisabled: confirm?.disabled, confirmText: (confirm?.textContent || '').trim(), confirmAttr: confirm?.getAttribute('data-gate-confirm') };
+  })()`);
+  const t18RewriteTaAx = await t18AxInfo("document.getElementById('gateText')");
+  await setValue('#gateText', '本研究样本仅覆盖一所学校，改善幅度应视为探索性。');
+  const t18RewriteAfterText = await evaluate("({ enabled: document.getElementById('gateConfirm').disabled === false, hint: document.getElementById('gateHint').textContent.trim(), activeId: document.activeElement?.id || '' })");
+  await evaluate("document.getElementById('gateText').focus()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18RewriteTab1 = await evaluate("(() => { const el = document.activeElement; return { cancel: !!el?.hasAttribute('data-gate-cancel'), id: el?.id || '', text: (el?.textContent || '').trim() }; })()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(120);
+  const t18AfterRewriteCancel = await evaluate(`(() => {
+    const el = document.activeElement; const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return { form: Boolean(document.getElementById('gateText')), activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', status: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decisionStatus: dec?.getAttribute('data-decision-status'), recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1 };
+  })()`);
+  const t18RewriteOk = t18RewriteOpen.activeId === 'gateText' && t18RewriteOpen.describedBy === 'gateHint' &&
+    t18RewriteOpen.hintText === '内容不能为空：请输入改写后的主张文本。' &&
+    t18RewriteOpen.labelText === '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' &&
+    t18RewriteOpen.placeholder === '输入你认可的表述…' && t18RewriteOpen.confirmDisabled === true &&
+    t18RewriteOpen.confirmText === '保存改写' && t18RewriteOpen.confirmAttr === 'rewrite' &&
+    t18RewriteTaAx && !t18RewriteTaAx.ignored && t18RewriteTaAx.role === 'textbox' && (t18RewriteTaAx.name || '').includes('手动改写主张文本') && (t18RewriteTaAx.description || '') === t18RewriteOpen.hintText &&
+    t18RewriteAfterText.enabled && t18RewriteAfterText.activeId === 'gateText' && t18RewriteAfterText.hint === '保存后将按人工文本修订草稿并写入运行轨迹。' &&
+    t18RewriteTab1.cancel && t18AfterRewriteCancel.form === false && t18AfterRewriteCancel.activeAction === 'rewrite' && t18AfterRewriteCancel.activeFinding === t18First &&
+    t18AfterRewriteCancel.status === 'open' && t18AfterRewriteCancel.decisionStatus === 'open' && t18AfterRewriteCancel.recordCount === 0;
+  check('T18.desktop-1440-rewrite-form-aria-cancel-returns-trigger', t18RewriteOk, { t18RewriteOpen, t18RewriteTaAx, t18RewriteAfterText, t18RewriteTab1, t18AfterRewriteCancel });
+
+  // 连续 accept：焦点依次落到下一条开放 blocker，最后落到定稿导出按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('accept', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor(`document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status') === 'resolved'`, 'T-18A 1440 接受 1');
+  await sleep(160);
+  const t18Accept1 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      statusFirst: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decFirst: document.querySelector('#gateCard [data-decision-for="${t18First}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Second}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
+  })()`);
+  check('T18.desktop-1440-accept-first-focus-next-open-blocker', t18Accept1.activeAction === 'accept' && t18Accept1.activeFinding === t18Second && t18Accept1.inGate && t18Accept1.rectOk && t18Accept1.inView &&
+    t18Accept1.statusFirst === 'resolved' && t18Accept1.decFirst === 'resolved' && t18Accept1.statusNext === 'open' && t18Accept1.nextExpanded && t18Accept1.toast === '已接受建议修改', t18Accept1);
+
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor(`document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status') === 'resolved'`, 'T-18A 1440 接受 2');
+  await sleep(160);
+  const t18Accept2 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      statusSecond: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), decSecond: document.querySelector('#gateCard [data-decision-for="${t18Second}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Third}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Third}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
+  })()`);
+  check('T18.desktop-1440-accept-second-focus-third-open-blocker', t18Accept2.activeAction === 'accept' && t18Accept2.activeFinding === t18Third && t18Accept2.inGate && t18Accept2.rectOk && t18Accept2.inView &&
+    t18Accept2.statusSecond === 'resolved' && t18Accept2.decSecond === 'resolved' && t18Accept2.statusNext === 'open' && t18Accept2.nextExpanded && t18Accept2.toast === '已接受建议修改', t18Accept2);
+
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('finalizeCard'))", 'T-18A 1440 定稿卡');
+  await sleep(180);
+  const t18Accept3 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    const dec = el && el.closest ? el.closest('#finalizeCard') : null;
+    return { activeTag: el?.tagName || '', activeDataExport: el?.getAttribute?.('data-export') || '', activeText: (el?.textContent || '').trim(), inFinalize: !!dec, rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      openBlockerFindings: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, openActionBtns: document.querySelectorAll('#gateCard .f-actions [data-gate-action]').length,
+      statusChip: document.getElementById('statusChip').textContent.trim(), toast: document.getElementById('toast').textContent.trim(), finalizeExists: !!document.getElementById('finalizeCard'), hasAlertExport: !!document.querySelector('#alertSlot [data-export]'), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check('T18.desktop-1440-accept-last-focus-finalize-export', t18Accept3.activeTag === 'BUTTON' && t18Accept3.activeDataExport === 'finalize' && t18Accept3.inFinalize && t18Accept3.rectOk && t18Accept3.inView &&
+    t18Accept3.openBlockerFindings === 0 && t18Accept3.openActionBtns === 0 && t18Accept3.statusChip.includes('可定稿') && t18Accept3.toast === '人工闸门已完成：阻断项已全部处理' && t18Accept3.finalizeExists && t18Accept3.overflow <= 0, t18Accept3);
+
+  // 定稿导出回归：Enter 打开导出弹窗，Esc 关闭后焦点回到定稿导出按钮
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("!document.getElementById('exportModal').hidden", 'T-18A 1440 定稿导出弹窗');
+  await sleep(120);
+  const t18ExportModal = await evaluate(`(() => { const m = document.getElementById('exportModal'); return { open: !m.hidden, names: Array.from(m.querySelectorAll('.m-name')).map((e) => e.textContent.trim()), downloads: Array.from(m.querySelectorAll('[data-download]')).map((e) => e.getAttribute('data-download')), closeBtn: !!document.getElementById('btnCloseModal') }; })()`);
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor("document.getElementById('exportModal').hidden", 'T-18A 1440 Esc 关闭导出弹窗'); await sleep(100);
+  const t18ExportClosed = await evaluate("({ hidden: document.getElementById('exportModal').hidden, activeExport: document.activeElement?.getAttribute?.('data-export') || '', inFinalize: !!document.activeElement?.closest?.('#finalizeCard') })");
+  check('T18.desktop-1440-finalize-export-enter-open-esc-focus-back', t18ExportModal.open && t18ExportModal.closeBtn &&
+    t18ExportModal.names.join('|') === 'research-dossier.md|run-bundle.json|trace.jsonl' &&
+    t18ExportModal.downloads.join('|') === 'research-dossier.md|run-bundle.json|trace.jsonl' &&
+    t18ExportClosed.hidden && t18ExportClosed.activeExport === 'finalize' && t18ExportClosed.inFinalize,
+    { t18ExportModal, t18ExportClosed });
+
+  // ---- T18.B 桌面 1440 空态：初始 Tab 顺序、工作台开关焦点返回与关闭后移出 Tab 顺序 ----
+  await load(1440, 900);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18DeskInitial = await evaluate(`({ firstId: document.activeElement?.id || '', btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnNewVisible: document.getElementById('btnNew').getBoundingClientRect().width > 0,
+    wbClosed: document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, resizerTabIndex: document.getElementById('wbResizer').tabIndex,
+    menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display, sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display, overflow: document.documentElement.scrollWidth - innerWidth })`);
+  await evaluate("document.getElementById('btnWbToggle').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("getComputedStyle(document.getElementById('workbench')).display !== 'none'", 'T-18A 桌面工作台打开'); await sleep(160);
+  const t18DeskOpen = await evaluate(`({ wbOpen: !document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, wbWidth: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+    btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, btnWbCloseVisible: document.getElementById('btnWbClose').getBoundingClientRect().width > 0, resizerTabIndex: document.getElementById('wbResizer').tabIndex,
+    toggleExpanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), toggleControls: document.getElementById('btnWbToggle').getAttribute('aria-controls') })`);
+  await evaluate("document.getElementById('btnWbClose').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("document.getElementById('app').classList.contains('wb-closed')", 'T-18A 桌面工作台关闭'); await sleep(160);
+  const t18DeskClosed = await evaluate(`({ activeId: document.activeElement?.id || '', wbClosed: document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, toggleExpanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, resizerTabIndex: document.getElementById('wbResizer').tabIndex })`);
+  let t18DeskLeak = 0;
+  for (let i = 0; i < 12; i++) {
+    await pressKey('Tab', 'Tab', 9);
+    if (await evaluate("Boolean(document.activeElement?.closest?.('#workbench'))")) t18DeskLeak++;
+  }
+  check('T18.desktop-1440-workbench-focus-return-closed-tab-index', t18DeskInitial.firstId === 'btnNew' && t18DeskInitial.btnNewVisible && t18DeskInitial.btnNewTabIndex === 0 &&
+    t18DeskInitial.wbClosed && t18DeskInitial.wbDisplay === 'none' && t18DeskInitial.btnWbCloseTabIndex === -1 && t18DeskInitial.resizerTabIndex === -1 &&
+    t18DeskInitial.menuDisplay === 'none' && t18DeskInitial.sideCloseDisplay === 'none' && t18DeskInitial.overflow <= 0 &&
+    t18DeskOpen.wbOpen && t18DeskOpen.wbDisplay !== 'none' && t18DeskOpen.wbWidth >= 300 && t18DeskOpen.btnWbCloseTabIndex === 0 && t18DeskOpen.btnWbCloseVisible && t18DeskOpen.resizerTabIndex === 0 &&
+    t18DeskOpen.toggleExpanded === 'true' && t18DeskOpen.toggleControls === 'workbench' &&
+    t18DeskClosed.activeId === 'btnWbToggle' && t18DeskClosed.wbClosed && t18DeskClosed.wbDisplay === 'none' && t18DeskClosed.toggleExpanded === 'false' &&
+    t18DeskClosed.btnWbCloseTabIndex === -1 && t18DeskClosed.resizerTabIndex === -1 && t18DeskLeak === 0,
+    { t18DeskInitial, t18DeskOpen, t18DeskClosed, t18DeskLeak });
+
+  // ---- T18.C 移动 640 / 320：抽屉 trap、Esc/关闭按钮/遮罩关闭与焦点返回、关闭后移出 Tab 顺序、连续 accept ----
+  for (const [w, h] of [[640, 640], [320, 640]]) {
+    await load(w, h);
+    await click('#btnLoadDemo');
+    await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", `T-18A ${w} 闸门`);
+    await sleep(180);
+    // 初始关闭态
+    await evaluate('document.body.focus()');
+    await pressKey('Tab', 'Tab', 9);
+    const t18mInit = await evaluate(`(() => {
+      const first = document.activeElement; const scrim = document.getElementById('scrim'); const menu = document.getElementById('btnMobileAgents');
+      return { firstId: first?.id || '', firstInSide: !!first?.closest?.('#sidebar'), firstInWb: !!first?.closest?.('#workbench'),
+        scrimShow: scrim.classList.contains('show'), scrimDisplay: getComputedStyle(scrim).display,
+        menuExpanded: menu.getAttribute('aria-expanded'), menuControls: menu.getAttribute('aria-controls'), menuLabel: menu.getAttribute('aria-label'), menuDisplay: getComputedStyle(menu).display, menuVisible: menu.getBoundingClientRect().width > 0,
+        sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display,
+        sidebarOpen: document.getElementById('sidebar').classList.contains('open'), wbOpen: document.getElementById('workbench').classList.contains('open'), overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    const t18mRawInit = await evaluate(t18RawDrawerExpr);
+    check(`T18.${w}-mobile-initial-closed-drawers-tab-order`, t18mInit.firstId === 'btnMobileAgents' && !t18mInit.firstInSide && !t18mInit.firstInWb &&
+      !t18mInit.scrimShow && t18mInit.scrimDisplay === 'none' && !t18mInit.sidebarOpen && !t18mInit.wbOpen &&
+      t18mInit.menuExpanded === 'false' && t18mInit.menuControls === 'sidebar' && t18mInit.menuLabel === '打开 Agent 列表与导航' && ['flex', 'inline-flex'].includes(t18mInit.menuDisplay) && t18mInit.menuVisible &&
+      ['flex', 'inline-flex'].includes(t18mInit.sideCloseDisplay) && t18mInit.overflow <= 0 &&
+      t18mRawInit.sidebar.length >= 2 && t18mRawInit.sidebar.every((x) => x.tabIndex === -1) &&
+      t18mRawInit.workbench.length >= 4 && t18mRawInit.workbench.every((x) => x.tabIndex === -1),
+      { t18mInit, t18mRawInit });
+
+    // 工作台抽屉：键盘打开 → 初始焦点/属性/遮罩 → Shift+Tab 回绕 + 正向整循环 trap
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台打开`);
+    await sleep(320);
+    const t18mWbOpen = await evaluate(t18DrawerStateExpr);
+    const t18mWbFocus = await evaluate(`(() => {
+      const c = document.getElementById('workbench');
+      window.__t18WbFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
+        const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
+      });
+      const active = document.activeElement;
+      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.tabIndex >= 0) };
+    })()`);
+    await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
+    const t18mWbShift = await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
+    const t18mWbSeq = [];
+    for (let i = 0; i <= t18mWbFocus.count; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      t18mWbSeq.push(await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })"));
+    }
+    const Lwb = t18mWbFocus.count; const kwb = t18mWbFocus.activeIdx;
+    const t18mWbTrapOk = Lwb >= 4 && kwb >= 0 &&
+      t18mWbShift.inside && t18mWbShift.idx === (kwb - 1 + Lwb) % Lwb &&
+      t18mWbSeq.length === Lwb + 1 && t18mWbSeq.every((x, i) => x.inside && x.idx === (kwb + i) % Lwb) &&
+      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.ids.includes('wbtab-evidence') && t18mWbFocus.allTabIndexOk;
+    const t18mWbOpenOk = t18mWbOpen.wbOpen && t18mWbOpen.active.id === 'btnWbClose' && t18mWbOpen.active.inWorkbench && t18mWbOpen.active.label === '收起工作台' &&
+      t18mWbOpen.toggleExpanded === 'true' && t18mWbOpen.toggleControls === 'workbench' &&
+      t18mWbOpen.scrimShow && t18mWbOpen.scrimVisible && t18mWbOpen.scrimCovers &&
+      t18mWbOpen.wbRect.left >= -1 && t18mWbOpen.wbRect.right <= w + 1 && t18mWbOpen.wbRect.width > 0 && t18mWbOpen.wbRect.width <= 371 &&
+      !t18mWbOpen.sidebarOpen && t18mWbOpen.menuExpanded === 'false' && t18mWbOpen.overflow <= 0;
+    check(`T18.${w}-workbench-drawer-open-focus-trap-attrs`, t18mWbOpenOk && t18mWbTrapOk, { t18mWbOpen, t18mWbFocus, t18mWbShift, t18mWbSeq: t18mWbSeq.slice(0, 8), Lwb, kwb, t18mWbTrapOk });
+
+    // 抽屉内切换 tab：焦点保持所选 tab 且在抽屉内
+    await evaluate("document.getElementById('wbtab-evidence').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') === 'evidence'", `T-18A ${w} 抽屉切证据`);
+    await sleep(100);
+    const t18mTabEv = await evaluate("({ activeId: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#workbench'), selected: document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') })");
+    await evaluate("document.getElementById('wbtab-gate').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') === 'gate'", `T-18A ${w} 抽屉切回闸门`);
+    await sleep(100);
+    const t18mTabGate = await evaluate("({ activeId: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#workbench'), selected: document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') })");
+    check(`T18.${w}-workbench-drawer-tab-switch-focus-inside`, t18mTabEv.activeId === 'wbtab-evidence' && t18mTabEv.inside && t18mTabEv.selected === 'evidence' &&
+      t18mTabGate.activeId === 'wbtab-gate' && t18mTabGate.inside && t18mTabGate.selected === 'gate', { t18mTabEv, t18mTabGate });
+
+    // Esc 关闭：焦点回开关、遮罩隐藏、关闭抽屉移出 Tab 顺序、关闭后 Tab 不泄漏（含 finding 头键盘重渲染后仍 -1）
+    await evaluate("document.getElementById('btnWbClose').focus()");
+    await pressKey('Escape', 'Escape', 27);
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} Esc 关工作台`);
+    await sleep(160);
+    const t18mWbEsc = await evaluate(t18DrawerStateExpr);
+    const t18mRawAfterWbEsc = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    let t18mWbLeak = 0;
+    for (let i = 0; i < 12; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      const r = await evaluate("({ s: !!document.activeElement?.closest?.('#sidebar'), w: !!document.activeElement?.closest?.('#workbench') })");
+      if (r.s || r.w) t18mWbLeak++;
+    }
+    await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    if (await evaluate(`Boolean(document.querySelector('.finding[data-finding="${t18First}"] .finding-body'))`)) {
+      await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    }
+    const t18mRawAfterToggle = await evaluate(t18RawDrawerExpr);
+    const t18mWbEscOk = t18mWbEsc.wbOpen === false && !t18mWbEsc.sidebarOpen && t18mWbEsc.active.id === 'btnWbToggle' &&
+      t18mWbEsc.toggleExpanded === 'false' && t18mWbEsc.scrimShow === false && t18mWbEsc.scrimVisible === false &&
+      t18mRawAfterWbEsc.workbench.every((x) => x.tabIndex === -1) && t18mRawAfterWbEsc.sidebar.every((x) => x.tabIndex === -1) &&
+      t18mRawAfterToggle.workbench.every((x) => x.tabIndex === -1) && t18mWbLeak === 0;
+    check(`T18.${w}-workbench-esc-close-focus-return-no-tab-leak`, t18mWbEscOk, { t18mWbEsc, t18mRawAfterWbEsc, t18mWbLeak, t18mRawAfterToggle });
+
+    // 关闭按钮与真实遮罩点击关闭均返回焦点到开关，且抽屉移出 Tab 顺序
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台重开 1`); await sleep(240);
+    const t18mWbReopen = await evaluate(t18DrawerStateExpr);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 关闭按钮关工作台`); await sleep(160);
+    const t18mWbBtnClose = await evaluate(t18DrawerStateExpr);
+    const t18mRawWbBtn = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台重开 2`); await sleep(280);
+    const t18mWbScrimPt = await t18ClickScrim();
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 遮罩关工作台`); await sleep(160);
+    const t18mWbScrim = await evaluate(t18DrawerStateExpr);
+    const t18mRawWbScrim = await evaluate(t18RawDrawerExpr);
+    const t18mWbCloseOk = t18mWbReopen.active.id === 'btnWbClose' && t18mWbReopen.active.inWorkbench &&
+      t18mWbBtnClose.wbOpen === false && t18mWbBtnClose.active.id === 'btnWbToggle' && t18mWbBtnClose.toggleExpanded === 'false' && !t18mWbBtnClose.scrimShow &&
+      t18mRawWbBtn.workbench.every((x) => x.tabIndex === -1) &&
+      !!t18mWbScrimPt && t18mWbScrim.wbOpen === false && t18mWbScrim.active.id === 'btnWbToggle' && t18mWbScrim.toggleExpanded === 'false' && t18mWbScrim.scrimShow === false && t18mWbScrim.scrimVisible === false &&
+      t18mRawWbScrim.workbench.every((x) => x.tabIndex === -1) && !t18mWbScrim.sidebarOpen;
+    check(`T18.${w}-workbench-closebtn-scrim-close-focus-return`, t18mWbCloseOk, { t18mWbReopen, t18mWbBtnClose, t18mWbScrimPt, t18mWbScrim, t18mRawWbBtn: t18mRawWbBtn.workbench, t18mRawWbScrim: t18mRawWbScrim.workbench });
+
+    // 侧栏抽屉：☰ 打开 → 焦点入关闭按钮、aria-expanded/名称/controls、遮罩、trap
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏打开`); await sleep(320);
+    const t18mSideOpen = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideOpen = await evaluate(t18RawDrawerExpr);
+    const t18mSideFocus = await evaluate(`(() => {
+      const c = document.getElementById('sidebar');
+      window.__t18SideFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
+        const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
+      });
+      const active = document.activeElement;
+      return { count: window.__t18SideFocus.length, activeIdx: window.__t18SideFocus.indexOf(active), ids: window.__t18SideFocus.map((el) => el.id || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18SideFocus.every((el) => el.tabIndex >= 0) };
+    })()`);
+    await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
+    const t18mSideShift = await evaluate("({ idx: window.__t18SideFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#sidebar'), id: document.activeElement?.id || '' })");
+    const t18mSideSeq = [];
+    for (let i = 0; i <= t18mSideFocus.count; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      t18mSideSeq.push(await evaluate("({ idx: window.__t18SideFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#sidebar'), id: document.activeElement?.id || '' })"));
+    }
+    const Ls = t18mSideFocus.count; const ks = t18mSideFocus.activeIdx;
+    const t18mSideTrapOk = Ls >= 2 && ks >= 0 &&
+      t18mSideShift.inside && t18mSideShift.idx === (ks - 1 + Ls) % Ls &&
+      t18mSideSeq.length === Ls + 1 && t18mSideSeq.every((x, i) => x.inside && x.idx === (ks + i) % Ls) &&
+      t18mSideFocus.ids.includes('btnSideClose') && t18mSideFocus.ids.includes('btnNew') && t18mSideFocus.allTabIndexOk;
+    const t18mSideOpenOk = t18mSideOpen.sidebarOpen && t18mSideOpen.active.id === 'btnSideClose' && t18mSideOpen.active.inSidebar && t18mSideOpen.active.label === '关闭 Agent 列表与导航' &&
+      t18mSideOpen.menuExpanded === 'true' && t18mSideOpen.menuLabel === '关闭 Agent 列表与导航' && t18mSideOpen.menuControls === 'sidebar' &&
+      t18mSideOpen.toggleExpanded === 'false' && t18mSideOpen.scrimShow && t18mSideOpen.scrimVisible && t18mSideOpen.scrimCovers &&
+      !t18mSideOpen.wbOpen && t18mSideOpen.sidebarRect.left >= -1 && t18mSideOpen.sidebarRect.right <= w + 1 && t18mSideOpen.sidebarRect.width > 0 && t18mSideOpen.sidebarRect.width <= 287 &&
+      t18mSideOpen.overflow <= 0 && t18mRawSideOpen.workbench.every((x) => x.tabIndex === -1) &&
+      t18mRawSideOpen.sidebar.every((x) => x.tabIndex >= 0);
+    check(`T18.${w}-sidebar-drawer-open-focus-trap-attrs`, t18mSideOpenOk && t18mSideTrapOk, { t18mSideOpen, t18mSideFocus, t18mSideShift, t18mSideSeq, Ls, ks, t18mSideTrapOk, rawSideOpen: t18mRawSideOpen.sidebar });
+
+    // Esc 关闭侧栏：焦点回 ☰、aria-expanded/label/controls 同步、遮罩隐藏、关闭后移出 Tab 顺序且 Tab 不泄漏
+    await evaluate("document.getElementById('btnNew').focus()");
+    await pressKey('Escape', 'Escape', 27);
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} Esc 关侧栏`); await sleep(160);
+    const t18mSideEsc = await evaluate(t18DrawerStateExpr);
+    const t18mRawAfterSideEsc = await evaluate(t18RawDrawerExpr);
+    const t18mSideLeakIds = [];
+    let t18mSideLeak = 0;
+    for (let i = 0; i < 12; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      const r = await evaluate("({ s: !!document.activeElement?.closest?.('#sidebar'), w: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
+      t18mSideLeakIds.push(r.id);
+      if (r.s || r.w) t18mSideLeak++;
+    }
+    const t18mSideEscOk = t18mSideEsc.sidebarOpen === false && !t18mSideEsc.wbOpen && t18mSideEsc.active.id === 'btnMobileAgents' &&
+      t18mSideEsc.menuExpanded === 'false' && t18mSideEsc.menuLabel === '打开 Agent 列表与导航' && t18mSideEsc.menuControls === 'sidebar' &&
+      t18mSideEsc.scrimShow === false && t18mSideEsc.scrimVisible === false &&
+      t18mRawAfterSideEsc.sidebar.every((x) => x.tabIndex === -1) && t18mRawAfterSideEsc.workbench.every((x) => x.tabIndex === -1) &&
+      t18mSideLeakIds[0] === 'btnWbToggle' && t18mSideLeak === 0;
+    check(`T18.${w}-sidebar-esc-close-focus-return-no-tab-leak`, t18mSideEscOk, { t18mSideEsc, t18mSideLeakIds, t18mSideLeak, rawSide: t18mRawAfterSideEsc.sidebar, rawWb: t18mRawAfterSideEsc.workbench });
+
+    // 侧栏关闭按钮与真实遮罩点击关闭
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏重开 1`); await sleep(240);
+    const t18mSideReopen = await evaluate(t18DrawerStateExpr);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 关闭按钮关侧栏`); await sleep(160);
+    const t18mSideBtnClose = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideBtn = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏重开 2`); await sleep(280);
+    const t18mSideScrimPt = await t18ClickScrim();
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 遮罩关侧栏`); await sleep(160);
+    const t18mSideScrim = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideScrim = await evaluate(t18RawDrawerExpr);
+    const t18mSideCloseOk = t18mSideReopen.active.id === 'btnSideClose' && t18mSideReopen.active.inSidebar &&
+      t18mSideBtnClose.sidebarOpen === false && t18mSideBtnClose.active.id === 'btnMobileAgents' && t18mSideBtnClose.menuExpanded === 'false' && !t18mSideBtnClose.scrimShow &&
+      t18mRawSideBtn.sidebar.every((x) => x.tabIndex === -1) &&
+      !!t18mSideScrimPt && t18mSideScrim.sidebarOpen === false && t18mSideScrim.active.id === 'btnMobileAgents' && t18mSideScrim.menuExpanded === 'false' && t18mSideScrim.menuLabel === '打开 Agent 列表与导航' && t18mSideScrim.scrimShow === false && t18mSideScrim.scrimVisible === false &&
+      t18mRawSideScrim.sidebar.every((x) => x.tabIndex === -1) && t18mRawSideScrim.workbench.every((x) => x.tabIndex === -1) && !t18mSideScrim.wbOpen;
+    check(`T18.${w}-sidebar-closebtn-scrim-close-focus-return`, t18mSideCloseOk, { t18mSideReopen, t18mSideBtnClose, t18mSideScrimPt, t18mSideScrim, rawSideBtn: t18mRawSideBtn.sidebar, rawSideScrim: t18mRawSideScrim.sidebar });
+
+    // 移动端连续 accept：焦点逐条下移，最后落定稿导出按钮
+    await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('accept', t18First))}).focus()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor(`document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status') === 'resolved'`, `T-18A ${w} 接受 1`);
+    await sleep(160);
+    const t18mAccept1 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, statusNext: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Second}"] .finding-body') }; })()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor(`document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status') === 'resolved'`, `T-18A ${w} 接受 2`);
+    await sleep(160);
+    const t18mAccept2 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, statusNext: document.querySelector('.finding[data-finding="${t18Third}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Third}"] .finding-body') }; })()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("Boolean(document.getElementById('finalizeCard'))", `T-18A ${w} 定稿卡`);
+    await sleep(200);
+    const t18mAccept3 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeTag: el?.tagName || '', activeDataExport: el?.getAttribute?.('data-export') || '', inFinalize: !!el?.closest?.('#finalizeCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, openBlockerFindings: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, openActionBtns: document.querySelectorAll('#gateCard .f-actions [data-gate-action]').length, statusChip: document.getElementById('statusChip').textContent.trim(), toast: document.getElementById('toast').textContent.trim(), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+    const t18mRawAccept = await evaluate(t18RawDrawerExpr);
+    const t18mAcceptOk = t18mAccept1.activeAction === 'accept' && t18mAccept1.activeFinding === t18Second && t18mAccept1.inGate && t18mAccept1.rectOk && t18mAccept1.inView && t18mAccept1.statusNext === 'open' && t18mAccept1.nextExpanded &&
+      t18mAccept2.activeAction === 'accept' && t18mAccept2.activeFinding === t18Third && t18mAccept2.inGate && t18mAccept2.rectOk && t18mAccept2.inView && t18mAccept2.statusNext === 'open' && t18mAccept2.nextExpanded &&
+      t18mAccept3.activeTag === 'BUTTON' && t18mAccept3.activeDataExport === 'finalize' && t18mAccept3.inFinalize && t18mAccept3.rectOk && t18mAccept3.inView &&
+      t18mAccept3.openBlockerFindings === 0 && t18mAccept3.openActionBtns === 0 && t18mAccept3.statusChip.includes('可定稿') && t18mAccept3.toast === '人工闸门已完成：阻断项已全部处理' &&
+      t18mAccept3.overflow <= 0 && t18mRawAccept.sidebar.every((x) => x.tabIndex === -1) && t18mRawAccept.workbench.every((x) => x.tabIndex === -1);
+    check(`T18.${w}-gate-accept-chain-focus-next-then-finalize-export`, t18mAcceptOk, { t18mAccept1, t18mAccept2, t18mAccept3, rawAccept: { side: t18mRawAccept.sidebar, wb: t18mRawAccept.workbench } });
+  }
+
+  // ---- T18.D 断点 1023（移动抽屉）/ 1024（桌面侧栏可 Tab） ----
+  await load(1023, 768);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1023Init = await evaluate(`({ firstId: document.activeElement?.id || '', menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display, menuVisible: document.getElementById('btnMobileAgents').getBoundingClientRect().width > 0, sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display, btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnSideCloseTabIndex: document.getElementById('btnSideClose').tabIndex, overflow: document.documentElement.scrollWidth - innerWidth })`);
+  await evaluate("document.getElementById('btnMobileAgents').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("document.getElementById('sidebar').classList.contains('open')", 'T-18A 1023 侧栏打开'); await sleep(200);
+  const t18Bp1023Open = await evaluate(t18DrawerStateExpr);
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1023Tab = await evaluate("({ id: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#sidebar') })");
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor("!document.getElementById('sidebar').classList.contains('open')", 'T-18A 1023 侧栏关闭'); await sleep(160);
+  const t18Bp1023Closed = await evaluate(t18DrawerStateExpr);
+  const t18Bp1023ClosedRaw = await evaluate(t18RawDrawerExpr);
+  check('T18.breakpoint-1023-mobile-drawer-contract', t18Bp1023Init.firstId === 'btnMobileAgents' && ['flex', 'inline-flex'].includes(t18Bp1023Init.menuDisplay) && t18Bp1023Init.menuVisible && ['flex', 'inline-flex'].includes(t18Bp1023Init.sideCloseDisplay) &&
+    t18Bp1023Init.btnNewTabIndex === -1 && t18Bp1023Init.btnSideCloseTabIndex === -1 && t18Bp1023Init.overflow <= 0 &&
+    t18Bp1023Open.sidebarOpen && t18Bp1023Open.active.id === 'btnSideClose' && t18Bp1023Open.active.inSidebar && t18Bp1023Open.menuExpanded === 'true' && t18Bp1023Open.scrimShow &&
+    t18Bp1023Tab.id === 'btnNew' && t18Bp1023Tab.inside &&
+    !t18Bp1023Closed.sidebarOpen && t18Bp1023Closed.active.id === 'btnMobileAgents' && t18Bp1023Closed.menuExpanded === 'false' && !t18Bp1023Closed.scrimShow &&
+    t18Bp1023ClosedRaw.sidebar.every((x) => x.tabIndex === -1),
+    { t18Bp1023Init, t18Bp1023Open, t18Bp1023Tab, t18Bp1023Closed, rawSide: t18Bp1023ClosedRaw.sidebar });
+
+  await load(1024, 768);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1024 = await evaluate(`(() => {
+    const side = document.getElementById('sidebar'); const sr = side.getBoundingClientRect();
+    const menu = document.getElementById('btnMobileAgents'); const sc = document.getElementById('btnSideClose');
+    return { firstId: document.activeElement?.id || '', menuDisplay: getComputedStyle(menu).display, menuVisible: menu.getBoundingClientRect().width > 0, sideCloseDisplay: getComputedStyle(sc).display,
+      btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnNewVisible: document.getElementById('btnNew').getBoundingClientRect().width > 0, sidebarOpen: side.classList.contains('open'), sidebarVisible: sr.width > 0 && sr.left >= -1,
+      appClosed: document.getElementById('app').classList.contains('wb-closed'), btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, scrimShow: document.getElementById('scrim').classList.contains('show'), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check('T18.breakpoint-1024-desktop-sidebar-tabbable', t18Bp1024.firstId === 'btnNew' && t18Bp1024.btnNewVisible && t18Bp1024.btnNewTabIndex === 0 &&
+    t18Bp1024.menuDisplay === 'none' && !t18Bp1024.menuVisible && t18Bp1024.sideCloseDisplay === 'none' &&
+    !t18Bp1024.sidebarOpen && t18Bp1024.sidebarVisible && t18Bp1024.appClosed && t18Bp1024.btnWbCloseTabIndex === -1 && !t18Bp1024.scrimShow && t18Bp1024.overflow <= 0,
+    t18Bp1024);
 
   // ================= T-13 汇总：字阶 / 间距 / 图标清单 / 去嵌套 =================
   const observedTypoSizes = [...t13.typoSizes].map(Number).sort((a, b) => a - b);

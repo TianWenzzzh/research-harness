@@ -22,6 +22,8 @@
 
 > **T-17E 最终三栏复验重建（2026-12-18 · 替代已丢失的 `98dda64` · 基于 main `0c14a11`）**：从 `0c14a11` 新建分支 `redteam/t-17e-final-rebuild`（仅改 `tests/redteam/` 与 `docs/qa/`），按 `0c14a11` 实际实现逐项重建最终三栏复验，**不沿用旧 `694b27e` 319 项作最终版本**，最终 **337 项**全绿：`g1-findings-repro.mjs` **15/15**、`g1-ui-chrome.redteam.mjs` **337/337**、全量 Node **178/178**、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 117，0 命中）、`release_smoke.mjs` **46/46**、`release/study-agent.html` **579,318 bytes / SHA-256 `37dfbf2dd9d69e274d3a382234369829fd13d16e803b44f5a99cc90d0f4e6288`** 与 main 一致。**findings 0 blocker / 0 major / 0 minor，T-17 红队通过**；详见 **§16**。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-18A 复验更新（2026-12-18 · `feat/t-18a-gate-polish` @ `9379c88` · PR #52）**：红队从 `9379c88` 切出 `redteam/t-18a-gate-polish`，cherry-pick T-17E 最终重建提交 `ed68f05` 纳入重建 **337 项**基线，按 T-18A 验收项新增 33 项独立断言后共 **370 项**：`g1-ui-chrome.redteam.mjs` **370/370 全绿**（保留原 337 项不删弱）、`g1-findings-repro.mjs` **15/15**、Node 测试 **182/182**（含 T-18A 4 项单测）、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 119，0 命中）、`release_smoke.mjs` **48/48**、`build.mjs` 重建 **588,191 bytes / SHA-256 `bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64`** 与提交 `9379c88` 一致。**旧 290 项脚本异常已复现并定位**：工程所跑为 `main@0c14a11` 的 `tests/redteam/g1-ui-chrome.redteam.mjs`（3163 行 / 290 项，sha256 `c7ccad12…c442`），与重建 337 项（现 370 项）版本不一致；旧脚本对 main release 为 **284/290**、对 T-18A release 为 **285/290**，5 项失败均为 T-17A 三栏改造后的过期断言（非产品回归），已在本次同步更新、不另立任务；详见 **§17**。**本轮 findings：0 blocker / 0 major / 0 minor**（1 条非阻断观察见 §17.4）。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1374,3 +1376,117 @@ $ node scripts/release_smoke.mjs
 - **红队侧结论**：main `0c14a11` 的最终三栏实现满足 T-17 最终验收卡与全部保留规则；重建后的 **337/337** 全绿、`g1-findings-repro` 15/15、Node 178/178、`check`/`privacy` 通过、release 579,318 B / SHA-256 `37dfbf2d…6288` 与 main 一致、`release_smoke` 46/46。**T-17 红队通过**（T-17 范围内无剩余 blocker/major/minor）。
 - **替代口径**：本记录替代已丢失的 `98dda64`；交付分支为 `redteam/t-17e-final-rebuild`（基于 `0c14a11`），不沿用旧 `694b27e` 319 项作最终版本，不以旧内容覆盖最终实现。
 - **口径不变**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；§14.5 的数据覆盖边界与无障碍人工走查未覆盖项仍然有效；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 17. T-18A 复验记录（闸门键盘/焦点收尾与移动抽屉 focus trap · `feat/t-18a-gate-polish` @ `9379c88` · PR #52）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`，未改产品代码、`tests/unit/`、`design/`）  
+> 分支：`redteam/t-18a-gate-polish`（从 `9379c8887879cb140481365a61d8f536e86ba325` 切出，并 cherry-pick T-17E 最终重建提交 `ed68f0591c2607d7141f7e16b00f5b0c8ac914e4` 纳入 337 项基线；本分支也承载 T-17E 重建内容）  
+> 验收对象：PR #52 `feat/t-18a-gate-polish` @ `9379c88`；`release/study-agent.html` 588,191 bytes / SHA-256 `bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64`（`git show 9379c88:release/study-agent.html | sha256sum` 一致，`build.mjs` 重建一致）。  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开 `release/study-agent.html`）。  
+> 口径：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动检查/Chrome 脚本通过不等于无障碍合规或用户可用。
+
+### 17.1 工程反馈「旧红队 Chrome 脚本 285/290」异常核查
+
+- **脚本确认**：工程所跑是 `main@0c14a11` 上的旧脚本 `tests/redteam/g1-ui-chrome.redteam.mjs`（**3163 行 / 290 项**，SHA-256 `c7ccad12a96dbe668c2ec729247fde302b47510d221cd4f7e0e69efadb31c442`），**不是**红队从 `0c14a11` 重建的 337 项版本（本分支纳入后扩至 **370 项**，同路径但内容/哈希不同）。
+- **复现（真实 Chrome，只读旧脚本副本 + `--html` 指向两版 release）**：
+
+```text
+旧 290 脚本 @ main@0c14a11 vs main release(0c14a11) 37dfbf2d…6288：
+  total 290 / passed 284 / failed 6
+  failedIds:
+    B.keyboard-gate-tab-enter-accept
+    B.wg102-1366-compact-summary-112-first-finding-actions-visible
+    B.wg102-1366-jump-offset-actual-sticky+8
+    C.wg101-320-jump-fixed-bar-collapses-summary-offset8-title-actions-visible
+    C.wg101-320-jump-summary-item-collapses-offset8-title-actions-visible
+    T15.evidence-stream-finding-summary-default-collapsed-truth
+
+旧 290 脚本 @ main@0c14a11 vs T-18A release(9379c88) bc424cf2…7e64：
+  total 290 / passed 285 / failed 5
+  failedIds:
+    B.wg102-1366-compact-summary-112-first-finding-actions-visible
+    B.wg102-1366-jump-offset-actual-sticky+8
+    C.wg101-320-jump-fixed-bar-collapses-summary-offset8-title-actions-visible
+    C.wg101-320-jump-summary-item-collapses-offset8-title-actions-visible
+    T15.evidence-stream-finding-summary-default-collapsed-truth
+```
+
+- **结论**：工程反馈的 **285/290（main 基线 284/290）与 5 项失败完全复现**。5 项均位于旧脚本（`main@0c14a11` 版）**第 1829、1854、2100、2111、2965 行**，是 T-17A 三栏改造前的过期断言（仍假设决定动作/首个动作位于中栏 finding 流内、跳转后摘要折叠与偏移按旧两栏计算；T-17A 已把动作迁至右栏 `.gate-decision-item .f-actions`、并将 1440 左栏改为 4 主张默认折叠），**不是 T-18A 产品回归**。第 6 项 `B.keyboard-gate-tab-enter-accept` 在 main release 上失败，在 T-18A release 上通过，正是 T-18A 闸门键盘/焦点收尾修复带来的改善。
+- **处置决定：本次同步更新，不另立任务**。T-17E 最终重建提交 `ed68f05`（将 main 290 项按 T-17 最终实现更新/重建为 337 项，且在 main 337/337）已 cherry-pick 进本分支；本次再在其上新增 33 项 T-18A 断言至 370 项，并全绿。**工程复验请运行本分支 `tests/redteam/g1-ui-chrome.redteam.mjs`（370 项），不要再用 main 上的旧 290 项脚本作为 T-18A 口径**；旧 290 脚本不应删除或弱化，保留在 main 作为历史基线。
+
+### 17.2 T-18A 独立断言覆盖与实测（370 = 保留 337 + 新增 33）
+
+- **断言结构**：保留 337 项旧断言不变（逐项核对 ID 全部存在且 PASS），新增 33 项 `T18.*`：桌面 1440（14 项）、移动 640/320（各 9 项）、断点 1023/1024（2 项）。新增断言不依赖产品源码字符串匹配，全部通过真实 Chrome/CDP 键盘/鼠标事件与 DOM/AX 实测。
+- **实现位置（只读核对，未修改）**：动作 `aria-label` 与 `actionCtx` `src/ui/app.js:1272-1278`；`#gateText aria-describedby="gateHint"` 与 label/placeholder `src/ui/app.js:1284-1286`；动态提示 `updateGateConfirmState` `src/ui/app.js:3545-3560`；`trapTabKey`/`setDrawerTabOrder`/`syncDrawerAccessibility`/`focusInDrawer`/`restoreDrawerFocus` `src/ui/app.js:2065-2141`；`openMobileDrawer`/`closeMobileDrawers` `src/ui/app.js:2160-2191`；`closeGateForm`/`focusGateNext` `src/ui/app.js:2737-2774`；finding 头重渲染后焦点保持 `src/ui/app.js:3230-3243`；keydown Tab/Esc `src/ui/app.js:3462-3488`；抽屉/遮罩监听 `src/ui/app.js:3508-3516`；`#btnSideClose` `src/ui/template.html:23`、☰ `aria-expanded/aria-controls` `src/ui/template.html:41`、`.side-close` 桌面隐藏/≤1023 显示 `src/ui/styles.css:76,834`。
+
+| 验收项 | 独立实测（Redteam，真实 Chrome/CDP） | 结果 |
+|---|---|---|
+| 1440 闸门 Tab 顺序与焦点可见 | `T18.desktop-1440-gate-tab-order-heads-then-actions-visible`：收起首条 `fnd-003` 展开体后从 finding 头起真实 Tab 10 次，落点依次为头 `fnd-004 → fnd-005 → fnd-001 → fnd-002`，再为 `accept/rewrite/ignore@fnd-003`、`accept/rewrite/ignore@fnd-004`；全部在 `#gateCard` 内、`rect>0`、位于视口内、`outline: solid ≥2px`；`finding-head` 键盘 Enter 展开/收起保持焦点且 `aria-expanded`/`aria-controls="fb-<id>"` 与 body 同步（`T18.desktop-1440-finding-head-enter-toggle-focus-retained`）；1440 空态初始 Tab 落 `btnNew`，移动端初始 Tab 落 `btnMobileAgents` | **通过** |
+| 闸门 9 个动作 aria-label 精确唯一 + AX 名称 | `T18.desktop-1440-gate-actions-labels-order-unique` + `T18.desktop-1440-gate-action-ax-names-match-context`：顺序与 truth 一致（`fnd-003/004/005` 各 `accept/rewrite/ignore`），9 个标签精确为 `接受修改：过度推断（clm-011）`、`手动改写：过度推断（clm-011）`、`带理由忽略：过度推断（clm-011）`、`接受修改：过度推断（clm-012）`、…、`接受修改：无依据（clm-012）`、`手动改写：无依据（clm-012）`、`带理由忽略：无依据（clm-012）`，`new Set=9` 唯一；可见文本保持「接受修改/手动改写/带理由忽略」；CDP `Accessibility.getPartialAXTree` 9/9 为 `role=button`、计算名称与 `aria-label` 完全一致 | **通过** |
+| `#gateText` 的 aria-describedby 与忽略/改写表单 | `T18.desktop-1440-ignore-form-focus-aria-describedby-guard` / `T18.desktop-1440-rewrite-form-aria-cancel-returns-trigger` / `T18.desktop-1440-ignore-form-tab-order-esc-returns-trigger`：打开后焦点入 `#gateText`；`aria-describedby="gateHint"`；AX 计算名=可见 label（忽略/改写各自文案），AX description=当前动态 hint——空值时忽略 `内容不能为空：请填写忽略理由后确认。`、改写 `内容不能为空：请输入改写后的主张文本。`，非空后分别切为 `理由不能为空；人工覆盖不等同于系统通过。` / `保存后将按人工文本修订草稿并写入运行轨迹。`；空格理由仍禁用、非空启用；Tab 依次「取消 → 确认」；Esc（含焦点在确认按钮上）与 Tab→取消→Enter 均关闭表单，焦点精确返回原触发按钮（`ignore`/`rewrite` + `fnd-003`），finding/decision 仍为 open 且无 record | **通过** |
+| 连续 accept 焦点落到下一条开放 blocker 或定稿导出 | 1440 三项 `T18.desktop-1440-accept-first-focus-next-open-blocker` / `-second-` / `-last-focus-finalize-export`，以及 640/320 `T18.{w}-gate-accept-chain-focus-next-then-finalize-export`：逐次 Enter 接受后 `fnd-003→resolved` 焦点至 `accept@fnd-004`（下一条展开且可见）、`fnd-004→resolved` 焦点至 `accept@fnd-005`、`fnd-005→resolved` 焦点至 `#finalizeCard [data-export="finalize"]`（文本「查看导出清单」，在视口内）；状态 chip `可定稿 · 阻断已解除`，open blocker 0、开放动作按钮 0，toast `人工闸门已完成：阻断项已全部处理`，溢出 0。截图/导出回归：1440 对该按钮 Enter 打开导出弹窗，三文件 `research-dossier.md`/`run-bundle.json`/`trace.jsonl` 与 `data-download` 齐全，Esc 关闭后焦点回到 `#finalizeCard [data-export]`（`T18.desktop-1440-finalize-export-enter-open-esc-focus-back`） | **通过** |
+| 移动工作台/侧栏抽屉 focus trap 与完整循环 | 640/320 `T18.{w}-workbench-drawer-open-focus-trap-attrs`、`T18.{w}-sidebar-drawer-open-focus-trap-attrs`：初始 ☰ `aria-expanded=false`/`aria-controls=sidebar`/label `打开 Agent 列表与导航`；Enter 打开工作台→焦点 `#btnWbClose`（在抽屉内，`aria-label=收起工作台`），`#btnWbToggle aria-expanded=true`；打开侧栏→焦点 `#btnSideClose`（在侧栏内），☰ `aria-expanded=true`/label `关闭 Agent 列表与导航`/controls 保持 `sidebar`；遮罩 `.show` 可见并铺满视口；抽屉宽度 640/320 分别 370/294.39（工作台）、286/268.8（侧栏）在视口内；trap 全量验证：工作台 26 个可聚焦元素（Shift+Tab 从首个回绕到 idx25，再正向 27 次依次 `(k+i)%26` 全在抽屉内），侧栏 2 个元素 `btnSideClose, btnNew` 循环回绕；抽屉内 Enter 切 tab 后焦点保持 `wbtab-evidence` / `wbtab-gate`（`T18.{w}-workbench-drawer-tab-switch-focus-inside`） | **通过** |
+| Esc / 关闭按钮 / 遮罩关闭与焦点返回、关闭移出 Tab 顺序 | 640/320 `T18.{w}-workbench-esc-close-focus-return-no-tab-leak` / `-workbench-closebtn-scrim-close-focus-return` / `-sidebar-esc-close-focus-return-no-tab-leak` / `-sidebar-closebtn-scrim-close-focus-return`：Esc、关闭按钮 Enter、CDP 真实鼠标点击遮罩（`elementFromPoint` 命中 `#scrim`：工作台 640/320 均 `(2,320)`，侧栏 `(286,320)`/`(270,320)`）三种关闭均生效；关闭后焦点回 `#btnWbToggle` / `#btnMobileAgents`，`aria-expanded`/label/controls 同步复位，遮罩隐藏；关闭抽屉内全部候选可聚焦元素（含 `wbResizer`、tabs、panel 内 summary/button）`tabIndex=-1`；关闭后 12 次 Tab（移动工作台/侧栏）无任何落点在抽屉内，finding 头重渲染后仍全部 `-1`；整条 accept 链触发 `renderAll` 后抽屉仍全部 `-1`。桌面 1440 `T18.desktop-1440-workbench-focus-return-closed-tab-index`：初始 `btnNew tabIndex=0`、工作台关闭 `btnWbClose/resizer=-1` 且 `display:none`；打开后 `btnWbClose/resizer=0` 宽度 ≥300；关闭按钮 Enter 后焦点回 `#btnWbToggle`、`aria-expanded=false`、12 次 Tab 不进入工作台 | **通过** |
+| 移动断点 1023 / 1024 | `T18.breakpoint-1023-mobile-drawer-contract`：1023 时 ☰ 与 `#btnSideClose` 可见、关闭态侧栏 `btnNew/btnSideClose tabIndex=-1`、首个 Tab 落 ☰；Enter 开侧栏焦点 `btnSideClose`，Tab 到 `btnNew`（trap 内），Esc 关闭焦点回 ☰ 且 `-1`。`T18.breakpoint-1024-desktop-sidebar-tabbable`：1024 时 ☰ 与 `btnSideClose display:none`、侧栏布局可见且首个 Tab 落 `btnNew`（`tabIndex=0`），工作台关闭 `btnWbClose=-1`、无遮罩、溢出 0 | **通过** |
+| gate/契约/导出/回放/路由/双入口/T-13/320/对比度无回归 | 保留的 337 项全部 PASS：7 阶段 + HUMAN_GATE、三种人工动作与 override 必填理由、open blocker 禁定稿/导出、真实导出三文件内容/独立哈希/seq/trace、回放一致、工作台拖宽 300–560、四类运行前路由与首屏双入口、快速画像、T-13 字阶/间距/图标/锚点/红预算/去嵌套、T-17E 三栏/320 距离/4 主张折叠/resize/m-05、25 个状态对比度 0 违规；末尾 `F.zero-console-errors` / `F.zero-external-requests` / `F.no-browser-storage-or-cookie-writes` 全部通过 | **通过** |
+
+### 17.3 实际验收命令与输出（`redteam/t-18a-gate-polish` @ 基线 `9379c88` + 本分支 T-18A 更新）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 370, "passed": 370, "failed": 0, "failedIds": [] } }
+退出码 0
+# 370 = 保留重建基线 337 项全数 PASS + 新增 T18.* 33 项 PASS
+
+$ node --test tests/unit/*.test.js tests/redteam/*.test.js
+1..182
+# tests 182
+# pass 182
+# fail 0
+退出码 0
+# 178 基线 + T-18A 新增 4 项单测
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900", "1366x768", "320x640"],
+  "summary": { "total": 48, "passed": 48, "failed": 0 } }
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 119, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 119, "findings": [] }
+
+$ sha256sum release/study-agent.html && stat -c '%s' release/study-agent.html
+bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64  release/study-agent.html
+588191
+
+$ node scripts/build.mjs --out /tmp/t18a-build-check.html
+{ "ok": true, "bytes": 588191,
+  "sha256": "bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64" }
+$ git show 9379c88:release/study-agent.html | sha256sum
+bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64  -
+
+# 旧 290 项脚本异常对照（见 §17.1）
+main@0c14a11 旧 290 脚本 vs main release：284/290（6 fail）
+main@0c14a11 旧 290 脚本 vs T-18A release：285/290（5 fail，均为 T-17A 过期断言）
+```
+
+- 本分支仅改 `tests/redteam/g1-ui-chrome.redteam.mjs` 与 `docs/qa/g1-runtime-report.md`（相对 `9379c88`）；`src/`、`scripts/`、`tests/unit/`、`design/`、`release/` 均未修改。T-17E 重建提交 `ed68f05` 已在本分支内（仅改同两文件）。
+- 截图/JSON 报告保存于本地 `private/g1-redteam/`（不入库）。
+
+### 17.4 Findings 与结论（T-18A）
+
+- **本轮 findings**：**0 blocker / 0 major / 0 minor（无 P0/P1）**。T-18A 验收清单各项均通过真实 Chrome/CDP 独立复验；gate/契约/导出/回放/路由/双入口/T-13/320/对比度均无回归。
+- **非阻断观察（不计入 findings，供后续参考）**：`src/ui/app.js:1272-1278` 的动作 `actionCtx` 为「类别（主张 ID）」，未包含 finding ID；当前内置语料 3 个开放 blocker 的 9 个标签唯一（`fnd-004`/`fnd-005` 同属 `clm-012` 但类别分别为「过度推断」「无依据」）。若未来数据出现同一主张、同一类别的多个开放 blocker，`aria-label` 可能重复；建议届时追加 finding ID 以保证可访问名称唯一。
+- **红队侧结论**：T-18A 分支满足任务卡验收项与 T-17E/T-15E/T-13 保留规则，**T-18A 红队复验通过**；旧 290 项脚本异常属版本不一致，已在本次同步更新，无需另立任务。
+- **口径不变**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；不要求真人测试、也未进行读屏器人工走查；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
