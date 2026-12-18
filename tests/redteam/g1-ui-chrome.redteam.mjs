@@ -707,8 +707,73 @@ const T18B_EXPECT_BUNDLE_BYTES = 316947;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:234503a14f7c39b1';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 619059;
-const T18B_RELEASE_SHA = '37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806';
+const T18B_RELEASE_BYTES = 661174;
+const T18B_RELEASE_SHA = '037ae2525e03e694c0314e0185ed9e672512f970c4995e4c89c5828ab72a1697';
+function t19aPreviewCaptureExpr(rootSel) {
+  return `(() => {
+    const root = document.querySelector(${JSON.stringify(rootSel)});
+    if (!root) return { missing: true };
+    const clone = root.cloneNode(true);
+    clone.querySelectorAll('.tech-details').forEach((d) => d.remove());
+    const visibleText = (clone.innerText || clone.textContent || '').replace(/\\s+/g, ' ').trim();
+    const charts = Array.from(root.querySelectorAll('.dossier-chart')).map((fig) => {
+      const svg = fig.querySelector('svg');
+      const scroll = fig.querySelector('.dossier-chart-scroll');
+      const tech = fig.querySelector('.tech-details');
+      return {
+        role: fig.getAttribute('role'), aria: fig.getAttribute('aria-label') || '',
+        hasFigcaption: !!fig.querySelector('figcaption'),
+        svgOuter: svg ? svg.outerHTML : '', svgRole: svg?.getAttribute('role') || '', svgAria: svg?.getAttribute('aria-label') || '',
+        svgHasTitle: !!svg?.querySelector('title'), svgHasDesc: !!svg?.querySelector('desc'),
+        svgText: svg ? svg.textContent.replace(/\\s+/g, ' ').trim() : '',
+        scroll: scroll ? { tabindex: scroll.getAttribute('tabindex'), role: scroll.getAttribute('role'), aria: scroll.getAttribute('aria-label') || '', focusable: scroll.tabIndex === 0, fits: (() => { const r = scroll.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; })(), scrollW: scroll.scrollWidth, clientW: scroll.clientWidth } : null,
+        tech: tech ? { open: tech.open, summary: tech.querySelector('summary')?.textContent.trim() || '', text: tech.textContent.replace(/\\s+/g, ' ').trim() } : null
+      };
+    });
+    const items = Array.from(root.querySelectorAll('.dp-grid .dp-item')).map((it) => ({
+      k: it.querySelector('.dp-k')?.textContent.trim() || '',
+      v: it.querySelector('.dp-v')?.textContent.trim() || '',
+      sub: it.querySelector('.dp-sub')?.textContent.trim() || ''
+    }));
+    const table = root.querySelector('.dossier-sources-table');
+    const rows = Array.from(table?.querySelectorAll('tbody tr') || []).map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.textContent.trim()));
+    const labels = Array.from(table?.querySelectorAll('tbody tr:first-child td') || []).map((td) => td.getAttribute('data-label') || '');
+    const wrap = root.querySelector('.dossier-table-wrap');
+    const rootTech = Array.from(root.querySelectorAll(':scope > .tech-details')).map((d) => ({ open: d.open, summary: d.querySelector('summary')?.textContent.trim() || '', text: d.textContent.replace(/\\s+/g, ' ').trim() }));
+    const r = root.getBoundingClientRect();
+    return {
+      missing: false, sectionAria: root.getAttribute('aria-label') || '',
+      visibleText,
+      headings: Array.from(root.querySelectorAll('.dp-section-title')).map((x) => x.textContent.trim()),
+      lead: root.querySelector('.dp-lead')?.textContent.trim() || '',
+      charts, items,
+      sources: { count: rows.length, rows, labels, thScopes: Array.from(table?.querySelectorAll('thead th') || []).map((th) => th.getAttribute('scope')), tableAria: table?.getAttribute('aria-label') || '', wrap: wrap ? { tabindex: wrap.getAttribute('tabindex'), role: wrap.getAttribute('role'), aria: wrap.getAttribute('aria-label') || '', focusable: wrap.tabIndex === 0, fits: (() => { const r2 = wrap.getBoundingClientRect(); return r2.width > 0 && r2.left >= -1 && r2.right <= innerWidth + 1; })() } : null },
+      rootTech,
+      links: root.querySelectorAll('a').length, hrefs: root.querySelectorAll('[href]').length, scripts: root.querySelectorAll('script').length, imgs: root.querySelectorAll('img').length,
+      rectFits: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1,
+      overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth,
+      modalOverflow: (() => { const m = document.querySelector('#exportModal .modal'); return m ? m.scrollWidth - m.clientWidth : 0; })()
+    };
+  })()`;
+}
+const T19_VISIBLE_ENUM_ZH = [
+  ['needs_evidence', '需补证据'], ['accept_fix', '采纳修改'], ['request_more', '要求补充'], ['not_checked', '未核验'],
+  ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
+  ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
+  ['supported', '有依据'], ['override', '带理由覆盖'], ['weak', '证据较弱']
+];
+const t19Localize = (value) => {
+  let text = String(value == null ? '' : value);
+  for (const [token, zh] of T19_VISIBLE_ENUM_ZH) text = text.replace(new RegExp(`\\b${token}\\b`, 'g'), zh);
+  return text;
+};
+const T19_FORBIDDEN_VISIBLE = ['charts /', 'verificationSummary', 'evidenceSources', 'real_public', 'demo_corpus', 'synthetic', 'model_generated', 'user_provided', 'accept_fix', 'request_more', 'needs_evidence', 'unsupported', 'contradicted', 'not_checked', 'supported', 'overridden', 'resolved', 'blocker', 'major', 'minor', 'analysis: pass', 'session: pass', 'claims: pass', 'provenance: pass', 'not_done', 'status consistent', 'same_environment', 'charts 为空'];
+const t19aExpectedSourceRows = (sources) => (Array.isArray(sources) ? sources : []).map((s) => {
+  const idTitle = t19Localize(s.title ? `${s.id} · ${s.title}` : String(s.id));
+  const category = t19Localize(s.categoryLabel || s.category);
+  const origin = t19Localize([s.source, s.license].filter((x) => x != null && x !== '').join(' · '));
+  return [idTitle, category, t19Localize(s.quote), t19Localize(s.sourceLocator), String(s.sourceHash ?? ''), origin, t19Localize(s.limitations)].map((x) => String(x == null ? '' : x));
+});
 
 const tmp = mkdtempSync(join(tmpdir(), 'rt-g1-chrome-'));
 const profileDir = join(tmp, 'profile'); const downloadDir = join(tmp, 'downloads');
@@ -919,6 +984,9 @@ try {
       const cr = comp ? comp.getBoundingClientRect() : null;
       const overlap = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
       const btns = Array.from(document.querySelectorAll('#exportModal .modal-foot .btn, #exportModal .modal-close')).map((b) => b.getBoundingClientRect());
+      const exportModal = document.getElementById('exportModal');
+      const modalBox = exportModal && !exportModal.hidden ? exportModal.querySelector('.modal') : null;
+      const modalRect = modalBox ? modalBox.getBoundingClientRect() : null;
       return {
         shown: t.classList.contains('show'), text: t.textContent.trim(),
         role: t.getAttribute('role'), live: t.getAttribute('aria-live'),
@@ -927,6 +995,7 @@ try {
         centerDelta: innerWidth ? Math.abs((r.left + r.right) / 2 - innerWidth / 2) : 0,
         composerOverlap: overlap(r, cr),
         modalButtonOverlap: btns.reduce((acc, b) => acc + overlap(r, b), 0),
+        modalOverlap: overlap(r, modalRect),
         modal: (() => { const m = document.getElementById('exportModal'); return m ? !m.hidden : false; })()
       };
     })()`);
@@ -1757,7 +1826,7 @@ try {
     preview: document.getElementById('exportPreview')?.textContent || '',
     previewBoxHidden: document.getElementById('exportPreviewBox')?.hidden,
     previewToggle: (() => { const b = document.getElementById('btnTogglePreview'); if (!b) return null; return { text: b.textContent.trim(), ariaExpanded: b.getAttribute('aria-expanded'), controls: b.getAttribute('aria-controls'), visible: b.getBoundingClientRect().height > 0 }; })(),
-    tech: (() => { const d = document.querySelector('#exportModal .tech-details'); if (!d) return null; return { open: d.open, text: d.textContent.replace(/\\s+/g, ' ').trim(), tag: d.tagName }; })(),
+    tech: (() => { const d = Array.from(document.querySelectorAll('#exportModal .tech-details')).find((x) => x.textContent.includes('schemaVersion')) || document.querySelector('#exportModal .modal-body > .tech-details'); if (!d) return null; return { open: d.open, text: d.textContent.replace(/\\s+/g, ' ').trim(), tag: d.tagName }; })(),
     aria: document.querySelector('#exportModal .modal')?.getAttribute('role') + '/' + document.querySelector('#exportModal .modal')?.getAttribute('aria-modal'),
     hasPlaceholder: document.getElementById('exportModal').innerText.includes('占位')
   })`);
@@ -1831,6 +1900,90 @@ try {
   const inputHashesOk = bundle.hashes.inputs['public-samples/uci-student-performance.source.json'] === sha256File('public-samples/uci-student-performance.source.json') && bundle.hashes.inputs['src/data/uci-student-performance/student-mat.csv'] === sha256File('src/data/uci-student-performance/student-mat.csv') && bundle.hashes.inputs['src/data/evidence/cards.json'] === sha256File('src/data/evidence/cards.json');
   const exportIdsOk = bundle.findings.some((f) => f.id === 'fnd-003') && bundle.claims.some((c) => c.id === 'clm-011') && bundle.findings.some((f) => f.category === 'overreach');
   check('A.export-files-content-and-independent-hash', hashBad.length === 0 && seqOk && traceOk && categories.real_public === 3 && categories.demo_corpus === 2 && blockersOk && majorOpen === 2 && decisionsOk && sessionEventsOk && hashesOk && mdOk && inputHashesOk && exportIdsOk && bundle.schemaVersion === '0.2.1' && bundle.mission.status === 'done' && bundle.limitations.length > 0 && bundle.artifacts.some((a) => a.id === 'art-draft-v2'), { hashBad: hashBad.length, seqOk, traceOk, categories, blockersOk, majorOpen, decisionsOk, sessionEventsOk, hashesOk, mdOk, inputHashesOk, exportIdsOk, artifacts: bundle.artifacts.length, sessionLen: bundle.session.length, mdBytes: md.length });
+
+  // ================= T-19A：导出弹窗应用内研究档案预览（真值 = 已下载 bundle / md） =================
+  const t19aModalPreview = await evaluate(t19aPreviewCaptureExpr('#exportModal .dossier-preview'));
+  const t19aExpectedCharts = Array.isArray(bundle.charts) ? bundle.charts : [];
+  const t19aExpectedRows = t19aExpectedSourceRows(bundle.evidenceSources);
+  const t19aSvgEqual = await evaluate(`(() => {
+    const expected = ${JSON.stringify(t19aExpectedCharts.map((c) => c.svg || ''))};
+    const actual = Array.from(document.querySelectorAll('#exportModal .dossier-preview .dossier-chart svg')).map((s) => s.outerHTML);
+    const norm = expected.map((s) => { const d = document.createElement('div'); d.innerHTML = s; return d.firstElementChild ? d.firstElementChild.outerHTML : ''; });
+    return actual.length === norm.length && actual.every((a, i) => a === norm[i]);
+  })()`);
+  const t19aVs = bundle.verificationSummary || {};
+  const T19_CAT_ZH = { real_public: '真实公开', demo_corpus: '演示语料', synthetic: '合成数据', model_generated: '模型生成', user_provided: '用户提供' };
+  const T19_CLAIM_ZH = { supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验' };
+  const T19_ACTION_ZH = { accept_fix: '采纳修改', edit: '人工改写', override: '带理由覆盖', request_more: '要求补充' };
+  const T19_CHECK_ZH = { session: '运行日志', claims: '主张核验', provenance: '来源溯源', analysis: '分析复算' };
+  const T19_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
+  const T19_SEV_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
+  const T19_MODE_ZH = { same_environment: '同环境', not_executed: '未执行' };
+  const t19Counts = (map, zh) => Object.entries(map || {}).map(([k, v]) => `${zh[k] || k} ${v}`).join(' · ');
+  const t19SumItem = (k) => t19aModalPreview.items.find((it) => it.k === k) || {};
+  const t19aSummaryOk =
+    t19SumItem('证据数').v === String(t19aVs.evidenceCount) && t19SumItem('证据数').sub === t19Counts(t19aVs.evidenceByCategory, T19_CAT_ZH) &&
+    t19SumItem('主张数').v === String(t19aVs.claimCount) && t19SumItem('主张数').sub === t19Counts(t19aVs.claimVerification, T19_CLAIM_ZH) &&
+    t19SumItem('审稿发现').v === `共 ${t19aVs.findings?.total} 条（待处理 ${t19aVs.findings?.open} · 已解决 ${t19aVs.findings?.resolved} · 已人工覆盖 ${t19aVs.findings?.overridden}）` &&
+    t19SumItem('审稿发现').sub === t19Counts(t19aVs.findings?.bySeverity, T19_SEV_ZH) &&
+    t19SumItem('人工决定').v === String(t19aVs.decisionsCount) && t19SumItem('人工决定').sub === t19Counts(t19aVs.decisionsByAction, T19_ACTION_ZH) &&
+    t19SumItem('校验状态').v === '见下方明细' &&
+    Object.entries(t19aVs.checks || {}).every(([k, v]) => t19SumItem('校验状态').sub.includes(`${T19_CHECK_ZH[k] || k}：${T19_STATUS_ZH[v] || v}`)) &&
+    t19SumItem('回放状态').v.includes(t19aVs.replayStatusLabel || '回放一致') &&
+    t19SumItem('回放状态').sub.includes(`同环境`) &&
+    t19SumItem('回放状态').sub.includes(`产物 ${t19aVs.replay?.comparedArtifacts}`) &&
+    t19SumItem('回放状态').sub.includes(`事件 ${t19aVs.replay?.comparedEvents}`) &&
+    t19aModalPreview.items.length === 6;
+  const t19aChartsOk = t19aModalPreview.charts?.length === 2 && t19aExpectedCharts.length === 2 &&
+    t19aModalPreview.charts.every((ch, i) => {
+      const e = t19aExpectedCharts[i];
+      const expFields = (function fieldsOf(c) {
+        const out = [];
+        const push = (v) => { if (typeof v === 'string' && v.trim() !== '' && !out.includes(v)) out.push(v); };
+        if (Array.isArray(c.fields)) c.fields.forEach(push);
+        const d = c.data || {};
+        if (d.target != null) push(String(d.target));
+        if (Array.isArray(d.fields)) d.fields.forEach(push);
+        if (Array.isArray(d.rows)) d.rows.forEach((r) => { if (r) { push(r.feature); push(r.variable); } });
+        return out;
+      })(e);
+      return ch.role === 'group' && ch.aria.startsWith(`图表：${e.title}`) &&
+        (expFields.length === 0 || ch.aria.includes(`字段：${expFields.join('、')}`)) &&
+        ch.svgRole === 'img' && ch.svgAria.length > 0 && ch.svgHasTitle && ch.svgHasDesc &&
+        ch.svgText.includes(e.title) && ch.svgText.includes(`n = ${e.sampleSize ?? e.n}`) &&
+        ch.scroll && ch.scroll.tabindex === '0' && ch.scroll.role === 'region' && /可横向滚动查看/.test(ch.scroll.aria) && ch.scroll.focusable && ch.scroll.fits &&
+        ch.tech && ch.tech.open === false && /图表技术详情/.test(ch.tech.summary) &&
+        ch.tech.text.includes(`原始类别 ${e.dataCategory || e.category || ''}`) && ch.tech.text.includes(`许可 ${e.license || ''}`) &&
+        ch.tech.text.includes(e.source || '');
+    }) && t19aSvgEqual;
+  const t19aSourcesOk = t19aModalPreview.sources?.count === t19aExpectedRows.length && t19aExpectedRows.length === 5 &&
+    t19aModalPreview.sources.rows.every((row, i) => row.length === 7 && t19aExpectedRows[i].every((v, j) => row[j] === v)) &&
+    t19aModalPreview.sources.labels.join('|') === '证据|类别|引文|原文定位|哈希|来源 / 许可|局限' &&
+    t19aModalPreview.sources.thScopes.length === 7 && t19aModalPreview.sources.thScopes.every((s) => s === 'col') &&
+    t19aModalPreview.sources.tableAria === '证据来源表' &&
+    t19aModalPreview.sources.wrap && t19aModalPreview.sources.wrap.tabindex === '0' && t19aModalPreview.sources.wrap.role === 'region' &&
+    /证据来源表/.test(t19aModalPreview.sources.wrap.aria) && t19aModalPreview.sources.wrap.focusable && t19aModalPreview.sources.wrap.fits;
+  const t19aVisibleForbidden = T19_FORBIDDEN_VISIBLE.filter((tok) => t19aModalPreview.visibleText.includes(tok));
+  const t19aRootTech = t19aModalPreview.rootTech?.[0];
+  const t19aNoVisibleInternalEnums = t19aVisibleForbidden.length === 0 &&
+    ['真实公开', '演示语料', '采纳修改', '人工改写', '带理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => t19aModalPreview.visibleText.includes(lbl));
+  const t19aTechPreservesRaw = t19aRootTech && t19aRootTech.open === false && /技术详情/.test(t19aRootTech.summary) &&
+    t19aRootTech.text.includes('accept_fix') && t19aRootTech.text.includes('needs_evidence') && t19aRootTech.text.includes('real_public');
+  const t19aMd10 = md.slice(md.indexOf('## 10. 数据图表'), md.indexOf('## 11. 验证摘要'));
+  const t19aMd11 = md.slice(md.indexOf('## 11. 验证摘要'), md.indexOf('## 12. 证据来源表'));
+  const t19aMd12 = md.slice(md.indexOf('## 12. 证据来源表'));
+  const t19aExportConsistent = t19aExpectedCharts.every((c) => t19aMd10.includes(c.svg) && t19aMd10.includes('### ' + c.title)) &&
+    t19aMd11.includes(`证据数：${t19aVs.evidenceCount}`) && t19aMd11.includes(`主张数：${t19aVs.claimCount}`) &&
+    t19aMd11.includes(`审稿发现：共 ${t19aVs.findings?.total} 条`) && t19aMd11.includes(`人工决定：${t19aVs.decisionsCount} 条`) &&
+    t19aMd11.includes('L0–L2') && t19aMd11.includes('consistent') &&
+    (bundle.evidenceSources || []).every((s) => t19aMd12.includes(s.id) && t19aMd12.includes(s.sourceLocator) && t19aMd12.includes(s.sourceHash) && t19aMd12.includes(s.quote.slice(0, 24)));
+  const t19aModalOk = t19aModalPreview.missing === false && t19aModalPreview.sectionAria === '研究档案预览' &&
+    t19aModalPreview.headings.some((h) => h.includes('数据图表')) && t19aModalPreview.headings.some((h) => h.includes('验证摘要')) && t19aModalPreview.headings.some((h) => h.includes('证据来源表')) &&
+    t19aSummaryOk && t19aChartsOk && t19aSourcesOk && t19aExportConsistent && t19aNoVisibleInternalEnums && t19aTechPreservesRaw &&
+    t19aModalPreview.links === 0 && t19aModalPreview.hrefs === 0 && t19aModalPreview.scripts === 0 && t19aModalPreview.imgs === 0 &&
+    t19aModalPreview.rectFits && t19aModalPreview.overflowDoc <= 0 && t19aModalPreview.overflowBody <= 0 && t19aModalPreview.modalOverflow <= 0;
+  check('T19A.browser-export-preview-bundle-truth-and-export-consistency', t19aModalOk,
+    { missing: t19aModalPreview.missing, summaryOk: t19aSummaryOk, chartsOk: t19aChartsOk, svgEqual: t19aSvgEqual, sourcesOk: t19aSourcesOk, exportConsistent: t19aExportConsistent, noVisibleInternalEnums: t19aNoVisibleInternalEnums, visibleHits: t19aVisibleForbidden, techPreservesRaw: t19aTechPreservesRaw, links: t19aModalPreview.links, hrefs: t19aModalPreview.hrefs, scripts: t19aModalPreview.scripts, rectFits: t19aModalPreview.rectFits, overflowDoc: t19aModalPreview.overflowDoc, modalOverflow: t19aModalPreview.modalOverflow, charts: t19aModalPreview.charts?.map((c) => ({ aria: c.aria, svgLen: c.svgOuter.length })), items: t19aModalPreview.items });
 
   // Esc 关闭并返回触发按钮
   await pressKey('Escape', 'Escape', 27);
@@ -2063,11 +2216,27 @@ try {
   await click('#wbPanel [data-artifact="dossier"]');
   await sleep(140);
   const t18bArtifactDetail = await evaluate("document.getElementById('wbPanel').innerText");
+  const t19aWbPreview = await evaluate(t19aPreviewCaptureExpr('#workbench .artifact-detail .dossier-preview'));
   await click('#btnWbClose');
   check('T18B.browser-workbench-dossier-detail-describes-charts-summary-sources',
     t18bArtifactDetail.includes('art-dossier-v1') && t18bArtifactDetail.includes('2 幅内联 SVG 图表') &&
     t18bArtifactDetail.includes('验证摘要（L0–L2）') && t18bArtifactDetail.includes('证据来源表'),
     { sample: t18bArtifactDetail.slice(0, 500) });
+  const t19aWbChartKey = (c) => ({ role: c.role, aria: c.aria, svgOuter: c.svgOuter, svgText: c.svgText, scrollAria: c.scroll?.aria, scrollRole: c.scroll?.role, scrollTab: c.scroll?.tabindex, techOpen: c.tech?.open, techText: c.tech?.text });
+  const t19aWbConsistent = t19aWbPreview.missing === false &&
+    t19aWbPreview.sectionAria === '研究档案预览' &&
+    t19aWbPreview.visibleText === t19aModalPreview.visibleText &&
+    JSON.stringify(t19aWbPreview.headings) === JSON.stringify(t19aModalPreview.headings) &&
+    JSON.stringify(t19aWbPreview.items) === JSON.stringify(t19aModalPreview.items) &&
+    JSON.stringify(t19aWbPreview.charts.map(t19aWbChartKey)) === JSON.stringify(t19aModalPreview.charts.map(t19aWbChartKey)) &&
+    JSON.stringify(t19aWbPreview.sources.rows) === JSON.stringify(t19aModalPreview.sources.rows) &&
+    t19aWbPreview.sources.rows.every((row, i) => JSON.stringify(row) === JSON.stringify(t19aExpectedRows[i])) &&
+    JSON.stringify(t19aWbPreview.rootTech) === JSON.stringify(t19aModalPreview.rootTech) &&
+    T19_FORBIDDEN_VISIBLE.every((tok) => !t19aWbPreview.visibleText.includes(tok)) &&
+    t19aWbPreview.links === 0 && t19aWbPreview.hrefs === 0 && t19aWbPreview.scripts === 0 && t19aWbPreview.imgs === 0 &&
+    t19aWbPreview.rectFits && t19aWbPreview.overflowDoc <= 0 && t19aWbPreview.overflowBody <= 0;
+  check('T19A.browser-workbench-preview-consistent-with-modal-and-bundle', t19aWbConsistent,
+    { missing: t19aWbPreview.missing, visibleTextEqual: t19aWbPreview.visibleText === t19aModalPreview.visibleText, headingsEqual: JSON.stringify(t19aWbPreview.headings) === JSON.stringify(t19aModalPreview.headings), itemsEqual: JSON.stringify(t19aWbPreview.items) === JSON.stringify(t19aModalPreview.items), chartsEqual: JSON.stringify(t19aWbPreview.charts.map(t19aWbChartKey)) === JSON.stringify(t19aModalPreview.charts.map(t19aWbChartKey)), rowsEqual: JSON.stringify(t19aWbPreview.sources.rows) === JSON.stringify(t19aModalPreview.sources.rows), rootTechEqual: JSON.stringify(t19aWbPreview.rootTech) === JSON.stringify(t19aModalPreview.rootTech), rows: t19aWbPreview.sources?.count, links: t19aWbPreview.links, hrefs: t19aWbPreview.hrefs, rectFits: t19aWbPreview.rectFits, overflowDoc: t19aWbPreview.overflowDoc });
 
   // ================= B. 键盘路径 + 焦点可见 + 弹窗焦点陷阱 =================
   await load(1440, 900);
@@ -2609,7 +2778,7 @@ try {
     const modal = document.querySelector('#exportModal .modal'); const mr = modal.getBoundingClientRect();
     const btns = Array.from(modal.querySelectorAll('.modal-foot .btn')).map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, inView: r.top >= 0 && r.bottom <= innerHeight && r.left >= -1 && r.right <= innerWidth + 1 }; });
     const descs = Array.from(modal.querySelectorAll('.m-desc')).map((e) => { const r = e.getBoundingClientRect(); return { width: r.width, height: r.height, whiteSpace: getComputedStyle(e).whiteSpace, truncated: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 }; });
-    const toggle = document.getElementById('btnTogglePreview'); const box = document.getElementById('exportPreviewBox'); const tech = modal.querySelector('.tech-details');
+    const toggle = document.getElementById('btnTogglePreview'); const box = document.getElementById('exportPreviewBox'); const tech = Array.from(modal.querySelectorAll('.tech-details')).find((x) => x.textContent.includes('schemaVersion')) || modal.querySelector('.modal-body > .tech-details');
     return {
       overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth,
       modalW: mr.width, modalTop: mr.top, modalBottom: mr.bottom, modalScrollTop: modal.scrollTop,
@@ -2642,6 +2811,16 @@ try {
     modal320.tech.text.includes('schemaVersion 0.2.1') && modal320.tech.text.includes('RunBundle') &&
     modal320Main.hits.length === 0 && !modal320.p05;
   check('C.wg106-320-export-modal-default-summary-preview-collapsed-4-buttons-visible', modal320Ok, modal320);
+  const t19a320Preview = await evaluate(t19aPreviewCaptureExpr('#exportModal .dossier-preview'));
+  const t19a320FocusOk = await evaluate(`(() => { const el = document.querySelector('#exportModal .dossier-preview .dossier-chart-scroll'); if (!el) return false; el.focus(); const ok = document.activeElement === el; document.getElementById('btnCloseModal').focus(); return ok; })()`);
+  const t19a320Ok = t19a320Preview.missing === false && t19a320Preview.sectionAria === '研究档案预览' &&
+    t19a320Preview.charts?.length === 2 && t19a320Preview.charts.every((c) => c.role === 'group' && c.aria.startsWith('图表：') && c.svgRole === 'img' && c.svgAria.length > 0 && c.svgHasTitle && c.svgHasDesc && c.scroll && c.scroll.tabindex === '0' && c.scroll.role === 'region' && /可横向滚动查看/.test(c.scroll.aria) && c.scroll.focusable && c.scroll.fits && c.scroll.scrollW > c.scroll.clientW) &&
+    t19a320Preview.sources?.count === 5 && t19a320Preview.sources.thScopes.length === 7 && t19a320Preview.sources.thScopes.every((s) => s === 'col') &&
+    t19a320Preview.sources.tableAria === '证据来源表' && t19a320Preview.sources.wrap && t19a320Preview.sources.wrap.tabindex === '0' && t19a320Preview.sources.wrap.role === 'region' && /证据来源表/.test(t19a320Preview.sources.wrap.aria) && t19a320Preview.sources.wrap.focusable && t19a320Preview.sources.wrap.fits &&
+    t19a320Preview.links === 0 && t19a320Preview.hrefs === 0 && t19a320Preview.scripts === 0 && t19a320Preview.imgs === 0 &&
+    t19a320Preview.rectFits && t19a320Preview.overflowDoc <= 0 && t19a320Preview.overflowBody <= 0 && t19a320Preview.modalOverflow <= 0 && t19a320FocusOk;
+  check('T19A.browser-320-preview-accessible-responsive-keyboard', t19a320Ok,
+    { charts: t19a320Preview.charts?.length, chartScroll: t19a320Preview.charts?.map((c) => c.scroll), sources: t19a320Preview.sources?.count, wrap: t19a320Preview.sources?.wrap, links: t19a320Preview.links, hrefs: t19a320Preview.hrefs, rectFits: t19a320Preview.rectFits, overflowDoc: t19a320Preview.overflowDoc, overflowBody: t19a320Preview.overflowBody, modalOverflow: t19a320Preview.modalOverflow, focusOk: t19a320FocusOk });
   await shot('09-export-modal-320'); await contrast('export-modal-320');
   await scanTypo('320-export-modal');
   await scanSpacing('320-export-modal');
@@ -2653,9 +2832,11 @@ try {
   // W-G1-05：320 导出弹窗打开时 Toast 与弹窗底部按钮无重叠
   await click('[data-download="research-dossier.md"]'); await sleep(260);
   const toast320Modal = await toastState();
-  check('C.wg105-320-toast-no-overlap-export-modal-buttons', toast320Modal.shown && toast320Modal.position === 'fixed' && toast320Modal.top === '84px' &&
+  check('C.wg105-320-toast-no-overlap-export-modal-buttons', toast320Modal.shown && toast320Modal.position === 'fixed' && toast320Modal.top === '4px' &&
+    toast320Modal.role === 'status' && toast320Modal.live === 'polite' &&
     toast320Modal.text === '已导出 Markdown 档案' && toast320Modal.pointerEvents === 'none' &&
-    toast320Modal.centerDelta <= 1.5 && toast320Modal.modalButtonOverlap === 0 && toast320Modal.composerOverlap === 0,
+    toast320Modal.centerDelta <= 1.5 && toast320Modal.modalButtonOverlap === 0 && toast320Modal.modalOverlap === 0 && toast320Modal.composerOverlap === 0 &&
+    toast320Modal.rect.top >= 0 && toast320Modal.rect.bottom <= 640,
     toast320Modal);
   // W-G1-06：展开预览 → 限高 min(180px,28vh)=179.2px 内部滚动、可聚焦
   await click('#btnTogglePreview'); await sleep(120);
@@ -2725,7 +2906,7 @@ try {
   await click('#newSubmit'); await waitFor("Boolean(document.getElementById('localResult'))", '320 本地结果');
   const newResult320 = await evaluate(`(() => {
     const res = document.getElementById('localResult'); const modal = document.querySelector('#newModal .modal');
-    const tech = res.querySelector('.tech-details');
+    const tech = Array.from(res.querySelectorAll('.tech-details')).find((x) => x.textContent.includes('路由 local_profile') || x.textContent.includes('材料类别 user_provided')) || res.querySelector('.tech-details');
     return {
       text: res.innerText, techOpen: tech ? tech.open : null, techText: tech ? tech.textContent.replace(/\\s+/g, ' ').trim() : '',
       overflow: document.documentElement.scrollWidth - innerWidth, modalW: modal.getBoundingClientRect().width,
@@ -3157,7 +3338,7 @@ try {
   await click('#newSubmit'); await waitFor("Boolean(document.getElementById('localResult'))", 'T15 quick 结果'); await sleep(100);
   const quickRes = await evaluate(`(() => {
     const r = document.getElementById('localResult'); const modal = document.querySelector('#newModal .modal');
-    const tech = r.querySelector('.tech-details');
+    const tech = Array.from(r.querySelectorAll('.tech-details')).find((x) => x.textContent.includes('路由 local_profile') || x.textContent.includes('材料类别 user_provided')) || r.querySelector('.tech-details');
     return {
       title: r.querySelector('h3')?.textContent.trim(), text: r.innerText,
       tech: tech ? { tag: tech.tagName, open: tech.open, text: tech.textContent.replace(/\\s+/g, ' ').trim() } : null,
@@ -3193,6 +3374,135 @@ try {
   check('T15.quick-profile-result-truth-isolation-no-runtime', quickResOk, { ...quickRes, text: quickRes.text.slice(0, 500), hits: quickResMain.hits });
   await scanTypo('1440-quick-result'); await scanSpacing('1440-quick-result'); await scanIcons('1440-quick-result'); await scanGlyphs('1440-quick-result'); await scanNesting('1440-quick-result');
   await contrast('quick-result-1440');
+
+  // ================= T-19B：快速画像增强（真值复算 / 报告确定性 / 边界状态 / 反写死） =================
+  const t19bCapExpr = `(() => {
+    const r = document.getElementById('localResult'); const extras = r?.querySelector('.quick-profile-extras');
+    if (!extras) return { missing: true };
+    const modal = document.querySelector('#newModal .modal');
+    const clone = extras.cloneNode(true);
+    clone.querySelectorAll('.tech-details').forEach((d) => d.remove());
+    const visibleText = (clone.innerText || clone.textContent || '').replace(/\\s+/g, ' ').trim();
+    const charts = Array.from(extras.querySelectorAll('.dossier-chart')).map((fig) => {
+      const svg = fig.querySelector('svg'); const scroll = fig.querySelector('.dossier-chart-scroll'); const tech = fig.querySelector('.tech-details');
+      return {
+        role: fig.getAttribute('role'), aria: fig.getAttribute('aria-label') || '',
+        hasFigcaption: !!fig.querySelector('figcaption'),
+        svgOuter: svg ? svg.outerHTML : '', svgText: svg ? svg.textContent.replace(/\\s+/g, ' ').trim() : '',
+        svgRole: svg?.getAttribute('role') || '', svgAria: svg?.getAttribute('aria-label') || '',
+        scroll: scroll ? { tabindex: scroll.getAttribute('tabindex'), role: scroll.getAttribute('role'), aria: scroll.getAttribute('aria-label') || '', fits: (() => { const q = scroll.getBoundingClientRect(); return q.width > 0 && q.left >= -1 && q.right <= innerWidth + 1; })(), scrollW: scroll.scrollWidth, clientW: scroll.clientWidth } : null,
+        tech: tech ? { open: tech.open, summary: tech.querySelector('summary')?.textContent.trim() || '', text: tech.textContent.replace(/\\s+/g, ' ').trim() } : null
+      };
+    });
+    const items = Array.from(extras.querySelectorAll('.dp-grid .dp-item')).map((it) => ({ k: it.querySelector('.dp-k')?.textContent.trim() || '', v: it.querySelector('.dp-v')?.textContent.trim() || '' }));
+    const btn = extras.querySelector('[data-profile-download]');
+    const br = btn ? btn.getBoundingClientRect() : null;
+    return {
+      missing: false, extrasOuter: extras.outerHTML, visibleText,
+      extrasAria: extras.getAttribute('aria-label') || '',
+      statusText: extras.querySelector('.qp-status')?.textContent.trim() || '',
+      statusRole: extras.querySelector('.qp-status')?.getAttribute('role') || '',
+      items, charts,
+      btn: btn ? { text: btn.textContent.trim(), aria: btn.getAttribute('aria-label') || '', file: btn.getAttribute('data-profile-download') || '', visible: !!br && br.width > 0 && br.height > 0 && br.left >= -1 && br.right <= innerWidth + 1 } : null,
+      links: extras.querySelectorAll('a').length, hrefs: extras.querySelectorAll('[href]').length, scripts: extras.querySelectorAll('script').length, imgs: extras.querySelectorAll('img').length,
+      overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth,
+      modalOverflowX: modal ? modal.scrollWidth - modal.clientWidth : 0,
+      storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length, cookie: document.cookie
+    };
+  })()`;
+  const t19bReportPath = join(downloadDir, 'quick-profile-report.md');
+  const t19bDl = async () => {
+    try { rmSync(t19bReportPath, { force: true }); } catch { /* ignore */ }
+    await click('#localResult [data-profile-download]');
+    const t0 = Date.now(); while (!existsSync(t19bReportPath) && Date.now() - t0 < 8000) await sleep(50);
+    if (!existsSync(t19bReportPath)) throw new Error('T-19B 报告下载失败');
+    await sleep(120);
+    return readFileSync(t19bReportPath, 'utf8');
+  };
+  const t19b1 = await evaluate(t19bCapExpr);
+  const t19bReport1 = await t19bDl();
+  await click('#newSubmit'); await waitFor("Boolean(document.querySelector('#localResult .quick-profile-extras'))", 'T-19B 二次生成'); await sleep(120);
+  const t19b2 = await evaluate(t19bCapExpr);
+  const t19bReport2 = await t19bDl();
+  const t19bMeans = t19b1.charts?.find((c) => c.aria.includes('数值字段均值（样本行 n = 3）'));
+  const t19bCov = t19b1.charts?.find((c) => c.aria.includes('字段有效样本覆盖（n = 3 行）'));
+  const t19bVisibleForbidden = ['user_provided', 'real_public', 'demo_corpus', 'dataCategory', 'numeric', 'categorical'].filter((tok) => t19b1.visibleText.includes(tok));
+  const t19bTruthOk = t19b1.missing === false && t19b1.statusText.includes('已从 3 行 × 3 列计算画像：数值列 3 个，分类列 0 个，缺失合计 1，完整行 2/3') &&
+    t19b1.items?.length === 5 && t19b1.items[0]?.v === '3' && t19b1.items[1]?.v === '3' && t19b1.items[2]?.v === '3 / 0' && t19b1.items[3]?.v === '1' && t19b1.items[4]?.v === '2/3' &&
+    t19b1.charts?.length === 2 && !!t19bMeans && !!t19bCov &&
+    t19bMeans.aria === '图表：数值字段均值（样本行 n = 3）（字段：id、score、hours）' &&
+    t19bMeans.svgText.includes('数值字段均值（样本行 n = 3）') && t19bMeans.svgText.includes('字段：id、score、hours') &&
+    t19bMeans.svgText.includes('2.00 · n=3 · 缺失 0') && t19bMeans.svgText.includes('13.50 · n=2 · 缺失 1') && t19bMeans.svgText.includes('5.00 · n=3 · 缺失 0') &&
+    t19bMeans.tech && t19bMeans.tech.open === false && t19bMeans.tech.text.includes('原始类别 user_provided') && t19bMeans.tech.text.includes('来源 用户本地 CSV（用户提供）') &&
+    t19bCov.aria === '图表：字段有效样本覆盖（n = 3 行）（字段：score、hours、id）' &&
+    t19bCov.svgText.includes('字段有效样本覆盖（n = 3 行）') && t19bCov.svgText.includes('score') && t19bCov.svgText.includes('2/3 · 缺失 1') &&
+    t19bCov.svgText.includes('hours') && t19bCov.svgText.includes('3/3 · 缺失 0') && t19bCov.svgText.includes('id') &&
+    t19b1.charts.every((c) => c.role === 'group' && c.aria.startsWith('图表：') && c.svgRole === 'img' && c.svgAria.length > 0 && c.scroll && c.scroll.tabindex === '0' && c.scroll.role === 'region' && /可横向滚动查看/.test(c.scroll.aria) && c.scroll.fits && !/<script|https?:\/\/|href=|@font-face|@import|Math\.random/i.test(c.svgOuter)) &&
+    t19bVisibleForbidden.length === 0 && t19b1.visibleText.includes('用户提供') &&
+    t19b1.statusRole === 'status' && t19b1.btn && t19b1.btn.visible && t19b1.btn.file === 'quick-profile-report.md' && /导出画像报告/.test(t19b1.btn.aria) &&
+    t19b1.links === 0 && t19b1.hrefs === 0 && t19b1.scripts === 0 && t19b1.imgs === 0 && t19b1.overflowDoc <= 0 && t19b1.overflowBody <= 0 && t19b1.modalOverflowX <= 0 &&
+    t19b1.storage === 0 && t19b1.cookie === '' && t19b1.extrasAria.includes('画像增强') &&
+    t19bReport1.includes('# 本地数据画像报告') && t19bReport1.includes('> 用户材料（用户提供） · 浏览器内本地生成 · 0 模型调用') &&
+    t19bReport1.includes('- 数据规模：3 行 × 3 列') && t19bReport1.includes('- 画像状态：画像正常 — 已从 3 行 × 3 列计算画像') &&
+    t19bReport1.includes('- 数值列：3 个；分类列：0 个；缺失合计：1；完整行：2/3') &&
+    t19bReport1.includes('| id | numeric | 0 | 3 | 3 |') && t19bReport1.includes('| score | numeric | 1 | 2 | 2 |') && t19bReport1.includes('| hours | numeric | 0 | 3 | 3 |') &&
+    t19bReport1.includes('| id | 3 | 0 | 2.00 | 2.00 | 1.00 | 1.00 | 3.00 |') && t19bReport1.includes('| score | 2 | 1 | 13.50 | 13.50 | 2.12 | 12.00 | 15.00 |') && t19bReport1.includes('| hours | 3 | 0 | 5.00 | 5.00 | 2.00 | 3.00 | 7.00 |') &&
+    t19bReport1.includes('数据类别：用户提供') && !t19bReport1.includes('user_provided') && !t19bReport1.includes('dataCategory') &&
+    t19bReport1.includes('&lt;img') && !t19bReport1.includes('<img') &&
+    t19bReport1.includes('## 4. 确定性内联 SVG 图表') && t19bReport1.includes('## 5. 边界与限制') && t19bReport1.includes('不构成证据链研究') &&
+    !/localStorage|sessionStorage|fetch\(|XMLHttpRequest|https?:\/\//i.test(t19bReport1);
+  check('T19B.browser-quick-profile-truth-charts-summary-report', t19bTruthOk,
+    { status: t19b1.statusText, items: t19b1.items, visibleForbidden: t19bVisibleForbidden, charts: t19b1.charts?.map((c) => ({ aria: c.aria, svgText: c.svgText.slice(0, 160) })), btn: t19b1.btn, links: t19b1.links, overflow: [t19b1.overflowDoc, t19b1.overflowBody, t19b1.modalOverflowX], reportLen: t19bReport1.length });
+  const t19bDeterministicOk = t19b1.extrasOuter === t19b2.extrasOuter && t19bReport1 === t19bReport2 &&
+    JSON.stringify(t19b1.charts) === JSON.stringify(t19b2.charts) && JSON.stringify(t19b1.items) === JSON.stringify(t19b2.items);
+  check('T19B.browser-quick-profile-report-two-generations-identical', t19bDeterministicOk,
+    { extrasOuterSame: t19b1.extrasOuter === t19b2.extrasOuter, reportSame: t19bReport1 === t19bReport2, reportBytes: Buffer.byteLength(t19bReport1), chartsSame: JSON.stringify(t19b1.charts) === JSON.stringify(t19b2.charts) });
+
+  // 反写死：更换 CSV 数值/样本量，图表、摘要与报告同步变化
+  await setValue('#newQuestion', '改值验证'); await setValue('#newCsv', 'a,b\n1,10\n2,20\n3,30\n');
+  await click('#newSubmit'); await waitFor("document.getElementById('localResult')?.innerText.includes('3 行 × 2 列')", 'T-19B 改值结果'); await sleep(120);
+  const t19bMod = await evaluate(t19bCapExpr);
+  const t19bReportMod = await t19bDl();
+  const t19bAntiHardcodeOk = t19bMod.missing === false && t19bMod.items[0]?.v === '3' && t19bMod.items[1]?.v === '2' &&
+    t19bMod.charts?.length === 2 && t19bMod.charts[0].aria.includes('数值字段均值（样本行 n = 3）') && t19bMod.charts[0].aria.includes('字段：a、b') &&
+    t19bMod.charts[0].svgText.includes('a') && t19bMod.charts[0].svgText.includes('2.00 · n=3 · 缺失 0') &&
+    t19bMod.charts[0].svgText.includes('b') && t19bMod.charts[0].svgText.includes('20.00 · n=3 · 缺失 0') &&
+    !t19bMod.visibleText.includes('395') && !t19bMod.visibleText.includes('16 个') &&
+    t19bReportMod.includes('- 数据规模：3 行 × 2 列') && t19bReportMod.includes('| a | 3 | 0 | 2.00 | 2.00 | 1.00 | 1.00 | 3.00 |') &&
+    t19bReportMod.includes('| b | 3 | 0 | 20.00 | 20.00 | 10.00 | 10.00 | 30.00 |') &&
+    !t19bReportMod.includes('395') && !t19bReportMod.includes('16 个') && t19bMod.modalOverflowX <= 0 && t19bMod.storage === 0;
+  check('T19B.browser-quick-profile-anti-hardcode-modified-csv', t19bAntiHardcodeOk,
+    { items: t19bMod.items, charts: t19bMod.charts?.map((c) => ({ aria: c.aria, svgText: c.svgText.slice(0, 180) })), reportSample: t19bReportMod.slice(0, 260) });
+
+  // 边界/异常状态（真实 UI）
+  const t19bAbnormalSpecs = [
+    { name: 'empty', csv: '   \n', error: '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。' },
+    { name: 'headerOnly', csv: 'id,score,hours\n', error: 'CSV 没有可解析的数据行或表头；请检查格式。' },
+    { name: 'duplicate', csv: 'a,a\n1,2\n', error: 'CSV 解析失败：CSV 列名重复：a' },
+    { name: 'mismatch', csv: 'a,b\n1,2,3\n', error: 'CSV 解析失败：第 2 行（数据第 1 行）列数不一致：期望 2，收到 3' },
+    { name: 'noNumeric', csv: 'name,city\nAlice,Beijing\nBob,Shanghai\n', statusSub: '未检测到', charts: 1, noMeans: true },
+    { name: 'singleRow', csv: 'x,y\n5,10\n', statusSub: '有效样本不足', charts: 2, noMeans: false },
+    { name: 'allMissing', csv: 'x,y\n,\n,\n', statusSub: '未检测到', charts: 1, noMeans: true }
+  ];
+  const t19bAbnormal = {};
+  for (const sp of t19bAbnormalSpecs) {
+    await setValue('#newCsv', sp.csv); await click('#newSubmit');
+    if (sp.error) {
+      await waitFor(`document.querySelector('#newModal .form-error')?.textContent === ${JSON.stringify(sp.error)}`, `T-19B 错误 ${sp.name}`); await sleep(60);
+      const st = await evaluate("(() => { const e = document.querySelector('#newModal .form-error'); const m = document.querySelector('#newModal .modal'); return { error: e?.textContent || '', role: e?.getAttribute('role') || '', active: document.activeElement?.id || '', resultGone: !document.getElementById('localResult'), charts: document.querySelectorAll('#localResult .dossier-chart').length, overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth, modalOverflowX: m ? m.scrollWidth - m.clientWidth : 0, storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length }; })()");
+      t19bAbnormal[sp.name] = { ok: st.error === sp.error && st.role === 'alert' && st.active === 'newCsv' && st.resultGone && st.charts === 0 && st.overflowDoc <= 0 && st.overflowBody <= 0 && st.modalOverflowX <= 0 && st.storage === 0, ...st };
+    } else {
+      await waitFor(`document.querySelector('#localResult .qp-status')?.textContent.includes(${JSON.stringify(sp.statusSub)})`, `T-19B 状态 ${sp.name}`); await sleep(60);
+      const st = await evaluate("(() => { const r = document.getElementById('localResult'); const m = document.querySelector('#newModal .modal'); const charts = Array.from(r?.querySelectorAll('.dossier-chart') || []); const svgs = charts.map((c) => c.querySelector('svg')); return { status: r?.querySelector('.qp-status')?.textContent || '', charts: charts.length, noMeans: !svgs.some((s) => (s?.getAttribute('aria-label') || '').includes('数值字段均值')), text: r?.innerText || '', overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth, modalOverflowX: m ? m.scrollWidth - m.clientWidth : 0, storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length }; })()");
+      let extraOk = true;
+      if (sp.name === 'noNumeric') extraOk = st.text.includes('没有可计算描述统计的数值列') && st.text.includes('2 行 × 2 列');
+      if (sp.name === 'singleRow') extraOk = st.text.includes('有效样本不足') && st.text.includes('5.00') && st.text.includes('10.00') && st.text.includes('—') && st.text.includes('n = 1');
+      if (sp.name === 'allMissing') extraOk = st.text.includes('缺失合计 4');
+      t19bAbnormal[sp.name] = { ok: st.status.includes(sp.statusSub) && st.charts === sp.charts && st.noMeans === sp.noMeans && extraOk && st.overflowDoc <= 0 && st.overflowBody <= 0 && st.modalOverflowX <= 0 && st.storage === 0, ...st, text: st.text.slice(0, 240) };
+    }
+  }
+  const t19bAbnormalOk = Object.values(t19bAbnormal).every((x) => x.ok);
+  check('T19B.browser-quick-profile-abnormal-states', t19bAbnormalOk, t19bAbnormal);
   await click('#newCancel'); await waitFor("document.getElementById('newModal').hidden", 'T15 quick 取消关闭'); await sleep(100);
   const quickClosed = await evaluate(`(() => { const btn = document.querySelector('#routeResult [data-route-action="open-quick-profile"]'); return { wb: { closed: document.getElementById('app').classList.contains('wb-closed'), width: Math.round(document.getElementById('workbench').getBoundingClientRect().width), now: document.getElementById('wbResizer').getAttribute('aria-valuenow') }, activeIsTrigger: document.activeElement === btn, activeAction: document.activeElement?.getAttribute('data-route-action'), activeId: document.activeElement?.id, routeStill: !!document.getElementById('routeResult'), input: document.getElementById('questionInput').value, status: document.getElementById('statusChip').textContent.trim(), progress: document.getElementById('progressText').textContent, cards: document.querySelectorAll('#streamInner [data-card]:not([data-card="user-prompt"])').length, storageKeys: Object.keys(localStorage).length + Object.keys(sessionStorage).length, toastKeys: Object.keys(localStorage).length + Object.keys(sessionStorage).length }; })()`);
   check('T15.quick-profile-cancel-restores-workbench-396-and-focus-trigger', quickClosed.wb.closed === false && quickClosed.wb.width === 396 && quickClosed.wb.now === '396' &&
@@ -3551,7 +3861,7 @@ try {
     quick320.routeStill && !quick320.welcome && quick320.status === '待运行', quick320);
   await setValue('#newCsv', 'id,score,hours\n1,12,3\n2,15,5\n3,,7');
   await click('#newSubmit'); await waitFor("Boolean(document.getElementById('localResult'))", 'T15 320 快速画像结果'); await sleep(80);
-  const quickRes320 = await evaluate(`(() => { const m = document.querySelector('#newModal .modal'); const r = document.getElementById('localResult'); const tech = r.querySelector('.tech-details'); return { overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth, modalW: Math.round(m.getBoundingClientRect().width), modalScrollW: m.scrollWidth, modalClientW: m.clientWidth, text: r.innerText, techOpen: tech?.open, techText: tech?.textContent.replace(/\\s+/g, ' ').trim(), status: document.getElementById('statusChip').textContent.trim(), progress: document.getElementById('progressText').textContent, cards: document.querySelectorAll('#streamInner [data-card]:not([data-card="user-prompt"])').length, plan: !!document.getElementById('planCard'), review: !!document.getElementById('reviewCard'), exportBtns: m.querySelectorAll('[data-export],[data-download]').length, storageKeys: Object.keys(localStorage).length + Object.keys(sessionStorage).length, routeStill: !!document.getElementById('routeResult') }; })()`);
+  const quickRes320 = await evaluate(`(() => { const m = document.querySelector('#newModal .modal'); const r = document.getElementById('localResult'); const tech = Array.from(r.querySelectorAll('.tech-details')).find((x) => x.textContent.includes('路由 local_profile') || x.textContent.includes('材料类别 user_provided')) || r.querySelector('.tech-details'); return { overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth, modalW: Math.round(m.getBoundingClientRect().width), modalScrollW: m.scrollWidth, modalClientW: m.clientWidth, text: r.innerText, techOpen: tech?.open, techText: tech?.textContent.replace(/\\s+/g, ' ').trim(), status: document.getElementById('statusChip').textContent.trim(), progress: document.getElementById('progressText').textContent, cards: document.querySelectorAll('#streamInner [data-card]:not([data-card="user-prompt"])').length, plan: !!document.getElementById('planCard'), review: !!document.getElementById('reviewCard'), exportBtns: m.querySelectorAll('[data-export],[data-download]').length, storageKeys: Object.keys(localStorage).length + Object.keys(sessionStorage).length, routeStill: !!document.getElementById('routeResult') }; })()`);
   check('T15.320-quick-result-no-overflow-no-runtime-local-only', quickRes320.overflow <= 0 && quickRes320.bodyOverflow <= 0 &&
     quickRes320.modalW <= 320 && quickRes320.modalScrollW <= quickRes320.modalClientW + 1 &&
     quickRes320.text.includes('用户材料') && quickRes320.text.includes('3 行 × 3 列') && quickRes320.text.includes('13.50') &&

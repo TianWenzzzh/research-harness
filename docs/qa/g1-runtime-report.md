@@ -1671,3 +1671,61 @@ art-dossier-v1: fnv1a64:234503a14f7c39b1
 - **本轮最终 findings：0 blocker / 0 major / 0 minor（无 P0/P1）**；T-18B 数据面 9/9 `T18B.*` 保持通过；C1/C2/F1 均已关闭。
 - **Edge 环境限制保留**：本环境无 Edge，未运行、未编造；探针输出与安装后同脚本复现步骤保留在 `docs/qa/t18c-internal-selftest.md` §1。
 - **口径不变**：**G1 Gate 尚未签核**；T-18C 为内部自测（非真人测试）；未做读屏器/真人验收；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/脚本通过不等于用户可用或无障碍合规。
+
+## 22. T-19C 兼容性补测与独立复验（PR #57/#58 · `feat/t-19b-quick-profile` @ `8dbdee2`）
+
+> 验收日期：2026-12-18  
+> 对象：PR #58 head `8dbdee2143816bf54951e104758052983ac4e879`（含 PR #57 `186055e` T-19A + PR #58 `8dbdee2` T-19B）；main 基线 `bc32a07`；release `652,579 B / b0a7ae4448c36d308c4d3e312cf9f6b71bcf05ffb613b94edfff694bb0b3f2d5`（`build.mjs` 重建一致）。  
+> 红队只写 `tests/redteam/`（更新 `g1-ui-chrome.redteam.mjs`、新增 `t19c-internal-selftest.mjs`）与 `docs/qa/`（新增 `t19c-internal-selftest.md`、本节）；产品代码 0 改动。  
+> 口径：T-19C 为**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；Edge 不可用未运行、未编造。
+
+### 22.1 实测摘要
+
+| 项 | 实测 | 结果 |
+|---|---|---|
+| **Chrome 套件（既有 379 保留 + 新增 7 项）** | `node tests/redteam/g1-ui-chrome.redteam.mjs` → **386 项：383 PASS / 3 FAIL**；release 断言更新为 `652579 / b0a7ae44…b3f2d5` PASS；既有 379 项未删改未弱化（376 PASS + 3 FAIL）；新增 7 项 `T19A.*`/`T19B.*` 全 PASS；失败：`A.export-modal-integrity`、`C.wg106-320-export-modal-default-summary-preview-collapsed-4-buttons-visible`、`T15.quick-profile-result-truth-isolation-no-runtime` | **未全绿（3 项文案 finding）** |
+| **T-19C 内部自测** | `node tests/redteam/t19c-internal-selftest.mjs` → **12 案例：9 PASS / 3 FAIL**（320×640@100%/125%/150% 均因快速画像弹窗横向裁切）；`nodeOk=true`（导出哈希/回放/预览转义/真实 UCI CSV 独立复算/边界/反写死/两次报告一致全通过）；每案例 0 外链/0 报错/0 存储/0 模型网络调用/对比度 0 违规（最低 5.20:1）；`T19A` 键盘/真值/可访问名称 12/12 通过 | **未全绿（F-T19-03）** |
+| **回归套件** | `node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` **203/203**；`release_smoke.mjs` **55/55**；`t18c-internal-selftest.mjs` **12/12**；`g1-findings-repro.mjs` **15/15**；`check`/`privacy` 通过（filesScanned 130，0 命中） | **通过** |
+| **T-19A 核心结论** | 预览图表 SVG/验证摘要/证据来源表与下载 bundle/md 逐项一致；工作台与导出弹窗一致；固定时钟导出哈希 `47810/1820cdd3…0d84`、`316947/7e11273e…3d5d`、`art-dossier-v1 fnv1a64:234503a14f7c39b1` 与回放 `consistent` 未变 | **数据面通过；文案 F-T19-01** |
+| **T-19B 核心结论** | 真实 UCI CSV（395×33，16 数值/17 分类，缺失 0）独立复算摘要/统计/2 图/报告一致；两次生成 DOM+报告逐字节一致；改 CSV 同步变化；空/仅表头/重复列/列数不一致/无数值列/单行/全缺失状态正确；0 存储/0 外链/0 模型调用 | **数据面通过；文案/320 溢出 F-T19-02/03；透明度 F-T19-04** |
+
+### 22.2 Findings（详情见 `docs/qa/t19c-internal-selftest.md` §6）
+
+| ID | 级别 | 摘要 | 位置/证据 |
+|---|---|---|---|
+| F-T19-01 | **major** | T-19A 预览把内部枚举（`accept_fix`/`needs_evidence`/`real_public`/`demo_corpus`/`blocker` 等）直接输出到主可见文案，既有 W-G1-03 断言 2 项失败 | `src/ui/dossier-preview.js:84-118,130,52`；`src/ui/app.js:1650-1657,2661-2666`；`A.export-modal-integrity` `modalMainCopyHits:["accept_fix"]`、320 导出弹窗同类失败 |
+| F-T19-02 | **major** | T-19B 快速画像在主可见 `.dp-meta` 与内联 SVG 文本输出 `user_provided`，既有 T-15 断言失败 | `src/ui/quick-profile.js:44-51,99-105,158-161,355-356`；`T15.quick-profile-result-truth-isolation-no-runtime` `hits:["user_provided"]` |
+| F-T19-03 | **major** | 320 宽度快速画像弹窗横向溢出并裁切：既有 `.stat-table` 在 320@100/125/150% 超出 26/90/133px；T-19B 增强区在 125/150% 追加溢出 5/48px（`.dp-grid` 11px、`.qp-actions` 48px 等），`.modal` `overflow-x:hidden` 裁切 | `src/ui/app.js:2983-2987`；`src/ui/styles.css:412-416,685,710-712,730,745,82-87`；`t19c-internal-selftest.mjs` 320 三档失败与裁剪列表 |
+| F-T19-04 | **minor** | 数值列 >8 时描述统计/均值图静默截取前 8 列且未披露（真实 UCI 16 数值列仅展示 8 个） | `src/ui/quick-profile.js:291,187-251,55-115`；`src/ui/app.js:2985-2987` |
+
+- **红队结论**：**0 blocker / 3 major / 1 minor**；在 F-T19-01/02/03 修复并复验前，PR #57/#58 红队侧不通过，不建议合并/G1 签核；既有 379 项断言与新增 7 项断言均保留（未以删改测试求绿）。
+- **Edge**：本环境不可用，未运行、未编造；负责人本地 Edge 结果未提供，若提供须按来源另行登记。
+- **口径不变**：T-19C 为内部自测（非真人测试）；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/脚本通过不等于用户可用或无障碍合规。
+
+## 23. T-19C 最终复验 R2（PR #58 head `25e83c7` · F-T19-01–04 关闭 verified）
+
+> 日期：2026-12-18（最终复验 R2）  
+> 对象：PR #58 `feat/t-19b-quick-profile` head **`25e83c7bbc9455e06401ad3c573a3537af65afc4`**（父 `26904e4`；含设计走查 + T-19C 修复）；main 基线 `bc32a07`；release **661,174 B / `037ae2525e03e694c0314e0185ed9e672512f970c4995e4c89c5828ab72a1697`**（`build.mjs` 重建一致）。  
+> 红队只写 `tests/redteam/` 与 `docs/qa/`（产品代码 0 改动）；§22 首轮（`8dbdee2`）失败记录保留为历史；本轮关闭证据与命令输出详见 `docs/qa/t19c-internal-selftest.md` §9。  
+> 口径：T-19C 为**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；Edge 不可用未运行、未编造。
+
+### 23.1 最终实测摘要
+
+| 项 | 实测 | 结果 |
+|---|---|---|
+| **Chrome 套件（386 项）** | `node tests/redteam/g1-ui-chrome.redteam.mjs` → **386/386 PASS，退出码 0**；既有 379 项保留（更新 release 为 661174/`037ae252…1697`；设计走查后选择器/Toast 新契约同步，未删改未弱化）；新增 7 项 `T19A.*`/`T19B.*` 全 PASS；0 外链/0 报错/0 存储 | **全绿** |
+| **T-19C 内部自测（12 案例）** | `node tests/redteam/t19c-internal-selftest.mjs` → **12/12 PASS，退出码 0，nodeOk=true**（1440/1366/640/320 × 100%/125%/150%）；0 外链/0 报错/0 存储/0 模型网络调用；对比度 0 违规（最低 5.20:1）；T19A 键盘/AX 名称/真值一致 12/12；T19B 真实 UCI 独立复算/16 列/两次报告逐字节一致/反写死/7 边界状态全通过 | **全绿** |
+| **回归套件** | `node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` **213/213**；`release_smoke.mjs` **58/58**；`t18c-internal-selftest.mjs` **12/12**；`check`/`privacy` 通过（filesScanned 132，0 命中）；`build.mjs` 重建 **661,174 B / `037ae252…1697`** 一致 | **通过** |
+| **导出数据面未变** | 固定时钟 `research-dossier.md` 47,810 B / `1820cdd3…0d84`；`run-bundle.json` 316,947 B / `7e11273e…3d5d`；`art-dossier-v1` `fnv1a64:234503a14f7c39b1`；回放 `consistent`、差异 0；图表 CSV SHA 一致 | **通过** |
+
+### 23.2 Findings 最终状态
+
+| ID | 级别 | 最终状态 | 关闭证据 |
+|---|---|---|---|
+| F-T19-01 | major | **closed (verified)** | 预览可见文案全路径中文化，内部枚举仅存折叠 `.tech-details`；`T19A.browser-export-preview…` `noVisibleInternalEnums=true/visibleHits=[]/techPreservesRaw=true`；既有 `A.export-modal-integrity`、320 导出弹窗检查 PASS；`t19c` 12/12 `noVisibleEnums=true/techPreservesRaw=true` |
+| F-T19-02 | major | **closed (verified)** | 快速画像可见/SVG/报告无 `user_provided`/`dataCategory`，改“用户提供”；既有 `T15.quick-profile-result-truth-isolation-no-runtime` PASS；`T19B.browser-quick-profile-truth…` `visibleForbidden=[]`；`t19c` 12/12 `t19bNoEnumLeak=true`（折叠技术详情保留 `原始类别 user_provided`） |
+| F-T19-03 | major | **closed (verified)** | 结果表格包裹 `.stat-table-wrap`（`tabindex=0 role=region aria-label=…可横向滚动`，`overflow-x:auto`），按钮可换行；320@100%/125%/150% 全 PASS：`modalOverflowX=0`、`clipped=[]`、2 个滚动容器可键盘聚焦且 320 描述统计表 `scrollW > clientW`；异常状态无裁切；`.dp-grid` 150% 仅落入内边距区域（`gridRight=171=localContentRight < localRight=184 < modalRight=197`，无裁切/无滚动） |
+| F-T19-04 | minor | **closed (verified)** | 取消数值列 `.slice(0,8)`；真实 UCI 16 个数值列全部保留在统计表/均值图/报告；`t19c` 12/12 `t19bAll16Numeric=true`（统计表 16 行、均值图 16 字段、报告 16 行逐项复算一致）；Node `stats.length=16`、`fields.length=16` |
+
+- **最终 findings：0 blocker / 0 major / 0 minor 开放**；红队侧通过，可交负责人合并 PR #57/#58 与红队复验分支；红队不签核 G1 Gate。
+- **限制不变**：Edge 本环境不可用，未运行、未编造；未收到负责人本地 Edge 结果；未做读屏器/真人验收；自动检查通过不等于用户可用或无障碍合规；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**。
