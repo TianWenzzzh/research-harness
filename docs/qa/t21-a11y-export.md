@@ -6,7 +6,7 @@
 > 基线：main **`8f0fe66c4bf9c7efdbe1b41322d08270f39c20c5`**（PR #60/#61 已合入）；release `release/study-agent.html` **661,329 bytes / SHA-256 `2123ec22c119f3b230af345358e6b983d02ec71bb0dfcac5e077f9886c3b35eb`**（`node scripts/build.mjs --out /tmp/t21-rebuild.html` 重建字节/哈希一致）。  
 > 自测脚本：`tests/redteam/t21a-a11y-export-selftest.mjs`（新增；真实 Chrome/CDP + Node 独立复算；报告默认写入 `private/t21a/report.json`）。  
 > 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；本报告不能写成“用户可用 / 无障碍合规 / 已签核”。  
-> **T-21B 最终复验（PR #62 head `ee392a5`）见 §9**：F-T21-01 / F-T21-02 / F-T21-05 / F-T21-06 / F-T21-08 已关闭（verified）；F-T21-03 / F-T21-04 / F-T21-07（P2）仍开放。
+> **T-21B 最终复验（PR #62 head `aebd59a`）见 §10**：F-T21-01/02/05/06/08 与补修 F-T21-03/04/07 全部关闭（verified）；`t21a` 全绿（Node 23/23 + Chrome 28/28，52/52，退出码 0，findings []）。§9 为 `ee392a5` 中间复验记录（当时 F-T21-03/04/07 仍开放 P2），保留作历史。
 
 ## 1. 环境、浏览器与 Edge 缺口
 
@@ -368,5 +368,87 @@ CHROME 1440x900 / 1366x768 / 640x640 / 320x640 done (errors=0, external=0, stora
 
 - **P0 = 0；P1 开放 = 0**（F-T21-01 / F-T21-02 / F-T21-05 全部关闭 verified）；**P2 关闭 = 2**（F-T21-06 / F-T21-08）；**P2 仍开放 = 3**（F-T21-03 / F-T21-04 / F-T21-07，均为非阻断、非 T-21B diff 范围）。
 - **回归**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、Node 223/223、`release_smoke` 61/61、`check`/`privacy`（138 文件 0 命中）全部通过；既有焦点陷阱、Esc 焦点返回、F1 焦点返回与 `#btnNew` 行为无回归。
+- **Edge**：**负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge**（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
+- **口径**：本报告为**内部自测（非真人测试）**；未做读屏器/真人验收；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。
+
+## 10. T-21B P2 补修最终复验（PR #62 head `aebd59a` · F-T21-03/04/07 关闭 verified；0 开放 findings）
+
+> 日期：2026-12-18  
+> 对象：PR #62 `fix/t-21b-a11y-export` 新 head **`aebd59aa651bc3fd2b4448862b5b8f0b1db42029`**（父 `ee392a5`）；release **671,107 bytes / SHA-256 `835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f`**（`node scripts/build.mjs --out /tmp/t21c-rebuild.html` 重建字节/哈希一致）。  
+> 红队分支：`test/t-21b-a11y-export-reverify`（已 rebase 到 `aebd59a`；相对 `aebd59a` 仅改 `tests/redteam/` 与 `docs/qa/`，产品代码 0 改动；最终 head 见共享目录 `expected-head.txt`）。  
+> 口径：**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+### 10.1 补修内容只读核对（`git diff ee392a5..aebd59a`）
+
+- `src/ui/app.js`：路由结果/回执与计划卡标题 `h3 → h2`，首屏证据卡条目标题 `h4 → h3`；闸门决策项 `aria-label` 精简为 `处理 ${cat}（${claimId}）：${statusLabel}`，完整主张段落加 `id="gd-claim-${f.id}"` 并由 `aria-describedby` 关联。
+- `src/ui/styles.css`：`.ev-mini h4 → .ev-mini h3`（`font-size:13px` 保持不变）。
+- `src/harness/limitations.js`（新增，175 行）：确定性 `dedupeLimitations`（字符 n-gram / LCS / edit 相似度阈值 0.42；子句级合并保留独立风险；证据卡 ID 合并为 `ev-004、ev-005`）；`agents.js`（Finalize）、`export.js`（buildRunBundle）、`runtime.js`（#combinedLimitations）统一调用。
+- `tests/unit/t21b-p2-fixes.test.js`（新增 136 行）；`scripts/release_smoke.mjs` 新增 1 项（61 → 62）；`release/study-agent.html` 更新为 671,107 B / `835c1456…b53f`。
+
+### 10.2 P2 关闭独立复验（真实 Chrome 157 CDP + Node 独立复算）
+
+| Finding | 最终状态 | 独立实测证据（`aebd59a`） |
+|---|---|---|
+| **F-T21-03**（P2）标题跳级 | **关闭 verified** | 4 视口闸门可见标题序列：`h1` 研究问题 → `h2` 路由结果/回执 → `h2` 计划问题 → `h3`×5 证据卡 → `h2`×3 闸门三列 → `h3`×3 决定图例，相邻标题向下递增均 ≤1（0 处跳级）；视觉字号保持不变：route-title `16px`、plan-q `16px`、`.ev-mini h3` `13px`、`.gate-col-head h2` `14px`、`.gd-legend-item h3` `13px`（4 视口一致）；标签为 `H2/H2/H3`。 |
+| **F-T21-04**（P2）region 名称过长 | **关闭 verified** | 4 视口闸门 5 个决策项 `aria-label` 长度均为 **24–25 字符**（例：「处理 过度推断（clm-011）：待处理 · 阻断」25、「处理 无依据（clm-001）：待处理 · 建议」24），不含「涉及主张」全文；每项 `aria-describedby="gd-claim-fnd-00x"` 指向存在的段落且含「涉及主张：…」完整描述（desc 长度 24/38/141/147 等）；1440/320 AX 树 `longRegions=[]`（>80 字符 region 0 个，region 总数 10）。 |
+| **F-T21-07**（P2）局限近重复 | **关闭 verified** | `bundle.limitations` **19 → 13** 条、`dossier.payload.limitations` **12 → 10** 条；两条列表经独立相似度（bigram Dice，阈值 0.45）均 **0 对近重复**；独立风险与证据卡 ID 均保留：因果、葡萄牙/两所、382 重复学生、自报偏差、0–20/G3、缺失值、演示语料/合成、`weak/needs_evidence`、`待补充`、`ev-004`、`ev-005`、哈希口径（bundle 全 12 项；dossier payload 10 条含其非证据卡核心风险）；导出 `research-dossier.md` §8 共 **13** 条且逐条包含在 Markdown 中（含 `ev-004、ev-005` 合并条）。 |
+
+### 10.3 无回归与脚本更新
+
+- **无回归**：F-T21-01（模态背景隔离/关闭恢复/AX 隐藏）、F-T21-02（`#gateTitle` 焦点可见）、F-T21-05（clm-012 文案与引用一致）、F-T21-06（p 值格式统一）、F-T21-08（空态回放标签）全部保持通过；导出/快速画像焦点陷阱与 Esc 返回、F1 焦点返回与 `#btnNew`（1440 回 `#btnNew`、640/320 回 `#btnMobileAgents`）、320 移动抽屉、reduced-motion、4 视口视觉（溢出 0/裁切 0/字号越界 0/对比度 0 违规）保持通过；0 console/page/log 错误、0 外部/非本地请求、0 存储/网络调用。
+- **红队脚本更新（不删改、不弱化断言）**：
+  - `g1-ui-chrome.redteam.mjs`：release `671107 / 835c1456…b53f`；dossier `47311 / 95bf4486…60ee`、bundle `317138 / 8c8f8457…c8c1`、`art-dossier-v1` `fnv1a64:da8e67f3cbc78dde`、§1–9 归一化哈希 `ee356546…4f85`；386 项保持。
+  - `t19c-internal-selftest.mjs`：release 断言与固定时钟导出哈希更新为上述新值；12 案例保持。
+  - `t20b-visual-selftest.mjs`：release 断言更新为 `671107 / 835c1456…b53f`；并等待移动抽屉 `#workbench` transform 稳定后再测量（不删改断言；修复并发 Chrome 负载下 640 测量竞态，首轮并发 640 偶发 `rootFits=false`、单独复跑与最终复跑均 4/4）。
+  - `t21a-a11y-export-selftest.mjs`：release/导出哈希更新；F-T21-07 检查加强为 `13/10` 条数 + 两列表 0 近重复 + 12 项独立风险/证据卡 ID + §8 13 条；新增 F-T21-03 视觉字号检查与 F-T21-04 `aria-describedby`/名称长度检查；共 52 项检查（Node 23 + Chrome 28 + release 常量 1）全部通过。
+- **导出哈希（固定时钟新值）**：`research-dossier.md` **47,311 B / `95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee`**；`run-bundle.json` **317,138 B / `8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1`**；`art-dossier-v1` `fnv1a64:da8e67f3cbc78dde`；quick-profile-report 仍 `15,293 B / 340f7e77…cda784b`。
+
+### 10.4 复跑实际输出（`aebd59a`，Chrome 157.0.8103.38 / Node v22.23.4）
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f  release/study-agent.html
+671107 release/study-agent.html
+
+$ node scripts/build.mjs --out /tmp/t21c-rebuild.html
+{ "ok": true, "bytes": 671107, "sha256": "835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f", ... }
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 226  # pass 226  # fail 0   （退出码 0）
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }   （退出码 0）
+
+$ node tests/redteam/t19c-internal-selftest.mjs
+{ "ok": true, "nodeOk": true, "browser": "Chrome/157.0.8103.38",
+  "edge": { "available": false }, "total": 12, "failed": 0 }   （退出码 0）
+
+$ node tests/redteam/t20b-visual-selftest.mjs
+{ "ok": true, "browser": "Chrome/157.0.8103.38",
+  "release": { "bytes": 671107, "sha256": "835c1456…b53f", "ok": true },
+  "total": 4, "failed": 0 }   （退出码 0；4/4 PASS）
+
+$ node tests/redteam/t21a-a11y-export-selftest.mjs
+NODE audit done: 23/23 checks passed
+CHROME 1440x900 / 1366x768 / 640x640 / 320x640 done (errors=0, external=0, storage=0)
+{ "ok": true, "auditComplete": true,
+  "release": { "bytes": 671107, "sha256": "835c1456…b53f", "ok": true },
+  "nodeChecksPassed": "23/23", "chromeChecksPassed": "28/28",
+  "failedChecks": [], "findings": [] }   （退出码 0）
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 62, "passed": 62, "failed": 0 } }   （退出码 0）
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 140, "privacyFindings": 0, "dataSource": { "ok": true, "filesVerified": 3, "problems": [] } }
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 140, "findings": [] }
+```
+
+### 10.5 最终结论与边界
+
+- **Findings：P0 = 0 / P1 = 0 / P2 开放 = 0**；F-T21-01/02/03/04/05/06/07/08 全部关闭（verified）。
+- **回归全绿**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、`t21a` 52/52（Node 23/23 + Chrome 28/28 + release 常量）退出码 0、Node 226/226、`release_smoke` 62/62、`check`/`privacy` 通过（filesScanned 140，0 命中）、`build.mjs` 重建一致。
 - **Edge**：**负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge**（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
 - **口径**：本报告为**内部自测（非真人测试）**；未做读屏器/真人验收；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。

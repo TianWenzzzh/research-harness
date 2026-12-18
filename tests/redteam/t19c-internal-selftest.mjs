@@ -307,7 +307,7 @@ try {
   const realCsvSha = sha256(realCsv);
   const relBuf = readFileSync(args.html);
   const relSha = createHash('sha256').update(relBuf).digest('hex');
-  const releaseExpected = { bytes: 665670, sha256: '18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c' };
+  const releaseExpected = { bytes: 671107, sha256: '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f' };
   report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
@@ -322,12 +322,12 @@ try {
   const nodeFixed = {
     mdBytes: Buffer.byteLength(fixed1.markdown),
     mdSha256: mdSha,
-    mdHashUnchanged: mdSha === '7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8',
+    mdHashUnchanged: mdSha === '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee',
     bundleBytes: Buffer.byteLength(bundleText),
     bundleSha256: bundleSha,
-    bundleHashUnchanged: bundleSha === '0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771',
+    bundleHashUnchanged: bundleSha === '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1',
     dossierHash: dossier?.hash,
-    dossierHashUnchanged: dossier?.hash === 'fnv1a64:1dbe390fe1d3e72b',
+    dossierHashUnchanged: dossier?.hash === 'fnv1a64:da8e67f3cbc78dde',
     artifactHashesOk,
     deterministic: fixed1.markdown === fixed2.markdown && bundleText === JSON.stringify(fixed2.bundle, null, 2) + '\n',
     replayConsistent: replay.comparison?.consistent === true,

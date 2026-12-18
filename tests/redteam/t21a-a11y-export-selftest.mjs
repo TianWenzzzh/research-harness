@@ -20,15 +20,15 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 665670;
-const EXPECT_RELEASE_SHA = '18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c';
-const EXPECT_DOSSIER_BYTES = 48025;
-const EXPECT_DOSSIER_SHA = '7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8';
-const EXPECT_BUNDLE_BYTES = 318018;
-const EXPECT_BUNDLE_SHA = '0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771';
+const EXPECT_RELEASE_BYTES = 671107;
+const EXPECT_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
+const EXPECT_DOSSIER_BYTES = 47311;
+const EXPECT_DOSSIER_SHA = '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee';
+const EXPECT_BUNDLE_BYTES = 317138;
+const EXPECT_BUNDLE_SHA = '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1';
 const EXPECT_QUICK_REPORT_BYTES = 15293;
 const EXPECT_QUICK_REPORT_SHA = '340f7e77948df7dedd2912cfe133e3f3eda7cf7498b1094d5ac162a25cda784b';
-const EXPECT_DOSSIER_HASH = 'fnv1a64:1dbe390fe1d3e72b';
+const EXPECT_DOSSIER_HASH = 'fnv1a64:da8e67f3cbc78dde';
 
 // ======================= Node 侧：独立 CSV/统计与导出审计 =======================
 
@@ -227,13 +227,35 @@ async function auditExports() {
   check('claimTextConsistentWithRefs', clm12Consistent, { text: clm12.text, artifactIds: clm12.artifactIds, numberRefs: clm12.numberRefs });
 
   const lims = bundle.limitations;
+  const dossierArt = bundle.artifacts.find((a) => a.type === 'dossier');
+  const dossierLims = dossierArt?.payload?.limitations ?? [];
   const nearDupPairs = [];
   for (let i = 0; i < lims.length; i++) for (let j = i + 1; j < lims.length; j++) {
     const s = similarity(lims[i], lims[j]);
     if (s >= 0.45) nearDupPairs.push({ a: i + 1, b: j + 1, similarity: +s.toFixed(2) });
   }
+  const dossierNearDupPairs = [];
+  for (let i = 0; i < dossierLims.length; i++) for (let j = i + 1; j < dossierLims.length; j++) {
+    const s = similarity(dossierLims[i], dossierLims[j]);
+    if (s >= 0.45) dossierNearDupPairs.push({ a: i + 1, b: j + 1, similarity: +s.toFixed(2) });
+  }
+  const riskSpecs = [
+    ['因果', /因果/], ['葡萄牙/两所', /葡萄牙|两所/], ['382 重复学生', /382/], ['自报偏差', /自报/],
+    ['0–20/G3', /0–20|G3/], ['缺失值', /缺失/], ['演示语料/合成', /演示语料|合成/],
+    ['weak/needs_evidence', /weak\/needs_evidence/], ['待补充', /待补充/], ['ev-004', /ev-004/], ['ev-005', /ev-005/], ['哈希口径', /哈希/]
+  ];
+  const joinedLims = lims.join('\n');
+  const joinedDossierLims = dossierLims.join('\n');
+  const risksMissing = riskSpecs.filter(([, re]) => !re.test(joinedLims)).map(([label]) => label);
+  const dossierRiskSpecs = riskSpecs.filter(([label]) => !['weak/needs_evidence', '待补充', 'ev-004', 'ev-005'].includes(label));
+  const dossierRisksMissing = dossierRiskSpecs.filter(([, re]) => !re.test(joinedDossierLims)).map(([label]) => label);
+  const sec8Start = md.lastIndexOf('## 8. 已知局限');
+  const sec8 = sec8Start >= 0 ? md.slice(sec8Start, md.indexOf('## 9. 来源与哈希', sec8Start)) : '';
+  const sec8Bullets = sec8.split('\n').filter((l) => l.startsWith('- ')).length;
   const causalTheme = lims.filter((l) => /不能推断因果|不等于因果|不代表因果/.test(l)).length;
-  check('limitationsDeduped', lims.length <= 12 && nearDupPairs.length === 0, { count: lims.length, nearDupPairs, causalTheme });
+  const limitationsOk = lims.length === 13 && dossierLims.length === 10 && nearDupPairs.length === 0 && dossierNearDupPairs.length === 0 &&
+    risksMissing.length === 0 && dossierRisksMissing.length === 0 && sec8Bullets === 13 && lims.every((l) => md.includes(l));
+  check('limitationsDeduped', limitationsOk, { count: lims.length, dossierCount: dossierLims.length, nearDupPairs, dossierNearDupPairs, risksMissing, dossierRisksMissing, sec8Bullets, causalTheme });
 
   // ---- 4. 空态 ----
   const emptyBundle = { schemaVersion: '0.2.1', engineVersion: 'test', mission: {}, session: [], events: [], checkpoints: [], artifacts: [], evidence: [], claims: [], findings: [], decisions: [], hashes: { inputs: {}, outputs: {} }, limitations: [], charts: [], evidenceSources: [], verificationSummary: null };
@@ -311,7 +333,7 @@ async function auditExports() {
       quickReportBytes: reportBytes, quickReportSha256: reportSha,
       bundleCounts: { session: bundle.session.length, events: bundle.events.length, artifacts: bundle.artifacts.length, evidence: bundle.evidence.length, claims: bundle.claims.length, findings: bundle.findings.length, decisions: bundle.decisions.length, limitations: lims.length },
       truth: { rows: truth.rowCount, columns: truth.columnCount, g3Mean: +truth.g3.mean.toFixed(6), g3Stdev: +truth.g3.stdev.toFixed(6), porRows, corrG2: +truth.correlations.G2.toFixed(6), corrStudytime: +truth.correlations.studytime.toFixed(6) },
-      findingsEvidence: { pEqLtLines: pEqLtLines.slice(0, 3), tableP: { G2: corrRows.G2?.p, studytime: corrRows.studytime?.p, failures: corrRows.failures?.p }, clm12, nearDupPairs, causalTheme, emptySec11Lines: emptySec11.split('\n').filter((l) => /验证级别|回放状态/.test(l)) }
+      findingsEvidence: { pEqLtLines: pEqLtLines.slice(0, 3), tableP: { G2: corrRows.G2?.p, studytime: corrRows.studytime?.p, failures: corrRows.failures?.p }, clm12, nearDupPairs, dossierNearDupPairs, limitationsCount: lims.length, dossierLimitationsCount: dossierLims.length, risksMissing, sec8Bullets, causalTheme, emptySec11Lines: emptySec11.split('\n').filter((l) => /验证级别|回放状态/.test(l)) }
     }
   };
 }
@@ -674,11 +696,26 @@ async function auditChrome() {
         const focusAfterLaunch = await active();
         const gateHeadings = await evaluate(headingDomExpr);
         const gateAx = c.deep ? await ax() : null;
+        const gateA11yDetails = await evaluate(`(() => {
+          const fs = (sel) => { const el = document.querySelector(sel); return el ? parseFloat(getComputedStyle(el).fontSize) : null; };
+          const items = Array.from(document.querySelectorAll('.gate-decision-item')).map((el) => {
+            const label = el.getAttribute('aria-label') || '';
+            const descId = el.getAttribute('aria-describedby') || '';
+            const descEl = descId ? document.getElementById(descId) : null;
+            return { label, labelLen: label.length, hasFullClaimInLabel: /涉及主张/.test(label), descId, descExists: !!descEl, descText: descEl ? descEl.textContent.trim() : '', descHasClaim: !!(descEl && /涉及主张：/.test(descEl.textContent || '')) };
+          });
+          return {
+            fonts: { routeTitle: fs('.route-receipt .route-title'), planQ: fs('.plan-q'), evMiniH3: fs('.ev-mini h3'), gateColH2: fs('.gate-col-head h2'), legendH3: fs('.gd-legend-item h3') },
+            tags: { routeTitle: document.querySelector('.route-receipt .route-title')?.tagName || null, planQ: document.querySelector('.plan-q')?.tagName || null, evMini: document.querySelector('.ev-mini h3')?.tagName || null },
+            decisionItems: items
+          };
+        })()`);
         let gateSeq = [];
         if (c.w === 1440) { await press('Tab', 'Tab', 9); await sleep(22); gateSeq.push(await active()); for (let i = 0; i < 7; i++) { await press('Tab', 'Tab', 9); await sleep(18); gateSeq.push(await active()); } }
         res.states.gate = {
           headings: gateHeadings, headingSkips: headingSkips(gateHeadings),
           focusAfterLaunch,
+          a11yDetails: gateA11yDetails,
           ax: gateAx ? { landmarks: gateAx.landmarks, unnamedInteractive: gateAx.unnamed, regionNames: gateAx.regionNames, longRegions: gateAx.regionNames.filter((n) => n.length > 80), byRole: gateAx.byRole } : null
         };
         res.focus.gateAfterLaunch = { id: focusAfterLaunch.id, tag: focusAfterLaunch.tag, name: focusAfterLaunch.name, visible: focusAfterLaunch.visible, focusVisible: focusAfterLaunch.focusVisible, outline: focusAfterLaunch.outline, indicator: focusAfterLaunch.indicator, focusIndicator: focusAfterLaunch.focusIndicator };
@@ -981,6 +1018,16 @@ function evaluateChrome(rep) {
   // F-T21-04：region 名称过长
   const longRegionResults = deepVps.map((v) => ({ id: v.id, longRegions: v.states.gate?.ax?.longRegions || [], regionCount: v.states.gate?.ax?.regionNames?.length || 0 }));
   checks.a11yRegionNamesConcise = deepVps.length === 2 && deepVps.every((v) => (v.states.gate?.ax?.longRegions || []).length === 0);
+  checks.a11yHeadingFontSizesUnchanged = four && vps.every((v) => {
+    const d = v.states.gate?.a11yDetails; if (!d) return false;
+    return d.fonts.routeTitle === 16 && d.fonts.planQ === 16 && d.fonts.evMiniH3 === 13 && d.fonts.gateColH2 === 14 && d.fonts.legendH3 === 13 &&
+      d.tags.routeTitle === 'H2' && d.tags.planQ === 'H2' && d.tags.evMini === 'H3';
+  });
+  checks.a11yGateRegionDescribedBy = four && vps.every((v) => {
+    const d = v.states.gate?.a11yDetails; if (!d) return false;
+    return Array.isArray(d.decisionItems) && d.decisionItems.length === 5 && d.decisionItems.every((it) =>
+      it.labelLen >= 24 && it.labelLen <= 25 && !it.hasFullClaimInLabel && it.descId && it.descExists && it.descHasClaim && it.descText.length >= 10);
+  });
 
   // reduced motion
   const rm = rep.reducedMotion || {};
@@ -1012,6 +1059,7 @@ function evaluateChrome(rep) {
 
   const details = {
     background: bgResults, launch: launchResults, headings: headingResults, longRegions: longRegionResults,
+    gateA11y: vps.map((v) => ({ id: v.id, fonts: v.states.gate?.a11yDetails?.fonts, tags: v.states.gate?.a11yDetails?.tags, decisionItems: (v.states.gate?.a11yDetails?.decisionItems || []).map((x) => ({ label: x.label, labelLen: x.labelLen, descId: x.descId, descExists: x.descExists, descHasClaim: x.descHasClaim, descLen: x.descText.length })) })),
     backgroundClosed: vps.map((v) => ({ id: v.id, export: v.states.export?.closed, quick: v.states.quick?.closed })),
     newModal: vps.filter((v) => v.newModal).map((v) => ({ id: v.id, ...v.newModal, focusAfterEscape: v.newModal.focusAfterEscape, focusAfterCancel: v.newModal.focusAfterCancel })),
     reducedMotion: rm, mobileDrawer: rep.mobileDrawer, workbench: rep.workbench,

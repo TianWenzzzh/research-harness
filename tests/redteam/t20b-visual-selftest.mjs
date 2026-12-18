@@ -17,8 +17,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (process.argv[i] === '--report') args.report = resolve(process.argv[++i]);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const EXPECT_RELEASE_BYTES = 665670;
-const EXPECT_RELEASE_SHA = '18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c';
+const EXPECT_RELEASE_BYTES = 671107;
+const EXPECT_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
 
 function findBrowser() {
   const candidates = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
@@ -366,7 +366,7 @@ try {
       const escFocus = await evaluate("(() => { const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null; return { id: el?.id || '', tag: el?.tagName || '', visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, dataExport: el?.getAttribute?.('data-export') || '', inFinalize: !!el?.closest?.('#finalizeCard') }; })()");
 
       // ---------- 工作台档案预览（标题层级 minor2 + 来源表容器 minor3） ----------
-      await click('#btnWbToggle'); await waitFor("getComputedStyle(document.getElementById('workbench')).display !== 'none'", '打开工作台');
+      await click('#btnWbToggle'); await waitFor("(() => { const w = document.getElementById('workbench'); if (getComputedStyle(w).display === 'none' || w.getAttribute('inert') !== null) return false; const r = w.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; })()", '打开工作台');
       await click('#wbtab-artifacts');
       await waitFor("Boolean(document.querySelector('#wbPanel [data-artifact=\"dossier\"]:not([disabled])'))", '档案产物入口');
       await click('#wbPanel [data-artifact="dossier"]');

@@ -700,15 +700,15 @@ function rtNormalizedSections1to9(md) {
   return md.slice(start, end).trimEnd().replace(/^- 产物 art-dossier-v1：fnv1a64:[0-9a-f]+$/m, '- 产物 art-dossier-v1：<HASH>');
 }
 const T18B_FIXED_CLOCK = () => '2026-12-18T00:00:00.000Z';
-const T18B_EXPECT_DOSSIER_SHA = '7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8';
-const T18B_EXPECT_DOSSIER_BYTES = 48025;
-const T18B_EXPECT_BUNDLE_SHA = '0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771';
-const T18B_EXPECT_BUNDLE_BYTES = 318018;
-const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:1dbe390fe1d3e72b';
-const T18B_BASELINE_SECTIONS1_9_SHA = 'da218578e322f8bc4308d5c886d4006a04e712868d194da3ca9cc1d424915f64';
+const T18B_EXPECT_DOSSIER_SHA = '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee';
+const T18B_EXPECT_DOSSIER_BYTES = 47311;
+const T18B_EXPECT_BUNDLE_SHA = '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1';
+const T18B_EXPECT_BUNDLE_BYTES = 317138;
+const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:da8e67f3cbc78dde';
+const T18B_BASELINE_SECTIONS1_9_SHA = 'ee3565461f4c7f5dc3b61a86071e2aaf8700974ae0fe1df1a860c184f0864f85';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 665670;
-const T18B_RELEASE_SHA = '18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c';
+const T18B_RELEASE_BYTES = 671107;
+const T18B_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
