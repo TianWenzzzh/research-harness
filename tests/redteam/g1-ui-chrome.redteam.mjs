@@ -12,6 +12,10 @@
 // 闸门动作 aria-label 精确唯一/AX 名称、finding 头键盘切换、Tab 顺序、#gateText aria-describedby 与表单焦点返回、
 // 连续 accept 后焦点落到下一条开放 blocker 或定稿导出、移动工作台/侧栏抽屉 focus trap、Esc/关闭按钮/遮罩关闭与焦点返回、
 // 关闭抽屉移出 Tab 顺序、☰ aria-expanded/aria-controls、1023/1024 断点；保留全部契约/安全/导出/回放/路由/双入口/320/对比度断言。
+// T-18B（2026-12-18）：独立复验 feat/t-18b-dossier-export @ 761cf36：
+// 从仓库真实 UCI student-mat.csv 独立复算 Pearson 相关图与分组均值图的 r/均值/n 并与导出 SVG 对照；图表标注 n=395/来源/CC-BY-4.0、
+// demo_corpus 不混入真实图表；固定时钟两次导出 dossier/run-bundle/dossier 产物哈希对照；验证摘要与真实运行/人工决定一致（含反写死 G3+5 与 N=100）；
+// 证据来源表逐项对照证据模型；第 1–9 节/既有字段/契约/回归断言不变。新增 9 项 T18B.*，总计 379 项。
 // 覆盖：离线单文件、7 阶段 + HUMAN_GATE、三种人工动作、真实导出三文件并独立校验内容/哈希/seq、
 // 回放一致、320px 无横向溢出、键盘路径与焦点可见、对比度 ≥4.5:1、0 外部请求、0 console/page 错误、
 // 反写死（改问题 / 改 CSV 画像变化）与不可信输入隔离。
@@ -24,7 +28,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { inflateSync } from 'node:zlib';
-import { createBuiltInRuntime } from '../../src/harness/demo.js';
+import { createBuiltInRuntime, runBuiltInDemo } from '../../src/harness/demo.js';
+import { ResearchRuntime } from '../../src/harness/runtime.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
@@ -534,6 +539,174 @@ function artifactHash(a) {
   }));
 }
 const sha256File = (rel) => createHash('sha256').update(readFileSync(join(root, rel))).digest('hex');
+
+// ---------------- T-18B 独立 CSV 统计与图表审计（不依赖产品 dossier-content.js） ----------------
+const rtSha256Text = (text) => createHash('sha256').update(String(text), 'utf8').digest('hex');
+function rtParseCsvText(text) {
+  const lines = String(text).trimEnd().split(/\r?\n/);
+  const header = lines[0].split(';').map((v) => v.replace(/^"|"$/g, ''));
+  const rows = lines.slice(1).map((line) => {
+    const parts = line.split(';').map((v) => v.replace(/^"|"$/g, ''));
+    const obj = {};
+    header.forEach((h, i) => { obj[h] = parts[i]; });
+    return obj;
+  });
+  return { header, rows };
+}
+function rtMean(nums) { return nums.reduce((a, b) => a + b, 0) / nums.length; }
+function rtMedian(nums) {
+  const s = [...nums].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+function rtPearson(xs, ys) {
+  const n = xs.length;
+  const mx = rtMean(xs); const my = rtMean(ys);
+  let sxx = 0; let syy = 0; let sxy = 0;
+  for (let i = 0; i < n; i++) {
+    const dx = xs[i] - mx; const dy = ys[i] - my;
+    sxx += dx * dx; syy += dy * dy; sxy += dx * dy;
+  }
+  return { r: sxy / Math.sqrt(sxx * syy), n };
+}
+function rtExpectedCharts(csvText) {
+  const { header, rows } = rtParseCsvText(csvText);
+  const g3 = rows.map((r) => Number(r.G3));
+  const corr = [];
+  for (const col of header) {
+    if (col === 'G3') continue;
+    const vals = rows.map((r) => r[col]);
+    if (vals.some((v) => v === '' || !Number.isFinite(Number(v)))) continue;
+    const xs = vals.map(Number);
+    const pr = rtPearson(xs, g3);
+    corr.push({ feature: col, r: pr.r, n: pr.n });
+  }
+  corr.sort((a, b) => (Math.abs(b.r) - Math.abs(a.r)) || (a.feature < b.feature ? -1 : (a.feature > b.feature ? 1 : 0)));
+  const groups = {};
+  for (const col of header) {
+    if (col === 'G3') continue;
+    const rawVals = rows.map((r) => r[col]);
+    if (rawVals.every((v) => v !== '' && Number.isFinite(Number(v)))) continue;
+    const vals = [...new Set(rawVals)];
+    for (const g of vals) {
+      const arr = rows.filter((r) => r[col] === g).map((r) => Number(r.G3));
+      groups[col + ':' + g] = { variable: col, group: g, n: arr.length, mean: rtMean(arr), median: rtMedian(arr) };
+    }
+  }
+  return { header, rows, n: rows.length, g3, mean: rtMean(g3), minG3: Math.min(...g3), maxG3: Math.max(...g3), corr, groups };
+}
+function rtAuditCharts(charts, csvText) {
+  const exp = rtExpectedCharts(csvText);
+  const list = Array.isArray(charts) ? charts : [];
+  const corr = list.find((c) => c && c.kind === 'correlation_bar');
+  const group = list.find((c) => c && c.kind === 'group_mean_bar');
+  const badRe = /<script|<foreignObject|<image\b|<use\b|<iframe|@font-face|@import|url\(|https?:\/\/|Math\.random|Date\.now|new Date|\son[a-z]+\s*=|javascript:|xlink:href|\bhref\s*=/i;
+  const demoRe = /ev-00[45]|demo_corpus|演示语料|合成演示文本|非真实文献/;
+  const corrRows = corr?.data?.rows || [];
+  const groupRows = group?.data?.rows || [];
+  const corrRowsOk = !!corr && corrRows.length === exp.corr.length && corrRows.every((row, i) => {
+    const e = exp.corr[i];
+    return row.feature === e.feature && row.n === e.n && typeof row.r === 'number' && Math.abs(row.r - e.r) < 1e-9;
+  });
+  const corrTexts = [...((corr && corr.svg) || '').matchAll(/r = (-?\d+\.\d{3}) · n=(\d+)/g)].map((m) => ({ r: m[1], n: Number(m[2]) }));
+  const corrSvgOk = !!corr && corrTexts.length === exp.corr.length &&
+    corrTexts.every((x, i) => x.r === exp.corr[i].r.toFixed(3) && x.n === exp.corr[i].n) &&
+    exp.corr.every((e) => corr.svg.includes('>' + e.feature + '<')) &&
+    corr.svg.includes('样本量 n = ' + exp.n + ' · G3 均值 = ' + exp.mean.toFixed(2) + ' · 缺失处理：pairwise_complete') &&
+    corr.svg.includes('许可：CC-BY-4.0（CC BY 4.0）') && corr.svg.includes('student-mat.csv');
+  const corrRects = [...((corr && corr.svg) || '').matchAll(/<rect [^>]*width="([0-9.]+)" height="14"/g)].map((m) => Number(m[1]));
+  const corrRectOk = !!corr && corrRects.length === exp.corr.length && corrRects.length > 0 && (() => {
+    const maxW = Math.max(...corrRects); const maxR = Math.max(...exp.corr.map((e) => Math.abs(e.r)));
+    return maxW > 0 && maxR > 0 && corrRects.every((w, i) => Math.abs(w / maxW - Math.abs(exp.corr[i].r) / maxR) <= 0.002);
+  })();
+  const groupVars = [...new Set(groupRows.map((r) => r.variable))];
+  const groupRowsOk = !!group && groupRows.length >= 8 && groupRows.every((row) => {
+    const e = exp.groups[row.variable + ':' + row.group];
+    return e && row.n === e.n && typeof row.mean === 'number' && Math.abs(row.mean - e.mean) < 1e-9 &&
+      (row.median == null || (typeof row.median === 'number' && Math.abs(row.median - e.median) < 1e-9));
+  }) && ['higher', 'school', 'sex', 'address'].every((v) => groupVars.includes(v)) &&
+    groupRows.filter((r) => r.variable === 'higher').length === 2;
+  const groupSvgOk = !!group && groupRows.every((row) => group.svg.includes('>' + row.variable + ':' + row.group + '<') && group.svg.includes(row.mean.toFixed(2) + ' · n=' + row.n)) &&
+    group.svg.includes('样本量 n = ' + exp.n + ' · G3 均值 = ' + exp.mean.toFixed(2) + ' · 缺失处理：pairwise_complete') &&
+    group.data.axisMax === Math.max(...groupRows.map((r) => r.mean), exp.maxG3) &&
+    group.svg.includes('G3 均值（0–' + Math.round(Math.max(...groupRows.map((r) => r.mean), exp.maxG3)) + ' 分制）');
+  const groupRects = [...((group && group.svg) || '').matchAll(/<rect [^>]*width="([0-9.]+)" height="14"/g)].map((m) => Number(m[1]));
+  const groupRectOk = !!group && groupRects.length === groupRows.length && groupRects.length > 0 && (() => {
+    const maxW = Math.max(...groupRects); const maxMean = Math.max(...groupRows.map((r) => r.mean));
+    return maxW > 0 && maxMean > 0 && groupRects.every((w, i) => Math.abs(w / maxW - groupRows[i].mean / maxMean) <= 0.003);
+  })();
+  const metaOk = list.length === 2 && !!corr && !!group && list.every((c) =>
+    c.dataCategory === 'real_public' && c.category === 'real_public' && c.sampleSize === exp.n && c.n === exp.n &&
+    c.missingStrategy === 'pairwise_complete' && c.license === 'CC-BY-4.0' && /UCI|Student Performance/i.test(c.source || '') &&
+    !/https?:\/\//i.test(c.source || '') && c.datasetPath === 'src/data/uci-student-performance/student-mat.csv' &&
+    typeof c.svg === 'string' && c.svg.startsWith('<svg') && c.svg.endsWith('</svg>') && c.svg.includes('viewBox="0 0 760 ') &&
+    c.svg.includes('<title>') && c.svg.includes('<desc>') && c.svg.includes('role="img"') &&
+    c.svg.includes('n = ' + exp.n) && c.svg.includes('许可：CC-BY-4.0（CC BY 4.0）') &&
+    c.svg.includes('Cortez, P. (2008). Student Performance') && !badRe.test(c.svg) && !demoRe.test(c.svg));
+  return { exp, corr, group, corrRows, groupRows, corrRowsOk, corrSvgOk, corrRectOk, groupRowsOk, groupSvgOk, groupRectOk, metaOk };
+}
+function rtAuditSummary(bundle) {
+  const vs = bundle?.verificationSummary;
+  if (!vs) return { ok: false, dossierOk: false, reason: 'missing verificationSummary' };
+  const count = (list, key, val) => (Array.isArray(list) ? list : []).filter((x) => x && x[key] === val).length;
+  const evByCat = {
+    real_public: count(bundle.evidence, 'category', 'real_public'), demo_corpus: count(bundle.evidence, 'category', 'demo_corpus'),
+    synthetic: count(bundle.evidence, 'category', 'synthetic'), model_generated: count(bundle.evidence, 'category', 'model_generated'),
+    user_provided: count(bundle.evidence, 'category', 'user_provided')
+  };
+  const cv = {
+    supported: count(bundle.claims, 'verification', 'supported'), weak: count(bundle.claims, 'verification', 'weak'),
+    needs_evidence: count(bundle.claims, 'verification', 'needs_evidence'), unsupported: count(bundle.claims, 'verification', 'unsupported'),
+    contradicted: count(bundle.claims, 'verification', 'contradicted'), not_checked: count(bundle.claims, 'verification', 'not_checked')
+  };
+  const fs = {
+    open: count(bundle.findings, 'status', 'open'), resolved: count(bundle.findings, 'status', 'resolved'),
+    overridden: count(bundle.findings, 'status', 'overridden'), dismissedWithReason: count(bundle.findings, 'status', 'dismissed_with_reason')
+  };
+  const sev = { blocker: count(bundle.findings, 'severity', 'blocker'), major: count(bundle.findings, 'severity', 'major'), minor: count(bundle.findings, 'severity', 'minor') };
+  const da = {
+    accept_fix: count(bundle.decisions, 'action', 'accept_fix'), edit: count(bundle.decisions, 'action', 'edit'),
+    override: count(bundle.decisions, 'action', 'override'), request_more: count(bundle.decisions, 'action', 'request_more')
+  };
+  const replay = vs.replay || {}; const checks = vs.checks || {};
+  const eq = (a, b) => canonical(a) === canonical(b);
+  const ok = vs.evidenceCount === bundle.evidence.length && eq(vs.evidenceByCategory, evByCat) &&
+    vs.claimCount === bundle.claims.length && eq(vs.claimVerification, cv) &&
+    vs.findings && vs.findings.total === bundle.findings.length && eq(vs.findings.bySeverity, sev) &&
+    vs.findings.open === fs.open && vs.findings.resolved === fs.resolved && vs.findings.overridden === fs.overridden && vs.findings.dismissedWithReason === fs.dismissedWithReason &&
+    vs.decisionsCount === bundle.decisions.length && eq(vs.decisionsByAction, da) &&
+    vs.verificationLevel === 'L0–L2' && /确定性校验/.test(vs.verificationLevelLabel || '') && /同环境回放/.test(vs.verificationLevelLabel || '') &&
+    /L3\/L4/.test(vs.verificationLevelNote || '') && /未做/.test(vs.verificationLevelNote || '') && vs.l3l4 === 'not_done' &&
+    checks.session === 'pass' && checks.claims === 'pass' && checks.provenance === 'pass' && checks.analysis === 'pass' &&
+    replay.status === 'consistent' && replay.mode === 'same_environment' && replay.comparedThrough === 'pre_finalize' &&
+    replay.comparedArtifacts === bundle.artifacts.length - 1 && replay.comparedClaims === bundle.claims.length &&
+    replay.comparedFindings === bundle.findings.length && replay.comparedDecisions === bundle.decisions.length &&
+    Number.isInteger(replay.comparedEvents) && replay.comparedEvents >= 20 && Array.isArray(replay.differences) && replay.differences.length === 0 &&
+    vs.replayStatus === 'consistent' && vs.replayStatusLabel === '回放一致';
+  const dossier = (bundle.artifacts || []).find((a) => a.type === 'dossier');
+  const dossierOk = !!dossier && eq(dossier.payload?.verificationSummary, vs) &&
+    eq(dossier.payload?.charts, bundle.charts) &&
+    eq(dossier.payload?.evidenceSources, bundle.evidenceSources);
+  return { ok, dossierOk, vs, evByCat, cv, fs, sev, da, replay, checks };
+}
+function rtNormalizedSections1to9(md) {
+  const start = md.indexOf('## 1. 研究问题与范围');
+  const end10 = md.indexOf('## 10. 数据图表');
+  const endFooter = md.indexOf('---\nStudy Agent');
+  const end = end10 >= 0 ? end10 : endFooter;
+  if (start < 0 || end < 0 || end <= start) return null;
+  return md.slice(start, end).trimEnd().replace(/^- 产物 art-dossier-v1：fnv1a64:[0-9a-f]+$/m, '- 产物 art-dossier-v1：<HASH>');
+}
+const T18B_FIXED_CLOCK = () => '2026-12-18T00:00:00.000Z';
+const T18B_EXPECT_DOSSIER_SHA = '1820cdd3e6310bcc24dfbbf657088798d0a4f1a51808a061e5642ca7f42a0d84';
+const T18B_EXPECT_DOSSIER_BYTES = 47810;
+const T18B_EXPECT_BUNDLE_SHA = '7e11273e0b953be8e8c47058ec783cba5b2a41baa2c0b298e3dd9829b883fd5d';
+const T18B_EXPECT_BUNDLE_BYTES = 316947;
+const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:234503a14f7c39b1';
+const T18B_BASELINE_SECTIONS1_9_SHA = 'f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30';
+const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
+const T18B_RELEASE_BYTES = 619059;
+const T18B_RELEASE_SHA = '37a1c2ec6f6f4ba4387061b36fbebfbe9f75db6df68042426c03fae158b02806';
 
 const tmp = mkdtempSync(join(tmpdir(), 'rt-g1-chrome-'));
 const profileDir = join(tmp, 'profile'); const downloadDir = join(tmp, 'downloads');
@@ -1669,6 +1842,231 @@ try {
   check('A.replay-done-consistent', replayDone.includes('回放一致'), replayDone);
   await click('#btnWbClose');
 
+  // ================= T-18B：研究档案输出升级（内联 SVG 图表 / 验证摘要 / 证据来源表）独立复验 =================
+  const t18bCsvRaw = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
+  const t18bCsvSha = rtSha256Text(t18bCsvRaw);
+  const t18bI10 = md.indexOf('## 10. 数据图表（确定性内联 SVG）');
+  const t18bI11 = md.indexOf('## 11. 验证摘要');
+  const t18bI12 = md.indexOf('## 12. 证据来源表');
+  const t18bSec10 = t18bI10 >= 0 && t18bI11 > t18bI10 ? md.slice(t18bI10, t18bI11) : '';
+  const t18bSec11 = t18bI11 >= 0 && t18bI12 > t18bI11 ? md.slice(t18bI11, t18bI12) : '';
+  const t18bSec12 = t18bI12 >= 0 ? md.slice(t18bI12) : '';
+  const t18bDossier = bundle.artifacts.find((a) => a.type === 'dossier');
+  const t18bCharts = Array.isArray(bundle.charts) ? bundle.charts : [];
+  const t18bAudit = rtAuditCharts(t18bCharts, t18bCsvRaw);
+
+  // 1) 图表独立复算（真实 UCI CSV → bundle/SVG 数值一致；无外链/脚本/随机；demo_corpus 不混入）
+  const t18bChartsMetaOk = t18bAudit.metaOk && t18bAudit.exp.n === 395 && t18bCharts.length === 2 &&
+    JSON.stringify(t18bCharts) === JSON.stringify(t18bDossier?.payload?.charts || []) &&
+    t18bCharts.every((c) => c.datasetSha256 === t18bCsvSha);
+  const t18bChartsDataOk = t18bAudit.corrRowsOk && t18bAudit.corrSvgOk && t18bAudit.corrRectOk &&
+    t18bAudit.groupRowsOk && t18bAudit.groupSvgOk && t18bAudit.groupRectOk &&
+    t18bAudit.corrRows.some((r) => r.feature === 'G2' && r.n === 395) &&
+    t18bAudit.corrRows.some((r) => r.feature === 'failures') &&
+    t18bAudit.groupRows.some((r) => r.variable === 'higher' && r.group === 'yes' && r.n === 375);
+  const t18bSec10NoDemo = !/ev-00[45]|合成演示文本|【演示语料|非真实文献/.test(t18bSec10);
+  const t18bSec10Ok = t18bI10 > md.indexOf('## 9. 来源与哈希') && t18bI11 > t18bI10 && t18bI12 > t18bI11 &&
+    t18bCharts.every((c) => t18bSec10.includes(c.svg) && t18bSec10.includes('### ' + c.title)) &&
+    t18bSec10.includes('样本量 n = 395') && t18bSec10.includes('CC-BY-4.0') && t18bSec10NoDemo;
+  check('T18B.browser-export-charts-truth-csv-recompute', t18bChartsMetaOk && t18bChartsDataOk && t18bSec10Ok,
+    { metaOk: t18bAudit.metaOk, corrRowsOk: t18bAudit.corrRowsOk, corrSvgOk: t18bAudit.corrSvgOk, corrRectOk: t18bAudit.corrRectOk, groupRowsOk: t18bAudit.groupRowsOk, groupSvgOk: t18bAudit.groupSvgOk, groupRectOk: t18bAudit.groupRectOk, sec10Ok: t18bSec10Ok, csvSha: t18bCsvSha, corrRows: t18bAudit.corrRows.length, groupRows: t18bAudit.groupRows.length, chartMeta: t18bCharts.map((c) => ({ id: c.id, kind: c.kind, n: c.sampleSize, license: c.license, dataCategory: c.dataCategory, svgLen: c.svg?.length })) });
+
+  // 2) 验证摘要与真实运行结果一致（A 流程：override 1 + accept_fix 1 + edit 1 → resolved 2 / overridden 1 / open 2）
+  const t18bSum = rtAuditSummary(bundle);
+  const t18bVs = t18bSum.vs || {};
+  const t18bSummaryOk = t18bSum.ok && t18bSum.dossierOk &&
+    t18bVs.evidenceCount === 5 && t18bVs.evidenceByCategory?.real_public === 3 && t18bVs.evidenceByCategory?.demo_corpus === 2 &&
+    t18bVs.claimCount === 12 && t18bVs.findings?.total === 5 && t18bVs.findings?.bySeverity?.blocker === 3 && t18bVs.findings?.bySeverity?.major === 2 &&
+    t18bVs.findings?.open === 2 && t18bVs.findings?.resolved === 2 && t18bVs.findings?.overridden === 1 &&
+    t18bVs.decisionsCount === 3 && t18bVs.decisionsByAction?.accept_fix === 1 && t18bVs.decisionsByAction?.edit === 1 && t18bVs.decisionsByAction?.override === 1 &&
+    t18bVs.verificationLevel === 'L0–L2' && t18bVs.l3l4 === 'not_done' && t18bVs.replay?.status === 'consistent';
+  const t18bSec11Ok = t18bSummaryOk && t18bI11 > t18bI10 && t18bI12 > t18bI11 &&
+    t18bSec11.includes('证据数：5') && t18bSec11.includes('主张数：12') && t18bSec11.includes('审稿发现：共 5 条') &&
+    t18bSec11.includes('blocker 3') && t18bSec11.includes('major 2') && t18bSec11.includes('open 2') &&
+    t18bSec11.includes('resolved 2') && t18bSec11.includes('overridden 1') &&
+    t18bSec11.includes('人工决定：3 条') && t18bSec11.includes('accept_fix 1') && t18bSec11.includes('edit 1') && t18bSec11.includes('override 1') &&
+    t18bSec11.includes('验证级别：L0–L2 确定性校验 + 同环境回放') && t18bSec11.includes('L3/L4 未做') &&
+    t18bSec11.includes('确定性校验：session=pass；claims=pass；provenance=pass；analysis=pass') &&
+    t18bSec11.includes('回放状态：consistent（回放一致') && !/L3\s*[：:]\s*(pass|通过)/.test(t18bSec11);
+  check('T18B.browser-export-verification-summary-truth', t18bSec11Ok,
+    { summaryOk: t18bSummaryOk, dossierOk: t18bSum.dossierOk, sec11Ok: t18bSec11Ok, vs: { evidenceCount: t18bVs.evidenceCount, evidenceByCategory: t18bVs.evidenceByCategory, claimCount: t18bVs.claimCount, claimVerification: t18bVs.claimVerification, findings: t18bVs.findings, decisions: t18bVs.decisionsByAction, verificationLevel: t18bVs.verificationLevel, checks: t18bVs.checks, replay: { status: t18bVs.replay?.status, mode: t18bVs.replay?.mode, comparedArtifacts: t18bVs.replay?.comparedArtifacts, comparedEvents: t18bVs.replay?.comparedEvents, differences: t18bVs.replay?.differences } } });
+
+  // 3) 证据来源表与证据模型逐项一致
+  const t18bCatLabel = { real_public: '真实公开数据/文献', demo_corpus: '演示语料', synthetic: '合成反例', model_generated: '模型生成内容', user_provided: '用户材料' };
+  const t18bEvFields = ['id', 'title', 'authors', 'year', 'category', 'source', 'quote', 'sourceLocator', 'sourceHash', 'sourceHashAlgorithm', 'sourceHashTarget', 'quoteType', 'license', 'relevance', 'limitations'];
+  const t18bEvSources = Array.isArray(bundle.evidenceSources) ? bundle.evidenceSources : [];
+  const t18bEvSrcCardsOk = JSON.stringify(t18bEvSources) === JSON.stringify(t18bDossier?.payload?.evidenceSources || []) &&
+    t18bEvSources.length === bundle.evidence.length && t18bEvSources.length === 5 &&
+    t18bEvSources.every((s, i) => {
+      const card = bundle.evidence[i]; const truthCard = truthCardMap[s.id];
+      return !!card && !!truthCard && s.id === card.id && s.categoryLabel === t18bCatLabel[s.category] &&
+        t18bEvFields.every((k) => (s[k] ?? null) === (card[k] ?? null) && (s[k] ?? null) === (truthCard[k] ?? null)) &&
+        typeof s.quote === 'string' && s.quote.length > 0 &&
+        typeof s.sourceLocator === 'string' && s.sourceLocator.length > 0 &&
+        /^[0-9a-f]{64}$/.test(s.sourceHash || '') && s.sourceHashAlgorithm === 'sha-256' &&
+        typeof s.limitations === 'string' && s.limitations.length > 0;
+    }) &&
+    t18bEvSources.filter((s) => s.category === 'real_public').length === 3 &&
+    t18bEvSources.filter((s) => s.category === 'demo_corpus').length === 2 &&
+    t18bEvSources.filter((s) => s.category === 'demo_corpus').every((s) => /演示语料/.test(s.source || '') && /合成|演示/.test(s.limitations || '')) &&
+    t18bEvSources.filter((s) => s.category === 'real_public').every((s) => /UCI|Student Performance/i.test(s.source || '') && /CC BY 4\.0/.test(s.license || ''));
+  const t18bSec12Rows = t18bSec12.split(/\r?\n/).filter((l) => l.startsWith('| ev-'));
+  const t18bSec12Ok = t18bI12 > t18bI11 &&
+    t18bSec12.includes('| ID | 类别 | 引文（quote） | 来源（citation） | 原文定位 | 哈希 | 许可 | 局限 |') &&
+    t18bSec12Rows.length === 5 &&
+    t18bEvSources.every((s) => t18bSec12.includes('| ' + s.id + ' |') &&
+      t18bSec12.includes(t18bCatLabel[s.category] + '（' + s.category + '）') &&
+      t18bSec12.includes(s.sourceLocator) && t18bSec12.includes(s.sourceHash) && t18bSec12.includes(s.limitations) &&
+      t18bSec12.includes(s.quote.slice(0, 24)));
+  check('T18B.browser-export-evidence-source-table-truth', t18bEvSrcCardsOk && t18bSec12Ok,
+    { cardsOk: t18bEvSrcCardsOk, sec12Ok: t18bSec12Ok, sources: t18bEvSources.map((s) => ({ id: s.id, category: s.category, categoryLabel: s.categoryLabel, hashLen: (s.sourceHash || '').length, hasLocator: !!s.sourceLocator, hasLimitations: !!s.limitations, quoteLen: (s.quote || '').length })) });
+
+  // 4) 既有字段语义 / 第 1–9 节 / 契约不变（浏览器导出）
+  const t18bOldKeys = ['schemaVersion', 'engineVersion', 'mission', 'session', 'events', 'checkpoints', 'artifacts', 'evidence', 'claims', 'findings', 'decisions', 'hashes', 'limitations', 'provenance'];
+  const t18bNewKeys = ['charts', 'evidenceSources', 'verificationSummary'];
+  const t18bArtIds = ['art-mission-brief-v1', 'art-evidence-set-v1', 'art-protocol-v1', 'art-dataset-profile-v1', 'art-analysis-v1', 'art-claim-ledger-v1', 'art-draft-v1', 'art-review-v1', 'art-claim-ledger-v2', 'art-draft-v2', 'art-review-v2', 'art-dossier-v1'];
+  const t18bDossierOldKeys = ['analysis', 'brand', 'claims', 'datasetProfile', 'decisions', 'deliverable', 'draft', 'engineVersion', 'evidenceCards', 'evidenceCount', 'findings', 'limitations', 'missionId', 'nonGoals', 'note', 'phases', 'protocol', 'provenance', 'question', 'schemaVersion', 'scope', 'title'];
+  const t18bBrowserHeadings = ['## 1. 研究问题与范围', '## 2. 证据卡', '## 3. 研究设计', '## 4. 数据画像', '## 5. 分析结果', '## 6. 草稿与主张台账', '## 7. 审稿与人工决定', '## 8. 已知局限', '## 9. 来源与哈希', '## 10. 数据图表（确定性内联 SVG）', '## 11. 验证摘要', '## 12. 证据来源表'];
+  const t18bContractsSha = sha256File('docs/contracts.md');
+  const t18bReleaseBuf = readFileSync(join(root, 'release/study-agent.html'));
+  const t18bReleaseBytes = Buffer.byteLength(t18bReleaseBuf);
+  const t18bReleaseSha = createHash('sha256').update(t18bReleaseBuf).digest('hex');
+  const t18bReleaseOk = t18bReleaseBytes === T18B_RELEASE_BYTES && t18bReleaseSha === T18B_RELEASE_SHA;
+  const t18bBrowserLegacyOk = t18bOldKeys.every((k) => Object.prototype.hasOwnProperty.call(bundle, k)) &&
+    t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(bundle, k)) &&
+    Object.keys(bundle).length === t18bOldKeys.length + t18bNewKeys.length &&
+    bundle.artifacts.map((a) => a.id).join('|') === t18bArtIds.join('|') &&
+    !!t18bDossier && t18bDossier.id === 'art-dossier-v1' && t18bDossier.type === 'dossier' && t18bDossier.version === 1 &&
+    t18bDossierOldKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier.payload, k)) &&
+    t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier.payload, k)) &&
+    t18bI10 > md.indexOf('## 9. 来源与哈希') && t18bI11 > t18bI10 && t18bI12 > t18bI11 &&
+    t18bBrowserHeadings.every((h) => md.includes(h)) &&
+    t18bContractsSha === T18B_BASELINE_CONTRACTS_SHA && t18bReleaseOk && !md.includes('研枢') && !md.includes('占位');
+  check('T18B.browser-export-existing-fields-sections-contracts', t18bBrowserLegacyOk,
+    { oldKeys: t18bOldKeys.length, newKeys: Object.keys(bundle).filter((k) => t18bNewKeys.includes(k)), bundleKeys: Object.keys(bundle).length, artifacts: bundle.artifacts.map((a) => a.id), dossierHasOld: t18bDossierOldKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), dossierHasNew: t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), headings: t18bBrowserHeadings.every((h) => md.includes(h)), contractsSha: t18bContractsSha, releaseBytes: t18bReleaseBytes, releaseSha: t18bReleaseSha, expectReleaseBytes: T18B_RELEASE_BYTES, expectReleaseSha: T18B_RELEASE_SHA, releaseOk: t18bReleaseOk });
+
+  // 5) Node 固定时钟双次导出：哈希与工程对照值一致、两次一致、独立哈希校验
+  const t18bFixed1 = runBuiltInDemo({ root, clock: T18B_FIXED_CLOCK });
+  const t18bFixed2 = runBuiltInDemo({ root, clock: T18B_FIXED_CLOCK });
+  const t18bFixedMd = t18bFixed1.markdown;
+  const t18bFixedBundleStr = JSON.stringify(t18bFixed1.bundle, null, 2) + '\n';
+  const t18bFixedBundleStr2 = JSON.stringify(t18bFixed2.bundle, null, 2) + '\n';
+  const t18bFixedDossier = t18bFixed1.bundle.artifacts.find((a) => a.type === 'dossier');
+  const t18bFixedAudit = rtAuditCharts(t18bFixed1.bundle.charts, t18bCsvRaw);
+  const t18bFixedSum = rtAuditSummary(t18bFixed1.bundle);
+  const t18bFixedHashOk = t18bFixedMd === t18bFixed2.markdown && t18bFixedBundleStr === t18bFixedBundleStr2 &&
+    Buffer.byteLength(t18bFixedMd) === T18B_EXPECT_DOSSIER_BYTES && rtSha256Text(t18bFixedMd) === T18B_EXPECT_DOSSIER_SHA &&
+    Buffer.byteLength(t18bFixedBundleStr) === T18B_EXPECT_BUNDLE_BYTES && rtSha256Text(t18bFixedBundleStr) === T18B_EXPECT_BUNDLE_SHA &&
+    t18bFixedDossier.id === 'art-dossier-v1' && t18bFixedDossier.hash === T18B_EXPECT_DOSSIER_HASH &&
+    t18bFixed1.bundle.artifacts.every((a) => artifactHash(a) === a.hash) &&
+    t18bFixed1.bundle.artifacts.every((a) => t18bFixed1.bundle.hashes.outputs[a.id] === a.hash) &&
+    t18bFixed1.bundle.artifacts.some((a) => a.type === 'analysis' && a.id === 'art-analysis-v1') &&
+    t18bFixedAudit.metaOk && t18bFixedAudit.corrRowsOk && t18bFixedAudit.corrSvgOk && t18bFixedAudit.corrRectOk &&
+    t18bFixedAudit.groupRowsOk && t18bFixedAudit.groupSvgOk && t18bFixedAudit.groupRectOk &&
+    t18bFixed1.bundle.charts.every((c) => c.datasetSha256 === t18bCsvSha) &&
+    JSON.stringify(t18bFixed1.bundle.charts) === JSON.stringify(t18bFixed2.bundle.charts) &&
+    JSON.stringify(t18bFixed1.bundle.verificationSummary) === JSON.stringify(t18bFixed2.bundle.verificationSummary) &&
+    JSON.stringify(t18bFixed1.bundle.evidenceSources) === JSON.stringify(t18bFixed2.bundle.evidenceSources) &&
+    t18bFixedSum.ok && t18bFixedSum.dossierOk &&
+    t18bFixedSum.vs.evidenceCount === 5 && t18bFixedSum.vs.findings.total === 5 && t18bFixedSum.vs.findings.resolved === 3 &&
+    t18bFixedSum.vs.findings.overridden === 0 && t18bFixedSum.vs.findings.open === 2 &&
+    t18bFixedSum.vs.decisionsCount === 3 && t18bFixedSum.vs.decisionsByAction.accept_fix === 3 &&
+    t18bFixedSum.replay.comparedArtifacts === 11 && t18bFixedSum.replay.comparedClaims === 12 &&
+    t18bFixedSum.replay.comparedFindings === 5 && t18bFixedSum.replay.comparedDecisions === 3 &&
+    t18bFixedMd.includes('## 10. 数据图表（确定性内联 SVG）') && t18bFixedMd.includes('## 11. 验证摘要') && t18bFixedMd.includes('## 12. 证据来源表') &&
+    t18bFixedMd.includes('证据数：5') && t18bFixedMd.includes('主张数：12') && t18bFixedMd.includes('审稿发现：共 5 条') &&
+    t18bFixedMd.includes('blocker 3') && t18bFixedMd.includes('major 2') && t18bFixedMd.includes('open 2') &&
+    t18bFixedMd.includes('resolved 3') && t18bFixedMd.includes('overridden 0') && t18bFixedMd.includes('accept_fix 3') &&
+    t18bFixedMd.includes('回放状态：consistent（回放一致') && t18bFixedMd.includes('验证级别：L0–L2 确定性校验 + 同环境回放') && t18bFixedMd.includes('L3/L4 未做');
+  check('T18B.node-fixed-clock-double-export-hashes-engineering-match', t18bFixedHashOk,
+    { mdBytes: Buffer.byteLength(t18bFixedMd), mdSha: rtSha256Text(t18bFixedMd), expectMdBytes: T18B_EXPECT_DOSSIER_BYTES, expectMdSha: T18B_EXPECT_DOSSIER_SHA, bundleBytes: Buffer.byteLength(t18bFixedBundleStr), bundleSha: rtSha256Text(t18bFixedBundleStr), expectBundleBytes: T18B_EXPECT_BUNDLE_BYTES, expectBundleSha: T18B_EXPECT_BUNDLE_SHA, dossierHash: t18bFixedDossier.hash, expectDossierHash: T18B_EXPECT_DOSSIER_HASH, deterministic: t18bFixedMd === t18bFixed2.markdown && t18bFixedBundleStr === t18bFixedBundleStr2, artifactsOk: t18bFixed1.bundle.artifacts.every((a) => artifactHash(a) === a.hash), summaryOk: t18bFixedSum.ok && t18bFixedSum.dossierOk });
+
+  // 6) 第 1–9 节与契约不变（相对 main 0ec0a16 基线；独占 dossier 产物哈希行随扩展 payload 更新属预期）
+  const t18bFixedSecNorm = rtNormalizedSections1to9(t18bFixedMd);
+  const t18bBaselineOk = !!t18bFixedSecNorm && rtSha256Text(t18bFixedSecNorm) === T18B_BASELINE_SECTIONS1_9_SHA &&
+    t18bContractsSha === T18B_BASELINE_CONTRACTS_SHA &&
+    t18bFixedMd.slice(0, t18bFixedMd.indexOf('## 1. 研究问题与范围')).includes('# Study Agent 研究档案') &&
+    t18bFixedMd.indexOf('## 9. 来源与哈希') < t18bFixedMd.indexOf('## 10. 数据图表') &&
+    t18bFixedMd.indexOf('## 10. 数据图表') < t18bFixedMd.indexOf('## 11. 验证摘要') &&
+    t18bFixedMd.indexOf('## 11. 验证摘要') < t18bFixedMd.indexOf('## 12. 证据来源表');
+  check('T18B.node-fixed-clock-sections-1-9-contracts-unchanged', t18bBaselineOk,
+    { sections1to9Sha: t18bFixedSecNorm ? rtSha256Text(t18bFixedSecNorm) : null, expect: T18B_BASELINE_SECTIONS1_9_SHA, contractsSha: t18bContractsSha, expectContracts: T18B_BASELINE_CONTRACTS_SHA, dossierHashLine: (t18bFixedMd.match(/^- 产物 art-dossier-v1：.*$/m) || [''])[0] });
+
+  // 7) 反写死：改 G3 +5 / 截取 N=100 后图表与摘要随真实数据同步变化
+  const t18bCsvLines = t18bCsvRaw.trimEnd().split(/\r?\n/);
+  const t18bCsvHeader = t18bCsvLines[0].split(';').map((v) => v.replace(/^"|"$/g, ''));
+  const t18bG3Col = t18bCsvHeader.indexOf('G3');
+  const t18bModCsv = t18bCsvLines.map((line, i) => {
+    if (i === 0) return line;
+    const parts = line.split(';');
+    parts[t18bG3Col] = String(Number(parts[t18bG3Col]) + 5);
+    return parts.join(';');
+  }).join('\n') + '\n';
+  const t18bBuiltInputs = createBuiltInRuntime({ root, clock: T18B_FIXED_CLOCK }).inputs;
+  const t18bRunWithCsv = (csvText) => {
+    const rt = new ResearchRuntime({ ...t18bBuiltInputs, dataset: { ...t18bBuiltInputs.dataset, csvText }, clock: T18B_FIXED_CLOCK });
+    const gate = rt.run();
+    const blockers = (gate.findings || []).filter((f) => f.severity === 'blocker' && f.status === 'open');
+    const final = rt.applyGateDecisions(blockers.map((b) => ({ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' })));
+    return { gate, final, exported: final.status === 'done' ? rt.exportRun() : null };
+  };
+  const t18bModRun = t18bRunWithCsv(t18bModCsv);
+  const t18bModAudit = rtAuditCharts(t18bModRun.exported?.bundle?.charts, t18bModCsv);
+  const t18bModSum = rtAuditSummary(t18bModRun.exported?.bundle || {});
+  const t18bBaseYes = t18bFixedAudit.groupRows.find((r) => r.variable === 'higher' && r.group === 'yes');
+  const t18bModYes = t18bModAudit.groupRows.find((r) => r.variable === 'higher' && r.group === 'yes');
+  const t18bSmallCsv = t18bCsvLines.slice(0, 101).join('\n') + '\n';
+  const t18bSmallRun = t18bRunWithCsv(t18bSmallCsv);
+  const t18bSmallAudit = rtAuditCharts(t18bSmallRun.exported?.bundle?.charts, t18bSmallCsv);
+  const t18bSmallSum = rtAuditSummary(t18bSmallRun.exported?.bundle || {});
+  const t18bSmallExp = rtExpectedCharts(t18bSmallCsv);
+  const t18bAntiHardcodeOk = !!t18bModRun.exported && !!t18bSmallRun.exported &&
+    t18bModAudit.metaOk && t18bModAudit.corrRowsOk && t18bModAudit.corrSvgOk && t18bModAudit.corrRectOk &&
+    t18bModAudit.groupRowsOk && t18bModAudit.groupSvgOk && t18bModAudit.groupRectOk && t18bModAudit.exp.n === 395 &&
+    !!t18bBaseYes && !!t18bModYes && Math.abs((t18bModYes.mean - t18bBaseYes.mean) - 5) < 1e-9 &&
+    t18bModAudit.group.svg.includes(t18bModYes.mean.toFixed(2) + ' · n=' + t18bModYes.n) &&
+    !t18bModAudit.group.svg.includes(t18bBaseYes.mean.toFixed(2) + ' · n=' + t18bBaseYes.n) &&
+    t18bModSum.ok && t18bModSum.dossierOk &&
+    t18bSmallAudit.metaOk && t18bSmallAudit.corrRowsOk && t18bSmallAudit.corrSvgOk && t18bSmallAudit.corrRectOk &&
+    t18bSmallAudit.groupRowsOk && t18bSmallAudit.groupSvgOk && t18bSmallAudit.groupRectOk && t18bSmallAudit.exp.n === 100 &&
+    t18bSmallAudit.corr.sampleSize === 100 && t18bSmallAudit.group.sampleSize === 100 &&
+    t18bSmallAudit.corr.svg.includes('n = 100') && t18bSmallAudit.group.svg.includes('n = 100') &&
+    !t18bSmallAudit.corr.svg.includes('n = 395') && !t18bSmallAudit.group.svg.includes('n = 395') &&
+    t18bSmallAudit.group.svg.includes('样本量 n = 100 · G3 均值 = ' + t18bSmallExp.mean.toFixed(2)) &&
+    t18bSmallSum.ok && t18bSmallSum.dossierOk;
+  check('T18B.node-anti-hardcode-charts-follow-modified-csv', t18bAntiHardcodeOk,
+    { modDone: t18bModRun.final.status, modN: t18bModAudit.exp.n, baseYesMean: t18bBaseYes?.mean, modYesMean: t18bModYes?.mean, modSummaryOk: t18bModSum.ok && t18bModSum.dossierOk, smallStatus: t18bSmallRun.final.status, smallN: t18bSmallAudit.exp.n, smallMean: t18bSmallExp.mean, smallCharts: t18bSmallRun.exported?.bundle?.charts?.map((c) => ({ id: c.id, n: c.sampleSize, svgHas100: c.svg.includes('n = 100'), svgHas395: c.svg.includes('n = 395') })), smallSummaryOk: t18bSmallSum.ok && t18bSmallSum.dossierOk });
+
+  // 8) 验证摘要随人工决定变化：全部 override → overridden 3 / resolved 0；图表不受决定影响
+  const t18bOvBuilt = createBuiltInRuntime({ root, clock: T18B_FIXED_CLOCK });
+  const t18bOvGate = t18bOvBuilt.runtime.run();
+  const t18bOvBlockers = (t18bOvGate.findings || []).filter((f) => f.severity === 'blocker' && f.status === 'open');
+  const t18bOvFinal = t18bOvBuilt.runtime.applyGateDecisions(t18bOvBlockers.map((b) => ({ gateId: 'gate-01', findingId: b.id, action: 'override', actor: 'human:owner', reason: '人工确认保留并披露（' + b.category + '）' })));
+  const t18bOvExported = t18bOvFinal.status === 'done' ? t18bOvBuilt.runtime.exportRun() : null;
+  const t18bOvSum = rtAuditSummary(t18bOvExported?.bundle || {});
+  const t18bOvOk = !!t18bOvExported && t18bOvBlockers.length === 3 && t18bOvSum.ok && t18bOvSum.dossierOk &&
+    t18bOvSum.vs.findings.overridden === 3 && t18bOvSum.vs.findings.resolved === 0 && t18bOvSum.vs.findings.open === 2 &&
+    t18bOvSum.vs.decisionsByAction.override === 3 && t18bOvSum.vs.decisionsByAction.accept_fix === 0 && t18bOvSum.vs.decisionsCount === 3 &&
+    t18bOvExported.markdown.includes('overridden 3') && t18bOvExported.markdown.includes('override 3') &&
+    !t18bOvExported.markdown.includes('accept_fix 3') && !t18bOvExported.markdown.includes('resolved 3') &&
+    t18bOvExported.bundle.verificationSummary.evidenceCount === 5 && t18bOvExported.bundle.evidenceSources.length === 5 &&
+    JSON.stringify(t18bOvExported.bundle.charts) === JSON.stringify(t18bFixed1.bundle.charts);
+  check('T18B.node-verification-summary-override-flow', t18bOvOk,
+    { status: t18bOvFinal.status, blockers: t18bOvBlockers.length, summaryOk: t18bOvSum.ok && t18bOvSum.dossierOk, findings: t18bOvSum.vs?.findings, decisions: t18bOvSum.vs?.decisionsByAction, replay: t18bOvSum.vs?.replay ? { status: t18bOvSum.vs.replay.status, differences: t18bOvSum.vs.replay.differences?.length } : null, chartsEqualDefault: !!t18bOvExported && JSON.stringify(t18bOvExported.bundle.charts) === JSON.stringify(t18bFixed1.bundle.charts) });
+
+  // 9) 工作台档案产物详情同步描述新增内容（src/ui/app.js 详情卡片）
+  await click('#btnWbToggle');
+  await click('#wbtab-artifacts');
+  await sleep(120);
+  await click('#wbPanel [data-artifact="dossier"]');
+  await sleep(140);
+  const t18bArtifactDetail = await evaluate("document.getElementById('wbPanel').innerText");
+  await click('#btnWbClose');
+  check('T18B.browser-workbench-dossier-detail-describes-charts-summary-sources',
+    t18bArtifactDetail.includes('art-dossier-v1') && t18bArtifactDetail.includes('2 幅内联 SVG 图表') &&
+    t18bArtifactDetail.includes('验证摘要（L0–L2）') && t18bArtifactDetail.includes('证据来源表'),
+    { sample: t18bArtifactDetail.slice(0, 500) });
+
   // ================= B. 键盘路径 + 焦点可见 + 弹窗焦点陷阱 =================
   await load(1440, 900);
   await evaluate('document.body.focus()');
@@ -2345,8 +2743,23 @@ try {
   await scanGlyphs('320-new-result');
   await scanNesting('320-new-result');
   await click('#newCancel'); await waitFor("document.getElementById('newModal').hidden", '320 关闭新建研究');
-  const newFocusReturn = await evaluate("document.activeElement?.id");
-  check('C.wg107-320-new-research-close-focus-return', newFocusReturn === 'btnNew', { newFocusReturn });
+  const newModalFocusProbe = `(() => {
+    const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+    return { id: el?.id || '', tag: el?.tagName || '', inSidebar: !!el?.closest?.('#sidebar'), inInert: !!el?.closest?.('[inert]'),
+      visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+      sidebarOpen: document.getElementById('sidebar').classList.contains('open'), sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+      modalHidden: document.getElementById('newModal').hidden };
+  })()`;
+  const newFocusAfter = { cancel: await evaluate(newModalFocusProbe) };
+  for (const method of ['escape', 'close-button']) {
+    await click('#btnMobileAgents'); await waitFor("document.getElementById('sidebar').classList.contains('open')", '320 侧栏重开');
+    await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '320 新建研究重开'); await sleep(60);
+    if (method === 'escape') await pressKey('Escape', 'Escape', 27); else await click('#btnCloseNew');
+    await waitFor("document.getElementById('newModal').hidden", '320 关闭新建研究 ' + method); await sleep(80);
+    newFocusAfter[method] = await evaluate(newModalFocusProbe);
+  }
+  const newFocusOk = (x) => x.id === 'btnMobileAgents' && x.visible && !x.inSidebar && !x.inInert && !x.sidebarOpen && x.sidebarInert && x.modalHidden;
+  check('C.wg107-320-new-research-close-focus-return', newFocusOk(newFocusAfter.cancel) && newFocusOk(newFocusAfter.escape) && newFocusOk(newFocusAfter['close-button']), { newFocusAfter });
 
   // ================= D. 新建研究（最小本地）：CSV 驱动、无持久化、注入隔离 =================
   await load(1440, 900);
@@ -2414,8 +2827,15 @@ try {
   const inj = await evaluate(`({ xss: window.__xss ?? null, imgCount: document.querySelectorAll('#localResult img, #newModal img').length, scriptCount: document.querySelectorAll('#newModal script').length, text: document.getElementById('localResult').innerText.slice(0, 500) })`);
   check('D.new-research-injection-isolated', inj.xss === null && inj.imgCount === 0 && inj.scriptCount === 0 && inj.text.includes('<img'), inj);
   await click('#newCancel'); await waitFor("document.getElementById('newModal').hidden", '关闭新建研究');
-  const newFocusReturn1440 = await evaluate("document.activeElement?.id");
-  check('D.wg107-new-research-close-focus-return', newFocusReturn1440 === 'btnNew', { newFocusReturn1440 });
+  const newFocusAfter1440 = { cancel: await evaluate(newModalFocusProbe) };
+  for (const method of ['escape', 'close-button']) {
+    await click('#btnNew'); await waitFor("!document.getElementById('newModal').hidden", '新建研究重开'); await sleep(60);
+    if (method === 'escape') await pressKey('Escape', 'Escape', 27); else await click('#btnCloseNew');
+    await waitFor("document.getElementById('newModal').hidden", '关闭新建研究 ' + method); await sleep(80);
+    newFocusAfter1440[method] = await evaluate(newModalFocusProbe);
+  }
+  const newFocusOk1440 = (x) => x.id === 'btnNew' && x.visible && !x.inInert && x.modalHidden;
+  check('D.wg107-new-research-close-focus-return', newFocusOk1440(newFocusAfter1440.cancel) && newFocusOk1440(newFocusAfter1440.escape) && newFocusOk1440(newFocusAfter1440['close-button']), { newFocusAfter1440 });
   await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", '注入后内置演示仍受门控');
   const afterInj = await evaluate(`({ roles: document.querySelectorAll('#agentList .agent-row').length, blockers: Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"]')).length, openBlockers: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, status: document.getElementById('statusChip').textContent.trim(), summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length })`);
   check('D.demo-gate-unaffected-after-injection', afterInj.roles === 6 && afterInj.blockers === 3 && afterInj.openBlockers === afterInj.blockers && afterInj.summaryItems === afterInj.openBlockers && afterInj.status === `等你拍板 · ${afterInj.openBlockers} 项`, afterInj);
