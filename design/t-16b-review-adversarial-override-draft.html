@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Study Agent · 审稿对抗三栏对照（仅设计稿）</title>
+<link rel="icon" href="data:,">
+<style>
+  :root{
+    --bg:#f4f5f7;
+    --surface:#ffffff;
+    --surface-2:#f9fafb;
+    --surface-3:#f2f4f7;
+    --border:#e3e7ed;
+    --border-strong:#cfd5df;
+    --text:#101828;
+    --text-2:#475467;
+    --muted:#5d6675;
+    --brand-ink:#0F172A;
+    --primary:#1d4ed8;
+    --primary-hover:#1e40af;
+    --primary-soft:#eff6ff;
+    --primary-line:#bcd0f7;
+    --ok:#067647;
+    --ok-bg:#ecfdf3;
+    --ok-line:#a6e3c2;
+    --warn:#b54708;
+    --warn-bg:#fffaeb;
+    --warn-line:#f3d08a;
+    --danger:#b42318;
+    --danger-bg:#fef3f2;
+    --danger-line:#f2b8b5;
+    --shadow-xs:0 1px 2px rgba(16,24,40,.05);
+    --shadow-sm:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.06);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",Arial,sans-serif;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:92px}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font-family:var(--font);font-size:13px;line-height:1.55;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,p,ul,ol,figure{margin:0}
+  ul,ol{padding:0;list-style:none}
+  a{color:inherit}
+  svg{display:block}
+  .wrap{width:100%;max-width:1180px;margin:0 auto;padding:0 24px}
+  .skip{
+    position:absolute;left:-9999px;top:0;z-index:100;background:var(--surface);color:var(--text);
+    border:1px solid var(--primary);border-radius:6px;padding:8px 12px;font-size:12.5px;font-weight:600;
+  }
+  .skip:focus{left:12px;top:12px}
+  a:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+
+  /* header */
+  .site-header{position:sticky;top:0;z-index:20;background:var(--surface);border-bottom:1px solid var(--border)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-top:11px;padding-bottom:11px}
+  .brand{display:inline-flex;align-items:center;gap:9px;min-width:0;text-decoration:none}
+  .brand-mark{width:26px;height:26px;color:var(--brand-ink);flex:none}
+  .brand-mark svg{width:100%;height:100%}
+  .brand-text{display:flex;flex-direction:column;min-width:0}
+  .brand-row{display:flex;align-items:center;gap:5px;min-width:0}
+  .brand-name{font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
+  .brand-badge{
+    font-size:7.5px;font-weight:700;letter-spacing:.08em;line-height:1;color:var(--text-2);
+    border:1px solid currentColor;border-radius:2px;padding:2px 3px;flex:none;transform:translateY(-1px);
+  }
+  .brand-sub{font-size:9.5px;color:var(--muted);line-height:1.35;margin-top:1px;letter-spacing:.02em}
+  .nav{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;min-width:0}
+  .nav a{font-size:12.5px;font-weight:500;color:var(--text-2);text-decoration:none;padding:4px 2px;border-radius:4px;transition:color .12s ease}
+  .nav a:hover{color:var(--text)}
+  .draft-pill{
+    font-size:10.5px;font-weight:700;line-height:1.5;color:var(--warn);background:var(--warn-bg);
+    border:1px solid var(--warn-line);border-radius:4px;padding:2px 7px;white-space:nowrap;
+  }
+
+  /* shared */
+  .status-strip{background:var(--warn-bg);border-bottom:1px solid var(--warn-line)}
+  .status-strip .wrap{padding-top:10px;padding-bottom:10px}
+  .status-strip p{font-size:11.5px;line-height:1.65;color:var(--text-2)}
+  .status-strip strong{color:var(--warn);font-weight:700}
+  .hero{padding:38px 0 28px}
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border-radius:999px;
+    background:var(--surface);border:1px solid var(--border);color:var(--text-2);
+    font-size:11.5px;font-weight:600;line-height:1.4;margin-bottom:12px;
+  }
+  .eyebrow .dot{width:6px;height:6px;border-radius:50%;background:var(--primary);flex:none}
+  .hero h1{font-size:clamp(26px,4vw,40px);line-height:1.18;letter-spacing:-.025em;font-weight:700;color:var(--text);margin-bottom:12px;max-width:860px}
+  .hero h1 .hl{color:var(--primary)}
+  .lead{font-size:15px;line-height:1.7;color:var(--text-2);max-width:800px;margin-bottom:14px}
+  .hero-tags{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tag{
+    display:inline-flex;align-items:center;padding:1px 6px;border-radius:4px;border:1px solid var(--border);
+    font-size:10.5px;font-weight:600;line-height:1.6;white-space:nowrap;
+  }
+  .tag.real{color:var(--primary);background:var(--primary-soft);border-color:var(--primary-line)}
+  .tag.demo,.tag.warn,.tag.override{color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+  .tag.danger{color:var(--danger);background:var(--danger-bg);border-color:var(--danger-line)}
+  .tag.ok{color:var(--ok);background:var(--ok-bg);border-color:var(--ok-line)}
+  .tag.mono{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--text-2);background:var(--surface-2)}
+  .section{padding:44px 0}
+  .section-alt{background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+  .section-head{max-width:820px;margin-bottom:22px}
+  .kicker{font-size:12px;font-weight:700;color:var(--primary);letter-spacing:.03em;margin-bottom:8px}
+  .section-head h2{font-size:clamp(21px,2.5vw,28px);line-height:1.28;letter-spacing:-.02em;color:var(--text);margin-bottom:9px}
+  .section-lead{font-size:13.5px;line-height:1.7;color:var(--text-2)}
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;
+    box-shadow:var(--shadow-xs);min-width:0;
+  }
+  .card h3{font-size:13.5px;font-weight:700;line-height:1.4;color:var(--text)}
+  .card p{font-size:12px;line-height:1.65;color:var(--text-2)}
+  .note{font-size:11.5px;line-height:1.65;color:var(--muted)}
+
+  /* three-column adversarial board */
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+  .col{
+    background:var(--surface);border:1px solid var(--border);border-radius:12px;
+    box-shadow:var(--shadow-sm);min-width:0;overflow:hidden;
+  }
+  .col-head{padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface-2)}
+  .col-head .col-k{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--primary);letter-spacing:.04em;margin-bottom:3px}
+  .col-head h2{font-size:14px;font-weight:700;line-height:1.4;color:var(--text)}
+  .col-head p{font-size:11px;line-height:1.55;color:var(--muted);margin-top:2px}
+  .col-body{padding:13px 14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .col.is-review .col-head{border-top:3px solid var(--danger)}
+  .col.is-claim .col-head{border-top:3px solid var(--primary)}
+  .col.is-decision .col-head{border-top:3px solid var(--warn)}
+
+  .claim-box{padding:11px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);min-width:0}
+  .claim-box .label{display:block;font-size:10.5px;font-weight:700;color:var(--muted);margin-bottom:5px;letter-spacing:.02em}
+  .claim-box p{font-size:12.5px;line-height:1.6;color:var(--text);word-break:break-word}
+  .count-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .count-chip{
+    font-size:10.5px;font-weight:600;line-height:1.5;color:var(--text-2);background:var(--surface);
+    border:1px solid var(--border);border-radius:4px;padding:1px 6px;white-space:nowrap;
+  }
+  .sub-card{
+    padding:11px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);
+    min-width:0;
+  }
+  .sub-card .sub-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+  .sub-card h3{font-size:12.5px;font-weight:700;line-height:1.4;color:var(--text)}
+  .quote{
+    margin:7px 0;padding:8px 10px;border-radius:6px;background:var(--surface);border:1px solid var(--border);
+    font-size:12px;line-height:1.6;color:var(--text);word-break:break-word;
+  }
+  .field{font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word;margin-top:3px}
+  .field strong{color:var(--text);font-weight:700}
+  .mono{font-family:var(--mono);font-size:10.5px;color:var(--text-2);overflow-wrap:anywhere}
+  .dashed-top{border-top:1px dashed var(--border-strong);padding-top:8px;margin-top:8px}
+  .finding-box{padding:11px 12px;border-radius:8px;background:var(--danger-bg);border:1px solid var(--danger-line);border-left:3px solid var(--danger);min-width:0}
+  .finding-box .sub-head{margin-bottom:6px}
+  .finding-box p{font-size:12px;line-height:1.65;color:var(--text-2);word-break:break-word}
+  .finding-box p strong{color:var(--text);font-weight:700}
+  .gate-rule{
+    padding:9px 11px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);
+    font-size:11.5px;line-height:1.6;color:var(--text-2);
+  }
+  .gate-rule strong{color:var(--danger);font-weight:700}
+  .decision{
+    padding:11px 12px;border-radius:8px;background:var(--surface-2);border:1px solid var(--border);
+    border-left:3px solid var(--border-strong);min-width:0;
+  }
+  .decision.is-ok{border-left-color:var(--ok)}
+  .decision.is-warn{border-left-color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+  .decision .d-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+  .decision h3{font-size:12.5px;font-weight:700;line-height:1.4;color:var(--text)}
+  .decision p{font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word}
+  .decision p strong{color:var(--text);font-weight:700}
+  .decision.is-warn p strong.override-strong{color:var(--warn)}
+  .override-callout{
+    padding:11px 12px;border-radius:8px;background:var(--warn-bg);border:1px solid var(--warn-line);
+    border-left:3px solid var(--warn);
+  }
+  .override-callout strong{display:block;font-size:12.5px;font-weight:700;color:var(--warn);margin-bottom:3px}
+  .override-callout p{font-size:11.5px;line-height:1.65;color:var(--text-2)}
+  .board-foot{
+    margin-top:14px;padding:11px 14px;border-radius:8px;background:var(--surface);
+    border:1px solid var(--border);font-size:11.5px;line-height:1.65;color:var(--muted);
+  }
+
+  /* outcomes */
+  .outcome-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .outcome-card{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .outcome-card.is-warn{border-color:var(--warn-line);background:var(--warn-bg)}
+  .outcome-card.is-ok{border-color:var(--ok-line)}
+  .outcome-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .outcome-card h3{font-size:14px;font-weight:700;line-height:1.4;color:var(--text)}
+  .outcome-list li{
+    position:relative;padding:6px 0 6px 14px;border-top:1px solid var(--border);
+    font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word;
+  }
+  .outcome-list li:first-child{border-top:0;padding-top:2px}
+  .outcome-list li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:50%;background:var(--border-strong)}
+  .outcome-card.is-warn .outcome-list li::before{background:var(--warn)}
+  .outcome-card.is-ok .outcome-list li::before{background:var(--ok)}
+  .outcome-list li strong{color:var(--text);font-weight:700}
+  .callout{
+    margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--warn-bg);
+    border:1px solid var(--warn-line);border-left:3px solid var(--warn);
+  }
+  .callout strong{display:block;font-size:12.5px;font-weight:700;color:var(--warn);margin-bottom:4px}
+  .callout p{font-size:12px;line-height:1.65;color:var(--text-2)}
+
+  /* spec cards */
+  .spec-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .spec-card h3{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .dot-sq{width:8px;height:8px;border-radius:2px;flex:none;background:var(--primary)}
+  .dot-sq.is-warn{background:var(--warn)}
+  .dot-sq.is-ok{background:var(--ok)}
+  .spec-card .list li{
+    position:relative;padding:6px 0 6px 13px;border-top:1px solid var(--border);
+    font-size:11.5px;line-height:1.6;color:var(--text-2);word-break:break-word;
+  }
+  .spec-card .list li:first-child{border-top:0}
+  .spec-card .list li::before{content:"";position:absolute;left:0;top:11px;width:5px;height:5px;border-radius:50%;background:var(--border-strong)}
+
+  /* footer */
+  .site-footer{background:var(--surface-2);border-top:1px solid var(--border);padding:22px 0 28px}
+  .footer-brand{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .footer-brand .brand-mark{width:22px;height:22px}
+  .footer-brand .brand-name{font-size:13px}
+  .footer-brand .brand-sub{font-size:9px}
+  .footer-note{font-size:11.5px;line-height:1.65;color:var(--text-2);margin-top:10px}
+  .footer-meta{font-size:11px;line-height:1.65;color:var(--muted);margin-top:5px}
+
+  @media (max-width:1023px){
+    .board{grid-template-columns:minmax(0,1fr)}
+    .outcome-grid,.spec-grid{grid-template-columns:minmax(0,1fr)}
+  }
+  @media (max-width:640px){
+    .wrap{padding-left:16px;padding-right:16px}
+    .hero{padding:26px 0 22px}
+    .section{padding:34px 0}
+    .col-body,.col-head{padding-left:12px;padding-right:12px}
+    .brand-sub{display:none}
+    .nav{gap:4px 12px}
+    .nav a{font-size:12px}
+    html{scroll-padding-top:82px}
+  }
+  @media (max-width:420px){
+    .header-inner{padding-top:9px;padding-bottom:9px;gap:7px}
+    .brand-mark{width:24px;height:24px}
+    .brand-name{font-size:13px}
+    .brand-badge{font-size:7px}
+    .nav{gap:2px 11px}
+    .nav a{font-size:11.5px;padding:3px 1px}
+    .hero h1{font-size:25px;letter-spacing:-.02em}
+    .draft-pill{white-space:normal}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主要内容</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <div class="brand" aria-label="Study Agent 科研协作 Harness">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" focusable="false">
+          <path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/>
+          <circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+        <span class="brand-sub">科研协作 Harness</span>
+      </span>
+    </div>
+    <nav class="nav" aria-label="页面导航">
+      <span class="draft-pill">仅设计稿 · 不改 gate/契约</span>
+      <a href="#board">三栏对照</a>
+      <a href="#outcomes">三种决定</a>
+      <a href="#spec">口径与边界</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>T-16B 静态设计稿 · 审稿对抗 · override 不算系统通过</p>
+      <h1 id="heroTitle">同一条主张，三栏看清：依据是什么、审稿质疑什么、你决定怎么处理。</h1>
+      <p class="lead">把「主张与证据」「Reviewer 审稿发现」「你的决定」放在同一屏对照。核心口径：只有处理完所有 open blocker 才能定稿；写理由覆盖只记为人工覆盖（overridden），<strong>不算系统通过</strong>。</p>
+      <div class="hero-tags">
+        <span class="draft-pill">仅设计稿 · 不合入业务代码 · 不改 gate/契约</span>
+        <span class="tag mono">结构示意 · 非真实数据</span>
+        <span class="tag warn">G1 Gate 尚未签核 · 5 秒 / 60 秒 / T0–T1 = 0 / 0</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="status-strip" aria-label="设计稿状态说明">
+    <div class="wrap">
+      <p><strong>仅设计稿：</strong>本页只用于讨论「审稿对抗三栏对照 + override 不算系统通过」的视觉与信息层级，不改 gate、契约、行为、导出或回放；不新增阶段 / Agent；不展示真实运行数据或真实截图。单文件离线，0 外部请求。</p>
+    </div>
+  </section>
+
+  <!-- 1. 三栏对照 -->
+  <section class="section" id="board" aria-labelledby="boardTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">审稿对抗 · 三栏对照</p>
+        <h2 id="boardTitle">主张与证据 / Reviewer 发现 / 你的决定</h2>
+        <p class="section-lead">三栏是同一屏的对照视角，不是新流程或新阶段。主文案只显示白话状态；技术 ID 与枚举保留在技术详情与 aria-label。</p>
+      </div>
+
+      <div class="board">
+        <article class="col is-claim" aria-labelledby="colClaimTitle">
+          <div class="col-head">
+            <div class="col-k">01 / CLAIM</div>
+            <h2 id="colClaimTitle">主张与证据</h2>
+            <p>来自运行时草稿与证据集；前端不重算、不编造。</p>
+          </div>
+          <div class="col-body">
+            <div class="claim-box">
+              <span class="label">主张（草稿 v1 · 结构示意）</span>
+              <p>主张文本来自运行时草稿快照；下挂证据卡、复算值与审稿发现计数均为真实计算值（此处用 N / M / K 表示结构）。</p>
+              <div class="count-row">
+                <span class="tag danger">阻断 · 过度推断</span>
+                <span class="count-chip">证据卡 N</span>
+                <span class="count-chip">复算值 M</span>
+                <span class="count-chip">审稿发现 K</span>
+              </div>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-head">
+                <span class="tag demo">演示语料 · 非真实文献</span>
+                <span class="tag mono">demo_corpus</span>
+                <span class="tag">相关性：中</span>
+              </div>
+              <h3>证据卡标题（来自证据集）</h3>
+              <div class="quote">“引文 quote：原样展示，不截断、不改写、不补句。”</div>
+              <p class="field"><strong>原文定位：</strong><span class="mono">sourceLocator</span></p>
+              <p class="field"><strong>内容校验：</strong><span class="mono">SHA-256 &lt;shortHash&gt; · 目标 quote</span></p>
+              <p class="field"><strong>局限：</strong>局限说明完整可见；演示语料始终标注非真实文献与合成声明。</p>
+              <p class="field dashed-top">完整哈希 / 算法与目标 / 许可 / 来源串 / 证据 ID 收进默认折叠的「技术详情」；不渲染外链。</p>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-head">
+                <span class="tag real">复算值</span>
+                <span class="tag mono">numberRefs</span>
+              </div>
+              <p class="field"><strong>指标名 · 值</strong>（按运行时格式化输出，前端不改算）</p>
+              <p class="field"><strong>来源产物：</strong>sourceArtifactId · <strong>定位：</strong><span class="mono">sourcePath</span></p>
+              <p class="field"><strong>核验：</strong>来自 Verifier 与运行时分析产物；失败说明来自真实 verificationReport，不伪造「正确值」。</p>
+              <p class="field dashed-top">说明：复算值来自本地确定性统计与 Verifier 核对；相关不等于因果。</p>
+            </div>
+          </div>
+        </article>
+
+        <article class="col is-review" aria-labelledby="colReviewTitle">
+          <div class="col-head">
+            <div class="col-k">02 / REVIEW</div>
+            <h2 id="colReviewTitle">Reviewer 审稿发现</h2>
+            <p>只在真实运行时产生后显示；不预渲染假发现。</p>
+          </div>
+          <div class="col-body">
+            <div class="finding-box">
+              <div class="sub-head">
+                <span class="tag danger">阻断 blocker</span>
+                <span class="tag mono">overreach</span>
+                <span class="tag warn">状态：待处理</span>
+              </div>
+              <p><strong>问题说明：</strong>主张存在因果 / 过度推断措辞；研究设计为观察性数据，相关不等于因果。</p>
+              <p style="margin-top:6px"><strong>建议：</strong>改为关联表述，或补充可核对证据；处理前不进入定稿。</p>
+              <p class="field dashed-top"><strong>关联主张：</strong>主张文本摘要 + 状态；<strong>可追溯：</strong>查看证据链 → 打开工作台选中该主张。</p>
+            </div>
+
+            <div class="sub-card">
+              <div class="sub-head">
+                <span class="tag mono">findingEvidence</span>
+                <h3>证据依据摘要</h3>
+              </div>
+              <p class="field">默认折叠（或按 finding 类别展开）：<strong>证据依据：N 张证据卡 · M 项复算值</strong>。</p>
+              <p class="field">展开后显示关联证据卡的类别、标题、引文摘录、原文定位与短哈希；<span class="mono">number_mismatch</span> 类默认展开对应复算值行；完整字段在「查看证据链 →」打开的工作台主张详情。</p>
+              <p class="field dashed-top">证据展示只引用 runtime 真值，<strong>不修改</strong> finding 状态、审稿规则或 gate 逻辑。</p>
+            </div>
+
+            <div class="gate-rule">
+              <strong>闸门规则不变：</strong>存在 open blocker 时不能进入定稿 / 导出；处理完所有 open blocker 才能定稿。
+            </div>
+          </div>
+        </article>
+
+        <article class="col is-decision" aria-labelledby="colDecisionTitle">
+          <div class="col-head">
+            <div class="col-k">03 / DECISION</div>
+            <h2 id="colDecisionTitle">你的决定（人工闸门）</h2>
+            <p>三种既有动作；override 必须带理由且不算系统通过。</p>
+          </div>
+          <div class="col-body">
+            <div class="decision is-ok">
+              <div class="d-head"><span class="tag ok">接受修改</span><span class="tag mono">accept_fix</span></div>
+              <h3>按 Reviewer 建议改写</h3>
+              <p>生成新草稿版本（新版本新 ID）；finding 记为 <strong>已处理 resolved</strong>；主张状态显示「已接受修改」。</p>
+            </div>
+            <div class="decision is-ok">
+              <div class="d-head"><span class="tag ok">自己改写</span><span class="tag mono">edit</span></div>
+              <h3>保留你的文本</h3>
+              <p>提供非空改写文本（空内容不可提交）；生成新草稿版本；finding 记为 <strong>已处理 resolved</strong>；主张状态显示「已人工改写」。</p>
+            </div>
+            <div class="decision is-warn">
+              <div class="d-head"><span class="tag override">写理由覆盖</span><span class="tag mono">override</span></div>
+              <h3>保留原文 + 非空理由</h3>
+              <p>决定者须为 <strong>human:*</strong> 且理由非空；finding 记为 <strong>overridden</strong>（绝不记为 resolved）；主张状态显示 <strong class="override-strong">「人工覆盖（不算系统通过）」</strong>，保留原文。</p>
+            </div>
+            <div class="override-callout">
+              <strong>override ≠ 系统通过</strong>
+              <p>覆盖只是「人选择带着理由保留」，不是系统核验通过：不能显示为绿色通过态，导出档案与运行轨迹都保留 override 标记与理由。</p>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p class="board-foot">三栏对照不新增任何阶段或交互动作：动作仍是既有的 <span class="mono">accept_fix</span> / <span class="mono">edit</span> / <span class="mono">override</span>；三栏只是把既有主张详情、审稿发现与人工闸门的信息放到同一屏便于对照。本页不实现任何按钮行为。</p>
+    </div>
+  </section>
+
+  <!-- 2. 三种决定的结果对照 -->
+  <section class="section section-alt" id="outcomes" aria-labelledby="outcomesTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">结果对照</p>
+        <h2 id="outcomesTitle">接受修改 / 人工改写 / 写理由覆盖，结果有什么不同</h2>
+        <p class="section-lead">前两种生成新草稿版本并记为 resolved；写理由覆盖记为 overridden，明确不算系统通过。三种决定都会写入决定记录与运行轨迹。</p>
+      </div>
+      <div class="outcome-grid">
+        <article class="card outcome-card is-ok">
+          <div class="outcome-top"><span class="tag ok">接受修改</span><span class="tag mono">accept_fix</span></div>
+          <h3>采纳 Reviewer 建议</h3>
+          <ul class="outcome-list">
+            <li><strong>finding 状态：</strong>resolved（已处理）</li>
+            <li><strong>主张主文案：</strong>已接受修改</li>
+            <li><strong>草稿：</strong>生成新草稿版本，旧版本保留</li>
+            <li><strong>定稿条件：</strong>所有 open blocker 处理完后可定稿</li>
+            <li><strong>导出：</strong>记录决定、理由与 gate_decided 事件</li>
+          </ul>
+        </article>
+        <article class="card outcome-card is-ok">
+          <div class="outcome-top"><span class="tag ok">自己改写</span><span class="tag mono">edit</span></div>
+          <h3>保留你写的文本</h3>
+          <ul class="outcome-list">
+            <li><strong>finding 状态：</strong>resolved（已处理）</li>
+            <li><strong>主张主文案：</strong>已人工改写</li>
+            <li><strong>草稿：</strong>生成新草稿版本；空改写不可提交</li>
+            <li><strong>定稿条件：</strong>所有 open blocker 处理完后可定稿</li>
+            <li><strong>导出：</strong>记录决定、改写文本与 gate_decided 事件</li>
+          </ul>
+        </article>
+        <article class="card outcome-card is-warn">
+          <div class="outcome-top"><span class="tag override">写理由覆盖</span><span class="tag mono">override</span></div>
+          <h3>保留原文，但明确不算通过</h3>
+          <ul class="outcome-list">
+            <li><strong>finding 状态：</strong>overridden（绝不记为 resolved）</li>
+            <li><strong>主张主文案：</strong>人工覆盖（不算系统通过）</li>
+            <li><strong>草稿：</strong>保留原文；不伪装为已修正</li>
+            <li><strong>定稿条件：</strong>所有 open blocker 处理完（含覆盖）后可定稿，但不算系统通过</li>
+            <li><strong>导出：</strong>保留 override 标记与理由，并明确不算系统通过</li>
+          </ul>
+        </article>
+      </div>
+      <div class="callout" role="note" aria-label="override 红线">
+        <strong>红线：</strong>
+        <p>不得把 <span class="mono">overridden</span> 写成 resolved / 已通过 / 系统通过；空理由不可提交覆盖；非 <span class="mono">human:*</span> 决定者不可 override；覆盖态只能使用琥珀色警告语义，不得使用绿色成功色或状态点。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. 口径与边界 -->
+  <section class="section" id="spec" aria-labelledby="specTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">设计口径 · 边界</p>
+        <h2 id="specTitle">只描述展示层级，不改 gate / 契约</h2>
+        <p class="section-lead">以下为设计约束，供后续任务卡讨论；本稿不接产品运行时，也不作为已实现证据。</p>
+      </div>
+      <div class="spec-grid">
+        <article class="card spec-card">
+          <h3><span class="dot-sq" aria-hidden="true"></span>信息层级与追溯</h3>
+          <ul class="list">
+            <li>工作台主张详情顺序：主张 → 证据依据 → 复算值 → 审稿发现 → 技术详情（默认折叠）</li>
+            <li>主可见文案不出现 ev-* / clm-* / fnd-* / art-* 等技术 ID 与枚举；保留在技术详情与 aria-label</li>
+            <li>主张行显示真实计数：证据卡 N / 复算值 M / 审稿发现 K；0 值省略或标 0，不写死</li>
+            <li>stream finding 展开体保留动作前置；≤420px 证据摘要折叠；number_mismatch 默认展开复算值</li>
+          </ul>
+        </article>
+        <article class="card spec-card">
+          <h3><span class="dot-sq is-warn" aria-hidden="true"></span>视觉与状态语义</h3>
+          <ul class="list">
+            <li>接受 / 改写用成功绿仅表示 resolved；覆盖用琥珀警告色，配「人工覆盖（不算系统通过）」</li>
+            <li>阻断红只做左 3px 细条、状态点与单个阻断标签，不大面积红底；无色盲单靠颜色</li>
+            <li>无紫色渐变、无玻璃拟态、无营销大数字；沿用系统字体栈与浅色中性底</li>
+            <li>对比度 ≥4.5:1；焦点可见 2px 主色 outline；prefers-reduced-motion 禁用动效</li>
+          </ul>
+        </article>
+        <article class="card spec-card">
+          <h3><span class="dot-sq is-ok" aria-hidden="true"></span>真值与边界</h3>
+          <ul class="list">
+            <li>真值来源：snapshot.claims / evidence_set / numberRefs / verificationReport / findings / decisions</li>
+            <li>本稿不展示真实数据、不生成假哈希 / 假定位 / 假引文 / 假复算值；缺失字段隐藏或标「未提供」</li>
+            <li>离线单文件、0 外部请求 / 字体 / 图片 / 外链；不渲染证据卡 url / licenseUrl</li>
+            <li>不改 gate / 契约 / 导出 / 回放；不新增阶段 / Agent / 动作；G1 Gate 尚未签核</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" focusable="false">
+          <path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/>
+          <circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/>
+        </svg>
+      </span>
+      <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+      <span class="brand-sub">科研协作 Harness</span>
+    </div>
+    <p class="footer-note">仅设计稿 · 不改 gate/契约 · 审稿对抗三栏对照 · override 不算系统通过 · 单文件离线 · 0 外部请求 / 字体 / 图片 / 外链</p>
+    <p class="footer-meta">T-16B 静态设计稿（未接入产品）· 结构示意 / 非真实数据 · 3 条 UCI real_public + 2 条 demo_corpus 口径不变 · 文献检索 / 论文全文写作 / 模型调用不在本版 · 结构化 5 秒 / 60 秒 / T0–T1 = 0 / 0 · G1 Gate 尚未签核</p>
+  </div>
+</footer>
+</body>
+</html>

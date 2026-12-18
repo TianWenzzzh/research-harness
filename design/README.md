@@ -5,6 +5,8 @@
 > 当前设计规格版本：**v1.4 / tokens 1.4.0（T-15B 运行前任务路由/范围守卫 + 首屏双入口 + 证据前台化）**。T-15B 按负责人要求新增离线确定性路由四类（内置证据链演示 / 本地数据画像 / 证据链研究离线不可用 / 非科研礼貌拒答）、首屏双入口（快速画像（本地 CSV）与证据链研究（内置演示）并列）、证据前台化（引文 / sourceLocator / sourceHash / 复算值 / 审稿发现，保留既有真值）；**只改 `design/`，未改 `src/`/`tests/`/`docs/`**；不实现 Composer 居中；T-13/T-15B 工程实现与 Chrome 走查待做。
 >
 > 口径：**结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0**（真人测试尚未执行）；**G1 Gate 尚未签核**；T-15B 参考对象（华为云 AgentArts）截图未进入环境、未查看、未引用；T-13 两条参考视频当前环境无法播放，未观看、未引用；离线单文件、0 模型调用；方向稿内任务、证据卡、统计数值、运行轨迹与文本全部是**演示占位**，不是真实研究结论、不是真实文献引用；T-12B/T-13/T-15B 规格变更的工程实现与视觉走查待做。`design/` 下文件不是已实现产品界面。
+>
+> **G3 落地页 / 对外叙事（T-16B 更新）**：[g3-landing-narrative-draft.md](g3-landing-narrative-draft.md) 与 [g3-landing-draft.html](g3-landing-draft.html) 已写入 T-15 已落地能力（运行前路由守卫四类、首屏双入口「快速画像（本地 CSV）」/「证据链研究（内置演示）」、证据前台化）；另出可选静态设计稿 [t-16b-review-adversarial-override-draft.html](t-16b-review-adversarial-override-draft.html)（审稿对抗三栏对照 + override 不算系统通过；仅设计稿、不改 gate/契约）。仅改 `design/` 下这三份文件与本索引；未改 `src/`/`tests/`/`docs/`。
 
 ## 1. 当前交付与事实源（T-07A）
 
@@ -12,6 +14,9 @@
 |---|---|---|
 | [c2-spec.md](c2-spec.md) | **当前设计规格 v1.4（P0）** | 品牌规范、布局尺寸、色彩/字阶/间距/组件、7 个关键状态（空态/运行中/暂停/待人工/审稿阻断/已解决/完成 + 导出弹窗）、右侧工作台抽屉交互（默认收起 + 待处理数字徽标）、响应式断点、动效、无障碍对比度、C2 稿需删除/降级的占位与非 P0 元素、工程验收清单；**§14 为 T-13 UI 精修规格**；**§15 为 T-15B 任务路由/首屏双入口/证据前台化规格（权威增量）** |
 | [tokens.json](tokens.json) | **机器可读 tokens 1.4.0** | 品牌、色彩、字阶（7 级 + 品牌例外）、间距、圆角、阴影、布局（欢迎块双入口/Composer 范围提示）、断点、动效、组件、状态（含 T-15B 路由结果态）、对比度（含 T-15B 新组合公式计算）、T-12B 映射、T-13 精修节点（`t13`）、**T-15B 节点（`t15b`）**；`deprecated` 记录 A/B/C1 与待删除项 |
+| [g3-landing-narrative-draft.md](g3-landing-narrative-draft.md) | **G3 落地页 / 对外叙事草案**（T-10F2 · T-16B 更新） | 对外叙事、首屏主张与双入口、运行前路由守卫四类、证据前台化、能力边界与不可宣称清单、验证状态口径；已写入 T-15 能力 |
+| [g3-landing-draft.html](g3-landing-draft.html) | **G3 落地页静态草案**（单文件离线） | 静态叙事页，不接产品功能；0 外部请求 / 字体 / 图片 / 外链；首屏双入口、路由守卫四卡、证据追溯路径、边界与验证状态 |
+| [t-16b-review-adversarial-override-draft.html](t-16b-review-adversarial-override-draft.html) | **T-16B 可选静态设计稿** | 审稿对抗三栏对照（主张与证据 / Reviewer 发现 / 你的决定）+ override 不算系统通过；**仅设计稿、不改 gate/契约**；单文件离线 |
 | [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md) | **T-15B 路由与证据说明**（设计评审） | 变更映射、四类路由与文案/状态/aria、双入口与 Composer 关系、证据前台化层级/折叠/追溯、工程实现清单、红队验收点、需负责人确认项（T15B-D1..D7）、本轮实际验证输出 |
 | [t-13-polish-notes.md](t-13-polish-notes.md) | **T-13A 精修说明**（历史设计评审） | 旧→新变更映射、工程实现清单、红队验收点、需负责人选择事项（Composer 居中 T13-D1/D2、S-Loop 锚点 T13-D3）、本轮实际验证输出 |
 | [t-13-composer-centered.html](t-13-composer-centered.html) | **静态对比稿（未采纳）** | 空态 Composer 当前底部停靠（A）vs 居中（B）单文件离线对比；**仅对比稿，不改行为/不直接进产品**；0 外部请求/字体/图片；含适用条件、风险与负责人选择点 |
@@ -66,7 +71,13 @@
 
 ## 4. 本地验证记录（历史 T-02R / T-07A + 本轮 T-13A）
 
-### 4.0 本轮 T-15B（路由/双入口/证据前台化设计规格；仅 `design/`）
+### 4.0 本轮 T-16B（G3 落地页叙事更新 T-15 能力 + 可选审稿对抗设计稿；仅 `design/`）
+
+- 更新 `design/g3-landing-narrative-draft.md`、`design/g3-landing-draft.html`、`design/README.md`；新增 `design/t-16b-review-adversarial-override-draft.html`（仅设计稿、不改 gate/契约）；**未改 `src/`/`tests/`/`docs/`**，未新增功能 / Agent / Flow。
+- 内容：运行前路由守卫四类（`builtin_demo` / `local_profile` / `evidence_chain_research` 离线不可用 + P1 可选云端适配器路线 / `non_research`）、首屏双入口「快速画像（本地 CSV）」/「证据链研究（内置演示）」、证据前台化（主张 → 证据卡 / 引文 / `sourceLocator` / `sourceHash` / 复算值 / 审稿发现，保留 runtime 真值）；保留 3 条 UCI `real_public` + 2 条 `demo_corpus`、文献检索 / 论文全文写作 / 模型调用不在本版；G1 Gate 尚未签核；结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0。
+- 实际验证：`node scripts/check.mjs` 通过（filesScanned 115、privacyFindings 0）；`node scripts/privacy_scan.mjs` 通过（filesScanned 115、findings 0）；`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` **175/175** 通过；真实 Chrome 157 / CDP 三视口（1440×900 / 1366×768 / 320×640）两页横向溢出 0、外部请求 0、外链 0、对比度违规 0。完整输出见 [g3-landing-narrative-draft.md](g3-landing-narrative-draft.md) §13。
+
+### 4.0（历史）T-15B（路由/双入口/证据前台化设计规格；仅 `design/`）
 
 - 更新 `design/c2-spec.md`（v1.4，新增 §15）、`design/tokens.json`（1.4.0，新增 `t15b` 并同步欢迎块双入口 tokens）、`design/README.md`，新增 `design/t-15b-routing-evidence-notes.md`；**未改 `src/`/`tests/`/`docs/`，未跑构建/Chrome**。
 - 实际验证：`tokens.json` 可被 `JSON.parse`（1.4.0）；`node scripts/check.mjs` 通过；`node scripts/privacy_scan.mjs` 通过；`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 169/169 通过。完整输出见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md) §7。
