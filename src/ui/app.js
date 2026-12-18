@@ -9,6 +9,7 @@ import { CATEGORY_LABELS } from '../harness/evidence.js';
 import { parseCsv } from '../harness/csv.js';
 import { coerceNumber, describeNumeric } from '../harness/stats.js';
 import { routeQuestion as routeText } from './routing.js';
+import { renderDossierPreviewHTML } from './dossier-preview.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -1644,12 +1645,24 @@ function artifactsPanelHTML(items) {
   let detail = '';
   if (sel) {
     const versions = sel.artifacts.map((x) => `${x.id} · v${x.version} · 不可变记录${x.supersedes ? `（supersedes ${x.supersedes}）` : ''}`).join('<br>');
+    const dossierPayload = sel.key === 'dossier' && sel.artifacts[0] && sel.artifacts[0].payload
+      ? sel.artifacts[0].payload
+      : null;
+    const dossierPreview = dossierPayload
+      ? renderDossierPreviewHTML({
+        idPrefix: 'wb-dossier',
+        charts: dossierPayload.charts,
+        verificationSummary: dossierPayload.verificationSummary,
+        evidenceSources: dossierPayload.evidenceSources
+      })
+      : '';
     detail = `<div class="artifact-detail"><h3>${esc(sel.name)}${sel.artifacts.map((x) => `<span class="ref-chip">${esc(x.id)}</span>`).join('')}<span class="tag ok">已生成</span></h3>` +
       `<p>${esc(sel.detail || sel.desc)}</p>` +
       `<dl class="kv"><dt>产出 Agent</dt><dd>${esc(sel.producer || '—')}</dd>` +
       `<dt>工具</dt><dd>${esc(sel.tool)}</dd>` +
       `<dt>输入引用</dt><dd>${esc(sel.input)}</dd>` +
-      `<dt>版本</dt><dd>${versions}</dd></dl></div>`;
+      `<dt>版本</dt><dd>${versions}</dd></dl>` +
+      dossierPreview + `</div>`;
   }
   const hint = view.uiPhase === 'idle'
     ? '<p class="mini-note" style="margin-bottom:8px">任务尚未运行：产物会在各阶段完成后逐条出现，可点开查看产出 Agent、工具与引用。</p>'
@@ -2646,6 +2659,12 @@ function renderExportModalIfOpen() {
   const bundle = data.bundle;
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
+  const dossierPreview = renderDossierPreviewHTML({
+    idPrefix: 'export-dossier',
+    charts: bundle.charts,
+    verificationSummary: bundle.verificationSummary,
+    evidenceSources: bundle.evidenceSources
+  });
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
@@ -2656,6 +2675,7 @@ function renderExportModalIfOpen() {
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
+    dossierPreview +
     `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
     `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     techDetailsHTML([

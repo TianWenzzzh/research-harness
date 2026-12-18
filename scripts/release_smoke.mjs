@@ -1575,6 +1575,131 @@ async function main() {
       return { ok, detail: { eventsDone, replay } };
     });
 
+    // ---------- 6b. T-19A 应用内研究档案预览（工作台 / 导出弹窗，1440/1366/640/320） ----------
+    await test('t19a-dossier-preview-workbench-and-modal', async () => {
+      const viewports = [[1440, 900], [1366, 768], [640, 800], [320, 640]];
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of viewports) {
+        await loadPage(w, h);
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-19A ${w} 阻塞态`, 15000);
+        const blockers = await evaluate(`Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'))`);
+        for (const id of blockers) {
+          await expandFinding(id);
+          await click(`[data-gate-action="accept"][data-finding="${id}"]`);
+          await waitFor(`document.querySelector('.finding[data-finding="${id}"]')?.getAttribute('data-status') === 'resolved'`, `T-19A ${w} accept ${id}`, 8000);
+        }
+        await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, `T-19A ${w} 可定稿`, 15000);
+        await click('#btnRun');
+        await waitFor(`!document.getElementById('exportModal').hidden`, `T-19A ${w} 导出弹窗`, 8000);
+        const modalInfo = await evaluate(`(() => {
+          const modal = document.querySelector('#exportModal .modal');
+          const preview = document.querySelector('#exportModal .dossier-preview');
+          const charts = Array.from(document.querySelectorAll('#exportModal .dossier-chart'));
+          const svgs = charts.map((f) => f.querySelector('.dossier-chart-scroll svg'));
+          const tables = Array.from(document.querySelectorAll('#exportModal .dossier-sources-table'));
+          const wraps = Array.from(document.querySelectorAll('#exportModal .dossier-preview [tabindex="0"]'));
+          const r = preview ? preview.getBoundingClientRect() : null;
+          const mr = modal ? modal.getBoundingClientRect() : null;
+          return {
+            present: !!preview,
+            charts: charts.length,
+            svgsOk: svgs.length === charts.length && svgs.every((s) => s && s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').length > 0 && s.querySelector('title') && s.querySelector('desc')),
+            chartGroupsNamed: charts.every((f) => f.getAttribute('role') === 'group' && (f.getAttribute('aria-label') || '').startsWith('图表：')),
+            summaryText: modal?.querySelector('[aria-labelledby="export-dossier-verification-title"]')?.textContent || '',
+            sourcesText: modal?.querySelector('[aria-labelledby="export-dossier-sources-title"]')?.textContent || '',
+            sourceRows: document.querySelectorAll('#exportModal .dossier-sources-table tbody tr').length,
+            tableAria: tables.every((t) => t.getAttribute('aria-label') === '证据来源表'),
+            thScope: Array.from(document.querySelectorAll('#exportModal .dossier-sources-table thead th')).every((th) => th.getAttribute('scope') === 'col'),
+            wrapsFocusable: wraps.length >= 3 && wraps.every((el) => el.getAttribute('role') === 'region' && (el.getAttribute('aria-label') || '').length > 0),
+            previewText: preview?.innerText || '',
+            previewHtml: preview?.innerHTML || '',
+            links: document.querySelectorAll('#exportModal .dossier-preview a').length,
+            hrefs: document.querySelectorAll('#exportModal .dossier-preview [href]').length,
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth,
+            previewFits: !r || !mr || (r.left >= -1 && r.right <= innerWidth + 1 && r.right <= mr.right + 1),
+            activeId: document.activeElement?.id,
+            storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+          };
+        })()`);
+        // 键盘可达：从关闭按钮 Tab 经过预览区，能到达原文预览开关与下载按钮，焦点始终留在弹窗内
+        const tabSeq = [];
+        let reachedToggle = false;
+        let reachedDownload = false;
+        for (let i = 0; i < 14; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          const cur = await evaluate(`(() => {
+            const el = document.activeElement;
+            const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            return {
+              id: el?.id || '',
+              dl: el?.getAttribute?.('data-download') || '',
+              cls: el?.className || '',
+              inside: !!el?.closest?.('#exportModal'),
+              inView: !!r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth
+            };
+          })()`);
+          tabSeq.push(cur);
+          if (cur.id === 'btnTogglePreview') reachedToggle = true;
+          if (cur.dl === 'research-dossier.md') { reachedDownload = true; break; }
+        }
+        if (w === 1440) await contrast('t19a-dossier-preview-modal-1440');
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor("document.getElementById('exportModal').hidden", `T-19A ${w} Esc 关闭导出弹窗`);
+        // 工作台档案详情同样渲染预览
+        await click('#btnWbToggle');
+        await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none' && Boolean(document.querySelector('#wbtab-artifacts'))`, `T-19A ${w} 工作台打开`, 8000);
+        await click('#wbtab-artifacts');
+        await waitFor(`Boolean(document.querySelector('#wbPanel [data-artifact="dossier"]:not([disabled])'))`, `T-19A ${w} 工作台档案入口`, 8000);
+        await click('#wbPanel [data-artifact="dossier"]');
+        await waitFor(`Boolean(document.querySelector('#workbench .artifact-detail .dossier-preview'))`, `T-19A ${w} 工作台档案预览`, 8000);
+        await sleep(240);
+        const wbInfo = await evaluate(`(() => {
+          const preview = document.querySelector('#workbench .artifact-detail .dossier-preview');
+          const panel = document.getElementById('wbPanel');
+          const r = preview ? preview.getBoundingClientRect() : null;
+          return {
+            charts: document.querySelectorAll('#workbench .dossier-chart').length,
+            svgsOk: Array.from(document.querySelectorAll('#workbench .dossier-chart svg')).every((s) => s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').length > 0),
+            sourceRows: document.querySelectorAll('#workbench .dossier-sources-table tbody tr').length,
+            text: preview?.innerText || '',
+            tableAria: document.querySelectorAll('#workbench .dossier-table-wrap[role="region"][tabindex="0"]').length,
+            links: document.querySelectorAll('#workbench .dossier-preview a').length,
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth,
+            fits: !r || (r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0),
+            panelScrollW: panel ? panel.scrollWidth : 0,
+            panelClientW: panel ? panel.clientWidth : 0
+          };
+        })()`);
+        const expectedCards = expectedAtGate.evidenceCards;
+        const sourcesTruth = expectedCards.every((c) => (c.sourceLocator || '') && modalInfo.previewText.includes(c.sourceLocator) &&
+          (c.sourceHash || '') && modalInfo.previewText.includes(c.sourceHash));
+        const modalOk = modalInfo.present && modalInfo.charts >= 2 && modalInfo.svgsOk && modalInfo.chartGroupsNamed &&
+          modalInfo.previewText.includes('n = 395') && /Pearson/.test(modalInfo.previewText) && /G3 分组均值比较/.test(modalInfo.previewText) &&
+          modalInfo.previewText.includes(`证据数`) && modalInfo.summaryText.includes(String(expectedEvidenceCount)) &&
+          modalInfo.summaryText.includes(String(expectedClaimsCount)) && modalInfo.summaryText.includes(String(expectedFindingsCount)) &&
+          modalInfo.summaryText.includes('L0–L2') && modalInfo.summaryText.includes('consistent') && modalInfo.summaryText.includes('回放一致') &&
+          modalInfo.sourcesText.includes(String(expectedEvidenceCount)) && modalInfo.sourceRows === expectedEvidenceCount &&
+          modalInfo.tableAria && modalInfo.thScope && modalInfo.wrapsFocusable &&
+          sourcesTruth && modalInfo.links === 0 && modalInfo.hrefs === 0 &&
+          modalInfo.overflowDoc <= 0 && modalInfo.overflowBody <= 0 && modalInfo.previewFits &&
+          modalInfo.activeId === 'btnCloseModal' && modalInfo.storage === 0 &&
+          reachedToggle && reachedDownload && tabSeq.length > 0 && tabSeq.every((t) => t.inside && t.inView);
+        const wbOk = wbInfo.charts === modalInfo.charts && wbInfo.svgsOk && wbInfo.sourceRows === modalInfo.sourceRows &&
+          wbInfo.tableAria >= 1 && wbInfo.text.includes(expectedCards[0].sourceLocator) && wbInfo.text.includes(expectedCards[0].sourceHash) &&
+          wbInfo.text.includes(String(expectedEvidenceCount)) && wbInfo.links === 0 &&
+          wbInfo.overflowDoc <= 0 && wbInfo.overflowBody <= 0 && wbInfo.fits &&
+          wbInfo.panelScrollW <= wbInfo.panelClientW + 1;
+        const ok = modalOk && wbOk;
+        results[`${w}x${h}`] = { ok, modalOk, wbOk, modal: { ...modalInfo, previewText: modalInfo.previewText.slice(0, 320), previewHtml: undefined }, wb: { ...wbInfo, text: wbInfo.text.slice(0, 240) }, tabSeq };
+        if (!ok) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
     // ---------- 7. 1366×768 首屏四要素 ----------
     await test('first-screen-four-elements-1366x768', async () => {
       await loadPage(1366, 768);

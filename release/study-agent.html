@@ -720,6 +720,32 @@
   .local-result h3{font-size:13px;font-weight:700;margin-bottom:4px}
   .local-result p{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:4px;word-break:break-word}
   .local-result .warn-note{border:0;background:var(--warn-bg);color:var(--warn);border-radius:var(--radius-xs);padding:8px 12px;font-size:12px;line-height:1.5}
+  /* T-19A 应用内研究档案预览（工作台 / 导出弹窗共用） */
+  .dossier-preview{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface);padding:12px 12px;margin:8px 0 12px;min-width:0}
+  .dp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+  .dp-head h3{font-size:14px;font-weight:700;color:var(--text);line-height:1.4}
+  .dp-lead{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:8px;word-break:break-word}
+  .dp-section{margin-top:12px;min-width:0}
+  .dp-section-title{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;margin-bottom:8px}
+  .dp-empty{font-size:12px;color:var(--text-2);line-height:1.5;background:var(--surface-2);border-radius:var(--radius-xs);padding:8px 12px;word-break:break-word}
+  .dossier-chart{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;margin-bottom:8px;min-width:0}
+  .dossier-chart:last-child{margin-bottom:0}
+  .dossier-chart-cap{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+  .dossier-chart-cap strong{font-size:13px;font-weight:700;color:var(--text);line-height:1.45;word-break:break-word}
+  .dp-meta{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word;overflow-wrap:anywhere}
+  .dossier-chart-scroll{overflow-x:auto;max-width:100%;min-width:0;border-radius:var(--radius-xs);background:var(--surface)}
+  .dossier-chart-scroll svg{display:block;max-width:100%;height:auto}
+  .dp-desc{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word}
+  .dp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .dp-item{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;min-width:0}
+  .dp-item .dp-k{font-size:12px;font-weight:600;color:var(--muted);line-height:1.45;margin-bottom:4px}
+  .dp-item .dp-v{font-size:13px;font-weight:600;color:var(--text);line-height:1.5;word-break:break-word;overflow-wrap:anywhere}
+  .dp-item .dp-sub{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:4px;word-break:break-word;overflow-wrap:anywhere}
+  .dp-note{font-size:12px;color:var(--text-2);line-height:1.5;margin-top:8px;word-break:break-word}
+  .dossier-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface)}
+  .dossier-sources-table{margin:0;min-width:640px}
+  .dossier-sources-table th,.dossier-sources-table td{white-space:normal;overflow-wrap:anywhere}
+  .dossier-sources-table td.dp-hash{font-family:var(--mono);font-size:12px;color:var(--text-2);word-break:break-all}
   .toast{
     position:fixed;left:50%;top:56px;bottom:auto;transform:translate(-50%,-8px);z-index:120;background:#101828;color:#fff;
     font-size:12px;line-height:1.5;padding:8px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.22);
@@ -1123,6 +1149,7 @@ const { CATEGORY_LABELS } = __require("src/harness/evidence.js");
 const { parseCsv } = __require("src/harness/csv.js");
 const { coerceNumber, describeNumeric } = __require("src/harness/stats.js");
 const { routeQuestion: routeText } = __require("src/ui/routing.js");
+const { renderDossierPreviewHTML } = __require("src/ui/dossier-preview.js");
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -2758,12 +2785,24 @@ function artifactsPanelHTML(items) {
   let detail = '';
   if (sel) {
     const versions = sel.artifacts.map((x) => `${x.id} · v${x.version} · 不可变记录${x.supersedes ? `（supersedes ${x.supersedes}）` : ''}`).join('<br>');
+    const dossierPayload = sel.key === 'dossier' && sel.artifacts[0] && sel.artifacts[0].payload
+      ? sel.artifacts[0].payload
+      : null;
+    const dossierPreview = dossierPayload
+      ? renderDossierPreviewHTML({
+        idPrefix: 'wb-dossier',
+        charts: dossierPayload.charts,
+        verificationSummary: dossierPayload.verificationSummary,
+        evidenceSources: dossierPayload.evidenceSources
+      })
+      : '';
     detail = `<div class="artifact-detail"><h3>${esc(sel.name)}${sel.artifacts.map((x) => `<span class="ref-chip">${esc(x.id)}</span>`).join('')}<span class="tag ok">已生成</span></h3>` +
       `<p>${esc(sel.detail || sel.desc)}</p>` +
       `<dl class="kv"><dt>产出 Agent</dt><dd>${esc(sel.producer || '—')}</dd>` +
       `<dt>工具</dt><dd>${esc(sel.tool)}</dd>` +
       `<dt>输入引用</dt><dd>${esc(sel.input)}</dd>` +
-      `<dt>版本</dt><dd>${versions}</dd></dl></div>`;
+      `<dt>版本</dt><dd>${versions}</dd></dl>` +
+      dossierPreview + `</div>`;
   }
   const hint = view.uiPhase === 'idle'
     ? '<p class="mini-note" style="margin-bottom:8px">任务尚未运行：产物会在各阶段完成后逐条出现，可点开查看产出 Agent、工具与引用。</p>'
@@ -3760,6 +3799,12 @@ function renderExportModalIfOpen() {
   const bundle = data.bundle;
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
+  const dossierPreview = renderDossierPreviewHTML({
+    idPrefix: 'export-dossier',
+    charts: bundle.charts,
+    verificationSummary: bundle.verificationSummary,
+    evidenceSources: bundle.evidenceSources
+  });
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
     `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
@@ -3770,6 +3815,7 @@ function renderExportModalIfOpen() {
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
+    dossierPreview +
     `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
     `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     techDetailsHTML([
@@ -6639,6 +6685,181 @@ function routeQuestion(rawText, canonicalQuestion) {
 }
 
 return { normalizeQuestionText, routeQuestion };
+};
+
+__modules["src/ui/dossier-preview.js"] = function(__require) {
+'use strict';
+// T-19A 应用内研究档案预览渲染（工作台 / 导出弹窗共用）。
+// 只消费传入的 charts / verificationSummary / evidenceSources 运行真值；不硬编码演示数字，
+// 不写浏览器存储、不联网、不引入外部字体或外链；所有文本均做 HTML 转义。
+// 内联 SVG 字符串来自确定性运行时产物，仅接受以 <svg 开头的内联标记。
+
+function esc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function textOrDash(value) {
+  return value == null || value === '' ? '—' : String(value);
+}
+
+function countsText(map, labels) {
+  if (!map || typeof map !== 'object') return '—';
+  const entries = Object.entries(map);
+  if (entries.length === 0) return '—';
+  return entries.map(([key, value]) => `${labels && labels[key] ? labels[key] : key} ${value}`).join(' · ');
+}
+
+function chartFields(chart) {
+  const out = [];
+  const push = (value) => {
+    if (typeof value === 'string' && value.trim() !== '' && !out.includes(value)) out.push(value);
+  };
+  if (!chart || typeof chart !== 'object') return out;
+  if (Array.isArray(chart.fields)) chart.fields.forEach(push);
+  const data = chart.data;
+  if (data && typeof data === 'object') {
+    if (data.target != null) push(String(data.target));
+    if (Array.isArray(data.fields)) data.fields.forEach(push);
+    if (Array.isArray(data.rows)) {
+      data.rows.forEach((row) => {
+        if (row && typeof row === 'object') {
+          push(row.feature);
+          push(row.variable);
+        }
+      });
+    }
+  }
+  return out;
+}
+
+function chartHTML(chart, index) {
+  const item = chart && typeof chart === 'object' ? chart : {};
+  const title = typeof item.title === 'string' && item.title.trim() !== '' ? item.title : `图表 ${index + 1}`;
+  const svg = typeof item.svg === 'string' && /^\s*<svg[\s>]/i.test(item.svg) ? item.svg : '';
+  const fields = chartFields(item);
+  const sample = item.sampleSize != null ? item.sampleSize : item.n;
+  const category = item.dataCategory || item.category || '—';
+  const meta1 = `样本量 n=${textOrDash(sample)} · 数据类别 ${textOrDash(category)}` +
+    (fields.length ? ` · 字段 ${fields.join('、')}` : '');
+  const meta2 = `来源：${textOrDash(item.source)} · 许可：${textOrDash(item.license)}`;
+  return `<figure class="dossier-chart" role="group" aria-label="${esc(`图表：${title}`)}">` +
+    `<figcaption class="dossier-chart-cap"><strong>${esc(title)}</strong>` +
+    `<span class="dp-meta">${esc(meta1)}</span>` +
+    `<span class="dp-meta">${esc(meta2)}</span></figcaption>` +
+    (svg
+      ? `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可滚动查看）`)}">${svg}</div>`
+      : '<p class="dp-empty">该图表未提供内联 SVG。</p>') +
+    (item.description ? `<p class="dp-desc">${esc(item.description)}</p>` : '') +
+    `</figure>`;
+}
+
+function chartsSection(charts, idPrefix) {
+  const list = Array.isArray(charts) ? charts : [];
+  const body = list.length
+    ? list.map((chart, index) => chartHTML(chart, index)).join('')
+    : '<p class="dp-empty">本次运行未生成图表（charts 为空）。</p>';
+  return `<section class="dp-section" aria-labelledby="${idPrefix}-charts-title">` +
+    `<h4 class="dp-section-title" id="${idPrefix}-charts-title">数据图表（确定性内联 SVG，${list.length} 幅）</h4>` +
+    body + `</section>`;
+}
+
+function verificationSection(summary, idPrefix) {
+  if (!summary || typeof summary !== 'object') {
+    return `<section class="dp-section" aria-labelledby="${idPrefix}-verification-title">` +
+      `<h4 class="dp-section-title" id="${idPrefix}-verification-title">验证摘要</h4>` +
+      `<p class="dp-empty">本次运行未提供验证摘要。</p></section>`;
+  }
+  const vs = summary;
+  const findings = vs.findings && typeof vs.findings === 'object' ? vs.findings : {};
+  const severity = countsText(findings.bySeverity, { blocker: 'blocker', major: 'major', minor: 'minor' });
+  const claims = countsText(vs.claimVerification);
+  const evidenceCats = countsText(vs.evidenceByCategory);
+  const decisions = countsText(vs.decisionsByAction);
+  const checks = vs.checks && typeof vs.checks === 'object'
+    ? Object.entries(vs.checks).map(([key, value]) => `${key}: ${value}`).join(' · ')
+    : '—';
+  const replay = vs.replay && typeof vs.replay === 'object' ? vs.replay : {};
+  const replayStatus = vs.replayStatus || replay.status || '—';
+  const replayLabel = vs.replayStatusLabel || replayStatus;
+  const replayMeta = [replayStatus && replayStatus !== '—' ? `status ${replayStatus}` : '',
+    replay.mode ? `mode ${replay.mode}` : '',
+    replay.comparedArtifacts != null ? `产物 ${replay.comparedArtifacts}` : '',
+    replay.comparedEvents != null ? `事件 ${replay.comparedEvents}` : ''].filter(Boolean).join(' · ');
+  const item = (key, value, sub) => `<div class="dp-item"><div class="dp-k">${esc(key)}</div>` +
+    `<div class="dp-v">${esc(value)}</div>${sub ? `<div class="dp-sub">${esc(sub)}</div>` : ''}</div>`;
+  const level = textOrDash(vs.verificationLevel);
+  const noteParts = [
+    vs.verificationLevelLabel ? String(vs.verificationLevelLabel) : '',
+    vs.verificationLevelNote ? String(vs.verificationLevelNote) : '',
+    vs.l3l4 ? `L3/L4：${vs.l3l4}` : ''
+  ].filter(Boolean).join(' · ');
+  return `<section class="dp-section" aria-labelledby="${idPrefix}-verification-title">` +
+    `<h4 class="dp-section-title" id="${idPrefix}-verification-title">验证摘要（${esc(level)}）</h4>` +
+    `<div class="dp-grid">` +
+    item('证据数', textOrDash(vs.evidenceCount), evidenceCats) +
+    item('主张数', textOrDash(vs.claimCount), claims) +
+    item('审稿发现', `共 ${textOrDash(findings.total)} 条（open ${textOrDash(findings.open)} · resolved ${textOrDash(findings.resolved)} · overridden ${textOrDash(findings.overridden)}）`, severity) +
+    item('人工决定', textOrDash(vs.decisionsCount), decisions) +
+    item('校验状态', textOrDash(vs.checks ? '见明细' : '—'), checks) +
+    item('回放状态', replayLabel, replayMeta) +
+    `</div>` +
+    (noteParts ? `<p class="dp-note">${esc(noteParts)}</p>` : '') +
+    `</section>`;
+}
+
+function sourcesSection(sources, idPrefix) {
+  const list = Array.isArray(sources) ? sources : [];
+  if (list.length === 0) {
+    return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +
+      `<h4 class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（0 条）</h4>` +
+      `<p class="dp-empty">本次运行未提供证据来源。</p></section>`;
+  }
+  const rows = list.map((src) => {
+    const s = src && typeof src === 'object' ? src : {};
+    const category = s.categoryLabel ? `${s.categoryLabel}（${textOrDash(s.category)}）` : textOrDash(s.category);
+    const idTitle = s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id);
+    const origin = [s.source, s.license].filter((x) => x != null && x !== '').join(' · ');
+    return `<tr>` +
+      `<td>${esc(idTitle)}</td>` +
+      `<td>${esc(category)}</td>` +
+      `<td>${esc(textOrDash(s.quote))}</td>` +
+      `<td>${esc(textOrDash(s.sourceLocator))}</td>` +
+      `<td class="dp-hash">${esc(textOrDash(s.sourceHash))}</td>` +
+      `<td>${esc(textOrDash(origin))}</td>` +
+      `<td>${esc(textOrDash(s.limitations))}</td>` +
+      `</tr>`;
+  }).join('');
+  return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +
+    `<h4 class="dp-section-title" id="${idPrefix}-sources-title">证据来源表（${list.length} 条）</h4>` +
+    `<div class="dossier-table-wrap" tabindex="0" role="region" aria-label="证据来源表（可横向滚动）">` +
+    `<table class="stat-table dossier-sources-table" aria-label="证据来源表">` +
+    `<thead><tr><th scope="col">证据</th><th scope="col">类别</th><th scope="col">引文</th><th scope="col">原文定位</th><th scope="col">哈希</th><th scope="col">来源 / 许可</th><th scope="col">局限</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table></div></section>`;
+}
+
+/**
+ * 把本次运行真值渲染为应用内档案预览 HTML。
+ * @param {{idPrefix?: string, charts?: unknown[], verificationSummary?: unknown, evidenceSources?: unknown[]}} options
+ */
+function renderDossierPreviewHTML(options) {
+  const opts = options && typeof options === 'object' ? options : {};
+  const rawPrefix = typeof opts.idPrefix === 'string' && opts.idPrefix.trim() !== '' ? opts.idPrefix.trim() : 'dossier';
+  const idPrefix = rawPrefix.replace(/[^A-Za-z0-9_-]/g, '') || 'dossier';
+  const charts = Array.isArray(opts.charts) ? opts.charts : [];
+  const summary = opts.verificationSummary && typeof opts.verificationSummary === 'object' ? opts.verificationSummary : null;
+  const sources = Array.isArray(opts.evidenceSources) ? opts.evidenceSources : [];
+  return `<section class="dossier-preview" aria-label="研究档案预览">` +
+    `<div class="dp-head"><h3>研究档案预览</h3><span class="tag ok">来自本次运行真值</span></div>` +
+    `<p class="dp-lead">以下图表、验证摘要与证据来源表直接读取本次运行导出的 charts / verificationSummary / evidenceSources，与导出文件内容一致。</p>` +
+    chartsSection(charts, idPrefix) +
+    verificationSection(summary, idPrefix) +
+    sourcesSection(sources, idPrefix) +
+    `</section>`;
+}
+
+return { renderDossierPreviewHTML };
 };
 
 __modules["src/harness/session.js"] = function(__require) {
