@@ -8,6 +8,10 @@
 // T-15E（2026-12-17）：按 T-15B/T-15C 规格 v1.4 §15 独立复验 feat/t-15c-routing-evidence @ 7211f7b：
 // 四类运行前路由守卫（精确匹配内置问题/快速画像/离线不可用/非科研礼貌拒答）、首屏双入口、
 // 证据前台化真值与折叠层级、快速画像弹窗（工作台状态/宽度保留与焦点返回）、保留全部契约/安全/导出/回放/320/对比度断言。
+// T-18A（2026-12-18）：独立复验 feat/t-18a-gate-polish @ 9379c88：
+// 闸门动作 aria-label 精确唯一/AX 名称、finding 头键盘切换、Tab 顺序、#gateText aria-describedby 与表单焦点返回、
+// 连续 accept 后焦点落到下一条开放 blocker 或定稿导出、移动工作台/侧栏抽屉 focus trap、Esc/关闭按钮/遮罩关闭与焦点返回、
+// 关闭抽屉移出 Tab 顺序、☰ aria-expanded/aria-controls、1023/1024 断点；保留全部契约/安全/导出/回放/路由/双入口/320/对比度断言。
 // 覆盖：离线单文件、7 阶段 + HUMAN_GATE、三种人工动作、真实导出三文件并独立校验内容/哈希/seq、
 // 回放一致、320px 无横向溢出、键盘路径与焦点可见、对比度 ≥4.5:1、0 外部请求、0 console/page 错误、
 // 反写死（改问题 / 改 CSV 画像变化）与不可信输入隔离。
@@ -349,7 +353,7 @@ function glyphScanFn() {
 }
 
 function nestingScanFn() {
-  const sel = '.welcome,.msg-card,.finding,.ev-mini,.modal,.composer-inner,.blocker-summary,.finding-card,.local-result,.route-card,.detail-card,.ev-full,.nr-item,.fd-item,.fe-card';
+  const sel = '.welcome,.msg-card,.finding,.ev-mini,.modal,.composer-inner,.blocker-summary,.finding-card,.local-result,.route-card,.detail-card,.ev-full,.nr-item,.fd-item,.fe-card,.gate-claim,.gate-decision-item,.override-callout,.gate-rule,.gd-legend-item,.gate-col-head';
   const els = Array.from(document.querySelectorAll(sel));
   // T-15E r2：按“实际可见卡片层”（1px+ 边框或阴影）计层；无边框/无阴影的块（去框后的 .fe-card 背景分层）不算卡片层。
   function isLayerSt(st) {
@@ -1462,7 +1466,18 @@ try {
     summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length,
     introCount: document.querySelectorAll('#blockerIntro').length,
     introOpen: document.getElementById('blockerIntro')?.open,
-    annText: document.getElementById('gateAnnouncement').textContent
+    annText: document.getElementById('gateAnnouncement').textContent,
+    decisionStatus: document.querySelector('#gateCard [data-decision-for="${b0.id}"]')?.getAttribute('data-decision-status'),
+    decisionClass: document.querySelector('#gateCard [data-decision-for="${b0.id}"]')?.className || '',
+    decisionRecord: document.querySelector('#gateCard [data-decision-for="${b0.id}"] .gd-record')?.textContent || '',
+    decisionOverride: document.querySelector('#gateCard [data-decision-for="${b0.id}"] .gd-override')?.textContent || '',
+    decisionItemText: document.querySelector('#gateCard [data-decision-for="${b0.id}"]')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+    decisionPhraseCount: ((document.querySelector('#gateCard [data-decision-for="${b0.id}"]')?.innerText || '').match(/不算系统通过/g) || []).length,
+    decisionBorderLeftWidth: (() => { const d = document.querySelector('#gateCard [data-decision-for="${b0.id}"]'); return d ? getComputedStyle(d).borderLeftWidth : ''; })(),
+    decisionBorderLeftColor: (() => { const d = document.querySelector('#gateCard [data-decision-for="${b0.id}"]'); return d ? getComputedStyle(d).borderLeftColor : ''; })(),
+    decisionBg: (() => { const d = document.querySelector('#gateCard [data-decision-for="${b0.id}"]'); return d ? getComputedStyle(d).backgroundColor : ''; })(),
+    calloutText: document.querySelector('#gateCard .override-callout')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+    legendTitles: Array.from(document.querySelectorAll('#gateCard .gd-legend-item h3')).map((e) => e.textContent.trim())
   })`);
   const remainingAfterOverride = N - 1;
   const overrideMainCopy = await mainCopy();
@@ -1471,6 +1486,17 @@ try {
     afterOverride.result.includes('不算系统通过') && afterOverride.result.includes('人工覆盖（不算系统通过）') && !afterOverride.result.includes('overridden') &&
     afterOverride.techDetails.includes('status overridden') && afterOverride.techDetails.includes('decision override') &&
     afterOverride.headAria.includes(b0.id) &&
+    afterOverride.decisionStatus === 'overridden' && afterOverride.decisionClass.includes('is-override') &&
+    afterOverride.decisionRecord.includes('人工覆盖，不算系统通过') &&
+    afterOverride.decisionRecord.includes('人工确认保留原句并在已知局限中披露（红队验收理由）') &&
+    !afterOverride.decisionRecord.includes('人工覆盖（不算系统通过）') &&
+    afterOverride.decisionOverride.includes('人工覆盖，不算系统通过') &&
+    afterOverride.decisionOverride.includes('人工确认保留原句并在已知局限中披露（红队验收理由）') &&
+    afterOverride.decisionPhraseCount === 1 && !afterOverride.decisionItemText.includes('人工覆盖（不算系统通过）') &&
+    afterOverride.decisionBorderLeftWidth === '3px' && afterOverride.decisionBorderLeftColor === 'rgb(181, 71, 8)' &&
+    afterOverride.decisionBg === 'rgb(255, 250, 235)' &&
+    afterOverride.calloutText.includes('写理由覆盖') && afterOverride.calloutText.includes('人工覆盖') && afterOverride.calloutText.includes('不算系统通过') &&
+    afterOverride.legendTitles.join('|') === '接受修改|手动改写|写理由覆盖' &&
     toastOverride.shown && toastOverride.text === '已记录为人工覆盖（不算系统通过）' &&
     overrideMainCopy.hits.length === 0 && afterOverride.chip === `等你拍板 · ${remainingAfterOverride} 项` &&
     afterOverride.badge === String(remainingAfterOverride) &&
@@ -1521,7 +1547,8 @@ try {
     fixedBarPresent: Boolean(document.querySelector('#alertSlot .gate-fixed-bar')),
     introPresent: Boolean(document.getElementById('blockerIntro')),
     badgeHidden: document.getElementById('wbBadge').hidden,
-    statusChip: document.getElementById('statusChip').textContent.trim()
+    statusChip: document.getElementById('statusChip').textContent.trim(),
+    nrItems: Array.from(document.querySelectorAll('#gateCard .gate-claim .nr-item')).map((n) => { const s = getComputedStyle(n); return { border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth], radius: s.borderTopLeftRadius, shadow: s.boxShadow, bg: s.backgroundColor, text: n.innerText.replace(/\\s+/g, ' ').trim().slice(0, 50) }; })
   })`);
   const readyMainCopy = await mainCopy();
   check('A.accept-edit-empty-guard-and-ready-state', editDisabled === true && editEnabled && ready.chip === '可定稿 · 阻断已解除' && ready.progress === '6 / 7 完成' &&
@@ -1531,6 +1558,8 @@ try {
     toastEdit.shown && toastEdit.text === '人工闸门已完成：人工改写生效' &&
     ready.modalHidden === true && ready.runText.includes('定稿并导出') && !ready.summaryPresent && !ready.fixedBarPresent && !ready.introPresent &&
     ready.badgeHidden === true && ready.alert.includes('人工闸门已完成') &&
+    ready.nrItems.length >= 2 &&
+    ready.nrItems.every((n) => n.border.every((v) => v === '0px') && n.radius === '0px' && n.shadow === 'none' && n.bg === 'rgb(249, 250, 251)') &&
     readyMainCopy.hits.length === 0, { editDisabled, editEnabled, ready, toastEdit, readyMainCopyHits: readyMainCopy.hits });
   await shot('03-ready-1440');
   await contrast('ready-1440');
@@ -1678,20 +1707,24 @@ try {
     await pressKey('Tab', 'Tab', 9);
     if (await evaluate("document.activeElement?.matches?.('#gateCard .finding-head[aria-expanded=\"false\"]')")) { reachedHead = true; break; }
   }
-  let kbExpanded = false; let kbAccepted = false; let kbFid = null;
+  let kbExpanded = false; let kbAccepted = false; let kbFid = null; let kbTabCount = 0;
   if (reachedHead) {
     kbFid = await evaluate("document.activeElement.closest('.finding')?.getAttribute('data-finding')");
     await pressKey('Enter', 'Enter', 13, { text: '\r' });
     await sleep(120);
     kbExpanded = await evaluate(`Boolean(document.querySelector('.finding[data-finding="${kbFid}"] .finding-body'))`);
-    for (let i = 0; i < 40; i++) {
+    let kbTabs = 0;
+    for (let i = 0; i < 320; i++) {
       await pressKey('Tab', 'Tab', 9);
+      kbTabs++;
       const hit = await evaluate(`document.activeElement?.matches?.('[data-gate-action="accept"]') && document.activeElement?.getAttribute('data-finding')===${JSON.stringify(kbFid)}`);
       if (hit) { await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(180); kbAccepted = true; break; }
     }
+    kbTabCount = kbTabs;
   }
   const kbStatus = kbFid ? await evaluate(`document.querySelector('.finding[data-finding="${kbFid}"]')?.getAttribute('data-status')`) : null;
-  check('B.keyboard-gate-tab-enter-accept', reachedHead && kbExpanded && kbAccepted && kbStatus === 'resolved', { reachedHead, kbExpanded, kbAccepted, kbStatus, kbFid });
+  const kbDecStatus = kbFid ? await evaluate(`document.querySelector('#gateCard [data-decision-for="${kbFid}"]')?.getAttribute('data-decision-status')`) : null;
+  check('B.keyboard-gate-tab-enter-accept', reachedHead && kbExpanded && kbAccepted && kbStatus === 'resolved' && kbDecStatus === 'resolved', { reachedHead, kbExpanded, kbAccepted, kbStatus, kbDecStatus, kbFid, kbTabCount });
 
   // 闸门表单：键盘输入空格禁用、输入理由启用、Ctrl+Enter 确认；Esc 取消
   const blockersB = await evaluate(`Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'))`);
@@ -1803,12 +1836,18 @@ try {
     const summary = document.getElementById('blockerSummary'); const sr2 = summary.getBoundingClientRect(); const st = getComputedStyle(summary);
     const gate = document.getElementById('gateCard'); const intro = document.getElementById('blockerIntro');
     const first = document.querySelector('#gateCard .finding[data-severity="blocker"]');
+    const firstId = first.getAttribute('data-finding');
     const head = first.querySelector('.finding-head'); const title = first.querySelector('.f-title'); const hr = head.getBoundingClientRect(); const tr = title.getBoundingClientRect();
-    const actions = Array.from(first.querySelectorAll('.f-actions .btn')).map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; });
+    const dec = document.querySelector('#gateCard [data-decision-for="' + firstId + '"]');
+    const actions = Array.from(dec?.querySelectorAll('.f-actions .btn') || []).map((b) => { const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim(), top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; });
+    const board = document.getElementById('gateBoard');
+    const cols = ['claim', 'review', 'decision'].map((k) => { const el = document.querySelector('#gateCard [data-gate-col="' + k + '"]'); const r = el ? el.getBoundingClientRect() : null; return el ? { key: k, heading: el.querySelector('h2')?.textContent.trim(), top: r.top, left: r.left, right: r.right, width: r.width } : null; });
     const items = Array.from(summary.querySelectorAll('.bs-item')).map((b) => { const r = b.getBoundingClientRect(); const claim = b.querySelector('.bs-claim'); const cs = getComputedStyle(claim); return { height: r.height, clamp: cs.webkitLineClamp || cs.getPropertyValue('-webkit-line-clamp') }; });
     return {
       overflow: document.documentElement.scrollWidth - innerWidth,
       stream: { top: sr.top, bottom: sr.bottom, scrollTop: stream.scrollTop },
+      board: { grid: board ? getComputedStyle(board).gridTemplateColumns : '', cols },
+      firstId, findingHasActions: !!first.querySelector('.f-actions .btn'),
       summary: { height: sr2.height, maxHeight: st.maxHeight, overflowY: st.overflowY, position: st.position, headHeight: summary.querySelector('.bs-head').getBoundingClientRect().height, items, hasNote: !!summary.querySelector('.bs-note'), headText: summary.querySelector('.bs-head').textContent.replace(/\\s+/g, ' ').trim() },
       intro: intro ? { open: intro.open, inGate: !!gate.querySelector('#blockerIntro'), count: document.querySelectorAll('#blockerIntro').length } : null,
       gateHasLead: !!gate.querySelector('.card-lead'),
@@ -1817,7 +1856,13 @@ try {
       actions, actionsVisible: actions.every((a) => a.top >= sr.top - 1 && a.bottom <= sr.bottom + 1 && a.width > 0 && a.height > 0 && a.left >= 0 && a.right <= 1366 + 1)
     };
   })()`);
-  const compactBlockedOk = compactBlocked.overflow <= 0 &&
+  const cols1366 = compactBlocked.board.cols;
+  const cols1366Ok = compactBlocked.board.grid.split(' ').length === 3 &&
+    cols1366.every((c) => c && c.width > 0) &&
+    cols1366[0].left < cols1366[1].left && cols1366[1].left < cols1366[2].left &&
+    Math.abs(cols1366[0].top - cols1366[2].top) <= 1 &&
+    cols1366.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定';
+  const compactBlockedOk = compactBlocked.overflow <= 0 && cols1366Ok &&
     compactBlocked.summary.height <= 112 && compactBlocked.summary.maxHeight === '112px' &&
     compactBlocked.summary.overflowY === 'auto' && compactBlocked.summary.position === 'sticky' &&
     compactBlocked.summary.items.length === 3 && compactBlocked.summary.items.every((it) => it.height <= 30 && it.clamp === '1') &&
@@ -1825,7 +1870,9 @@ try {
     compactBlocked.intro && compactBlocked.intro.open === false && compactBlocked.intro.inGate && compactBlocked.intro.count === 1 &&
     compactBlocked.gateHasLead === false && compactBlocked.head.visible &&
     compactBlocked.title.visible && compactBlocked.title.text === '过度推断' && compactBlocked.title.scrollWidth <= compactBlocked.title.clientWidth + 1 &&
-    compactBlocked.actions.length === 3 && compactBlocked.actionsVisible;
+    compactBlocked.findingHasActions === false &&
+    compactBlocked.actions.length === 3 && compactBlocked.actions.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    compactBlocked.actions.every((a) => a.finding === compactBlocked.firstId && a.text.length > 0) && compactBlocked.actionsVisible;
   check('B.wg102-1366-compact-summary-112-first-finding-actions-visible', compactBlockedOk, compactBlocked);
   await scanTypo('1366-blocked');
   await scanSpacing('1366-blocked');
@@ -1844,15 +1891,19 @@ try {
     const stream = document.getElementById('stream'); const sr = stream.getBoundingClientRect();
     const summary = document.getElementById('blockerSummary'); const sh = summary.getBoundingClientRect().height;
     const first = document.querySelector('#gateCard .finding[data-severity="blocker"]');
+    const firstId = first.getAttribute('data-finding');
     const head = first.querySelector('.finding-head'); const title = first.querySelector('.f-title'); const hr = head.getBoundingClientRect(); const tr = title.getBoundingClientRect();
-    const actions = Array.from(first.querySelectorAll('.f-actions .btn')).map((b) => { const r = b.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, width: r.width, height: r.height }; });
+    const dec = document.querySelector('#gateCard [data-decision-for="' + firstId + '"]');
+    const actions = Array.from(dec?.querySelectorAll('.f-actions .btn') || []).map((b) => { const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), top: r.top, bottom: r.bottom, width: r.width, height: r.height }; });
     return {
       stickyH: sh, headRel: hr.top - sr.top, headVisible: hr.top >= sr.top - 1 && hr.bottom <= sr.bottom + 1,
-      titleVisible: tr.top >= sr.top - 1 && tr.bottom <= sr.bottom + 1, actionsVisible: actions.length === 3 && actions.every((a) => a.top >= sr.top - 1 && a.bottom <= sr.bottom + 1 && a.width > 0 && a.height > 0)
+      titleVisible: tr.top >= sr.top - 1 && tr.bottom <= sr.bottom + 1,
+      actionCount: actions.length, actionNames: actions.map((a) => a.action).join('|'),
+      actionsVisible: actions.length === 3 && actions.every((a) => a.top >= sr.top - 1 && a.bottom <= sr.bottom + 1 && a.width > 0 && a.height > 0)
     };
   })()`);
   check('B.wg102-1366-jump-offset-actual-sticky+8', compactJump.headVisible && Math.abs(compactJump.headRel - (compactJump.stickyH + 8)) <= 3 &&
-    compactJump.titleVisible && compactJump.actionsVisible, compactJump);
+    compactJump.titleVisible && compactJump.actionsVisible && compactJump.actionCount === 3 && compactJump.actionNames === 'accept|rewrite|ignore', compactJump);
   await shot('05b-blocked-1366');
 
   // ================= C. ≤1023 移动抽屉不变 / 320px =================
@@ -2063,7 +2114,8 @@ try {
     expanded320.items.every((it) => it.clamp === '1' && !it.hasId && it.height <= 34),
     expanded320);
 
-  // W-G1-01：展开状态下点固定条「去处理」→ 先自动折叠摘要，偏移 stream.top+8，首条 finding 标题完整 + 3 动作在可视区
+  // W-G1-01 / T-17A：展开状态点固定条「去处理」→ 先自动折叠摘要，偏移 stream.top+8，首条 finding 标题完整；
+  // 三动作已移至「你的决定」栏，需验证决定区存在且滚动可达、3 动作在 320 可视区（不删弱原三动作断言）
   const jump320State = async (selector) => {
     await click(selector); await sleep(140);
     return evaluate(`(() => {
@@ -2074,41 +2126,61 @@ try {
       const fid = document.querySelector('#gateCard .finding .finding-body')?.closest('.finding')?.getAttribute('data-finding');
       const f = document.querySelector('#gateCard .finding[data-finding="' + fid + '"]');
       const head = f?.querySelector('.finding-head'); const title = f?.querySelector('.f-title'); const hr = head?.getBoundingClientRect(); const tr = title?.getBoundingClientRect();
-      const body = f?.querySelector('.finding-body'); const actions = body?.querySelector('.f-actions'); const msg = body?.querySelector('.f-msg');
-      const acts = actions ? Array.from(actions.querySelectorAll('.btn')).map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; }) : [];
+      const body = f?.querySelector('.finding-body');
+      const dec = document.querySelector('#gateCard [data-decision-for="' + fid + '"]');
+      const decActs = dec ? Array.from(dec.querySelectorAll('.f-actions .btn')).map((b) => ({ action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim() })) : [];
       return {
         activeToggle: activeId, activeExpanded: document.activeElement?.getAttribute('aria-expanded'), fid, expanded: !!body,
         stream: { top: sr.top, bottom: sr.bottom },
         summary: { position: st.position, height: sur.height, collapsed: sum.classList.contains('collapsed'), ariaExpanded: toggle.getAttribute('aria-expanded'), listDisplay: getComputedStyle(list).display },
         head: hr ? { top: hr.top, bottom: hr.bottom, rel: hr.top - sr.top, visible: hr.top >= sr.top - 1 && hr.bottom <= sr.bottom + 1 } : null,
         title: tr ? { top: tr.top, bottom: tr.bottom, width: tr.width, scrollWidth: title.scrollWidth, clientWidth: title.clientWidth, whiteSpace: getComputedStyle(title).whiteSpace, text: title.textContent.trim(), visible: tr.top >= sr.top - 1 && tr.bottom <= sr.bottom + 1 } : null,
-        acts, actsVisible: acts.length === 3 && acts.every((a) => a.top >= sr.top - 1 && a.bottom <= sr.bottom + 1 && a.left >= -1 && a.right <= innerWidth + 1 && a.width > 0 && a.height > 0),
-        actionsFirst: !!(actions && msg) && actions.getBoundingClientRect().top < msg.getBoundingClientRect().top && getComputedStyle(body).display === 'flex' && getComputedStyle(actions).order === '1',
+        findingHasActions: !!body?.querySelector('.f-actions'),
+        decisionExists: !!dec, decisionStatus: dec?.getAttribute('data-decision-status'), decisionSeverity: dec?.getAttribute('data-decision-severity'), decActs,
         overflow: document.documentElement.scrollWidth - innerWidth
       };
     })()`);
   };
+  const decisionReach320 = async (fid) => {
+    await evaluate(`(() => { const el = document.querySelector('#gateCard [data-decision-for=${JSON.stringify(fid)}] .f-actions'); if (el) el.scrollIntoView({ block: 'center' }); return !!el; })()`);
+    await sleep(120);
+    return evaluate(`(() => {
+      const sr = document.getElementById('stream').getBoundingClientRect();
+      const item = document.querySelector('#gateCard [data-decision-for=${JSON.stringify(fid)}]');
+      const acts = Array.from(item?.querySelectorAll('.f-actions .btn') || []).map((b) => { const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim(), top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, visible: r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0 && r.height > 0 }; });
+      const ir = item?.getBoundingClientRect();
+      return { itemExists: !!item, itemFits: !!ir && ir.left >= -1 && ir.right <= innerWidth + 1 && ir.width > 0, acts, actsVisible: acts.length === 3 && acts.every((a) => a.visible), overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+  };
   const jump320Bar = await jump320State('#alertSlot [data-goto-gate]');
   const firstOpen320 = blocked320.openFindings[0];
+  const barReach320 = await decisionReach320(firstOpen320.id);
   const barJumpOk320 = jump320Bar.summary.position === 'static' && jump320Bar.summary.height <= 36 &&
     jump320Bar.summary.collapsed && jump320Bar.summary.ariaExpanded === 'false' && jump320Bar.summary.listDisplay === 'none' &&
     jump320Bar.expanded && jump320Bar.activeToggle === firstOpen320.id && jump320Bar.activeExpanded === 'true' &&
     jump320Bar.head && jump320Bar.head.visible && jump320Bar.head.rel >= 7 && jump320Bar.head.rel <= 14 &&
     jump320Bar.title && jump320Bar.title.visible && jump320Bar.title.text === '过度推断' && jump320Bar.title.whiteSpace === 'normal' &&
     jump320Bar.title.scrollWidth <= jump320Bar.title.clientWidth + 1 &&
-    jump320Bar.actsVisible && jump320Bar.actionsFirst && jump320Bar.overflow <= 0;
-  check('C.wg101-320-jump-fixed-bar-collapses-summary-offset8-title-actions-visible', barJumpOk320, jump320Bar);
-  // 再展开摘要并点第 2 条摘要条目：同样先折叠、偏移 8、标题完整 + 3 动作可见
+    jump320Bar.findingHasActions === false && jump320Bar.decisionExists && jump320Bar.decisionStatus === 'open' && jump320Bar.decisionSeverity === 'blocker' &&
+    jump320Bar.decActs.length === 3 && jump320Bar.decActs.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    jump320Bar.decActs.every((a) => a.finding === firstOpen320.id && a.text.length > 0) &&
+    barReach320.itemExists && barReach320.itemFits && barReach320.actsVisible && barReach320.overflow <= 0 && jump320Bar.overflow <= 0;
+  check('C.wg101-320-jump-fixed-bar-collapses-summary-offset8-title-actions-visible', barJumpOk320, { ...jump320Bar, decisionReach: barReach320 });
+  // 再展开摘要并点第 2 条摘要条目：同样先折叠、偏移 8、标题完整；决定区对应项可达 + 3 动作可见
   await click('#btnSummaryToggle'); await sleep(100);
   const secondBlock = blocked320.openFindings[1] || blocked320.openFindings[0];
   const jump320Item = await jump320State(`#blockerSummary .bs-item[data-goto-finding="${secondBlock.id}"]`);
+  const itemReach320 = await decisionReach320(secondBlock.id);
   const itemJumpOk320 = jump320Item.summary.position === 'static' && jump320Item.summary.height <= 36 &&
     jump320Item.summary.collapsed && jump320Item.summary.ariaExpanded === 'false' && jump320Item.summary.listDisplay === 'none' &&
     jump320Item.expanded && jump320Item.fid === secondBlock.id && jump320Item.activeToggle === secondBlock.id &&
     jump320Item.head && jump320Item.head.visible && jump320Item.head.rel >= 7 && jump320Item.head.rel <= 14 &&
     jump320Item.title && jump320Item.title.visible && jump320Item.title.scrollWidth <= jump320Item.title.clientWidth + 1 &&
-    jump320Item.actsVisible && jump320Item.actionsFirst && jump320Item.overflow <= 0;
-  check('C.wg101-320-jump-summary-item-collapses-offset8-title-actions-visible', itemJumpOk320, { expectedId: secondBlock.id, ...jump320Item });
+    jump320Item.findingHasActions === false && jump320Item.decisionExists && jump320Item.decisionStatus === 'open' && jump320Item.decisionSeverity === 'blocker' &&
+    jump320Item.decActs.length === 3 && jump320Item.decActs.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    jump320Item.decActs.every((a) => a.finding === secondBlock.id && a.text.length > 0) &&
+    itemReach320.itemExists && itemReach320.itemFits && itemReach320.actsVisible && itemReach320.overflow <= 0 && jump320Item.overflow <= 0;
+  check('C.wg101-320-jump-summary-item-collapses-offset8-title-actions-visible', itemJumpOk320, { expectedId: secondBlock.id, ...jump320Item, decisionReach: itemReach320 });
 
   await click('#btnWbToggle'); await waitFor("document.getElementById('workbench').classList.contains('open')", '320 抽屉'); await sleep(350);
   const drawer320 = await evaluate(`({ overflow: document.documentElement.scrollWidth - innerWidth, width: Math.round(document.getElementById('workbench').getBoundingClientRect().width), right: Math.round(document.getElementById('workbench').getBoundingClientRect().right), expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), resizerDisplay: getComputedStyle(document.getElementById('wbResizer')).display })`);
@@ -2940,17 +3012,24 @@ try {
   await click('#btnWbClose'); await sleep(100);
   const fEvidence = await evaluate(`(() => {
     const f = document.querySelector('#gateCard .finding[data-severity="blocker"][data-status="open"]');
+    const fid = f.getAttribute('data-finding');
     const ev = f.querySelector('.f-evidence-details');
     const t = f.querySelector('.finding-body > .tech-details');
     const body = f.querySelector('.finding-body');
+    const dec = document.querySelector('#gateCard [data-decision-for="' + fid + '"]');
+    const decActs = dec ? Array.from(dec.querySelectorAll('.f-actions .btn')).map((b) => ({ action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim() })) : [];
+    const msg = body?.querySelector('.f-msg'); const sug = body?.querySelector('.suggest-box'); const claimLine = body?.querySelector('.f-claim-line');
+    const precedes = (a, b) => !!(a && b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING));
     return {
-      fid: f.getAttribute('data-finding'), exists: !!ev, open: ev ? ev.open : null,
+      fid, exists: !!ev, open: ev ? ev.open : null,
       summary: ev?.querySelector('summary')?.textContent.trim() || '', evText: ev?.textContent.replace(/\\s+/g, ' ').trim() || '',
       feCards: ev ? ev.querySelectorAll('.fe-card').length : 0,
-      actions: f.querySelectorAll('.f-actions .btn').length,
-      actionsAfterEvidence: (() => { const a = f.querySelector('.f-actions'); return a && ev ? a.getBoundingClientRect().top >= ev.getBoundingClientRect().top : null; })(),
+      findingHasActions: !!body?.querySelector('.f-actions'),
+      decisionExists: !!dec, decisionStatus: dec?.getAttribute('data-decision-status'),
+      actions: decActs.length, decActs,
+      bodyOrderOk: precedes(msg, sug) && precedes(sug, ev) && precedes(ev, claimLine) && precedes(claimLine, t),
       techOpen: t ? t.open : null, techText: t ? t.textContent.replace(/\\s+/g, ' ').trim() : '',
-      bodyMainText: Array.from(f.querySelectorAll('.f-msg,.suggest-box,.f-evidence-details,.f-claim-line,.f-actions')).map((e) => e.innerText).join(' '),
+      bodyMainText: Array.from(f.querySelectorAll('.f-msg,.suggest-box,.f-evidence-details,.f-claim-line')).map((e) => e.innerText).join(' '),
       bodyText: body ? body.innerText : '', anchors: f.querySelectorAll('a').length
     };
   })()`);
@@ -2959,7 +3038,10 @@ try {
     fEvidence.summary === `证据依据：${f1Cards.length} 张证据卡 · ${(f1Claim.numberRefs || []).length} 项复算值` &&
     fEvidence.feCards === f1Cards.length &&
     f1Cards.every((card) => fEvidence.evText.includes(truthCatLabel(card.category)) && fEvidence.evText.includes(card.title) && fEvidence.evText.includes(truthShortHash(card.sourceHash)) && fEvidence.evText.includes(card.sourceLocator)) &&
-    fEvidence.actions === 3 && fEvidence.actionsAfterEvidence === true && fEvidence.techOpen === false &&
+    fEvidence.findingHasActions === false && fEvidence.decisionExists && fEvidence.decisionStatus === 'open' &&
+    fEvidence.actions === 3 && fEvidence.decActs.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    fEvidence.decActs.every((a) => a.finding === f1.id && a.text.length > 0) && fEvidence.bodyOrderOk &&
+    fEvidence.techOpen === false &&
     fEvidence.techText.includes(`finding ${f1.id}`) && fEvidence.anchors === 0 &&
     !/fnd-\\d+|clm-\\d+|overreach|no_evidence/.test(fEvidence.bodyMainText);
   check('T15.evidence-stream-finding-summary-default-collapsed-truth', fEvidenceOk, { ...fEvidence, bodyText: fEvidence.bodyText.slice(0, 400) });
@@ -3110,6 +3192,1165 @@ try {
     { total: wbGate320.total, opens: wbGate320.opens, summaries: wbGate320.summaries, streamEvOpen: wbGate320.streamEvOpen, feCount: wbGate320.feCount, feFields: wbGate320.feFields && wbGate320.feFields.map((f) => ({ border: f.border, radius: f.radius, shadow: f.shadow })), feBodyBorder: wbGate320.feBodyBorder, feChain: wbGate320.feChain, feMaxLayer: wbGate320.feMaxLayer });
   await contrast('wb-gate-320');
   await scanTypo('320-wb-gate'); await scanSpacing('320-wb-gate'); await scanIcons('320-wb-gate'); await scanGlyphs('320-wb-gate'); await scanNesting('320-wb-gate');
+
+  // ================= T-17E：审稿闸门三栏（主张与证据 / Reviewer 审稿发现 / 你的决定）独立复验 =================
+  const t17Rank = { blocker: 0, major: 1, minor: 2 };
+  const t17Findings = [...truthFindings].sort((a, b) => ((t17Rank[a.severity] ?? 9) - (t17Rank[b.severity] ?? 9)) || String(a.id).localeCompare(String(b.id)));
+  const t17ClaimIds = [];
+  for (const f of t17Findings) if (f.claimId && !t17ClaimIds.includes(f.claimId)) t17ClaimIds.push(f.claimId);
+  // ---- T17.A 1440×900：三栏布局/宽度、左栏主张+去重折叠证据真值、中栏、右栏决定区/三动作/文案 ----
+  await load(1440, 900);
+  await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T17 1440 闸门'); await sleep(180);
+  const t17_1440 = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard'); const board = document.getElementById('gateBoard');
+    const stream = document.getElementById('stream'); const sr = stream.getBoundingClientRect();
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+    const cols = ['claim', 'review', 'decision'].map((k) => {
+      const el = gate.querySelector('[data-gate-col="' + k + '"]'); if (!el) return null;
+      const s = getComputedStyle(el); const head = el.querySelector('.gate-col-head'); const hs = head ? getComputedStyle(head) : null;
+      return { key: k, heading: el.querySelector('h2')?.textContent.trim() || '', kicker: el.querySelector('.gate-col-k')?.textContent.trim() || '',
+        rect: rect(el), border: [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth],
+        headAccent: hs ? { width: hs.borderTopWidth, color: hs.borderTopColor, bg: hs.backgroundColor, bottom: hs.borderBottomWidth } : null };
+    });
+    const claimCards = Array.from(gate.querySelectorAll('.gate-claim')).map((el) => {
+      const det = el.querySelector('.gate-claim-details'); const sum = det?.querySelector('.gate-claim-summary'); const body = det?.querySelector('.gate-claim-body');
+      const ss = sum ? getComputedStyle(sum) : null; const sr2 = sum ? sum.getBoundingClientRect() : null;
+      return {
+        id: el.getAttribute('data-gate-claim'), flag: el.querySelector('.claim-flag')?.textContent.trim() || '',
+        counts: Array.from(el.querySelectorAll('.claim-count')).map((c) => c.textContent.trim()),
+        text: el.querySelector('.gate-claim-text')?.textContent.trim() || '',
+        nestedEvCount: el.querySelectorAll('.gate-ev-details').length,
+        hasStandaloneEv: el.querySelectorAll(':scope > .gate-evidence-list').length,
+        details: det ? { open: det.open, summaryDisplay: ss.display, summaryHeight: sr2 ? sr2.height : 0, bodyVisible: !!body && body.getBoundingClientRect().height > 0 } : null,
+        evFoot: el.querySelector('.gate-claim-evline')?.textContent.replace(/\\s+/g, ' ').trim() || '',
+        emptyText: el.querySelector('.gate-empty')?.textContent.trim() || '',
+        jumpBtn: el.querySelector('[data-jump-claim]')?.textContent.trim() || '',
+        claimTech: (() => { const t = el.querySelector('.gate-claim-body > .tech-details'); return t ? { open: t.open, text: t.textContent.replace(/\\s+/g, ' ').trim() } : null; })(),
+        anchors: el.querySelectorAll('a').length
+      };
+    });
+    const evList = (() => {
+      const root = gate.querySelector('#gateColClaim');
+      if (!root) return { exists: false };
+      const read = (d) => {
+        const t = d.querySelector('.tech-details'); const body = d.querySelector('.gate-ev-body');
+        return { id: d.getAttribute('data-gate-evidence'), tag: d.tagName, open: d.open,
+          claimId: d.closest('.gate-claim')?.getAttribute('data-gate-claim') || '',
+          summary: d.querySelector('.gate-ev-summary')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+          title: d.querySelector('.gate-ev-title')?.textContent.trim() || '',
+          refs: d.querySelector('.gate-ev-refcount')?.textContent.trim() || '',
+          bodyVisible: !!body && body.getBoundingClientRect().height > 0,
+          quote: d.querySelector('.gate-ev-quote')?.textContent.trim() || '',
+          fields: Array.from(d.querySelectorAll('.gate-field')).map((p) => p.textContent.trim()),
+          techOpen: t ? t.open : null, techText: t ? t.textContent.replace(/\\s+/g, ' ').trim() : '',
+          anchors: d.querySelectorAll('a').length, mainText: d.innerText, bodyText: body ? body.innerText : '' };
+      };
+      const before = Array.from(root.querySelectorAll('.gate-ev-details')).map(read);
+      const first = root.querySelector('.gate-ev-details');
+      if (first) { first.open = true; }
+      const opened = first ? read(first) : null;
+      const firstBody = first?.querySelector('.gate-ev-body');
+      const openedFields = firstBody ? Array.from(firstBody.querySelectorAll('.gate-field')).map((p) => p.textContent.trim()) : [];
+      const openedBodyH = firstBody ? Math.round(firstBody.getBoundingClientRect().height) : 0;
+      if (first) { first.open = false; }
+      const after = first ? read(first) : null;
+      return { exists: true, count: before.length, evs: before, opened, openedFields, openedBodyH, after };
+    })();
+    const findings = Array.from(gate.querySelectorAll('.finding')).map((f) => ({
+      id: f.getAttribute('data-finding'), sev: f.getAttribute('data-severity'), status: f.getAttribute('data-status'),
+      headTags: Array.from(f.querySelectorAll('.finding-head .tag')).map((t) => t.textContent.trim()),
+      hasActions: !!f.querySelector('.f-actions') || !!f.querySelector('.finding-body .f-actions'),
+      expanded: !!f.querySelector('.finding-body'),
+      bodyOrder: (() => { const b = f.querySelector('.finding-body'); if (!b) return null; const q = (s) => b.querySelector(s); const order = ['.f-msg', '.suggest-box', '.f-evidence-details', '.f-claim-line', '> .tech-details'].map((s) => s.startsWith('>') ? b.querySelector(':scope ' + s.slice(1)) : q(s)); return order.every(Boolean) ? order.every((el, i) => i === 0 || !!(order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) : false; })(),
+      evOpen: f.querySelector('.f-evidence-details')?.open ?? null,
+      evSummary: f.querySelector('.f-evidence-details > summary')?.textContent.trim() || ''
+    }));
+    const decItems = Array.from(gate.querySelectorAll('.gate-decision-item')).map((d) => ({
+      for: d.getAttribute('data-decision-for'), sev: d.getAttribute('data-decision-severity'), status: d.getAttribute('data-decision-status'),
+      aria: d.getAttribute('aria-label') || '', cat: d.querySelector('.gd-cat')?.textContent.trim() || '',
+      statusText: d.querySelector('.f-status')?.textContent.trim() || '',
+      actions: Array.from(d.querySelectorAll('.f-actions .btn')).map((b) => { const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim(), tag: b.tagName, height: r.height, minHeight: s.minHeight, borderLeftColor: s.borderLeftColor }; }),
+      itemBorderLeft: (() => { const s = getComputedStyle(d); return { width: s.borderLeftWidth, color: s.borderLeftColor, bg: s.backgroundColor }; })(),
+      note: d.querySelector('.gd-note')?.textContent.trim() || '', record: d.querySelector('.gd-record')?.textContent.trim() || '',
+      override: d.querySelector('.gd-override')?.textContent.trim() || ''
+    }));
+    return {
+      gridCols: board ? getComputedStyle(board).gridTemplateColumns : '', cols,
+      overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth,
+      streamTop: sr.top, streamBottom: sr.bottom,
+      gateRect: rect(gate),
+      claimCards, evList, findings, decItems,
+      legend: Array.from(gate.querySelectorAll('.gd-legend-item')).map((x) => ({ h: x.querySelector('h3')?.textContent.trim(), p: x.querySelector('p')?.textContent.trim() })),
+      callout: gate.querySelector('.override-callout')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+      rule: gate.querySelector('.gate-rule')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+      anchors: gate.querySelectorAll('a[href]').length,
+      p05: gate.outerHTML.includes('P0-5')
+    };
+  })()`);
+  const gridWidths = (s) => s.split(' ').map((v) => parseFloat(v));
+  const grid1440 = gridWidths(t17_1440.gridCols);
+  const t17ColsOk1440 = grid1440.length === 3 &&
+    t17_1440.cols.every((c) => c && c.rect.width > 0) &&
+    Math.abs(grid1440[0] - grid1440[2]) <= 1 && Math.abs(grid1440[0] - grid1440[1]) <= 1 &&
+    Math.abs(t17_1440.gateRect.width - 1180) <= 2 &&
+    grid1440.every((w) => Math.abs(w - 363.33) <= 1.2) &&
+    t17_1440.cols[0].rect.left < t17_1440.cols[1].rect.left && t17_1440.cols[1].rect.left < t17_1440.cols[2].rect.left &&
+    Math.abs(t17_1440.cols[0].rect.top - t17_1440.cols[2].rect.top) <= 1 &&
+    t17_1440.cols.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定' &&
+    t17_1440.cols.map((c) => c.kicker).join('|') === '01 / CLAIM|02 / REVIEW|03 / DECISION' &&
+    t17_1440.cols.every((c) => c.border.every((v) => v === '0px')) &&
+    t17_1440.cols[0].headAccent.color === 'rgb(29, 78, 216)' && t17_1440.cols[1].headAccent.color === 'rgb(180, 35, 24)' &&
+    t17_1440.cols[2].headAccent.color === 'rgb(181, 71, 8)' && t17_1440.cols.every((c) => c.headAccent.width === '3px') &&
+    t17_1440.overflow <= 0 && t17_1440.bodyOverflow <= 0 && t17_1440.anchors === 0 && !t17_1440.p05;
+  check('T17.three-column-1440-grid-order-headings-accents-no-third-border', t17ColsOk1440, { gridCols: t17_1440.gridCols, gateRect: t17_1440.gateRect, cols: t17_1440.cols, overflow: t17_1440.overflow });
+  const t17EvIds = [];
+  for (const cid of t17ClaimIds) for (const eid of (truthClaimMap[cid].evidenceIds || [])) if (!t17EvIds.includes(eid)) t17EvIds.push(eid);
+  const seenEv1440 = new Set();
+  const t17ClaimsOk = t17_1440.claimCards.length === t17ClaimIds.length && t17ClaimIds.every((cid, i) => {
+    const ui = t17_1440.claimCards[i]; const c = truthClaimMap[cid]; if (!ui || !c || ui.id !== cid) return false;
+    const tc = truthTruthCounts(c); const ids = c.evidenceIds || [];
+    const fresh = ids.filter((eid) => !seenEv1440.has(eid)); ids.forEach((eid) => seenEv1440.add(eid));
+    const footOk = ids.length === 0
+      ? (ui.emptyText.includes('未挂接可引用证据卡') && ui.evFoot === '')
+      : (fresh.length > 0 ? ui.evFoot.includes(`证据：${ids.length} 张证据卡（见下方证据卡摘要）`) : ui.evFoot.includes(`证据：${ids.length} 张证据卡（已在前文主张下列出）`));
+    const claimFindings = truthClaimFindings(cid).map((f) => f.id);
+    const emptyOk = ids.length === 0 ? ui.emptyText.includes('未挂接可引用证据卡') : ui.emptyText === '';
+    return ui.text === c.text && ui.flag.length > 0 && !/clm-\\d+|fnd-\\d+|overreach|no_evidence/.test(ui.flag) &&
+      emptyOk && footOk && ui.jumpBtn.includes('查看证据链') && ui.anchors === 0 &&
+      ui.nestedEvCount === fresh.length && ui.hasStandaloneEv === 0 &&
+      ui.details && ui.details.open === true && ui.details.summaryDisplay === 'none' && ui.details.bodyVisible === true &&
+      ui.claimTech && ui.claimTech.open === false && ui.claimTech.text.includes(`claim ${cid}`) &&
+      ui.claimTech.text.includes(`verification ${c.verification}`) && ui.claimTech.text.includes(`numberRefs ${(c.numberRefs || []).length}`) &&
+      claimFindings.every((fid) => ui.claimTech.text.includes(fid)) &&
+      (tc.ev === 0 || ui.counts.includes(`证据卡 ${tc.ev}`)) &&
+      (tc.nr === 0 || ui.counts.includes(`复算值 ${tc.nr}`)) &&
+      (tc.fd === 0 || ui.counts.includes(`审稿发现 ${tc.fd}`));
+  });
+  const evList = t17_1440.evList;
+  const evListOk = evList && evList.exists && evList.count === t17EvIds.length &&
+    t17EvIds.every((eid, i) => {
+      const card = truthCardMap[eid]; const ev = evList.evs[i]; if (!card || !ev) return false;
+      const loc = ev.fields.find((f) => f.startsWith('原文定位：'));
+      const hash = ev.fields.find((f) => f.startsWith('内容校验：'));
+      const lim = ev.fields.find((f) => f.startsWith('局限：'));
+      const src = ev.fields.find((f) => f.startsWith('来源：'));
+      const rel = ev.fields.find((f) => f.startsWith('相关性：'));
+      const refN = truthReferencedClaims(eid);
+      return ev.id === eid && ev.tag === 'DETAILS' && ev.open === false && ev.bodyVisible === false &&
+        ev.claimId === t17ClaimIds[0] &&
+        ev.summary.includes(truthCatLabel(card.category)) && ev.summary.includes(`被 ${refN} 条主张引用`) &&
+        ev.summary.includes(card.title) && ev.title === card.title && ev.refs === `被 ${refN} 条主张引用` &&
+        !ev.summary.includes(card.sourceHash) &&
+        !!rel && rel === `相关性：${truthRelLabel(card.relevance)}` &&
+        ev.quote.startsWith('“') && ev.quote.endsWith('”') && ev.quote.includes(card.quote) &&
+        !!loc && loc === `原文定位：${card.sourceLocator}` &&
+        !!hash && hash.includes(`内容校验：SHA-256 ${truthShortHash(card.sourceHash)}`) && hash.includes(`目标 ${card.sourceHashTarget}`) &&
+        !!lim && lim === `局限：${card.limitations}` && !!src && src.includes(card.source) &&
+        ev.techOpen === false && ev.techText.includes(`evidenceId ${card.id}`) && ev.techText.includes(`sourceHash ${card.sourceHash}`) &&
+        ev.techText.includes(`license ${card.license}`) && ev.techText.includes(`url ${card.url || '未提供'}`) &&
+        ev.anchors === 0;
+    }) &&
+    evList.opened && evList.opened.open === true && evList.opened.bodyVisible === true && evList.openedBodyH > 40 &&
+    evList.openedFields.includes(`原文定位：${truthCardMap[t17EvIds[0]].sourceLocator}`) &&
+    evList.after && evList.after.open === false && evList.after.bodyVisible === false;
+  check('T17.left-column-claims-evidence-dedup-folded-truth-no-fake', t17ClaimsOk && evListOk,
+    { expectedClaimIds: t17ClaimIds, expectedEvIds: t17EvIds, cards: t17_1440.claimCards.map((c) => ({ id: c.id, flag: c.flag, counts: c.counts, nestedEvCount: c.nestedEvCount, details: c.details, evFoot: c.evFoot, emptyText: c.emptyText })), evList: { count: evList?.count, evs: (evList?.evs || []).map((e) => ({ id: e.id, claimId: e.claimId, open: e.open, bodyVisible: e.bodyVisible, refs: e.refs, summary: e.summary, title: e.title, hash: e.fields.find((f) => f.startsWith('内容校验：')), loc: e.fields.find((f) => f.startsWith('原文定位：')), techOpen: e.techOpen, anchors: e.anchors })), openedBodyH: evList?.openedBodyH, afterOpen: evList?.after?.open } });
+  const t17FindingsOk = t17_1440.findings.length === t17Findings.length &&
+    t17_1440.findings.every((f, i) => {
+      const t = t17Findings[i];
+      const tc = truthClaimMap[t.claimId] ? truthTruthCounts(truthClaimMap[t.claimId]) : { ev: 0, nr: 0 };
+      return f.id === t.id && f.sev === t.severity && f.status === t.status && f.hasActions === false &&
+        f.headTags.length === 2 &&
+        (!f.expanded || (f.bodyOrder === true && f.evOpen === false && f.evSummary === `证据依据：${tc.ev} 张证据卡 · ${tc.nr} 项复算值`));
+    }) &&
+    t17_1440.rule.includes('闸门规则不变') && t17_1440.rule.includes('有阻断不能定稿') && t17_1440.rule.includes('导出');
+  check('T17.middle-column-findings-order-no-actions-evidence-folded-rule', t17FindingsOk,
+    { findings: t17_1440.findings, rule: t17_1440.rule });
+  const t17DecOk = t17_1440.decItems.length === t17Findings.length && t17_1440.decItems.every((d, i) => {
+    const t = t17Findings[i]; const isOpenBlocker = t.severity === 'blocker' && t.status === 'open';
+    const actsOk = isOpenBlocker
+      ? d.actions.length === 3 && d.actions.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+        d.actions.map((a) => a.text).join('|') === '接受修改|手动改写|带理由忽略' &&
+        d.actions.every((a) => a.finding === t.id && a.tag === 'BUTTON' && a.height >= 28 && a.minHeight === '28px')
+      : d.actions.length === 0 && d.note.includes('提示项不阻断定稿');
+    return d.for === t.id && d.sev === t.severity && d.status === t.status && d.aria.startsWith('处理 ') &&
+      d.statusText.length > 0 && actsOk;
+  }) &&
+    t17_1440.legend.length === 3 && t17_1440.legend.map((x) => x.h).join('|') === '接受修改|手动改写|写理由覆盖' &&
+    t17_1440.legend.every((x) => x.p && x.p.length > 8) &&
+    t17_1440.callout.includes('写理由覆盖 ≠ 系统通过') && t17_1440.callout.includes('人工覆盖') && t17_1440.callout.includes('不算系统通过') &&
+    t17_1440.callout.includes('导出档案与运行轨迹都会保留覆盖标记与理由');
+  check('T17.right-column-decision-items-actions-legend-callout', t17DecOk, { decItems: t17_1440.decItems, legend: t17_1440.legend, callout: t17_1440.callout });
+  const t17Main = await mainCopy(null, { forbidden: [...FORBIDDEN_MAIN_COPY, 'overridden', 'accept_fix', 'local_profile', 'evidence_chain_research', 'non_research', 'builtin_demo'] });
+  check('T17.gate-three-column-main-copy-no-tech-enums', t17Main.hits.length === 0, { hits: t17Main.hits, sample: t17Main.text.slice(0, 300) });
+  await scanTypo('1440-t17-gate'); await scanSpacing('1440-t17-gate'); await scanIcons('1440-t17-gate'); await scanGlyphs('1440-t17-gate'); await scanNesting('1440-t17-gate');
+  await contrast('t17-gate-1440');
+  // 左栏「查看证据链」跳转到工作台证据主张详情；工作台展开时三栏宽 832 / 247×3
+  await click('#gateCard [data-gate-claim="clm-011"] [data-jump-claim="clm-011"]'); await sleep(120);
+  const t17JumpClaim = await evaluate(`({ wbVisible: getComputedStyle(document.getElementById('workbench')).display !== 'none', tab: document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab'), detail: Boolean(document.querySelector('#wbPanel [data-claim-detail="clm-011"]')), pressed: document.querySelector('#wbPanel .wb-claim[data-claim="clm-011"]')?.getAttribute('aria-pressed') })`);
+  check('T17.left-column-view-chain-jumps-workbench-claim', t17JumpClaim.wbVisible && t17JumpClaim.tab === 'evidence' && t17JumpClaim.detail && t17JumpClaim.pressed === 'true', t17JumpClaim);
+  const wbOpenWidths = await evaluate(`(() => { const gate = document.getElementById('gateCard'); const stream = document.getElementById('stream'); const board = document.getElementById('gateBoard'); const gr = gate.getBoundingClientRect(); return { gateWidth: gr.width, gridCols: getComputedStyle(board).gridTemplateColumns, cols: ['claim','review','decision'].map((k) => Math.round(gate.querySelector('[data-gate-col="' + k + '"]').getBoundingClientRect().width)), overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth, streamOverflow: stream.scrollWidth - stream.clientWidth }; })()`);
+  const wbOpenGrid = gridWidths(wbOpenWidths.gridCols);
+  check('T17.widths-1440-workbench-open-832-247x3', Math.abs(wbOpenWidths.gateWidth - 832) <= 2 && wbOpenGrid.length === 3 &&
+    wbOpenGrid.every((w) => Math.abs(w - 247.33) <= 1.2) && wbOpenWidths.cols.every((w) => Math.abs(w - 247) <= 1) &&
+    wbOpenWidths.overflow <= 0 && wbOpenWidths.bodyOverflow <= 0 && wbOpenWidths.streamOverflow <= 0, wbOpenWidths);
+  await click('#btnWbClose'); await sleep(80);
+
+  // ---- T17.B 1366×768：三栏宽度 1106/339×3、列头说明可见、gd-claim 全文、首条 finding/动作首屏可见 ----
+  await load(1366, 768);
+  await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T17 1366 闸门'); await sleep(200);
+  const t17_1366 = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard'); const board = document.getElementById('gateBoard');
+    const stream = document.getElementById('stream'); const sr = stream.getBoundingClientRect();
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+    const cols = ['claim', 'review', 'decision'].map((k) => { const el = gate.querySelector('[data-gate-col="' + k + '"]'); if (!el) return null; const p = el.querySelector('.gate-col-head p'); const ps = p ? getComputedStyle(p) : null; const pr = p ? p.getBoundingClientRect() : null; return { key: k, heading: el.querySelector('h2')?.textContent.trim(), rect: rect(el), desc: p ? { display: ps.display, height: pr.height, text: p.textContent.trim() } : null }; });
+    const first = gate.querySelector('.finding[data-severity="blocker"]'); const fid = first.getAttribute('data-finding');
+    const title = first.querySelector('.f-title'); const tr = title.getBoundingClientRect();
+    const dec = gate.querySelector('[data-decision-for="' + fid + '"]');
+    const acts = Array.from(dec?.querySelectorAll('.f-actions .btn') || []).map((b) => { const r = b.getBoundingClientRect(); const s = getComputedStyle(b); return { action: b.getAttribute('data-gate-action'), text: b.textContent.trim(), minHeight: s.minHeight, top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, visible: r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0 && r.height > 0 }; });
+    const gdClaims = Array.from(gate.querySelectorAll('.gate-decision-item .gd-claim')).map((p) => { const s = getComputedStyle(p); return { text: p.textContent.trim(), scrollWidth: p.scrollWidth, clientWidth: p.clientWidth, lineClamp: s.webkitLineClamp || s.getPropertyValue('-webkit-line-clamp'), height: p.getBoundingClientRect().height }; });
+    return { gateWidth: gate.getBoundingClientRect().width, overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth, gridCols: board ? getComputedStyle(board).gridTemplateColumns : '', cols, stream: { top: sr.top, bottom: sr.bottom }, fid, title: { text: title.textContent.trim(), visible: tr.top >= sr.top - 1 && tr.bottom <= sr.bottom + 1, scrollWidth: title.scrollWidth, clientWidth: title.clientWidth }, decRect: rect(dec), acts, gdClaims };
+  })()`);
+  const t17_1366Grid = gridWidths(t17_1366.gridCols);
+  const t17_1366Ok = t17_1366.overflow <= 0 && t17_1366.bodyOverflow <= 0 &&
+    Math.abs(t17_1366.gateWidth - 1106) <= 2 &&
+    t17_1366Grid.length === 3 && Math.abs(t17_1366Grid[0] - t17_1366Grid[2]) <= 1 &&
+    t17_1366Grid.every((w) => Math.abs(w - 338.67) <= 1.2) &&
+    t17_1366.cols.every((c) => c && c.rect.width > 0 && c.desc && c.desc.display !== 'none' && c.desc.height > 0 && c.desc.text.length >= 6) &&
+    t17_1366.cols.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定' &&
+    t17_1366.cols[0].desc.text === '运行时草稿与证据集；不重算、不编造' &&
+    t17_1366.cols[1].desc.text === '只在真实运行时产生；不预渲染假发现' &&
+    t17_1366.cols[2].desc.text === '三种既有动作；覆盖不算系统通过' &&
+    t17_1366.cols[0].rect.left < t17_1366.cols[1].rect.left && t17_1366.cols[1].rect.left < t17_1366.cols[2].rect.left &&
+    Math.abs(t17_1366.cols[0].rect.top - t17_1366.cols[2].rect.top) <= 1 &&
+    t17_1366.title.visible && t17_1366.title.text === '过度推断' && t17_1366.title.scrollWidth <= t17_1366.title.clientWidth + 1 &&
+    t17_1366.acts.length === 3 && t17_1366.acts.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    t17_1366.acts.every((a) => a.visible && a.height >= 28 && a.minHeight === '28px') &&
+    t17_1366.gdClaims.length === t17Findings.length &&
+    t17_1366.gdClaims.every((g, i) => g.text === `涉及主张：${truthClaimMap[t17Findings[i].claimId].text}` &&
+      g.scrollWidth <= g.clientWidth + 1 && (g.lineClamp === 'none' || g.lineClamp === '') && g.height > 20);
+  check('T17.three-column-1366-compact-widths-desc-gdclaim-full-first-finding-and-actions-visible', t17_1366Ok, t17_1366);
+  await contrast('t17-gate-1366');
+  await scanTypo('1366-t17-gate'); await scanSpacing('1366-t17-gate'); await scanIcons('1366-t17-gate'); await scanGlyphs('1366-t17-gate'); await scanNesting('1366-t17-gate');
+
+  // ---- T17.C 320×640：单列堆叠、决定区可达、320 距离 ≤1280、override 文案/色条、折叠/hit-test/accept ----
+  await load(320, 640);
+  await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T17 320 闸门'); await sleep(200);
+  const t17_320 = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard'); const board = document.getElementById('gateBoard'); const stream = document.getElementById('stream');
+    const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+    const cols = ['claim', 'review', 'decision'].map((k) => { const el = gate.querySelector('[data-gate-col="' + k + '"]'); return el ? { key: k, heading: el.querySelector('h2')?.textContent.trim(), rect: rect(el), scrollOverflow: el.scrollWidth - el.clientWidth } : null; });
+    const first = gate.querySelector('.finding[data-severity="blocker"]'); const fid = first.getAttribute('data-finding');
+    const dec = gate.querySelector('[data-decision-for="' + fid + '"]'); const gr = gate.getBoundingClientRect();
+    const acts = Array.from(dec?.querySelectorAll('.f-actions .btn') || []).map((b) => { const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), text: b.textContent.trim(), height: r.height, minHeight: s.minHeight, top: r.top }; });
+    const allActs = Array.from(gate.querySelectorAll('.gate-decision-item .f-actions .btn')).map((b) => { const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), height: r.height, minHeight: s.minHeight }; });
+    return { overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth,
+      streamOverflow: stream.scrollWidth - stream.clientWidth, gateOverflow: gate.scrollWidth - gate.clientWidth,
+      gateWidth: gr.width, gridCols: board ? getComputedStyle(board).gridTemplateColumns : '', cols, fid, firstFindingHasActions: !!first.querySelector('.f-actions'),
+      decExists: !!dec, decStatus: dec?.getAttribute('data-decision-status'), decSev: dec?.getAttribute('data-decision-severity'), acts, allActs,
+      firstActionTopFromGate: acts[0] ? Math.round(acts[0].top - gr.top) : null,
+      callout: gate.querySelector('.override-callout')?.innerText.replace(/\\s+/g, ' ').trim() || '',
+      legend: Array.from(gate.querySelectorAll('.gd-legend-item')).map((x) => x.querySelector('h3')?.textContent.trim()),
+      anchors: gate.querySelectorAll('a[href]').length };
+  })()`);
+  const t17_320ColsOk = t17_320.overflow <= 0 && t17_320.bodyOverflow <= 0 && t17_320.streamOverflow <= 0 && t17_320.gateOverflow <= 0 &&
+    t17_320.gridCols.split(' ').length === 1 &&
+    t17_320.cols.every((c) => c && c.rect.width > 0 && c.rect.width <= 320 && c.rect.left >= -1 && c.rect.right <= 321 && c.scrollOverflow <= 0) &&
+    t17_320.cols.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定' &&
+    t17_320.cols[0].rect.top < t17_320.cols[1].rect.top && t17_320.cols[1].rect.top < t17_320.cols[2].rect.top &&
+    t17_320.cols[0].rect.bottom <= t17_320.cols[1].rect.top + 1 && t17_320.cols[1].rect.bottom <= t17_320.cols[2].rect.top + 1 &&
+    t17_320.firstFindingHasActions === false && t17_320.decExists && t17_320.decStatus === 'open' && t17_320.decSev === 'blocker' &&
+    t17_320.acts.length === 3 && t17_320.acts.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
+    t17_320.acts.map((a) => a.text).join('|') === '接受修改|手动改写|带理由忽略' &&
+    t17_320.acts.every((a) => a.finding === t17_320.fid && a.height >= 28 && a.minHeight === '28px') &&
+    t17_320.allActs.length >= 9 && t17_320.allActs.every((a) => a.height >= 28 && a.minHeight === '28px') &&
+    t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1280 &&
+    t17_320.callout.includes('人工覆盖') && t17_320.callout.includes('不算系统通过') &&
+    t17_320.legend.join('|') === '接受修改|手动改写|写理由覆盖' && t17_320.anchors === 0;
+  check('T17.320-single-column-stacked-no-overflow-decision-present', t17_320ColsOk, { ...t17_320, cols: t17_320.cols.map((c) => ({ key: c.key, heading: c.heading, rect: c.rect, scrollOverflow: c.scrollOverflow })) });
+
+  // 4 条主张默认折叠摘要真值 + 首条展开/关闭
+  const t17_320Claims = await evaluate(`(() => {
+    const read = (d) => {
+      const s = d.querySelector('.gate-claim-summary'); const b = d.querySelector('.gate-claim-body'); const ss = s ? getComputedStyle(s) : null; const sr = s ? s.getBoundingClientRect() : null;
+      return { id: d.getAttribute('data-gate-claim-details'), open: d.open,
+        summaryVisible: !!s && ss.display !== 'none' && sr.height > 0, summaryDisplay: ss ? ss.display : '', summaryHeight: sr ? sr.height : 0,
+        summaryText: s ? s.innerText.replace(/\\s+/g, ' ').trim() : '',
+        bodyVisible: !!b && b.getBoundingClientRect().height > 0, bodyHeight: b ? Math.round(b.getBoundingClientRect().height) : 0,
+        evCount: d.querySelectorAll('.gate-ev-details').length, evOpenCount: Array.from(d.querySelectorAll('.gate-ev-details')).filter((e) => e.open).length };
+    };
+    const before = Array.from(document.querySelectorAll('#gateColClaim .gate-claim-details')).map(read);
+    const first = document.querySelector('#gateColClaim .gate-claim-details');
+    if (first) first.open = true;
+    const opened = first ? read(first) : null;
+    const firstBody = first?.querySelector('.gate-claim-body');
+    const openedBodyText = firstBody ? firstBody.innerText.replace(/\\s+/g, ' ').trim() : '';
+    const openedBodyTextContent = firstBody ? firstBody.textContent.replace(/\\s+/g, ' ').trim() : '';
+    const openedEvAllClosed = first ? Array.from(first.querySelectorAll('.gate-ev-details')).every((e) => !e.open) : false;
+    const firstEv = first?.querySelector('.gate-ev-details'); let openedEv = null;
+    if (firstEv) {
+      firstEv.open = true;
+      const eb = firstEv.querySelector('.gate-ev-body'); const ebText = eb ? eb.innerText.replace(/\\s+/g, ' ').trim() : '';
+      openedEv = { id: firstEv.getAttribute('data-gate-evidence'), bodyVisible: !!eb && eb.getBoundingClientRect().height > 0, text: ebText };
+      firstEv.open = false;
+    }
+    const openedFirstClaim = first ? read(first) : null;
+    if (first) first.open = false;
+    const after = first ? read(first) : null;
+    return { before, opened: openedFirstClaim, openedBodyText, openedBodyTextContent, openedEv, openedEvAllClosed, after };
+  })()`);
+  const t17_320ClaimFoldOk = t17_320Claims.before.length === t17ClaimIds.length && t17ClaimIds.every((cid, i) => {
+    const ui = t17_320Claims.before[i]; const c = truthClaimMap[cid]; if (!ui || !c || ui.id !== cid) return false;
+    const evN = (c.evidenceIds || []).length; const nrN = (c.numberRefs || []).length;
+    return ui.open === false && ui.summaryVisible && ui.summaryDisplay === 'flex' && ui.summaryHeight >= 32 && ui.summaryHeight <= 80 &&
+      ui.summaryText.includes(`证据卡 ${evN}`) && ui.summaryText.includes(`复算值 ${nrN}`) &&
+      ui.summaryText.includes(c.text.slice(0, 10)) &&
+      !/clm-\\d+|fnd-\\d+|overreach|no_evidence|user_provided|P0-5|技术详情/.test(ui.summaryText) &&
+      ui.bodyVisible === false && ui.bodyHeight === 0 && ui.evOpenCount === 0 &&
+      ui.evCount === (cid === t17ClaimIds[0] ? t17EvIds.length : 0);
+  }) &&
+    t17_320Claims.opened && t17_320Claims.opened.id === t17ClaimIds[0] && t17_320Claims.opened.open === true &&
+    t17_320Claims.opened.bodyVisible === true && t17_320Claims.opened.bodyHeight > 100 &&
+    t17_320Claims.openedBodyText.includes(truthClaimMap[t17ClaimIds[0]].text) &&
+    t17_320Claims.openedBodyTextContent.includes(truthCardMap[t17EvIds[0]].quote) &&
+    t17_320Claims.openedBodyText.includes('见下方证据卡摘要') && t17_320Claims.openedEvAllClosed &&
+    t17_320Claims.openedEv && t17_320Claims.openedEv.id === t17EvIds[0] && t17_320Claims.openedEv.bodyVisible === true &&
+    t17_320Claims.openedEv.text.includes(truthCardMap[t17EvIds[0]].quote) &&
+    t17_320Claims.openedEv.text.includes(`原文定位：${truthCardMap[t17EvIds[0]].sourceLocator}`) &&
+    t17_320Claims.after && t17_320Claims.after.open === false && t17_320Claims.after.bodyVisible === false;
+  check('T17.320-claims-4-default-collapsed-summary-truth-toggle', t17_320ClaimFoldOk, { claims: t17_320Claims.before, opened: t17_320Claims.opened, openedBodyText: t17_320Claims.openedBodyText.slice(0, 300), openedEv: t17_320Claims.openedEv && { ...t17_320Claims.openedEv, text: t17_320Claims.openedEv.text.slice(0, 300) }, openedEvAllClosed: t17_320Claims.openedEvAllClosed, after: t17_320Claims.after });
+  await scanTypo('320-t17-claims-collapsed'); await scanSpacing('320-t17-claims-collapsed'); await scanNesting('320-t17-claims-collapsed');
+
+  // 首条 blocker 完整展开、其余 finding 折叠
+  const t17_320Fold = await evaluate(`(() => {
+    const read = (f) => {
+      const b = f.querySelector('.finding-body'); const firstEv = f.querySelector('.f-evidence-details');
+      return { id: f.getAttribute('data-finding'), sev: f.getAttribute('data-severity'), status: f.getAttribute('data-status'),
+        hasBody: !!b, bodyVisible: !!b && b.getBoundingClientRect().height > 0,
+        bodyHeight: b ? Math.round(b.getBoundingClientRect().height) : 0,
+        bodyClientH: b ? b.clientHeight : 0, bodyScrollH: b ? b.scrollHeight : 0,
+        bodyText: b ? b.innerText.replace(/\\s+/g, ' ').trim() : '',
+        evOpen: firstEv ? firstEv.open : null,
+        hasActions: f.querySelectorAll('.f-actions').length };
+    };
+    const items = Array.from(document.querySelectorAll('#gateCard .finding')).map(read);
+    const first = document.querySelector('#gateCard .finding[data-severity="blocker"]');
+    return { items, firstTitle: first?.querySelector('.f-title')?.textContent.trim() || '' };
+  })()`);
+  const firstT17 = t17Findings[0]; const firstT17Claim = truthClaimMap[firstT17.claimId];
+  const firstUi = t17_320Fold.items[0];
+  const t17_320FoldOk = t17_320Fold.items.length === t17Findings.length &&
+    t17_320Fold.items.every((f, i) => f.id === t17Findings[i].id && f.sev === t17Findings[i].severity && f.status === t17Findings[i].status) &&
+    t17_320Fold.firstTitle === '过度推断' &&
+    firstUi && firstUi.id === firstT17.id && firstUi.sev === 'blocker' && firstUi.hasBody === true && firstUi.bodyVisible === true &&
+    firstUi.bodyHeight > 100 && firstUi.bodyScrollH <= firstUi.bodyClientH + 1 && firstUi.evOpen === false && firstUi.hasActions === 0 &&
+    firstUi.bodyText.includes(firstT17.message) && firstUi.bodyText.includes(firstT17.suggestedAction) &&
+    firstUi.bodyText.includes('证据依据：2 张证据卡 · 0 项复算值') && firstUi.bodyText.includes(firstT17Claim.text) &&
+    firstUi.bodyText.includes('查看证据链') && firstUi.bodyText.includes('技术详情') &&
+    t17_320Fold.items.slice(1).every((f) => f.hasBody === false && f.bodyVisible === false && f.bodyHeight === 0);
+  check('T17.320-findings-first-blocker-complete-others-folded', t17_320FoldOk, { firstTitle: t17_320Fold.firstTitle, first: { ...firstUi, bodyText: firstUi?.bodyText.slice(0, 400) }, others: t17_320Fold.items.slice(1) });
+
+  // 320 决定区可达：滚动到首条 blocker 决定项，3 动作在 stream 可视区且可点击
+  await evaluate(`(() => { const el = document.querySelector('#gateCard [data-decision-for="${t17_320.fid}"] .f-actions'); if (el) el.scrollIntoView({ block: 'center' }); return !!el; })()`); await sleep(140);
+  const t17_320Reach = await evaluate(`(() => {
+    const sr = document.getElementById('stream').getBoundingClientRect(); const dec = document.querySelector('#gateCard [data-decision-for="${t17_320.fid}"]');
+    const dr = dec?.getBoundingClientRect();
+    const acts = Array.from(dec?.querySelectorAll('.f-actions .btn') || []).map((b) => { const r = b.getBoundingClientRect(); const s = getComputedStyle(b); return { action: b.getAttribute('data-gate-action'), text: b.textContent.trim(), minHeight: s.minHeight, top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, visible: r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0 && r.height > 0 && r.height >= 28 }; });
+    return { decFits: !!dr && dr.left >= -1 && dr.right <= innerWidth + 1 && dr.width > 0, acts, actsVisible: acts.length === 3 && acts.every((a) => a.visible && a.minHeight === '28px'), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check('T17.320-decision-area-reachable-3-actions-visible', t17_320Reach.decFits && t17_320Reach.acts.length === 3 && t17_320Reach.actsVisible && t17_320Reach.overflow <= 0, t17_320Reach);
+
+  // 320 override 表单可见/焦点/理由校验/取消不改状态/带理由确认文案与色条
+  await click(`#gateCard [data-decision-for="${t17_320.fid}"] [data-gate-action="ignore"]`);
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T17 320 override 表单'); await sleep(100);
+  const t17Form320 = await evaluate(`(() => { const f = document.getElementById('gateForm'); const r = f?.getBoundingClientRect(); const sr = document.getElementById('stream').getBoundingClientRect(); return { inDecision: f?.closest('.gate-decision-item')?.getAttribute('data-decision-for'), active: document.activeElement?.id, visibleInStream: !!r && r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1, widthOk: !!r && r.left >= -1 && r.right <= innerWidth + 1, confirmDisabled: document.getElementById('gateConfirm')?.disabled, buttons: Array.from(f?.querySelectorAll('.btn') || []).map((b) => { const s = getComputedStyle(b); const br = b.getBoundingClientRect(); return { text: b.textContent.trim(), height: br.height, minHeight: s.minHeight }; }) }; })()`);
+  await setValue('#gateText', '   ');
+  const t17SpaceDisabled = await evaluate("document.getElementById('gateConfirm').disabled");
+  await setValue('#gateText', '仅作课程示例保留原文，并在局限中说明');
+  const t17TextEnabled = await evaluate("!document.getElementById('gateConfirm').disabled");
+  await click('[data-gate-cancel="1"]'); await waitFor("!document.getElementById('gateForm')", 'T17 320 override 取消'); await sleep(80);
+  const t17CancelState = await evaluate(`({ status: document.querySelector('#gateCard [data-decision-for="${t17_320.fid}"]')?.getAttribute('data-decision-status'), openBlockerCount: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, statusChip: document.getElementById('statusChip').textContent.trim(), actions: document.querySelectorAll('#gateCard [data-decision-for="${t17_320.fid}"] .f-actions .btn').length })`);
+  check('T17.320-override-form-visible-focus-reason-guard-cancel', t17Form320.inDecision === t17_320.fid && t17Form320.active === 'gateText' && t17Form320.visibleInStream && t17Form320.widthOk && t17Form320.confirmDisabled === true &&
+    t17Form320.buttons.length === 2 && t17Form320.buttons.every((b) => b.height >= 28 && b.minHeight === '28px') &&
+    t17SpaceDisabled === true && t17TextEnabled === true && t17CancelState.status === 'open' && t17CancelState.openBlockerCount === 3 && t17CancelState.statusChip === '等你拍板 · 3 项' && t17CancelState.actions === 3,
+    { t17Form320, t17SpaceDisabled, t17TextEnabled, t17CancelState });
+  await click(`#gateCard [data-decision-for="${t17_320.fid}"] [data-gate-action="ignore"]`);
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T17 320 override 表单再次打开');
+  await setValue('#gateText', '仅作课程示例保留原文，并在局限中说明');
+  await click('#gateConfirm');
+  await waitFor(`document.querySelector('#gateCard [data-decision-for="${t17_320.fid}"]')?.getAttribute('data-decision-status')==='overridden'`, 'T17 320 override 生效'); await sleep(120);
+  await expandFinding(t17_320.fid); await sleep(100);
+  const t17Override320 = await evaluate(`(() => {
+    const d = document.querySelector('#gateCard [data-decision-for="${t17_320.fid}"]'); const f = document.querySelector('#gateCard .finding[data-finding="${t17_320.fid}"]'); const ds = d ? getComputedStyle(d) : null;
+    return { decStatus: d?.getAttribute('data-decision-status'), decClass: d?.className || '', record: d?.querySelector('.gd-record')?.textContent || '', override: d?.querySelector('.gd-override')?.textContent || '',
+      decText: d?.innerText.replace(/\\s+/g, ' ').trim() || '', phraseCount: ((d?.innerText || '').match(/不算系统通过/g) || []).length,
+      borderLeftWidth: ds?.borderLeftWidth || '', borderLeftColor: ds?.borderLeftColor || '', bg: ds?.backgroundColor || '', headStatus: d?.querySelector('.f-status')?.textContent || '',
+      findingStatus: f?.getAttribute('data-status'), findingResult: f?.querySelector('.f-result')?.textContent || '', findingBody: f?.querySelector('.finding-body')?.textContent || '',
+      summaryTitle: document.querySelector('#blockerSummary .bs-title')?.textContent.trim(), summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length,
+      fixedBar: document.querySelector('#alertSlot .gfb-text')?.textContent.trim(), statusChip: document.getElementById('statusChip').textContent.trim(),
+      overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+  })()`);
+  check('T17.320-override-copy-record-finding-result-summary-updated', t17Override320.decStatus === 'overridden' && t17Override320.decClass.includes('is-override') &&
+    t17Override320.record.includes('人工覆盖，不算系统通过') && t17Override320.record.includes('仅作课程示例保留原文，并在局限中说明') &&
+    !t17Override320.record.includes('人工覆盖（不算系统通过）') &&
+    t17Override320.override.includes('人工覆盖，不算系统通过') && t17Override320.override.includes('仅作课程示例保留原文，并在局限中说明') &&
+    t17Override320.phraseCount === 1 && !t17Override320.decText.includes('人工覆盖（不算系统通过）') && t17Override320.headStatus === '' &&
+    t17Override320.borderLeftWidth === '3px' && t17Override320.borderLeftColor === 'rgb(181, 71, 8)' && t17Override320.bg === 'rgb(255, 250, 235)' &&
+    t17Override320.findingStatus === 'overridden' && t17Override320.findingResult.includes('人工覆盖（不算系统通过）') && !t17Override320.findingResult.includes('overridden') &&
+    t17Override320.summaryTitle === '阻断摘要 · 2 条待处理' && t17Override320.summaryItems === 2 &&
+    t17Override320.fixedBar === '审稿拦下 2 处内容，处理前不能定稿' && t17Override320.statusChip === '等你拍板 · 2 项' &&
+    t17Override320.overflow <= 0 && t17Override320.bodyOverflow <= 0, t17Override320);
+  await contrast('t17-gate-320-after-override');
+  await scanTypo('320-t17-gate'); await scanSpacing('320-t17-gate'); await scanIcons('320-t17-gate'); await scanGlyphs('320-t17-gate'); await scanNesting('320-t17-gate');
+
+  // 320 真实鼠标 hit-test 首决定动作并 accept → resolved / 徽标 2 / 摘要 2
+  await load(320, 640);
+  await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-17 320 复验闸门'); await sleep(180);
+  const t17Hit = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard'); const first = gate.querySelector('.finding[data-severity="blocker"]'); const fid = first.getAttribute('data-finding');
+    const dec = gate.querySelector('[data-decision-for="' + fid + '"]'); const btn = dec?.querySelector('.f-actions .btn[data-gate-action="accept"]');
+    if (!btn) return { missing: true };
+    btn.scrollIntoView({ block: 'center' });
+    const r = btn.getBoundingClientRect(); const sr = document.getElementById('stream').getBoundingClientRect();
+    const cx = r.left + r.width / 2; const cy = r.top + r.height / 2; const hit = document.elementFromPoint(cx, cy); const s = getComputedStyle(btn);
+    return { fid, action: btn.getAttribute('data-gate-action'), text: btn.textContent.trim(), disabled: btn.disabled, width: r.width, height: r.height, minHeight: s.minHeight,
+      cx, cy, inView: r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= 0 && r.right <= innerWidth + 1,
+      hitSelf: !!hit && (hit === btn || btn.contains(hit)), hitTag: hit?.tagName || '', hitCls: hit?.className || '',
+      fromGate: Math.round(r.top - gate.getBoundingClientRect().top) };
+  })()`);
+  await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: t17Hit.cx, y: t17Hit.cy, button: 'left', buttons: 1, clickCount: 1 });
+  await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: t17Hit.cx, y: t17Hit.cy, button: 'left', buttons: 0, clickCount: 1 });
+  await waitFor(`document.querySelector('.finding[data-finding="${t17Hit.fid}"]')?.getAttribute('data-status')==='resolved'`, 'T-17 320 接受修改生效', 8000); await sleep(160);
+  const t17AfterAccept = await evaluate(`(() => {
+    const f = document.querySelector('.finding[data-finding="${t17Hit.fid}"]'); const d = document.querySelector('#gateCard [data-decision-for="${t17Hit.fid}"]');
+    return { findingStatus: f?.getAttribute('data-status'), decisionStatus: d?.getAttribute('data-decision-status'),
+      badge: document.getElementById('wbBadge').textContent.trim(), chip: document.getElementById('statusChip').textContent.trim(),
+      summaryTitle: document.querySelector('#blockerSummary .bs-title')?.textContent.trim(), summaryItems: document.querySelectorAll('#blockerSummary .bs-item').length,
+      openBlockers: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length,
+      headStatus: f?.querySelector('.f-status')?.textContent.trim() || '', overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+  })()`);
+  check('T17.320-action-hit-test-and-accept-resolved-badge2', !t17Hit.missing && t17Hit.fid === t17Findings[0].id && t17Hit.action === 'accept' && t17Hit.text === '接受修改' &&
+    t17Hit.disabled === false && t17Hit.height >= 28 && t17Hit.minHeight === '28px' && t17Hit.inView && t17Hit.hitSelf === true && t17Hit.hitTag === 'BUTTON' &&
+    t17Hit.fromGate > 0 && t17Hit.fromGate <= 1280 &&
+    t17AfterAccept.findingStatus === 'resolved' && t17AfterAccept.decisionStatus === 'resolved' &&
+    t17AfterAccept.badge === '2' && t17AfterAccept.chip === '等你拍板 · 2 项' &&
+    t17AfterAccept.summaryTitle === '阻断摘要 · 2 条待处理' && t17AfterAccept.summaryItems === 2 && t17AfterAccept.openBlockers === 2 &&
+    t17AfterAccept.overflow <= 0 && t17AfterAccept.bodyOverflow <= 0, { hit: t17Hit, afterAccept: t17AfterAccept });
+  await scanTypo('320-t17-accept'); await scanSpacing('320-t17-accept'); await scanNesting('320-t17-accept'); await contrast('t17-gate-320-accept');
+
+  // 跨 420px 断点不刷新 resize（320→640→320→1440→320）主张折叠/无空白条/证据状态/320 距离
+  await load(320, 640);
+  await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-17 resize 320 闸门'); await sleep(180);
+  await evaluate("window.__t17ResizeGate = document.getElementById('gateCard'); true");
+  const t17ResizeSnap = () => evaluate(`(() => {
+    const gate = document.getElementById('gateCard'); const stream = document.getElementById('stream'); const board = document.getElementById('gateBoard');
+    const claims = Array.from(document.querySelectorAll('#gateColClaim .gate-claim')).map((art) => {
+      const d = art.querySelector('.gate-claim-details'); const s = d?.querySelector('.gate-claim-summary'); const b = d?.querySelector('.gate-claim-body');
+      const ss = s ? getComputedStyle(s) : null; const sr = s ? s.getBoundingClientRect() : null; const br = b ? b.getBoundingClientRect() : null; const ar = art.getBoundingClientRect();
+      const col = d?.querySelector('.gate-claim-collapse');
+      const evs = Array.from(art.querySelectorAll('.gate-ev-details')).map((e) => ({ id: e.getAttribute('data-gate-evidence'), open: e.open, bodyH: (() => { const eb = e.querySelector('.gate-ev-body'); return eb ? Math.round(eb.getBoundingClientRect().height * 10) / 10 : 0; })() }));
+      return { id: d?.getAttribute('data-gate-claim-details'), open: d?.open ?? null,
+        summaryDisplay: ss ? ss.display : null, summaryHeight: sr ? Math.round(sr.height * 10) / 10 : 0,
+        bodyDisplay: b ? getComputedStyle(b).display : null, bodyHeight: br ? Math.round(br.height * 10) / 10 : 0,
+        articleHeight: Math.round(ar.height * 10) / 10, visibleText: (art.innerText || '').replace(/\\s+/g, ' ').trim(),
+        collapseDisplay: col ? getComputedStyle(col).display : null, collapseText: col ? col.textContent.trim() : '', evs };
+    });
+    const firstBlocker = gate.querySelector('.finding[data-severity="blocker"]'); const fid = firstBlocker?.getAttribute('data-finding');
+    const act = document.querySelector('#gateCard [data-decision-for="' + fid + '"] .f-actions .btn[data-gate-action="accept"]');
+    const gr = gate.getBoundingClientRect(); const ar2 = act ? act.getBoundingClientRect() : null;
+    const firstBody = firstBlocker?.querySelector('.finding-body');
+    return { width: innerWidth, sameGate: window.__t17ResizeGate === gate,
+      overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth,
+      streamOverflow: stream ? stream.scrollWidth - stream.clientWidth : 0,
+      gridCols: board ? getComputedStyle(board).gridTemplateColumns : '', gateWidth: Math.round(gr.width), gateHeight: Math.round(gr.height),
+      claims, fid, firstActionDist: ar2 ? Math.round(ar2.top - gr.top) : null, firstActionH: ar2 ? Math.round(ar2.height) : 0,
+      firstActionText: act ? act.textContent.trim() : '', firstFindingBodyH: firstBody ? Math.round(firstBody.getBoundingClientRect().height) : 0,
+      chip: document.getElementById('statusChip').textContent.trim(),
+      openBlockers: gate.querySelectorAll('.finding[data-severity="blocker"][data-status="open"]').length,
+      statuses: Array.from(gate.querySelectorAll('.finding')).map((f) => [f.getAttribute('data-finding'), f.getAttribute('data-status')]) };
+  })()`);
+  const t17Resize = { at320: await t17ResizeSnap(), at640: null, back320: null, at1440: null, final320: null, evOpened: null };
+  await setViewport(640, 900); await sleep(220);
+  t17Resize.at640 = await t17ResizeSnap();
+  await setViewport(320, 640); await sleep(220);
+  t17Resize.back320 = await t17ResizeSnap();
+  await setViewport(1440, 900); await sleep(220);
+  t17Resize.at1440 = await t17ResizeSnap();
+  t17Resize.evOpened = await evaluate(`(() => { const d = document.querySelector('#gateColClaim .gate-claim-details .gate-ev-details'); if (!d) return null; d.open = true; const eb = d.querySelector('.gate-ev-body'); return { id: d.getAttribute('data-gate-evidence'), open: d.open, bodyH: eb ? Math.round(eb.getBoundingClientRect().height * 10) / 10 : 0 }; })()`);
+  await setViewport(320, 640); await sleep(220);
+  t17Resize.final320 = await t17ResizeSnap();
+  const resizeNoOverflow = (s) => s.overflow <= 0 && s.bodyOverflow <= 0 && s.streamOverflow <= 0 && s.sameGate === true;
+  const resizeClosed320 = (s) => resizeNoOverflow(s) && s.gridCols.split(' ').length === 1 && s.width === 320 &&
+    s.claims.length === t17ClaimIds.length && s.claims.every((c, i) => c.id === t17ClaimIds[i] && c.open === false &&
+      c.summaryDisplay === 'flex' && c.summaryHeight >= 32 && c.summaryHeight <= 60 && c.bodyHeight === 0 &&
+      c.articleHeight >= c.summaryHeight - 1 && c.articleHeight <= c.summaryHeight + 6 &&
+      c.visibleText.includes('证据卡') && c.visibleText.includes('复算值') && !/clm-\\d+|fnd-\\d+|P0-5|技术详情/.test(c.visibleText)) &&
+    s.fid === t17Findings[0].id && s.firstActionText === '接受修改' && s.firstActionDist > 0 && s.firstActionDist <= 1280 &&
+    s.firstActionH >= 28 && s.firstFindingBodyH > 100 && s.openBlockers === 3 && s.chip === '等你拍板 · 3 项';
+  const resizeOpenWide = (s) => resizeNoOverflow(s) && s.claims.length === t17ClaimIds.length &&
+    s.claims.every((c, i) => c.id === t17ClaimIds[i] && c.open === true && c.summaryDisplay === 'none' &&
+      c.bodyDisplay === 'flex' && c.bodyHeight > 20 && c.articleHeight >= c.bodyHeight && c.articleHeight <= c.bodyHeight + 24 &&
+      c.visibleText.includes('查看证据链') && c.visibleText.includes('证据卡') && c.evs.every((e) => e.open === false)) &&
+    s.firstFindingBodyH > 100 && s.openBlockers === 3 && s.chip === '等你拍板 · 3 项';
+  const at640Ok = resizeOpenWide(t17Resize.at640) && t17Resize.at640.width === 640 && t17Resize.at640.gridCols.split(' ').length === 1 &&
+    typeof t17Resize.at640.firstActionDist === 'number' && t17Resize.at640.firstActionDist > 0 &&
+    t17Resize.at640.claims[0].visibleText.includes(truthClaimMap[t17ClaimIds[0]].text);
+  const at1440Ok = resizeOpenWide(t17Resize.at1440) && t17Resize.at1440.width === 1440 &&
+    t17Resize.at1440.gridCols.split(' ').length === 3 && Math.abs(t17Resize.at1440.gateWidth - 1180) <= 2 &&
+    t17Resize.at1440.firstActionDist > 0 && t17Resize.at1440.firstActionDist <= 1280;
+  const t17ResizeOk = resizeClosed320(t17Resize.at320) && at640Ok && resizeClosed320(t17Resize.back320) && at1440Ok &&
+    resizeClosed320(t17Resize.final320) &&
+    t17Resize.evOpened && t17Resize.evOpened.open === true && t17Resize.evOpened.bodyH > 40 &&
+    t17Resize.final320.claims[0].evs.length > 0 && t17Resize.final320.claims[0].evs[0].id === t17Resize.evOpened.id &&
+    t17Resize.final320.claims[0].evs[0].open === true &&
+    t17Resize.final320.statuses.join('|') === t17Resize.at320.statuses.join('|');
+  check('T17.resize-320-640-320-1440-320-claims-sync-no-blank-evidence-preserved', t17ResizeOk, {
+    at320: { width: t17Resize.at320.width, sameGate: t17Resize.at320.sameGate, gridCols: t17Resize.at320.gridCols, dist: t17Resize.at320.firstActionDist, claims: t17Resize.at320.claims.map((c) => ({ id: c.id, open: c.open, summaryDisplay: c.summaryDisplay, summaryHeight: c.summaryHeight, bodyHeight: c.bodyHeight, articleHeight: c.articleHeight, evs: c.evs })) },
+    at640Observed: { width: t17Resize.at640.width, sameGate: t17Resize.at640.sameGate, gridCols: t17Resize.at640.gridCols, firstActionDistObservation: t17Resize.at640.firstActionDist, claims: t17Resize.at640.claims.map((c) => ({ id: c.id, open: c.open, summaryDisplay: c.summaryDisplay, bodyHeight: c.bodyHeight, articleHeight: c.articleHeight, evs: c.evs })) },
+    back320: { gridCols: t17Resize.back320.gridCols, dist: t17Resize.back320.firstActionDist, claims: t17Resize.back320.claims.map((c) => ({ id: c.id, open: c.open, bodyHeight: c.bodyHeight, articleHeight: c.articleHeight })) },
+    at1440: { gridCols: t17Resize.at1440.gridCols, gateWidth: t17Resize.at1440.gateWidth, dist: t17Resize.at1440.firstActionDist, claims: t17Resize.at1440.claims.map((c) => ({ id: c.id, open: c.open, summaryDisplay: c.summaryDisplay, bodyHeight: c.bodyHeight, articleHeight: c.articleHeight })) },
+    evOpened: t17Resize.evOpened, final320: { dist: t17Resize.final320.firstActionDist, claims: t17Resize.final320.claims.map((c) => ({ id: c.id, open: c.open, bodyHeight: c.bodyHeight, articleHeight: c.articleHeight, evs: c.evs })), statuses: t17Resize.final320.statuses }
+  });
+
+  // m-05：320 展开主张后摘要紧凑（≤36px，仅“收起主张”），证据打开状态保留
+  const firstClaimSel = `#gateColClaim .gate-claim-details[data-gate-claim-details="${t17ClaimIds[0]}"]`;
+  await click(`${firstClaimSel} > summary`); await sleep(140);
+  const t17M05 = await evaluate(`(() => {
+    const art = document.querySelector('#gateColClaim .gate-claim'); const d = art.querySelector('.gate-claim-details'); const s = d.querySelector('.gate-claim-summary'); const b = d.querySelector('.gate-claim-body');
+    const ss = getComputedStyle(s); const sr = s.getBoundingClientRect(); const br = b ? b.getBoundingClientRect() : null;
+    const head = s.querySelector('.gate-claim-summary-head'); const stext = s.querySelector('.gate-claim-summary-text'); const collapse = s.querySelector('.gate-claim-collapse'); const caret = s.querySelector('.gate-ev-caret');
+    const ev = art.querySelector('.gate-ev-details'); const eb = ev?.querySelector('.gate-ev-body');
+    return { id: d.getAttribute('data-gate-claim-details'), open: d.open,
+      summaryHeight: Math.round(sr.height * 10) / 10, summaryVisible: sr.height > 0 && ss.display !== 'none',
+      headDisplay: head ? getComputedStyle(head).display : null, textDisplay: stext ? getComputedStyle(stext).display : null,
+      collapseDisplay: collapse ? getComputedStyle(collapse).display : null, collapseText: collapse ? collapse.textContent.trim() : '',
+      caretDisplay: caret ? getComputedStyle(caret).display : null,
+      summaryVisibleText: s.innerText.replace(/\\s+/g, ' ').trim(), summaryTextContent: s.textContent.replace(/\\s+/g, ' ').trim(),
+      bodyVisible: !!br && br.height > 0, bodyHeight: br ? Math.round(br.height * 10) / 10 : 0,
+      bodyText: b ? b.innerText.replace(/\\s+/g, ' ').trim() : '',
+      evOpen: ev ? ev.open : null, evBodyVisible: !!eb && eb.getBoundingClientRect().height > 0, evBodyText: eb ? eb.innerText.replace(/\\s+/g, ' ').trim() : '',
+      articleHeight: Math.round(art.getBoundingClientRect().height * 10) / 10,
+      overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+  })()`);
+  const t17M05Ok = t17M05.id === t17ClaimIds[0] && t17M05.open === true && t17M05.summaryVisible &&
+    t17M05.summaryHeight > 0 && t17M05.summaryHeight <= 36 &&
+    t17M05.headDisplay === 'none' && t17M05.textDisplay === 'none' &&
+    t17M05.collapseDisplay !== 'none' && t17M05.collapseText === '收起主张' &&
+    t17M05.summaryVisibleText === '收起主张' &&
+    !/证据卡|复算值|阻断|证据较弱/.test(t17M05.summaryVisibleText) &&
+    !t17M05.summaryVisibleText.includes(truthClaimMap[t17ClaimIds[0]].text.slice(0, 6)) &&
+    t17M05.bodyVisible && t17M05.bodyHeight > 100 &&
+    t17M05.bodyText.includes(truthClaimMap[t17ClaimIds[0]].text) && t17M05.bodyText.includes('查看证据链') &&
+    t17M05.evOpen === true && t17M05.evBodyVisible === true &&
+    t17M05.evBodyText.includes(truthCardMap[t17EvIds[0]].quote) &&
+    t17M05.evBodyText.includes(`原文定位：${truthCardMap[t17EvIds[0]].sourceLocator}`) &&
+    t17M05.overflow <= 0 && t17M05.bodyOverflow <= 0 &&
+    Math.abs(t17M05.articleHeight - (t17M05.summaryHeight + t17M05.bodyHeight)) <= 8;
+  check('T17.m05-320-open-claim-summary-height-and-content', t17M05Ok, { ...t17M05, bodyText: t17M05.bodyText.slice(0, 220), evBodyText: t17M05.evBodyText.slice(0, 220) });
+  await scanTypo('320-t17-m05-open'); await scanSpacing('320-t17-m05-open'); await scanNesting('320-t17-m05-open'); await contrast('t17-m05-open-320');
+  await click(`${firstClaimSel} > summary`); await sleep(140);
+  const t17M05Close = await evaluate(`(() => {
+    const d = document.querySelector('${firstClaimSel}'); const s = d?.querySelector('.gate-claim-summary'); const b = d?.querySelector('.gate-claim-body');
+    const head = s?.querySelector('.gate-claim-summary-head'); const stext = s?.querySelector('.gate-claim-summary-text'); const collapse = s?.querySelector('.gate-claim-collapse');
+    const firstBlocker = document.querySelector('#gateCard .finding[data-severity="blocker"]'); const fid = firstBlocker?.getAttribute('data-finding');
+    const act = document.querySelector('#gateCard [data-decision-for="' + fid + '"] .f-actions .btn[data-gate-action="accept"]'); const gate = document.getElementById('gateCard');
+    const ev = d?.querySelector('.gate-ev-details');
+    return { open: d?.open, summaryDisplay: s ? getComputedStyle(s).display : null, summaryVisibleText: s ? s.innerText.replace(/\\s+/g, ' ').trim() : '',
+      headDisplay: head ? getComputedStyle(head).display : null, textDisplay: stext ? getComputedStyle(stext).display : null, collapseDisplay: collapse ? getComputedStyle(collapse).display : null,
+      bodyVisible: !!b && b.getBoundingClientRect().height > 0, bodyHeight: b ? Math.round(b.getBoundingClientRect().height * 10) / 10 : 0,
+      evOpen: ev ? ev.open : null, dist: act ? Math.round(act.getBoundingClientRect().top - gate.getBoundingClientRect().top) : null,
+      overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+  })()`);
+  check('T17.m05-close-claim-restores-320-summary-and-distance', t17M05Close.open === false && t17M05Close.summaryDisplay === 'flex' && t17M05Close.headDisplay !== 'none' && t17M05Close.textDisplay !== 'none' && t17M05Close.collapseDisplay === 'none' &&
+    t17M05Close.summaryVisibleText.includes('证据卡 2') && t17M05Close.summaryVisibleText.includes('复算值 0') && t17M05Close.summaryVisibleText.includes(truthClaimMap[t17ClaimIds[0]].text.slice(0, 6)) &&
+    t17M05Close.bodyVisible === false && t17M05Close.bodyHeight === 0 && t17M05Close.evOpen === true &&
+    t17M05Close.dist > 0 && t17M05Close.dist <= 1280 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
+
+  // ================= T-18A：闸门键盘/焦点收尾、可访问名称、移动抽屉 focus trap 独立复验 =================
+  const T18_CAT_ZH = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
+  const T18_ACT_ZH = { accept: '接受修改', rewrite: '手动改写', ignore: '带理由忽略' };
+  const t18Rank = { blocker: 0, major: 1, minor: 2 };
+  const t18Sorted = [...truthFindings].sort((a, b) => ((t18Rank[a.severity] ?? 9) - (t18Rank[b.severity] ?? 9)) || String(a.id).localeCompare(String(b.id)));
+  const t18OpenBlockers = t18Sorted.filter((f) => f.severity === 'blocker' && f.status === 'open');
+  const t18ExpectedActions = [];
+  for (const f of t18OpenBlockers) for (const a of ['accept', 'rewrite', 'ignore']) {
+    t18ExpectedActions.push({ action: a, finding: f.id, label: `${T18_ACT_ZH[a]}：${T18_CAT_ZH[f.category] || '其他'}${f.claimId ? `（${f.claimId}）` : ''}` });
+  }
+  const t18First = t18OpenBlockers[0]?.id;
+  const t18Second = t18OpenBlockers[1]?.id;
+  const t18Third = t18OpenBlockers[2]?.id;
+  const t18HeadSel = (fid) => `#gateCard .finding[data-finding="${fid}"] .finding-head`;
+  const t18ActionSel = (a, fid) => `#gateCard [data-gate-action="${a}"][data-finding="${fid}"]`;
+  async function t18AxInfo(expr) {
+    const rr = await sendPage('Runtime.evaluate', { expression: expr, returnByValue: false, awaitPromise: false });
+    if (rr.exceptionDetails) throw new Error('AX 求值失败：' + (rr.exceptionDetails.exception?.description || rr.exceptionDetails.text || ''));
+    if (!rr.result || !rr.result.objectId) return null;
+    const tree = await sendPage('Accessibility.getPartialAXTree', { objectId: rr.result.objectId, fetchRelatives: false });
+    const node = tree && tree.nodes && tree.nodes[0];
+    if (!node) return null;
+    return { ignored: !!node.ignored, role: node.role?.value || '', name: node.name?.value || '', description: node.description?.value || '' };
+  }
+  async function t18ClickScrim() {
+    const pt = await evaluate(`(() => {
+      const scrim = document.getElementById('scrim');
+      if (!scrim || !scrim.classList.contains('show')) return null;
+      const st = getComputedStyle(scrim);
+      if (st.display === 'none' || st.visibility === 'hidden') return null;
+      for (const y of [Math.floor(innerHeight / 2), Math.floor(innerHeight * 0.75), Math.floor(innerHeight * 0.25)]) {
+        for (let x = 2; x < innerWidth - 2; x += 2) {
+          const el = document.elementFromPoint(x, y);
+          if (el && el.id === 'scrim') return { x, y };
+        }
+      }
+      return null;
+    })()`);
+    if (!pt) return null;
+    await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', buttons: 1, clickCount: 1 });
+    await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(40);
+    return pt;
+  }
+  const t18DrawerStateExpr = `(() => {
+    const vis = (el) => { if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; };
+    const scrim = document.getElementById('scrim');
+    const sr = scrim.getBoundingClientRect();
+    const side = document.getElementById('sidebar'); const wb = document.getElementById('workbench');
+    const sR = side.getBoundingClientRect(); const wR = wb.getBoundingClientRect();
+    const menu = document.getElementById('btnMobileAgents'); const toggle = document.getElementById('btnWbToggle');
+    const el = document.activeElement;
+    return {
+      sidebarOpen: side.classList.contains('open'), wbOpen: wb.classList.contains('open'),
+      scrimShow: scrim.classList.contains('show'), scrimVisible: vis(scrim), scrimCovers: sr.width >= innerWidth - 1 && sr.height >= innerHeight - 1,
+      menuExpanded: menu.getAttribute('aria-expanded'), menuLabel: menu.getAttribute('aria-label'), menuControls: menu.getAttribute('aria-controls'), menuDisplay: getComputedStyle(menu).display,
+      toggleExpanded: toggle.getAttribute('aria-expanded'), toggleControls: toggle.getAttribute('aria-controls'),
+      sidebarRect: { left: sR.left, right: sR.right, width: sR.width }, wbRect: { left: wR.left, right: wR.right, width: wR.width },
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      active: { id: el && el.id ? el.id : '', tag: el ? el.tagName : '', label: (el && el.getAttribute && el.getAttribute('aria-label')) || '', inSidebar: !!(el && el.closest && el.closest('#sidebar')), inWorkbench: !!(el && el.closest && el.closest('#workbench')) }
+    };
+  })()`;
+  const t18RawDrawerExpr = `(() => {
+    const raw = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => ({ id: el.id || '', tag: el.tagName, tabIndex: el.tabIndex }));
+    return {
+      sidebar: raw('#sidebar button, #sidebar a[href], #sidebar input, #sidebar select, #sidebar textarea, #sidebar summary, #sidebar [tabindex]'),
+      workbench: raw('#workbench button, #workbench a[href], #workbench input, #workbench select, #workbench textarea, #workbench summary, #workbench [tabindex]')
+    };
+  })()`;
+
+  // ---- T18.A 桌面 1440×900：闸门动作 aria-label 精确/唯一、AX 名称、finding 头键盘切换、Tab 顺序 ----
+  await load(1440, 900);
+  await click('#btnLoadDemo');
+  await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-18A 1440 闸门');
+  await sleep(180);
+  try { await sendPage('Accessibility.enable'); } catch { /* ignore */ }
+  const t18Gate1440 = await evaluate(`(() => {
+    const gate = document.getElementById('gateCard');
+    const actions = Array.from(gate.querySelectorAll('[data-gate-action]')).map((b) => {
+      const r = b.getBoundingClientRect();
+      return { action: b.getAttribute('data-gate-action'), finding: b.getAttribute('data-finding'), label: b.getAttribute('aria-label') || '', text: b.textContent.trim(), rectOk: r.width > 0 && r.height > 0 };
+    });
+    const heads = Array.from(gate.querySelectorAll('.finding[data-finding]')).map((f) => ({ id: f.getAttribute('data-finding'), sev: f.getAttribute('data-severity'), status: f.getAttribute('data-status'), expanded: !!f.querySelector('.finding-body'), headToggle: f.querySelector('.finding-head')?.getAttribute('data-toggle-finding') || '', headAria: f.querySelector('.finding-head')?.getAttribute('aria-expanded') || '' }));
+    const openBlockersDom = Array.from(gate.querySelectorAll('.finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'));
+    return {
+      actions, heads, openBlockersDom,
+      appClosed: document.getElementById('app').classList.contains('wb-closed'),
+      wbDisplay: getComputedStyle(document.getElementById('workbench')).display,
+      btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+      btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex,
+      wbResizerTabIndex: document.getElementById('wbResizer').tabIndex,
+      menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display,
+      sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display,
+      overflow: document.documentElement.scrollWidth - innerWidth
+    };
+  })()`);
+  const t18ActionSeqOk = t18Gate1440.actions.length === t18ExpectedActions.length &&
+    t18Gate1440.actions.every((a, i) => a.action === t18ExpectedActions[i].action && a.finding === t18ExpectedActions[i].finding &&
+      a.label === t18ExpectedActions[i].label && a.text === T18_ACT_ZH[a.action] && a.rectOk) &&
+    new Set(t18Gate1440.actions.map((a) => a.label)).size === t18ExpectedActions.length;
+  const t18HeadsOk = t18Gate1440.heads.map((h) => h.id).join('|') === t18Sorted.map((f) => f.id).join('|') &&
+    t18Gate1440.heads.every((h) => h.headToggle === h.id && (h.headAria === 'true' || h.headAria === 'false') && h.expanded === (h.headAria === 'true')) &&
+    t18Gate1440.openBlockersDom.join('|') === t18OpenBlockers.map((f) => f.id).join('|');
+  check('T18.desktop-1440-gate-actions-labels-order-unique', t18ActionSeqOk && t18HeadsOk, { actions: t18Gate1440.actions, expected: t18ExpectedActions, heads: t18Gate1440.heads, openBlockersDom: t18Gate1440.openBlockersDom });
+  check('T18.desktop-1440-initial-sidebar-workbench-tab-order', t18Gate1440.appClosed && t18Gate1440.wbDisplay === 'none' && t18Gate1440.btnNewTabIndex === 0 &&
+    t18Gate1440.btnWbCloseTabIndex === -1 && t18Gate1440.wbResizerTabIndex === -1 &&
+    t18Gate1440.menuDisplay === 'none' && t18Gate1440.sideCloseDisplay === 'none' && t18Gate1440.overflow <= 0,
+    { appClosed: t18Gate1440.appClosed, wbDisplay: t18Gate1440.wbDisplay, btnNewTabIndex: t18Gate1440.btnNewTabIndex, btnWbCloseTabIndex: t18Gate1440.btnWbCloseTabIndex, wbResizerTabIndex: t18Gate1440.wbResizerTabIndex, menuDisplay: t18Gate1440.menuDisplay, sideCloseDisplay: t18Gate1440.sideCloseDisplay, overflow: t18Gate1440.overflow });
+
+  const t18AxActions = [];
+  for (const exp of t18ExpectedActions) {
+    const ax = await t18AxInfo(`document.querySelector(${JSON.stringify(t18ActionSel(exp.action, exp.finding))})`);
+    t18AxActions.push({ action: exp.action, finding: exp.finding, aria: exp.label, ax });
+  }
+  check('T18.desktop-1440-gate-action-ax-names-match-context', t18AxActions.every((x) => x.ax && !x.ax.ignored && x.ax.role === 'button' && x.ax.name === x.aria),
+    { ax: t18AxActions });
+
+  // finding 头键盘 Enter 展开/收起且焦点保持
+  await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+  const t18HeadInit = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); return { body: !!f.querySelector('.finding-body'), aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+  const t18HeadT1 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); const b = f.querySelector('.finding-body'); return { body: !!b, bodyId: b ? b.id : '', aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+  const t18HeadT2 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); return { body: !!f.querySelector('.finding-body'), aria: h.getAttribute('aria-expanded'), active: document.activeElement === h }; })()`);
+  let t18HeadCollapsed = !t18HeadT2.body;
+  if (t18HeadT2.body) {
+    await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    t18HeadCollapsed = await evaluate(`!document.querySelector('.finding[data-finding="${t18First}"] .finding-body')`);
+  }
+  check('T18.desktop-1440-finding-head-enter-toggle-focus-retained', t18HeadInit.active && t18HeadT1.active && t18HeadT2.active &&
+    t18HeadT1.body === !t18HeadInit.body && t18HeadT1.aria === String(!t18HeadInit.body) &&
+    (t18HeadT1.body ? t18HeadT1.bodyId === `fb-${t18First}` : true) &&
+    t18HeadT2.body === t18HeadInit.body && t18HeadT2.aria === t18HeadInit.aria &&
+    t18HeadInit.controls === `fb-${t18First}` && t18HeadT1.controls === `fb-${t18First}` && t18HeadCollapsed,
+    { t18HeadInit, t18HeadT1, t18HeadT2, t18HeadCollapsed });
+
+  // Tab 顺序：finding 头（其余 4 条）→ 首条 3 动作 → 次条 3 动作
+  await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+  const t18Tabs1440 = [];
+  for (let i = 0; i < 10; i++) {
+    await pressKey('Tab', 'Tab', 9);
+    t18Tabs1440.push(await evaluate(`(() => {
+      const el = document.activeElement; const r = el.getBoundingClientRect(); const st = getComputedStyle(el);
+      return { id: el.id || '', toggle: el.getAttribute('data-toggle-finding') || '', action: el.getAttribute('data-gate-action') || '', finding: el.getAttribute('data-finding') || '', inGate: !!el.closest('#gateCard'), rectOk: r.width > 0 && r.height > 0, inView: r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, outline: st.outlineStyle === 'solid' && parseFloat(st.outlineWidth) >= 2 };
+    })()`));
+  }
+  const t18ExpectedTab = [];
+  for (const f of t18Sorted.slice(1)) t18ExpectedTab.push({ kind: 'head', finding: f.id });
+  for (const a of ['accept', 'rewrite', 'ignore']) t18ExpectedTab.push({ kind: 'action', action: a, finding: t18First });
+  for (const a of ['accept', 'rewrite', 'ignore']) t18ExpectedTab.push({ kind: 'action', action: a, finding: t18Second });
+  const t18TabOrderOk = t18Tabs1440.every((x, i) => {
+    const e = t18ExpectedTab[i]; if (!e) return false;
+    return x.inGate && x.rectOk && x.inView && x.outline && (e.kind === 'head' ? (!x.action && x.toggle === e.finding) : (x.action === e.action && x.finding === e.finding));
+  });
+  check('T18.desktop-1440-gate-tab-order-heads-then-actions-visible', t18TabOrderOk, { t18Tabs1440, t18ExpectedTab });
+
+  // 忽略表单：焦点入 #gateText、aria-describedby/可访问描述、空格禁用、非空启用、Tab 顺序、Esc 返回触发按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('ignore', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T-18A 1440 忽略表单');
+  await sleep(100);
+  const t18IgnoreOpen = await evaluate(`(() => {
+    const ta = document.getElementById('gateText'); const form = document.getElementById('gateForm'); const hint = document.getElementById('gateHint');
+    const lbl = document.querySelector('label[for="gateText"]'); const confirm = document.getElementById('gateConfirm');
+    const taR = ta.getBoundingClientRect(); const hR = hint ? hint.getBoundingClientRect() : null; const fR = form ? form.getBoundingClientRect() : null;
+    const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return {
+      activeId: document.activeElement?.id || '', describedBy: ta.getAttribute('aria-describedby'), hintText: (hint?.textContent || '').trim(),
+      hintVisible: !!hint && hR.width > 0 && hR.height > 0, labelFor: !!lbl, labelText: (lbl?.textContent || '').trim(),
+      placeholder: ta.getAttribute('placeholder'), confirmDisabled: confirm?.disabled, confirmText: (confirm?.textContent || '').trim(), confirmAttr: confirm?.getAttribute('data-gate-confirm'),
+      formInDecision: !!(form && dec && dec.contains(form)), taVisible: taR.width > 0 && taR.height > 0, formVisible: !!fR && fR.width > 0 && fR.height > 0,
+      decisionStatus: dec?.getAttribute('data-decision-status'), statusOpen: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'),
+      recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1
+    };
+  })()`);
+  const t18IgnoreTaAx = await t18AxInfo("document.getElementById('gateText')");
+  await evaluate(`(() => { const ta = document.getElementById('gateText'); ta.value = '   '; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  const t18IgnoreSpaces = await evaluate("({ disabled: document.getElementById('gateConfirm').disabled === true, hint: document.getElementById('gateHint').textContent.trim() })");
+  await setValue('#gateText', '仅作课程示例，将在局限中说明');
+  const t18IgnoreTextEntered = await evaluate("({ enabled: document.getElementById('gateConfirm').disabled === false, hint: document.getElementById('gateHint').textContent.trim(), hintVisible: document.getElementById('gateHint').getBoundingClientRect().height > 0 })");
+  const t18IgnoreOk = t18IgnoreOpen.activeId === 'gateText' && t18IgnoreOpen.describedBy === 'gateHint' &&
+    t18IgnoreOpen.hintText === '内容不能为空：请填写忽略理由后确认。' && t18IgnoreOpen.hintVisible &&
+    t18IgnoreOpen.labelFor && t18IgnoreOpen.labelText === '忽略理由（必填；记录为人工覆盖，不算系统通过）' &&
+    t18IgnoreOpen.placeholder === '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…' &&
+    t18IgnoreOpen.confirmDisabled === true && t18IgnoreOpen.confirmText === '确认忽略' && t18IgnoreOpen.confirmAttr === 'ignore' &&
+    t18IgnoreOpen.formInDecision && t18IgnoreOpen.taVisible && t18IgnoreOpen.formVisible &&
+    t18IgnoreOpen.decisionStatus === 'open' && t18IgnoreOpen.statusOpen === 'open' && t18IgnoreOpen.recordCount === 0 &&
+    t18IgnoreSpaces.disabled && t18IgnoreTextEntered.enabled && t18IgnoreTextEntered.hintVisible &&
+    t18IgnoreTextEntered.hint === '理由不能为空；人工覆盖不等同于系统通过。' &&
+    t18IgnoreTaAx && !t18IgnoreTaAx.ignored && t18IgnoreTaAx.role === 'textbox' &&
+    (t18IgnoreTaAx.name || '').includes('忽略理由') && (t18IgnoreTaAx.description || '') === t18IgnoreOpen.hintText;
+  check('T18.desktop-1440-ignore-form-focus-aria-describedby-guard', t18IgnoreOk, { t18IgnoreOpen, t18IgnoreSpaces, t18IgnoreTextEntered, t18IgnoreTaAx });
+
+  await evaluate("document.getElementById('gateText').focus()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18FormTab1 = await evaluate("(() => { const el = document.activeElement; return { cancel: !!el?.hasAttribute('data-gate-cancel'), id: el?.id || '', text: (el?.textContent || '').trim() }; })()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18FormTab2 = await evaluate("(() => { const el = document.activeElement; return { confirm: el?.id === 'gateConfirm', id: el?.id || '', text: (el?.textContent || '').trim(), disabled: !!el?.disabled }; })()");
+  await pressKey('Escape', 'Escape', 27); await sleep(120);
+  const t18AfterIgnoreEsc = await evaluate(`(() => {
+    const el = document.activeElement; const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return { form: Boolean(document.getElementById('gateText')), activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '',
+      status: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decisionStatus: dec?.getAttribute('data-decision-status'), recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1, actionsCount: dec ? dec.querySelectorAll('[data-gate-action]').length : -1 };
+  })()`);
+  check('T18.desktop-1440-ignore-form-tab-order-esc-returns-trigger', t18FormTab1.cancel && t18FormTab1.id !== 'gateConfirm' &&
+    t18FormTab2.confirm && !t18FormTab2.disabled && t18FormTab2.text === '确认忽略' &&
+    t18AfterIgnoreEsc.form === false && t18AfterIgnoreEsc.activeAction === 'ignore' && t18AfterIgnoreEsc.activeFinding === t18First &&
+    t18AfterIgnoreEsc.status === 'open' && t18AfterIgnoreEsc.decisionStatus === 'open' && t18AfterIgnoreEsc.recordCount === 0 && t18AfterIgnoreEsc.actionsCount === 3,
+    { t18FormTab1, t18FormTab2, t18AfterIgnoreEsc });
+
+  // 改写表单：焦点、describedby、label/确认文案、Tab 到取消并 Enter 关闭返回触发按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('rewrite', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('gateText'))", 'T-18A 1440 改写表单');
+  await sleep(80);
+  const t18RewriteOpen = await evaluate(`(() => {
+    const ta = document.getElementById('gateText'); const hint = document.getElementById('gateHint'); const lbl = document.querySelector('label[for="gateText"]'); const confirm = document.getElementById('gateConfirm');
+    return { activeId: document.activeElement?.id || '', describedBy: ta.getAttribute('aria-describedby'), hintText: (hint?.textContent || '').trim(), labelText: (lbl?.textContent || '').trim(), placeholder: ta.getAttribute('placeholder'), confirmDisabled: confirm?.disabled, confirmText: (confirm?.textContent || '').trim(), confirmAttr: confirm?.getAttribute('data-gate-confirm') };
+  })()`);
+  const t18RewriteTaAx = await t18AxInfo("document.getElementById('gateText')");
+  await setValue('#gateText', '本研究样本仅覆盖一所学校，改善幅度应视为探索性。');
+  const t18RewriteAfterText = await evaluate("({ enabled: document.getElementById('gateConfirm').disabled === false, hint: document.getElementById('gateHint').textContent.trim(), activeId: document.activeElement?.id || '' })");
+  await evaluate("document.getElementById('gateText').focus()");
+  await pressKey('Tab', 'Tab', 9);
+  const t18RewriteTab1 = await evaluate("(() => { const el = document.activeElement; return { cancel: !!el?.hasAttribute('data-gate-cancel'), id: el?.id || '', text: (el?.textContent || '').trim() }; })()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(120);
+  const t18AfterRewriteCancel = await evaluate(`(() => {
+    const el = document.activeElement; const dec = document.querySelector('#gateCard [data-decision-for="${t18First}"]');
+    return { form: Boolean(document.getElementById('gateText')), activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', status: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decisionStatus: dec?.getAttribute('data-decision-status'), recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1 };
+  })()`);
+  const t18RewriteOk = t18RewriteOpen.activeId === 'gateText' && t18RewriteOpen.describedBy === 'gateHint' &&
+    t18RewriteOpen.hintText === '内容不能为空：请输入改写后的主张文本。' &&
+    t18RewriteOpen.labelText === '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' &&
+    t18RewriteOpen.placeholder === '输入你认可的表述…' && t18RewriteOpen.confirmDisabled === true &&
+    t18RewriteOpen.confirmText === '保存改写' && t18RewriteOpen.confirmAttr === 'rewrite' &&
+    t18RewriteTaAx && !t18RewriteTaAx.ignored && t18RewriteTaAx.role === 'textbox' && (t18RewriteTaAx.name || '').includes('手动改写主张文本') && (t18RewriteTaAx.description || '') === t18RewriteOpen.hintText &&
+    t18RewriteAfterText.enabled && t18RewriteAfterText.activeId === 'gateText' && t18RewriteAfterText.hint === '保存后将按人工文本修订草稿并写入运行轨迹。' &&
+    t18RewriteTab1.cancel && t18AfterRewriteCancel.form === false && t18AfterRewriteCancel.activeAction === 'rewrite' && t18AfterRewriteCancel.activeFinding === t18First &&
+    t18AfterRewriteCancel.status === 'open' && t18AfterRewriteCancel.decisionStatus === 'open' && t18AfterRewriteCancel.recordCount === 0;
+  check('T18.desktop-1440-rewrite-form-aria-cancel-returns-trigger', t18RewriteOk, { t18RewriteOpen, t18RewriteTaAx, t18RewriteAfterText, t18RewriteTab1, t18AfterRewriteCancel });
+
+  // 连续 accept：焦点依次落到下一条开放 blocker，最后落到定稿导出按钮
+  await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('accept', t18First))}).focus()`);
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor(`document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status') === 'resolved'`, 'T-18A 1440 接受 1');
+  await sleep(160);
+  const t18Accept1 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      statusFirst: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decFirst: document.querySelector('#gateCard [data-decision-for="${t18First}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Second}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
+  })()`);
+  check('T18.desktop-1440-accept-first-focus-next-open-blocker', t18Accept1.activeAction === 'accept' && t18Accept1.activeFinding === t18Second && t18Accept1.inGate && t18Accept1.rectOk && t18Accept1.inView &&
+    t18Accept1.statusFirst === 'resolved' && t18Accept1.decFirst === 'resolved' && t18Accept1.statusNext === 'open' && t18Accept1.nextExpanded && t18Accept1.toast === '已接受建议修改', t18Accept1);
+
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor(`document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status') === 'resolved'`, 'T-18A 1440 接受 2');
+  await sleep(160);
+  const t18Accept2 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      statusSecond: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), decSecond: document.querySelector('#gateCard [data-decision-for="${t18Second}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Third}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Third}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
+  })()`);
+  check('T18.desktop-1440-accept-second-focus-third-open-blocker', t18Accept2.activeAction === 'accept' && t18Accept2.activeFinding === t18Third && t18Accept2.inGate && t18Accept2.rectOk && t18Accept2.inView &&
+    t18Accept2.statusSecond === 'resolved' && t18Accept2.decSecond === 'resolved' && t18Accept2.statusNext === 'open' && t18Accept2.nextExpanded && t18Accept2.toast === '已接受建议修改', t18Accept2);
+
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("Boolean(document.getElementById('finalizeCard'))", 'T-18A 1440 定稿卡');
+  await sleep(180);
+  const t18Accept3 = await evaluate(`(() => {
+    const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null;
+    const dec = el && el.closest ? el.closest('#finalizeCard') : null;
+    return { activeTag: el?.tagName || '', activeDataExport: el?.getAttribute?.('data-export') || '', activeText: (el?.textContent || '').trim(), inFinalize: !!dec, rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth,
+      openBlockerFindings: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, openActionBtns: document.querySelectorAll('#gateCard .f-actions [data-gate-action]').length,
+      statusChip: document.getElementById('statusChip').textContent.trim(), toast: document.getElementById('toast').textContent.trim(), finalizeExists: !!document.getElementById('finalizeCard'), hasAlertExport: !!document.querySelector('#alertSlot [data-export]'), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check('T18.desktop-1440-accept-last-focus-finalize-export', t18Accept3.activeTag === 'BUTTON' && t18Accept3.activeDataExport === 'finalize' && t18Accept3.inFinalize && t18Accept3.rectOk && t18Accept3.inView &&
+    t18Accept3.openBlockerFindings === 0 && t18Accept3.openActionBtns === 0 && t18Accept3.statusChip.includes('可定稿') && t18Accept3.toast === '人工闸门已完成：阻断项已全部处理' && t18Accept3.finalizeExists && t18Accept3.overflow <= 0, t18Accept3);
+
+  // 定稿导出回归：Enter 打开导出弹窗，Esc 关闭后焦点回到定稿导出按钮
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("!document.getElementById('exportModal').hidden", 'T-18A 1440 定稿导出弹窗');
+  await sleep(120);
+  const t18ExportModal = await evaluate(`(() => { const m = document.getElementById('exportModal'); return { open: !m.hidden, names: Array.from(m.querySelectorAll('.m-name')).map((e) => e.textContent.trim()), downloads: Array.from(m.querySelectorAll('[data-download]')).map((e) => e.getAttribute('data-download')), closeBtn: !!document.getElementById('btnCloseModal') }; })()`);
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor("document.getElementById('exportModal').hidden", 'T-18A 1440 Esc 关闭导出弹窗'); await sleep(100);
+  const t18ExportClosed = await evaluate("({ hidden: document.getElementById('exportModal').hidden, activeExport: document.activeElement?.getAttribute?.('data-export') || '', inFinalize: !!document.activeElement?.closest?.('#finalizeCard') })");
+  check('T18.desktop-1440-finalize-export-enter-open-esc-focus-back', t18ExportModal.open && t18ExportModal.closeBtn &&
+    t18ExportModal.names.join('|') === 'research-dossier.md|run-bundle.json|trace.jsonl' &&
+    t18ExportModal.downloads.join('|') === 'research-dossier.md|run-bundle.json|trace.jsonl' &&
+    t18ExportClosed.hidden && t18ExportClosed.activeExport === 'finalize' && t18ExportClosed.inFinalize,
+    { t18ExportModal, t18ExportClosed });
+
+  // ---- T18.B 桌面 1440 空态：初始 Tab 顺序、工作台开关焦点返回与关闭后移出 Tab 顺序 ----
+  await load(1440, 900);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18DeskInitial = await evaluate(`({ firstId: document.activeElement?.id || '', btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnNewVisible: document.getElementById('btnNew').getBoundingClientRect().width > 0,
+    wbClosed: document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, resizerTabIndex: document.getElementById('wbResizer').tabIndex,
+    menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display, sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display, overflow: document.documentElement.scrollWidth - innerWidth })`);
+  await evaluate("document.getElementById('btnWbToggle').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("getComputedStyle(document.getElementById('workbench')).display !== 'none'", 'T-18A 桌面工作台打开'); await sleep(160);
+  const t18DeskOpen = await evaluate(`({ wbOpen: !document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, wbWidth: Math.round(document.getElementById('workbench').getBoundingClientRect().width),
+    btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, btnWbCloseVisible: document.getElementById('btnWbClose').getBoundingClientRect().width > 0, resizerTabIndex: document.getElementById('wbResizer').tabIndex,
+    toggleExpanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), toggleControls: document.getElementById('btnWbToggle').getAttribute('aria-controls') })`);
+  await evaluate("document.getElementById('btnWbClose').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("document.getElementById('app').classList.contains('wb-closed')", 'T-18A 桌面工作台关闭'); await sleep(160);
+  const t18DeskClosed = await evaluate(`({ activeId: document.activeElement?.id || '', wbClosed: document.getElementById('app').classList.contains('wb-closed'), wbDisplay: getComputedStyle(document.getElementById('workbench')).display, toggleExpanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, resizerTabIndex: document.getElementById('wbResizer').tabIndex })`);
+  let t18DeskLeak = 0;
+  for (let i = 0; i < 12; i++) {
+    await pressKey('Tab', 'Tab', 9);
+    if (await evaluate("Boolean(document.activeElement?.closest?.('#workbench'))")) t18DeskLeak++;
+  }
+  check('T18.desktop-1440-workbench-focus-return-closed-tab-index', t18DeskInitial.firstId === 'btnNew' && t18DeskInitial.btnNewVisible && t18DeskInitial.btnNewTabIndex === 0 &&
+    t18DeskInitial.wbClosed && t18DeskInitial.wbDisplay === 'none' && t18DeskInitial.btnWbCloseTabIndex === -1 && t18DeskInitial.resizerTabIndex === -1 &&
+    t18DeskInitial.menuDisplay === 'none' && t18DeskInitial.sideCloseDisplay === 'none' && t18DeskInitial.overflow <= 0 &&
+    t18DeskOpen.wbOpen && t18DeskOpen.wbDisplay !== 'none' && t18DeskOpen.wbWidth >= 300 && t18DeskOpen.btnWbCloseTabIndex === 0 && t18DeskOpen.btnWbCloseVisible && t18DeskOpen.resizerTabIndex === 0 &&
+    t18DeskOpen.toggleExpanded === 'true' && t18DeskOpen.toggleControls === 'workbench' &&
+    t18DeskClosed.activeId === 'btnWbToggle' && t18DeskClosed.wbClosed && t18DeskClosed.wbDisplay === 'none' && t18DeskClosed.toggleExpanded === 'false' &&
+    t18DeskClosed.btnWbCloseTabIndex === -1 && t18DeskClosed.resizerTabIndex === -1 && t18DeskLeak === 0,
+    { t18DeskInitial, t18DeskOpen, t18DeskClosed, t18DeskLeak });
+
+  // ---- T18.C 移动 640 / 320：抽屉 trap、Esc/关闭按钮/遮罩关闭与焦点返回、关闭后移出 Tab 顺序、连续 accept ----
+  for (const [w, h] of [[640, 640], [320, 640]]) {
+    await load(w, h);
+    await click('#btnLoadDemo');
+    await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", `T-18A ${w} 闸门`);
+    await sleep(180);
+    // 初始关闭态
+    await evaluate('document.body.focus()');
+    await pressKey('Tab', 'Tab', 9);
+    const t18mInit = await evaluate(`(() => {
+      const first = document.activeElement; const scrim = document.getElementById('scrim'); const menu = document.getElementById('btnMobileAgents');
+      return { firstId: first?.id || '', firstInSide: !!first?.closest?.('#sidebar'), firstInWb: !!first?.closest?.('#workbench'),
+        scrimShow: scrim.classList.contains('show'), scrimDisplay: getComputedStyle(scrim).display,
+        menuExpanded: menu.getAttribute('aria-expanded'), menuControls: menu.getAttribute('aria-controls'), menuLabel: menu.getAttribute('aria-label'), menuDisplay: getComputedStyle(menu).display, menuVisible: menu.getBoundingClientRect().width > 0,
+        sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display,
+        sidebarOpen: document.getElementById('sidebar').classList.contains('open'), wbOpen: document.getElementById('workbench').classList.contains('open'), overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    const t18mRawInit = await evaluate(t18RawDrawerExpr);
+    check(`T18.${w}-mobile-initial-closed-drawers-tab-order`, t18mInit.firstId === 'btnMobileAgents' && !t18mInit.firstInSide && !t18mInit.firstInWb &&
+      !t18mInit.scrimShow && t18mInit.scrimDisplay === 'none' && !t18mInit.sidebarOpen && !t18mInit.wbOpen &&
+      t18mInit.menuExpanded === 'false' && t18mInit.menuControls === 'sidebar' && t18mInit.menuLabel === '打开 Agent 列表与导航' && ['flex', 'inline-flex'].includes(t18mInit.menuDisplay) && t18mInit.menuVisible &&
+      ['flex', 'inline-flex'].includes(t18mInit.sideCloseDisplay) && t18mInit.overflow <= 0 &&
+      t18mRawInit.sidebar.length >= 2 && t18mRawInit.sidebar.every((x) => x.tabIndex === -1) &&
+      t18mRawInit.workbench.length >= 4 && t18mRawInit.workbench.every((x) => x.tabIndex === -1),
+      { t18mInit, t18mRawInit });
+
+    // 工作台抽屉：键盘打开 → 初始焦点/属性/遮罩 → Shift+Tab 回绕 + 正向整循环 trap
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台打开`);
+    await sleep(320);
+    const t18mWbOpen = await evaluate(t18DrawerStateExpr);
+    const t18mWbFocus = await evaluate(`(() => {
+      const c = document.getElementById('workbench');
+      window.__t18WbFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
+        const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
+      });
+      const active = document.activeElement;
+      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.tabIndex >= 0) };
+    })()`);
+    await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
+    const t18mWbShift = await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
+    const t18mWbSeq = [];
+    for (let i = 0; i <= t18mWbFocus.count; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      t18mWbSeq.push(await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })"));
+    }
+    const Lwb = t18mWbFocus.count; const kwb = t18mWbFocus.activeIdx;
+    const t18mWbTrapOk = Lwb >= 4 && kwb >= 0 &&
+      t18mWbShift.inside && t18mWbShift.idx === (kwb - 1 + Lwb) % Lwb &&
+      t18mWbSeq.length === Lwb + 1 && t18mWbSeq.every((x, i) => x.inside && x.idx === (kwb + i) % Lwb) &&
+      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.ids.includes('wbtab-evidence') && t18mWbFocus.allTabIndexOk;
+    const t18mWbOpenOk = t18mWbOpen.wbOpen && t18mWbOpen.active.id === 'btnWbClose' && t18mWbOpen.active.inWorkbench && t18mWbOpen.active.label === '收起工作台' &&
+      t18mWbOpen.toggleExpanded === 'true' && t18mWbOpen.toggleControls === 'workbench' &&
+      t18mWbOpen.scrimShow && t18mWbOpen.scrimVisible && t18mWbOpen.scrimCovers &&
+      t18mWbOpen.wbRect.left >= -1 && t18mWbOpen.wbRect.right <= w + 1 && t18mWbOpen.wbRect.width > 0 && t18mWbOpen.wbRect.width <= 371 &&
+      !t18mWbOpen.sidebarOpen && t18mWbOpen.menuExpanded === 'false' && t18mWbOpen.overflow <= 0;
+    check(`T18.${w}-workbench-drawer-open-focus-trap-attrs`, t18mWbOpenOk && t18mWbTrapOk, { t18mWbOpen, t18mWbFocus, t18mWbShift, t18mWbSeq: t18mWbSeq.slice(0, 8), Lwb, kwb, t18mWbTrapOk });
+
+    // 抽屉内切换 tab：焦点保持所选 tab 且在抽屉内
+    await evaluate("document.getElementById('wbtab-evidence').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') === 'evidence'", `T-18A ${w} 抽屉切证据`);
+    await sleep(100);
+    const t18mTabEv = await evaluate("({ activeId: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#workbench'), selected: document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') })");
+    await evaluate("document.getElementById('wbtab-gate').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') === 'gate'", `T-18A ${w} 抽屉切回闸门`);
+    await sleep(100);
+    const t18mTabGate = await evaluate("({ activeId: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#workbench'), selected: document.querySelector('.wb-tab[aria-selected=\"true\"]')?.getAttribute('data-wb-tab') })");
+    check(`T18.${w}-workbench-drawer-tab-switch-focus-inside`, t18mTabEv.activeId === 'wbtab-evidence' && t18mTabEv.inside && t18mTabEv.selected === 'evidence' &&
+      t18mTabGate.activeId === 'wbtab-gate' && t18mTabGate.inside && t18mTabGate.selected === 'gate', { t18mTabEv, t18mTabGate });
+
+    // Esc 关闭：焦点回开关、遮罩隐藏、关闭抽屉移出 Tab 顺序、关闭后 Tab 不泄漏（含 finding 头键盘重渲染后仍 -1）
+    await evaluate("document.getElementById('btnWbClose').focus()");
+    await pressKey('Escape', 'Escape', 27);
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} Esc 关工作台`);
+    await sleep(160);
+    const t18mWbEsc = await evaluate(t18DrawerStateExpr);
+    const t18mRawAfterWbEsc = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    let t18mWbLeak = 0;
+    for (let i = 0; i < 12; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      const r = await evaluate("({ s: !!document.activeElement?.closest?.('#sidebar'), w: !!document.activeElement?.closest?.('#workbench') })");
+      if (r.s || r.w) t18mWbLeak++;
+    }
+    await evaluate(`document.querySelector(${JSON.stringify(t18HeadSel(t18First))}).focus()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    if (await evaluate(`Boolean(document.querySelector('.finding[data-finding="${t18First}"] .finding-body'))`)) {
+      await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
+    }
+    const t18mRawAfterToggle = await evaluate(t18RawDrawerExpr);
+    const t18mWbEscOk = t18mWbEsc.wbOpen === false && !t18mWbEsc.sidebarOpen && t18mWbEsc.active.id === 'btnWbToggle' &&
+      t18mWbEsc.toggleExpanded === 'false' && t18mWbEsc.scrimShow === false && t18mWbEsc.scrimVisible === false &&
+      t18mRawAfterWbEsc.workbench.every((x) => x.tabIndex === -1) && t18mRawAfterWbEsc.sidebar.every((x) => x.tabIndex === -1) &&
+      t18mRawAfterToggle.workbench.every((x) => x.tabIndex === -1) && t18mWbLeak === 0;
+    check(`T18.${w}-workbench-esc-close-focus-return-no-tab-leak`, t18mWbEscOk, { t18mWbEsc, t18mRawAfterWbEsc, t18mWbLeak, t18mRawAfterToggle });
+
+    // 关闭按钮与真实遮罩点击关闭均返回焦点到开关，且抽屉移出 Tab 顺序
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台重开 1`); await sleep(240);
+    const t18mWbReopen = await evaluate(t18DrawerStateExpr);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 关闭按钮关工作台`); await sleep(160);
+    const t18mWbBtnClose = await evaluate(t18DrawerStateExpr);
+    const t18mRawWbBtn = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnWbToggle').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 工作台重开 2`); await sleep(280);
+    const t18mWbScrimPt = await t18ClickScrim();
+    await waitFor("!document.getElementById('workbench').classList.contains('open')", `T-18A ${w} 遮罩关工作台`); await sleep(160);
+    const t18mWbScrim = await evaluate(t18DrawerStateExpr);
+    const t18mRawWbScrim = await evaluate(t18RawDrawerExpr);
+    const t18mWbCloseOk = t18mWbReopen.active.id === 'btnWbClose' && t18mWbReopen.active.inWorkbench &&
+      t18mWbBtnClose.wbOpen === false && t18mWbBtnClose.active.id === 'btnWbToggle' && t18mWbBtnClose.toggleExpanded === 'false' && !t18mWbBtnClose.scrimShow &&
+      t18mRawWbBtn.workbench.every((x) => x.tabIndex === -1) &&
+      !!t18mWbScrimPt && t18mWbScrim.wbOpen === false && t18mWbScrim.active.id === 'btnWbToggle' && t18mWbScrim.toggleExpanded === 'false' && t18mWbScrim.scrimShow === false && t18mWbScrim.scrimVisible === false &&
+      t18mRawWbScrim.workbench.every((x) => x.tabIndex === -1) && !t18mWbScrim.sidebarOpen;
+    check(`T18.${w}-workbench-closebtn-scrim-close-focus-return`, t18mWbCloseOk, { t18mWbReopen, t18mWbBtnClose, t18mWbScrimPt, t18mWbScrim, t18mRawWbBtn: t18mRawWbBtn.workbench, t18mRawWbScrim: t18mRawWbScrim.workbench });
+
+    // 侧栏抽屉：☰ 打开 → 焦点入关闭按钮、aria-expanded/名称/controls、遮罩、trap
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏打开`); await sleep(320);
+    const t18mSideOpen = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideOpen = await evaluate(t18RawDrawerExpr);
+    const t18mSideFocus = await evaluate(`(() => {
+      const c = document.getElementById('sidebar');
+      window.__t18SideFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
+        const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
+      });
+      const active = document.activeElement;
+      return { count: window.__t18SideFocus.length, activeIdx: window.__t18SideFocus.indexOf(active), ids: window.__t18SideFocus.map((el) => el.id || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18SideFocus.every((el) => el.tabIndex >= 0) };
+    })()`);
+    await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
+    const t18mSideShift = await evaluate("({ idx: window.__t18SideFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#sidebar'), id: document.activeElement?.id || '' })");
+    const t18mSideSeq = [];
+    for (let i = 0; i <= t18mSideFocus.count; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      t18mSideSeq.push(await evaluate("({ idx: window.__t18SideFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#sidebar'), id: document.activeElement?.id || '' })"));
+    }
+    const Ls = t18mSideFocus.count; const ks = t18mSideFocus.activeIdx;
+    const t18mSideTrapOk = Ls >= 2 && ks >= 0 &&
+      t18mSideShift.inside && t18mSideShift.idx === (ks - 1 + Ls) % Ls &&
+      t18mSideSeq.length === Ls + 1 && t18mSideSeq.every((x, i) => x.inside && x.idx === (ks + i) % Ls) &&
+      t18mSideFocus.ids.includes('btnSideClose') && t18mSideFocus.ids.includes('btnNew') && t18mSideFocus.allTabIndexOk;
+    const t18mSideOpenOk = t18mSideOpen.sidebarOpen && t18mSideOpen.active.id === 'btnSideClose' && t18mSideOpen.active.inSidebar && t18mSideOpen.active.label === '关闭 Agent 列表与导航' &&
+      t18mSideOpen.menuExpanded === 'true' && t18mSideOpen.menuLabel === '关闭 Agent 列表与导航' && t18mSideOpen.menuControls === 'sidebar' &&
+      t18mSideOpen.toggleExpanded === 'false' && t18mSideOpen.scrimShow && t18mSideOpen.scrimVisible && t18mSideOpen.scrimCovers &&
+      !t18mSideOpen.wbOpen && t18mSideOpen.sidebarRect.left >= -1 && t18mSideOpen.sidebarRect.right <= w + 1 && t18mSideOpen.sidebarRect.width > 0 && t18mSideOpen.sidebarRect.width <= 287 &&
+      t18mSideOpen.overflow <= 0 && t18mRawSideOpen.workbench.every((x) => x.tabIndex === -1) &&
+      t18mRawSideOpen.sidebar.every((x) => x.tabIndex >= 0);
+    check(`T18.${w}-sidebar-drawer-open-focus-trap-attrs`, t18mSideOpenOk && t18mSideTrapOk, { t18mSideOpen, t18mSideFocus, t18mSideShift, t18mSideSeq, Ls, ks, t18mSideTrapOk, rawSideOpen: t18mRawSideOpen.sidebar });
+
+    // Esc 关闭侧栏：焦点回 ☰、aria-expanded/label/controls 同步、遮罩隐藏、关闭后移出 Tab 顺序且 Tab 不泄漏
+    await evaluate("document.getElementById('btnNew').focus()");
+    await pressKey('Escape', 'Escape', 27);
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} Esc 关侧栏`); await sleep(160);
+    const t18mSideEsc = await evaluate(t18DrawerStateExpr);
+    const t18mRawAfterSideEsc = await evaluate(t18RawDrawerExpr);
+    const t18mSideLeakIds = [];
+    let t18mSideLeak = 0;
+    for (let i = 0; i < 12; i++) {
+      await pressKey('Tab', 'Tab', 9);
+      const r = await evaluate("({ s: !!document.activeElement?.closest?.('#sidebar'), w: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
+      t18mSideLeakIds.push(r.id);
+      if (r.s || r.w) t18mSideLeak++;
+    }
+    const t18mSideEscOk = t18mSideEsc.sidebarOpen === false && !t18mSideEsc.wbOpen && t18mSideEsc.active.id === 'btnMobileAgents' &&
+      t18mSideEsc.menuExpanded === 'false' && t18mSideEsc.menuLabel === '打开 Agent 列表与导航' && t18mSideEsc.menuControls === 'sidebar' &&
+      t18mSideEsc.scrimShow === false && t18mSideEsc.scrimVisible === false &&
+      t18mRawAfterSideEsc.sidebar.every((x) => x.tabIndex === -1) && t18mRawAfterSideEsc.workbench.every((x) => x.tabIndex === -1) &&
+      t18mSideLeakIds[0] === 'btnWbToggle' && t18mSideLeak === 0;
+    check(`T18.${w}-sidebar-esc-close-focus-return-no-tab-leak`, t18mSideEscOk, { t18mSideEsc, t18mSideLeakIds, t18mSideLeak, rawSide: t18mRawAfterSideEsc.sidebar, rawWb: t18mRawAfterSideEsc.workbench });
+
+    // 侧栏关闭按钮与真实遮罩点击关闭
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏重开 1`); await sleep(240);
+    const t18mSideReopen = await evaluate(t18DrawerStateExpr);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 关闭按钮关侧栏`); await sleep(160);
+    const t18mSideBtnClose = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideBtn = await evaluate(t18RawDrawerExpr);
+    await evaluate("document.getElementById('btnMobileAgents').focus()");
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 侧栏重开 2`); await sleep(280);
+    const t18mSideScrimPt = await t18ClickScrim();
+    await waitFor("!document.getElementById('sidebar').classList.contains('open')", `T-18A ${w} 遮罩关侧栏`); await sleep(160);
+    const t18mSideScrim = await evaluate(t18DrawerStateExpr);
+    const t18mRawSideScrim = await evaluate(t18RawDrawerExpr);
+    const t18mSideCloseOk = t18mSideReopen.active.id === 'btnSideClose' && t18mSideReopen.active.inSidebar &&
+      t18mSideBtnClose.sidebarOpen === false && t18mSideBtnClose.active.id === 'btnMobileAgents' && t18mSideBtnClose.menuExpanded === 'false' && !t18mSideBtnClose.scrimShow &&
+      t18mRawSideBtn.sidebar.every((x) => x.tabIndex === -1) &&
+      !!t18mSideScrimPt && t18mSideScrim.sidebarOpen === false && t18mSideScrim.active.id === 'btnMobileAgents' && t18mSideScrim.menuExpanded === 'false' && t18mSideScrim.menuLabel === '打开 Agent 列表与导航' && t18mSideScrim.scrimShow === false && t18mSideScrim.scrimVisible === false &&
+      t18mRawSideScrim.sidebar.every((x) => x.tabIndex === -1) && t18mRawSideScrim.workbench.every((x) => x.tabIndex === -1) && !t18mSideScrim.wbOpen;
+    check(`T18.${w}-sidebar-closebtn-scrim-close-focus-return`, t18mSideCloseOk, { t18mSideReopen, t18mSideBtnClose, t18mSideScrimPt, t18mSideScrim, rawSideBtn: t18mRawSideBtn.sidebar, rawSideScrim: t18mRawSideScrim.sidebar });
+
+    // 移动端连续 accept：焦点逐条下移，最后落定稿导出按钮
+    await evaluate(`document.querySelector(${JSON.stringify(t18ActionSel('accept', t18First))}).focus()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor(`document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status') === 'resolved'`, `T-18A ${w} 接受 1`);
+    await sleep(160);
+    const t18mAccept1 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, statusNext: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Second}"] .finding-body') }; })()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor(`document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status') === 'resolved'`, `T-18A ${w} 接受 2`);
+    await sleep(160);
+    const t18mAccept2 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '', inGate: !!el?.closest?.('#gateCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, statusNext: document.querySelector('.finding[data-finding="${t18Third}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Third}"] .finding-body') }; })()`);
+    await pressKey('Enter', 'Enter', 13, { text: '\r' });
+    await waitFor("Boolean(document.getElementById('finalizeCard'))", `T-18A ${w} 定稿卡`);
+    await sleep(200);
+    const t18mAccept3 = await evaluate(`(() => { const el = document.activeElement; const r = el ? el.getBoundingClientRect() : null; return { activeTag: el?.tagName || '', activeDataExport: el?.getAttribute?.('data-export') || '', inFinalize: !!el?.closest?.('#finalizeCard'), rectOk: !!r && r.width > 0 && r.height > 0, inView: !!r && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, openBlockerFindings: document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]').length, openActionBtns: document.querySelectorAll('#gateCard .f-actions [data-gate-action]').length, statusChip: document.getElementById('statusChip').textContent.trim(), toast: document.getElementById('toast').textContent.trim(), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+    const t18mRawAccept = await evaluate(t18RawDrawerExpr);
+    const t18mAcceptOk = t18mAccept1.activeAction === 'accept' && t18mAccept1.activeFinding === t18Second && t18mAccept1.inGate && t18mAccept1.rectOk && t18mAccept1.inView && t18mAccept1.statusNext === 'open' && t18mAccept1.nextExpanded &&
+      t18mAccept2.activeAction === 'accept' && t18mAccept2.activeFinding === t18Third && t18mAccept2.inGate && t18mAccept2.rectOk && t18mAccept2.inView && t18mAccept2.statusNext === 'open' && t18mAccept2.nextExpanded &&
+      t18mAccept3.activeTag === 'BUTTON' && t18mAccept3.activeDataExport === 'finalize' && t18mAccept3.inFinalize && t18mAccept3.rectOk && t18mAccept3.inView &&
+      t18mAccept3.openBlockerFindings === 0 && t18mAccept3.openActionBtns === 0 && t18mAccept3.statusChip.includes('可定稿') && t18mAccept3.toast === '人工闸门已完成：阻断项已全部处理' &&
+      t18mAccept3.overflow <= 0 && t18mRawAccept.sidebar.every((x) => x.tabIndex === -1) && t18mRawAccept.workbench.every((x) => x.tabIndex === -1);
+    check(`T18.${w}-gate-accept-chain-focus-next-then-finalize-export`, t18mAcceptOk, { t18mAccept1, t18mAccept2, t18mAccept3, rawAccept: { side: t18mRawAccept.sidebar, wb: t18mRawAccept.workbench } });
+  }
+
+  // ---- T18.D 断点 1023（移动抽屉）/ 1024（桌面侧栏可 Tab） ----
+  await load(1023, 768);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1023Init = await evaluate(`({ firstId: document.activeElement?.id || '', menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display, menuVisible: document.getElementById('btnMobileAgents').getBoundingClientRect().width > 0, sideCloseDisplay: getComputedStyle(document.getElementById('btnSideClose')).display, btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnSideCloseTabIndex: document.getElementById('btnSideClose').tabIndex, overflow: document.documentElement.scrollWidth - innerWidth })`);
+  await evaluate("document.getElementById('btnMobileAgents').focus()");
+  await pressKey('Enter', 'Enter', 13, { text: '\r' });
+  await waitFor("document.getElementById('sidebar').classList.contains('open')", 'T-18A 1023 侧栏打开'); await sleep(200);
+  const t18Bp1023Open = await evaluate(t18DrawerStateExpr);
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1023Tab = await evaluate("({ id: document.activeElement?.id || '', inside: !!document.activeElement?.closest?.('#sidebar') })");
+  await pressKey('Escape', 'Escape', 27);
+  await waitFor("!document.getElementById('sidebar').classList.contains('open')", 'T-18A 1023 侧栏关闭'); await sleep(160);
+  const t18Bp1023Closed = await evaluate(t18DrawerStateExpr);
+  const t18Bp1023ClosedRaw = await evaluate(t18RawDrawerExpr);
+  check('T18.breakpoint-1023-mobile-drawer-contract', t18Bp1023Init.firstId === 'btnMobileAgents' && ['flex', 'inline-flex'].includes(t18Bp1023Init.menuDisplay) && t18Bp1023Init.menuVisible && ['flex', 'inline-flex'].includes(t18Bp1023Init.sideCloseDisplay) &&
+    t18Bp1023Init.btnNewTabIndex === -1 && t18Bp1023Init.btnSideCloseTabIndex === -1 && t18Bp1023Init.overflow <= 0 &&
+    t18Bp1023Open.sidebarOpen && t18Bp1023Open.active.id === 'btnSideClose' && t18Bp1023Open.active.inSidebar && t18Bp1023Open.menuExpanded === 'true' && t18Bp1023Open.scrimShow &&
+    t18Bp1023Tab.id === 'btnNew' && t18Bp1023Tab.inside &&
+    !t18Bp1023Closed.sidebarOpen && t18Bp1023Closed.active.id === 'btnMobileAgents' && t18Bp1023Closed.menuExpanded === 'false' && !t18Bp1023Closed.scrimShow &&
+    t18Bp1023ClosedRaw.sidebar.every((x) => x.tabIndex === -1),
+    { t18Bp1023Init, t18Bp1023Open, t18Bp1023Tab, t18Bp1023Closed, rawSide: t18Bp1023ClosedRaw.sidebar });
+
+  await load(1024, 768);
+  await evaluate('document.body.focus()');
+  await pressKey('Tab', 'Tab', 9);
+  const t18Bp1024 = await evaluate(`(() => {
+    const side = document.getElementById('sidebar'); const sr = side.getBoundingClientRect();
+    const menu = document.getElementById('btnMobileAgents'); const sc = document.getElementById('btnSideClose');
+    return { firstId: document.activeElement?.id || '', menuDisplay: getComputedStyle(menu).display, menuVisible: menu.getBoundingClientRect().width > 0, sideCloseDisplay: getComputedStyle(sc).display,
+      btnNewTabIndex: document.getElementById('btnNew').tabIndex, btnNewVisible: document.getElementById('btnNew').getBoundingClientRect().width > 0, sidebarOpen: side.classList.contains('open'), sidebarVisible: sr.width > 0 && sr.left >= -1,
+      appClosed: document.getElementById('app').classList.contains('wb-closed'), btnWbCloseTabIndex: document.getElementById('btnWbClose').tabIndex, scrimShow: document.getElementById('scrim').classList.contains('show'), overflow: document.documentElement.scrollWidth - innerWidth };
+  })()`);
+  check('T18.breakpoint-1024-desktop-sidebar-tabbable', t18Bp1024.firstId === 'btnNew' && t18Bp1024.btnNewVisible && t18Bp1024.btnNewTabIndex === 0 &&
+    t18Bp1024.menuDisplay === 'none' && !t18Bp1024.menuVisible && t18Bp1024.sideCloseDisplay === 'none' &&
+    !t18Bp1024.sidebarOpen && t18Bp1024.sidebarVisible && t18Bp1024.appClosed && t18Bp1024.btnWbCloseTabIndex === -1 && !t18Bp1024.scrimShow && t18Bp1024.overflow <= 0,
+    t18Bp1024);
 
   // ================= T-13 汇总：字阶 / 间距 / 图标清单 / 去嵌套 =================
   const observedTypoSizes = [...t13.typoSizes].map(Number).sort((a, b) => a - b);
