@@ -8,6 +8,15 @@ export const VERIFICATION_LEVEL = 'L0–L2';
 export const VERIFICATION_LEVEL_LABEL = 'L0–L2 确定性校验 + 同环境回放';
 export const VERIFICATION_LEVEL_NOTE = '未做 L3/L4（定义待负责人/外部资料确认）';
 
+/** 验证级别表述按真实回放状态条件化：未回放/回放失败/不一致不得写成已同环境回放。 */
+export function verificationLevelLabelFor(replay) {
+  const status = replay && typeof replay === 'object' ? replay.status : undefined;
+  if (status === 'consistent') return VERIFICATION_LEVEL_LABEL;
+  if (status === 'inconsistent') return 'L0–L2 确定性校验（回放不一致）';
+  if (status === 'failed') return 'L0–L2 确定性校验（回放失败）';
+  return 'L0–L2 确定性校验（未回放）';
+}
+
 function fmt(value, digits = 2) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return value.toFixed(digits);
@@ -367,7 +376,7 @@ export function buildVerificationSummary({
     decisionsCount: decisionList.length,
     decisionsByAction: fixedCounts(['accept_fix', 'edit', 'override', 'request_more'], decisionAction),
     verificationLevel: VERIFICATION_LEVEL,
-    verificationLevelLabel: VERIFICATION_LEVEL_LABEL,
+    verificationLevelLabel: verificationLevelLabelFor(replay),
     verificationLevelNote: VERIFICATION_LEVEL_NOTE,
     l3l4: 'not_done',
     checks: {

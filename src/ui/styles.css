@@ -46,6 +46,7 @@
   button{cursor:pointer;background:none;border:0;padding:0}
   button:disabled{cursor:not-allowed}
   :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+  #gateTitle:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
   h1,h2,h3,h4,h5,p,ul,ol,dl,dd,dt{margin:0}
   ul,ol{padding:0;list-style:none}
   textarea{font-family:inherit}

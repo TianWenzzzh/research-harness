@@ -26,8 +26,13 @@ function fmt(value, digits = 2) {
 
 function fmtP(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
-  if (value < 0.001) return '< 0.001';
+  if (value < 0.0001) return '< 0.0001';
   return value.toFixed(4);
+}
+
+function fmtPExpression(value) {
+  const text = fmtP(value);
+  return text.startsWith('<') ? `p ${text}` : `p = ${text}`;
 }
 
 function truncate(text, max) {
@@ -193,6 +198,9 @@ const view = {
   modalOpen: false,
   modalTrigger: null,
   modalTriggerKind: null,
+  modalIsolation: false,
+  modalIsolationPriorAriaHidden: null,
+  modalIsolationPriorInert: false,
   exportData: null,
   replayResult: null,
   finalizedUi: false,
@@ -1037,7 +1045,7 @@ function analysisCardHTML() {
   rows.push(`<tr><td>G3 均值 / 中位数 / 样本标准差</td><td class="num">${fmt(summary.mean)} / ${fmt(summary.median)} / ${fmt(summary.stdev)}</td><td>范围 ${esc(summary.min ?? '—')}–${esc(summary.max ?? '—')}</td></tr>`);
   for (const key of corrKeys) {
     const c = a.correlations[key];
-    rows.push(`<tr><td>r（${esc(key)} × ${esc(a.target || 'G3')}）</td><td class="num">${fmt(c.r, 3)}</td><td>n = ${esc(c.n)} · p = ${esc(fmtP(c.pValue))} · 缺失对 ${esc(c.missingPairs ?? '—')} · 关联非因果</td></tr>`);
+    rows.push(`<tr><td>r（${esc(key)} × ${esc(a.target || 'G3')}）</td><td class="num">${fmt(c.r, 3)}</td><td>n = ${esc(c.n)} · ${esc(fmtPExpression(c.pValue))} · 缺失对 ${esc(c.missingPairs ?? '—')} · 关联非因果</td></tr>`);
   }
   const prov = profile?.payload?.provenance || a.provenance || {};
   const sourceLine = prov.citation ? truncate(prov.citation, 120) : (prov.datasetPath || '数据来源见来源清单');
@@ -1341,7 +1349,7 @@ function gateCardHTML() {
     `</section>` +
     `</div>`;
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
-    `<div class="msg-main"><div class="msg-head"><b>人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
+    `<div class="msg-main"><div class="msg-head"><b id="gateTitle" tabindex="-1">人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
     `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${board}</div></div></article>`;
 }
 
@@ -2111,6 +2119,26 @@ function setDrawerTabOrder(container, tabbable) {
   });
 }
 
+function syncModalBackgroundIsolation() {
+  const app = $('#app');
+  if (!app) return;
+  const shouldIsolate = !!(view.modalOpen || view.newModalOpen);
+  if (shouldIsolate && !view.modalIsolation) {
+    view.modalIsolationPriorAriaHidden = app.getAttribute('aria-hidden');
+    view.modalIsolationPriorInert = app.hasAttribute('inert');
+    app.setAttribute('inert', '');
+    app.setAttribute('aria-hidden', 'true');
+    view.modalIsolation = true;
+  } else if (!shouldIsolate && view.modalIsolation) {
+    if (!view.modalIsolationPriorInert) app.removeAttribute('inert');
+    if (view.modalIsolationPriorAriaHidden == null) app.removeAttribute('aria-hidden');
+    else app.setAttribute('aria-hidden', view.modalIsolationPriorAriaHidden);
+    view.modalIsolation = false;
+    view.modalIsolationPriorAriaHidden = null;
+    view.modalIsolationPriorInert = false;
+  }
+}
+
 function syncDrawerAccessibility() {
   const mobile = isMobile();
   const sidebar = $('#sidebar');
@@ -2298,6 +2326,18 @@ function clearRunTimer() {
   }
 }
 
+function focusGateEntry() {
+  const title = document.getElementById('gateTitle');
+  if (title) {
+    try { title.focus({ preventScroll: true }); } catch { title.focus(); }
+    return;
+  }
+  const head = document.querySelector('#gateCard .finding-head');
+  if (head) {
+    try { head.focus({ preventScroll: true }); } catch { head.focus(); }
+  }
+}
+
 function enterBlocked() {
   const s = snap();
   view.uiPhase = 'waiting_human';
@@ -2318,6 +2358,7 @@ function enterBlocked() {
     if (ann) ann.textContent = `审稿拦下 ${open.length} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。`;
   }
   renderAll();
+  focusGateEntry();
 }
 
 function advanceOneStep() {
@@ -2640,6 +2681,7 @@ function openExportModal(kind, triggerEl) {
   const modal = $('#exportModal');
   const closeBtn = document.getElementById('btnCloseModal');
   if (closeBtn) closeBtn.focus();
+  syncModalBackgroundIsolation();
   if (modal) {
     modal.scrollTop = 0;
     const body = modal.querySelector('.modal-body');
@@ -2701,6 +2743,7 @@ function closeExportModal() {
   view.modalOpen = false;
   modal.hidden = true;
   modal.innerHTML = '';
+  syncModalBackgroundIsolation();
   const kind = view.modalTriggerKind;
   const prior = view.modalTrigger;
   view.modalTrigger = null;
@@ -2902,6 +2945,7 @@ function openNewModal(triggerEl) {
   renderNewModal();
   const q = $('#newQuestion');
   if (q) q.focus();
+  syncModalBackgroundIsolation();
 }
 
 function openQuickProfileModal(triggerEl) {
@@ -2921,6 +2965,7 @@ function openQuickProfileModal(triggerEl) {
   renderNewModal();
   const csv = $('#newCsv');
   if (csv) csv.focus();
+  syncModalBackgroundIsolation();
 }
 
 function closeNewModal() {
@@ -2931,6 +2976,7 @@ function closeNewModal() {
   const modal = $('#newModal');
   modal.hidden = true;
   modal.innerHTML = '';
+  syncModalBackgroundIsolation();
   const trigger = view.newModalTrigger;
   view.newModalTrigger = null;
   view.newModalMode = 'new';
@@ -3160,6 +3206,7 @@ function resetDemo(showMsg) {
     modal.innerHTML = '';
   }
   if (view.newModalOpen) closeNewModal();
+  syncModalBackgroundIsolation();
   view.wbOpen = false;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
