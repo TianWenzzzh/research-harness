@@ -539,6 +539,8 @@ function artifactHash(a) {
   }));
 }
 const sha256File = (rel) => createHash('sha256').update(readFileSync(join(root, rel))).digest('hex');
+// T-18B 基线哈希按 LF 计算；Windows 检出 CRLF 时对文本文件规范化后再哈希，避免跨平台误报。
+const sha256TextFile = (rel) => createHash('sha256').update(readFileSync(join(root, rel), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 
 // ---------------- T-18B 独立 CSV 统计与图表审计（不依赖产品 dossier-content.js） ----------------
 const rtSha256Text = (text) => createHash('sha256').update(String(text), 'utf8').digest('hex');
@@ -1927,7 +1929,7 @@ try {
   const t18bArtIds = ['art-mission-brief-v1', 'art-evidence-set-v1', 'art-protocol-v1', 'art-dataset-profile-v1', 'art-analysis-v1', 'art-claim-ledger-v1', 'art-draft-v1', 'art-review-v1', 'art-claim-ledger-v2', 'art-draft-v2', 'art-review-v2', 'art-dossier-v1'];
   const t18bDossierOldKeys = ['analysis', 'brand', 'claims', 'datasetProfile', 'decisions', 'deliverable', 'draft', 'engineVersion', 'evidenceCards', 'evidenceCount', 'findings', 'limitations', 'missionId', 'nonGoals', 'note', 'phases', 'protocol', 'provenance', 'question', 'schemaVersion', 'scope', 'title'];
   const t18bBrowserHeadings = ['## 1. 研究问题与范围', '## 2. 证据卡', '## 3. 研究设计', '## 4. 数据画像', '## 5. 分析结果', '## 6. 草稿与主张台账', '## 7. 审稿与人工决定', '## 8. 已知局限', '## 9. 来源与哈希', '## 10. 数据图表（确定性内联 SVG）', '## 11. 验证摘要', '## 12. 证据来源表'];
-  const t18bContractsSha = sha256File('docs/contracts.md');
+  const t18bContractsSha = sha256TextFile('docs/contracts.md');
   const t18bReleaseBuf = readFileSync(join(root, 'release/study-agent.html'));
   const t18bReleaseBytes = Buffer.byteLength(t18bReleaseBuf);
   const t18bReleaseSha = createHash('sha256').update(t18bReleaseBuf).digest('hex');
