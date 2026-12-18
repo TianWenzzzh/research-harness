@@ -1585,7 +1585,7 @@ function uiArtifacts() {
       ready: isDone && !!dossier,
       desc: 'Markdown + JSON 数据包 + 运行轨迹。',
       detail: isDone && dossier
-        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定与已知局限；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
+        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定、${dossier.payload.charts?.length ?? 0} 幅内联 SVG 图表、验证摘要（${dossier.payload.verificationSummary?.verificationLevel || '—'}）与证据来源表；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
         : '',
       producer: dossier?.producedBy,
       tool: (dossier?.toolIds || []).join(', ') || '—',
@@ -2081,7 +2081,9 @@ function trapTabKey(container, e) {
 
 function setDrawerTabOrder(container, tabbable) {
   if (!container) return;
-  $$('a[href], button, input, select, textarea, summary, [tabindex]', container).forEach((el) => {
+  if (tabbable) container.removeAttribute('inert');
+  else container.setAttribute('inert', '');
+  [container, ...$$('a[href], button, input, select, textarea, summary, [tabindex]', container)].forEach((el) => {
     if (tabbable) {
       if (savedDrawerTabIndex.has(el)) {
         const orig = savedDrawerTabIndex.get(el);
@@ -2625,7 +2627,11 @@ function openExportModal(kind, triggerEl) {
   const modal = $('#exportModal');
   const closeBtn = document.getElementById('btnCloseModal');
   if (closeBtn) closeBtn.focus();
-  if (modal) modal.scrollTop = 0;
+  if (modal) {
+    modal.scrollTop = 0;
+    const body = modal.querySelector('.modal-body');
+    if (body) body.scrollTop = 0;
+  }
 }
 
 function renderExportModalIfOpen() {
@@ -2641,6 +2647,7 @@ function renderExportModalIfOpen() {
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
+    `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
@@ -2654,8 +2661,10 @@ function renderExportModalIfOpen() {
     techDetailsHTML([
       `schemaVersion ${bundle.schemaVersion}`,
       `engine ${bundle.engineVersion}`,
-      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations'
+      `charts ${bundle.charts?.length ?? 0}（内联 SVG） · verificationSummary ${bundle.verificationSummary?.verificationLevel || '—'}（回放 ${bundle.verificationSummary?.replayStatus || '—'}） · evidenceSources ${bundle.evidenceSources?.length ?? 0}`,
+      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations/charts/verificationSummary/evidenceSources'
     ]) +
+    `</div>` +
     `<div class="modal-foot">` +
     `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown 档案</button>` +
     `<button type="button" class="btn" data-download="run-bundle.json">导出 JSON 数据包</button>` +
@@ -2905,10 +2914,28 @@ function closeNewModal() {
     applyWbWidth();
   }
   const prevFocus = snapshot && snapshot.focus;
-  const target = (trigger && trigger.isConnected)
-    ? trigger
-    : ((prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') ? prevFocus : document.getElementById('btnNew'));
-  if (target && typeof target.focus === 'function') target.focus();
+  const fromSidebar = !!(trigger && typeof trigger.closest === 'function' && trigger.closest('#sidebar'));
+  const fallback = mode === 'new'
+    ? ((isMobile() && fromSidebar) ? document.getElementById('btnMobileAgents') : document.getElementById('btnNew'))
+    : document.getElementById('btnNew');
+  let target = null;
+  if (mode === 'quick') {
+    if (trigger && isVisibleFocusable(trigger)) target = trigger;
+    else if (prevFocus && isVisibleFocusable(prevFocus)) target = prevFocus;
+    else if (isVisibleFocusable(fallback)) target = fallback;
+  } else if (isVisibleFocusable(fallback)) {
+    target = fallback;
+  } else if (trigger && isVisibleFocusable(trigger)) {
+    target = trigger;
+  }
+  if (!target || !isVisibleFocusable(target)) {
+    const menu = document.getElementById('btnMobileAgents');
+    const newBtn = document.getElementById('btnNew');
+    target = isVisibleFocusable(menu) ? menu : (isVisibleFocusable(newBtn) ? newBtn : (menu || newBtn));
+  }
+  if (target && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  }
 }
 
 function renderNewModal() {

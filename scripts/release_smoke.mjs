@@ -325,6 +325,10 @@ async function main() {
       await sendPage('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await sleep(50);
     }
+    async function setZoomedViewport(cssWidth, cssHeight, dpr) {
+      await sendPage('Emulation.setDeviceMetricsOverride', { width: cssWidth, height: cssHeight, deviceScaleFactor: dpr, mobile: false });
+      await sleep(50);
+    }
     async function evaluate(expression) {
       const res = await sendPage('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
       if (res.exceptionDetails) {
@@ -348,6 +352,14 @@ async function main() {
       await setViewport(width, height);
       await sendPage('Page.navigate', { url: htmlUrl });
       await waitFor("document.readyState === 'complete' && document.querySelectorAll('#agentList .agent-row').length === 6", '页面初始化', 15000);
+    }
+    async function loadPageZoom(baseW, baseH, zoom) {
+      const cssW = Math.round(baseW / zoom);
+      const cssH = Math.round(baseH / zoom);
+      await setZoomedViewport(cssW, cssH, zoom);
+      await sendPage('Page.navigate', { url: htmlUrl });
+      await waitFor("document.readyState === 'complete' && document.querySelectorAll('#agentList .agent-row').length === 6", '页面初始化', 15000);
+      return { cssW, cssH };
     }
     async function click(selector) {
       const res = await evaluate(`(() => {
@@ -1473,6 +1485,8 @@ async function main() {
       const okExpanded = expanded.hidden === false && expanded.aria === 'true' &&
         expanded.text === '收起 Markdown 原文预览' &&
         expanded.preview.includes('# Study Agent 研究档案') && expanded.preview.includes('人工覆盖') &&
+        expanded.preview.includes('## 10. 数据图表（确定性内联 SVG）') && expanded.preview.includes('<svg') &&
+        expanded.preview.includes('## 11. 验证摘要') && expanded.preview.includes('## 12. 证据来源表') &&
         expanded.tabindex === '0' && expanded.maxHeight === '200px' && expanded.overflowY === 'auto';
 
       for (const name of ['research-dossier.md', 'run-bundle.json', 'trace.jsonl']) {
@@ -1490,6 +1504,33 @@ async function main() {
       const seqOk = bundle.session.every((e, i) => e.seq === i + 1);
       const traceSeqOk = traceLines.length === bundle.session.length && traceLines.every((e, i) => e.seq === i + 1);
       const exportCompare = exportMatchesRuntime(expectedDoneRun.bundle, bundle);
+      const dossierArtifact = bundle.artifacts.find((a) => a.type === 'dossier');
+      const charts = bundle.charts || dossierArtifact?.payload?.charts || [];
+      const vs = bundle.verificationSummary || dossierArtifact?.payload?.verificationSummary;
+      const evSources = bundle.evidenceSources || dossierArtifact?.payload?.evidenceSources || [];
+      const chartsOk = Array.isArray(charts) && charts.length >= 2 && charts.every((c) => c &&
+        typeof c.svg === 'string' && c.svg.startsWith('<svg') && c.svg.includes('viewBox="0 0 ') &&
+        /n\s*=\s*395/.test(c.svg) && /CC-BY-4\.0/.test(c.svg) && /UCI|Student Performance/i.test(c.svg) &&
+        c.dataCategory === 'real_public' && c.sampleSize === 395 &&
+        !/Math\.random|https?:\/\/|<image|<use|@font-face|@import|url\(|<script/i.test(c.svg) &&
+        !c.svg.includes('ev-004') && !c.svg.includes('ev-005'));
+      const vsOk = !!vs && vs.evidenceCount === expectedEvidenceCount && vs.claimCount === expectedClaimsCount &&
+        vs.findings?.total === expectedFindingsCount && vs.findings?.overridden === 1 && vs.findings?.resolved === 2 &&
+        vs.findings?.open === expectedMajors.length && vs.verificationLevel === 'L0–L2' &&
+        /确定性校验/.test(vs.verificationLevelLabel || '') && /同环境回放/.test(vs.verificationLevelLabel || '') &&
+        /L3\/L4/.test(vs.verificationLevelNote || '') && vs.replay?.status === 'consistent' &&
+        vs.checks?.session === 'pass' && vs.checks?.claims === 'pass' && vs.checks?.provenance === 'pass' && vs.checks?.analysis === 'pass';
+      const evSourcesOk = Array.isArray(evSources) && evSources.length === expectedEvidenceCount &&
+        evSources.filter((s) => s.category === 'real_public').length === 3 &&
+        evSources.filter((s) => s.category === 'demo_corpus').length === 2 &&
+        evSources.every((s) => typeof s.quote === 'string' && s.quote.length > 0 &&
+          typeof s.sourceLocator === 'string' && s.sourceLocator.length > 0 &&
+          /^(?:sha256:)?[0-9a-f]{64}$/.test(s.sourceHash || '') &&
+          typeof s.limitations === 'string' && s.limitations.length > 0);
+      const mdNewOk = md.includes('## 10. 数据图表（确定性内联 SVG）') && md.includes('<svg') &&
+        md.includes('## 11. 验证摘要') && md.includes('L0–L2') && md.includes('回放状态：consistent') &&
+        md.includes('## 12. 证据来源表') && md.includes('real_public') && md.includes('demo_corpus') &&
+        md.includes('引文') && md.includes('原文定位') && md.includes('哈希') && md.includes('局限');
       const okFiles = md.includes('# Study Agent 研究档案') && md.includes('人工覆盖') && md.includes('不伪装成系统通过') && md.includes('overridden') &&
         md.includes(expectedDecisions[0].reason) && md.includes(expectedDecisions[2].editedText) &&
         !md.includes('研枢') && !md.includes('演示占位') &&
@@ -1505,6 +1546,7 @@ async function main() {
         Array.isArray(bundle.claims) && bundle.claims.length === expectedClaimsCount &&
         bundle.hashes && typeof bundle.hashes.outputs['art-draft-v2'] === 'string' &&
         Array.isArray(bundle.limitations) && bundle.limitations.length > 0 &&
+        chartsOk && vsOk && evSourcesOk && mdNewOk &&
         seqOk && traceSeqOk &&
         exportCompare.ok === true &&
         !JSON.stringify(bundle).includes('研枢');
@@ -3360,6 +3402,197 @@ async function main() {
           sideOpened, sideTabs, sideShift, sideClosed, sideAfterCloseBtn
         };
         if (!Object.values(flags).every(Boolean)) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9b6. T-18C C1：150% 缩放下关闭态离屏抽屉不得成为 Tab 焦点 ----------
+    await test('t18c-150pct-zoom-closed-drawer-not-focusable', async () => {
+      const results = {};
+      let okAll = true;
+      for (const [baseW, baseH] of [[640, 640], [320, 640]]) {
+        const { cssW, cssH } = await loadPageZoom(baseW, baseH, 1.5);
+        const before = await evaluate(`(() => {
+          const s = document.getElementById('sidebar');
+          const wb = document.getElementById('workbench');
+          const st = getComputedStyle(s);
+          return {
+            innerW: innerWidth, innerH: innerHeight, dpr: devicePixelRatio,
+            sidebarScrollH: s.scrollHeight, sidebarClientH: s.clientHeight,
+            sidebarInert: s.hasAttribute('inert'), sidebarTabIndex: s.tabIndex, sidebarOverflowY: st.overflowY,
+            wbInert: wb.hasAttribute('inert'), wbTabIndex: wb.tabIndex,
+            menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display,
+            btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+            overflow: document.documentElement.scrollWidth - innerWidth
+          };
+        })()`);
+        await evaluate('document.body.focus()');
+        await keyTap('Tab', 'Tab', 9);
+        const firstTab = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          return {
+            id: el?.id || '', tag: el?.tagName || '',
+            insideSidebar: !!el?.closest?.('#sidebar'), insideWorkbench: !!el?.closest?.('#workbench'),
+            visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1
+          };
+        })()`);
+        await click('#btnMobileAgents');
+        await waitFor("document.getElementById('sidebar').classList.contains('open')", '150% 打开侧栏');
+        await sleep(140);
+        const opened = await evaluate(`({
+          activeId: document.activeElement?.id || '',
+          insideSidebar: !!document.activeElement?.closest?.('#sidebar'),
+          sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded')
+        })`);
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor("!document.getElementById('sidebar').classList.contains('open')", '150% Esc 关闭侧栏');
+        await sleep(120);
+        const closed = await evaluate(`({
+          activeId: document.activeElement?.id || '',
+          sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+          sidebarTabIndex: document.getElementById('sidebar').tabIndex,
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+          overflow: document.documentElement.scrollWidth - innerWidth
+        })`);
+        const ok = before.innerW === cssW && before.innerH === cssH && before.menuDisplay !== 'none' &&
+          before.sidebarScrollH > before.sidebarClientH && before.sidebarOverflowY === 'auto' &&
+          before.sidebarInert === true && before.sidebarTabIndex === -1 && before.btnNewTabIndex === -1 &&
+          firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench && firstTab.visible &&
+          opened.activeId === 'btnSideClose' && opened.insideSidebar && opened.sidebarInert === false && opened.btnNewTabIndex === 0 && opened.expanded === 'true' &&
+          closed.activeId === 'btnMobileAgents' && closed.sidebarInert === true && closed.sidebarTabIndex === -1 && closed.btnNewTabIndex === -1 &&
+          closed.expanded === 'false' && closed.overflow <= 0;
+        results[`${baseW}x${baseH}@150%`] = { cssW, cssH, before, firstTab, opened, closed, ok };
+        if (!ok) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9b7. T-18C C2：320×640@125%/150% 导出弹窗底部动作栏初始可见、内容区可滚动 ----------
+    await test('t18c-320-zoom-export-modal-footer-visible', async () => {
+      const results = {};
+      let okAll = true;
+      try {
+        for (const zoom of [1.25, 1.5]) {
+          const { cssW, cssH } = await loadPageZoom(320, 640, zoom);
+          const dlDir = join(tmp, `downloads-t18c-${Math.round(zoom * 100)}`);
+          mkdirSync(dlDir, { recursive: true });
+          try {
+            await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dlDir, eventsEnabled: true });
+          } catch { /* fallback below */ }
+          await click('#btnLoadDemo');
+          await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-18C 320@${Math.round(zoom * 100)}% 阻断态`, 15000);
+          const blockers = await evaluate(`Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'))`);
+          for (const id of blockers) {
+            await expandFinding(id);
+            await click(`[data-gate-action="accept"][data-finding="${id}"]`);
+            await waitFor(`document.querySelector('.finding[data-finding="${id}"]')?.getAttribute('data-status') === 'resolved'`, `T-18C 320@${Math.round(zoom * 100)}% accept ${id}`, 8000);
+          }
+          await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, `T-18C 320@${Math.round(zoom * 100)}% 可定稿`, 15000);
+          await click('#btnRun');
+          await waitFor(`!document.getElementById('exportModal').hidden`, `T-18C 320@${Math.round(zoom * 100)}% 导出弹窗`);
+          await sleep(140);
+          const info = await evaluate(`(() => {
+            const modal = document.querySelector('#exportModal .modal');
+            const body = modal.querySelector('.modal-body');
+            const foot = modal.querySelector('.modal-foot');
+            const btns = Array.from(modal.querySelectorAll('.modal-foot .btn'));
+            const rect = (el) => { const r = el.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height }; };
+            return {
+              innerW: innerWidth, innerH: innerHeight,
+              overflow: document.documentElement.scrollWidth - innerWidth,
+              bodyOverflow: document.body.scrollWidth - innerWidth,
+              modal: rect(modal), modalOverflowY: getComputedStyle(modal).overflowY,
+              bodyEl: body ? { scrollH: body.scrollHeight, clientH: body.clientHeight, overflowY: getComputedStyle(body).overflowY } : null,
+              foot: rect(foot),
+              buttons: btns.map((b) => ({ text: b.textContent.trim(), ...rect(b) })),
+              buttonsInViewport: btns.every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.top >= -1 && r.left >= -1 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; }),
+              buttonsStacked: btns.length === 4 && btns.every((b, i) => i === 0 || b.getBoundingClientRect().top >= btns[i - 1].getBoundingClientRect().bottom - 1),
+              activeId: document.activeElement?.id
+            };
+          })()`);
+          const tabSeq = [];
+          for (let i = 0; i < 14; i++) {
+            await keyTap('Tab', 'Tab', 9);
+            const cur = await evaluate(`(() => { const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null; return { id: el?.id || '', dl: el?.getAttribute?.('data-download') || '', inside: !!el?.closest?.('#exportModal'), inView: !!r && r.width > 0 && r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1 && r.left >= -1 && r.right <= innerWidth + 1 }; })()`);
+            tabSeq.push(cur);
+            if (cur.dl === 'research-dossier.md') break;
+          }
+          const reachedMdByTab = tabSeq.some((x) => x.dl === 'research-dossier.md');
+          const tabStayedInside = tabSeq.length > 0 && tabSeq.every((x) => x.inside);
+          if (!reachedMdByTab) await evaluate("document.querySelector('#exportModal [data-download=\"research-dossier.md\"]').focus()");
+          const dlFile = join(dlDir, 'research-dossier.md');
+          await click('[data-download="research-dossier.md"]');
+          const t0 = Date.now();
+          while (!existsSync(dlFile) && Date.now() - t0 < 8000) await sleep(50);
+          await sleep(180);
+          const downloaded = existsSync(dlFile) && readFileSync(dlFile, 'utf8').includes('# Study Agent 研究档案');
+          await keyTap('Escape', 'Escape', 27);
+          await waitFor("document.getElementById('exportModal').hidden", `T-18C 320@${Math.round(zoom * 100)}% Esc 关闭导出弹窗`);
+          const ok = info.innerW === cssW && info.innerH === cssH && info.overflow <= 0 && info.bodyOverflow <= 0 &&
+            info.modalOverflowY === 'hidden' && info.bodyEl && info.bodyEl.overflowY === 'auto' &&
+            info.bodyEl.scrollH > info.bodyEl.clientH &&
+            info.buttons.length === 4 && info.buttonsInViewport && info.buttonsStacked &&
+            info.buttons.every((b) => b.bottom <= info.innerH + 1 && b.top >= -1) &&
+            reachedMdByTab && tabStayedInside && downloaded;
+          results[`320x640@${Math.round(zoom * 100)}%`] = { cssW, cssH, info, tabSeq, reachedMdByTab, tabStayedInside, downloaded, ok };
+          if (!ok) okAll = false;
+        }
+      } finally {
+        try { await cdp.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloadDir, eventsEnabled: true }); } catch { /* ignore */ }
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9b8. T-18C F1：新建研究弹窗关闭焦点返回（1440/640/320 × 取消/Esc/关闭按钮） ----------
+    await test('t18c-new-modal-close-focus-return-320-640-1440', async () => {
+      const results = {};
+      let okAll = true;
+      const closeMethods = [
+        ['cancel', async () => { await click('#newCancel'); }],
+        ['escape', async () => { await keyTap('Escape', 'Escape', 27); }],
+        ['close-button', async () => { await click('#btnCloseNew'); }]
+      ];
+      for (const [w, h] of [[1440, 900], [640, 640], [320, 640]]) {
+        await loadPage(w, h);
+        const mobile = w <= 1023;
+        const expectedFocus = mobile ? 'btnMobileAgents' : 'btnNew';
+        const per = {};
+        for (const [name, closeFn] of closeMethods) {
+          if (mobile) {
+            await click('#btnMobileAgents');
+            await waitFor("document.getElementById('sidebar').classList.contains('open')", `F1 ${w} 侧栏打开`, 8000);
+            await sleep(120);
+          }
+          await click('#btnNew');
+          await waitFor("!document.getElementById('newModal').hidden", `F1 ${w} 新建研究弹窗`, 8000);
+          await sleep(80);
+          await closeFn();
+          await waitFor("document.getElementById('newModal').hidden", `F1 ${w} ${name} 关闭`, 8000);
+          await sleep(100);
+          const after = await evaluate(`(() => {
+            const el = document.activeElement;
+            const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            return {
+              activeId: el?.id || '', tag: el?.tagName || '',
+              insideSidebar: !!el?.closest?.('#sidebar'), insideInert: !!el?.closest?.('[inert]'),
+              visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1,
+              sidebarOpen: document.getElementById('sidebar').classList.contains('open'),
+              sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+              modalHidden: document.getElementById('newModal').hidden,
+              overflow: document.documentElement.scrollWidth - innerWidth
+            };
+          })()`);
+          const ok = after.activeId === expectedFocus && after.visible && !after.insideInert &&
+            after.modalHidden && after.overflow <= 0 &&
+            (mobile ? (!after.sidebarOpen && after.sidebarInert && !after.insideSidebar) : true);
+          per[name] = { after, ok };
+          if (!ok) okAll = false;
+        }
+        results[`${w}x${h}`] = { expectedFocus, per };
       }
       return { ok: okAll, detail: results };
     });

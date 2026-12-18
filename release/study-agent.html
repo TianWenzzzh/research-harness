@@ -707,6 +707,9 @@
   .preview-box{border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);padding:8px 12px;max-height:200px;overflow:auto;margin-bottom:12px}
   .preview-box pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.55;color:var(--text-2);white-space:pre-wrap;word-break:break-word}
   .modal-foot{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+  #exportModal .modal{display:flex;flex-direction:column;overflow:hidden}
+  #exportModal .modal-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+  #exportModal .modal-foot{flex:none;margin-top:8px}
   .modal-foot .spacer{flex:1}
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
   .field label{font-size:12px;font-weight:600;color:var(--text-2)}
@@ -2696,7 +2699,7 @@ function uiArtifacts() {
       ready: isDone && !!dossier,
       desc: 'Markdown + JSON 数据包 + 运行轨迹。',
       detail: isDone && dossier
-        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定与已知局限；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
+        ? `档案产物 ${dossier.id}（v${dossier.version}）；schemaVersion ${dossier.payload.schemaVersion || '—'}；包含 ${dossier.payload.claims?.length ?? 0} 条主张、${dossier.payload.findings?.length ?? 0} 条发现、${dossier.payload.decisions?.length ?? 0} 条人工决定、${dossier.payload.charts?.length ?? 0} 幅内联 SVG 图表、验证摘要（${dossier.payload.verificationSummary?.verificationLevel || '—'}）与证据来源表；导出文件：research-dossier.md、run-bundle.json、trace.jsonl。`
         : '',
       producer: dossier?.producedBy,
       tool: (dossier?.toolIds || []).join(', ') || '—',
@@ -3192,7 +3195,9 @@ function trapTabKey(container, e) {
 
 function setDrawerTabOrder(container, tabbable) {
   if (!container) return;
-  $$('a[href], button, input, select, textarea, summary, [tabindex]', container).forEach((el) => {
+  if (tabbable) container.removeAttribute('inert');
+  else container.setAttribute('inert', '');
+  [container, ...$$('a[href], button, input, select, textarea, summary, [tabindex]', container)].forEach((el) => {
     if (tabbable) {
       if (savedDrawerTabIndex.has(el)) {
         const orig = savedDrawerTabIndex.get(el);
@@ -3736,7 +3741,11 @@ function openExportModal(kind, triggerEl) {
   const modal = $('#exportModal');
   const closeBtn = document.getElementById('btnCloseModal');
   if (closeBtn) closeBtn.focus();
-  if (modal) modal.scrollTop = 0;
+  if (modal) {
+    modal.scrollTop = 0;
+    const body = modal.querySelector('.modal-body');
+    if (body) body.scrollTop = 0;
+  }
 }
 
 function renderExportModalIfOpen() {
@@ -3752,6 +3761,7 @@ function renderExportModalIfOpen() {
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
   modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">` +
+    `<div class="modal-body">` +
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
@@ -3765,8 +3775,10 @@ function renderExportModalIfOpen() {
     techDetailsHTML([
       `schemaVersion ${bundle.schemaVersion}`,
       `engine ${bundle.engineVersion}`,
-      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations'
+      `charts ${bundle.charts?.length ?? 0}（内联 SVG） · verificationSummary ${bundle.verificationSummary?.verificationLevel || '—'}（回放 ${bundle.verificationSummary?.replayStatus || '—'}） · evidenceSources ${bundle.evidenceSources?.length ?? 0}`,
+      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations/charts/verificationSummary/evidenceSources'
     ]) +
+    `</div>` +
     `<div class="modal-foot">` +
     `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown 档案</button>` +
     `<button type="button" class="btn" data-download="run-bundle.json">导出 JSON 数据包</button>` +
@@ -4016,10 +4028,28 @@ function closeNewModal() {
     applyWbWidth();
   }
   const prevFocus = snapshot && snapshot.focus;
-  const target = (trigger && trigger.isConnected)
-    ? trigger
-    : ((prevFocus && prevFocus.isConnected && typeof prevFocus.focus === 'function') ? prevFocus : document.getElementById('btnNew'));
-  if (target && typeof target.focus === 'function') target.focus();
+  const fromSidebar = !!(trigger && typeof trigger.closest === 'function' && trigger.closest('#sidebar'));
+  const fallback = mode === 'new'
+    ? ((isMobile() && fromSidebar) ? document.getElementById('btnMobileAgents') : document.getElementById('btnNew'))
+    : document.getElementById('btnNew');
+  let target = null;
+  if (mode === 'quick') {
+    if (trigger && isVisibleFocusable(trigger)) target = trigger;
+    else if (prevFocus && isVisibleFocusable(prevFocus)) target = prevFocus;
+    else if (isVisibleFocusable(fallback)) target = fallback;
+  } else if (isVisibleFocusable(fallback)) {
+    target = fallback;
+  } else if (trigger && isVisibleFocusable(trigger)) {
+    target = trigger;
+  }
+  if (!target || !isVisibleFocusable(target)) {
+    const menu = document.getElementById('btnMobileAgents');
+    const newBtn = document.getElementById('btnNew');
+    target = isVisibleFocusable(menu) ? menu : (isVisibleFocusable(newBtn) ? newBtn : (menu || newBtn));
+  }
+  if (target && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  }
 }
 
 function renderNewModal() {
@@ -4704,7 +4734,8 @@ const { ContextAssembler } = __require("src/harness/context.js");
 const { GateManager, GateError } = __require("src/harness/gates.js");
 const { createBuiltInToolset } = __require("src/harness/toolset.js");
 const { exportRunBundle, ExportError } = __require("src/harness/export.js");
-const { verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
+const { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
+const { compareRuns } = __require("src/harness/replay.js");
 const { parseCsv } = __require("src/harness/csv.js");
 const { runFrameAgent, runScoutAgent, runMethodologistAgent, runAnalystAgent, runSynthesizerAgent, runSynthesizerRevision, runReviewerAgent, runReviewerRevision, runFinalizeAgent } = __require("src/harness/agents.js");
 
@@ -4772,6 +4803,8 @@ class ResearchRuntime {
   #runStartedSeq = null;
   #error = null;
   #options;
+  #guardConfig;
+  #enableReplayVerification;
 
   constructor({
     mission,
@@ -4785,13 +4818,17 @@ class ResearchRuntime {
     guardConfig = { maxRetriesPerStep: 1, maxToolCallsPerRun: 200, maxTurns: 50 },
     runId = 'run-001',
     scoutQuery = '数学成绩 学习时间 家庭支持 数据集 背景 方法',
-    scoutLimit = 6
+    scoutLimit = 6,
+    enableReplayVerification = true
   } = {}) {
     if (!mission || typeof mission !== 'object') throw new RuntimeError('INVALID_CONFIG', 'Runtime 需要 mission');
     if (!dataset || typeof dataset.csvText !== 'string') throw new RuntimeError('INVALID_CONFIG', 'Runtime 需要含 csvText 的 dataset');
     if (typeof clock !== 'function') throw new RuntimeError('INVALID_CONFIG', 'clock 必须是函数');
+    if (typeof enableReplayVerification !== 'boolean') throw new RuntimeError('INVALID_CONFIG', 'enableReplayVerification 必须是布尔值');
 
     this.#options = { evidenceSource, scoutQuery, scoutLimit };
+    this.#guardConfig = clone(guardConfig);
+    this.#enableReplayVerification = enableReplayVerification;
     this.#dataset = dataset;
     let parsedDataset = null;
     try {
@@ -4962,6 +4999,115 @@ class ResearchRuntime {
     return null;
   }
 
+  #verificationReports() {
+    const session = verifySession({
+      sessionEvents: this.#session.events,
+      workspace: this.#workspace,
+      evidenceCards: this.#currentEvidenceCards(),
+      claims: this.#claims,
+      findings: this.#findings,
+      decisions: this.#decisions,
+      extraIds: [this.#dataset.id, this.#dataset.name, 'gate-01'].filter(Boolean)
+    });
+    const claims = verifyClaims({
+      claims: this.#claims,
+      evidenceCards: this.#currentEvidenceCards(),
+      artifacts: this.#workspace.list(),
+      findings: this.#findings,
+      decisions: this.#decisions
+    });
+    const provenance = verifyProvenance({
+      evidenceCards: this.#currentEvidenceCards(),
+      provenance: this.#provenance
+    });
+    const analysis = verifyAnalysisArtifacts({ artifacts: this.#workspace.list() });
+    const gate = this.#gateManager.canFinalize();
+    return { session, claims, provenance, analysis, gate };
+  }
+
+  /**
+   * 实际执行一次同环境确定性回放探针（同一输入/选项/人工决定），比较至 FINALIZE 前状态。
+   * 探针禁用嵌套回放校验，避免递归；返回值仅含确定性计数与差异，不含时间戳。
+   */
+  #computeReplayStatus() {
+    const originalSnap = this.snapshot();
+    const cutoffSeq = originalSnap.session.length;
+    try {
+      const probe = new ResearchRuntime({
+        mission: clone(this.#initialMission),
+        dataset: this.#dataset,
+        evidenceCards: clone(this.#catalogEvidenceCards),
+        evidenceSource: this.#options.evidenceSource,
+        inputHashes: { ...this.#inputHashes },
+        provenance: clone(this.#provenance),
+        extraLimitations: [...this.#extraLimitations],
+        clock: this.#clock,
+        guardConfig: clone(this.#guardConfig),
+        runId: this.#runId,
+        scoutQuery: this.#options.scoutQuery,
+        scoutLimit: this.#options.scoutLimit,
+        enableReplayVerification: false
+      });
+      const atGate = probe.run();
+      if (atGate.status !== 'waiting_human') {
+        return {
+          status: 'inconsistent',
+          mode: 'same_environment',
+          comparedThrough: 'pre_finalize',
+          differences: [{ path: 'status', left: 'waiting_human', right: atGate.status }],
+          note: '回放探针未进入 HUMAN_GATE'
+        };
+      }
+      const decisions = clone(this.#decisions).map(sanitizeDecision);
+      for (const decision of decisions) probe.applyGateDecisions([decision]);
+      const probeSnap = probe.snapshot();
+      if (probeSnap.session.length < cutoffSeq) {
+        return {
+          status: 'inconsistent',
+          mode: 'same_environment',
+          comparedThrough: 'pre_finalize',
+          differences: [{ path: 'session.length', left: cutoffSeq, right: probeSnap.session.length }],
+          note: '回放探针事件数少于当前运行'
+        };
+      }
+      const allowedIds = new Set();
+      for (const event of probeSnap.session) {
+        if (event.seq <= cutoffSeq && event.type === 'artifact_created' && typeof event.payload?.artifactId === 'string') {
+          allowedIds.add(event.payload.artifactId);
+        }
+      }
+      const truncatedSession = probeSnap.session.filter((e) => e.seq <= cutoffSeq);
+      const truncated = {
+        ...probeSnap,
+        artifacts: probeSnap.artifacts.filter((a) => allowedIds.has(a.id)),
+        session: truncatedSession,
+        events: truncatedSession
+      };
+      const comparison = compareRuns(originalSnap, truncated, { ignoreCheckpoints: true });
+      return {
+        status: comparison.consistent ? 'consistent' : 'inconsistent',
+        mode: 'same_environment',
+        comparedThrough: 'pre_finalize',
+        comparedArtifacts: originalSnap.artifacts.length,
+        comparedEvents: cutoffSeq,
+        comparedClaims: originalSnap.claims.length,
+        comparedFindings: originalSnap.findings.length,
+        comparedDecisions: originalSnap.decisions.length,
+        checkpointsIgnored: true,
+        differences: comparison.differences.slice(0, 10),
+        note: '同环境确定性回放（比较至 FINALIZE 前：artifacts/session/claims/findings/decisions；未比较 checkpoint；未做跨环境/模型调用回放）'
+      };
+    } catch (err) {
+      return {
+        status: 'failed',
+        mode: 'same_environment',
+        comparedThrough: 'pre_finalize',
+        differences: [{ path: 'error', left: null, right: err?.message ?? String(err) }],
+        note: '回放探针执行失败'
+      };
+    }
+  }
+
   // ---- Agent 执行（仅通过 ContextAssembler + ToolRegistry） ----
 
   #runPhaseExecutor(stepDef) {
@@ -5055,6 +5201,14 @@ class ResearchRuntime {
     }
 
     if (stepDef.id === 'finalize') {
+      const verification = this.#verificationReports();
+      const replayStatus = this.#enableReplayVerification
+        ? this.#computeReplayStatus()
+        : {
+          status: 'not_checked',
+          mode: 'nested_replay_probe',
+          note: '内部回放探针运行不重复执行回放校验'
+        };
       const context = this.#assemble({
         roleId: 'conductor',
         artifactIds: this.#artifactIds(
@@ -5076,7 +5230,14 @@ class ResearchRuntime {
           findings: clone(this.#findings),
           provenance: clone(this.#provenance),
           extraLimitations: clone(this.#extraLimitations),
-          datasetRefId: dataset.id ?? dataset.name
+          datasetRefId: dataset.id ?? dataset.name,
+          verification: {
+            session: verification.session,
+            claims: verification.claims,
+            provenance: verification.provenance,
+            analysis: verification.analysis,
+            replay: replayStatus
+          }
         }
       });
       const result = runFinalizeAgent({ context, tools: this.#tools });
@@ -5474,27 +5635,7 @@ class ResearchRuntime {
   }
 
   verify() {
-    const session = verifySession({
-      sessionEvents: this.#session.events,
-      workspace: this.#workspace,
-      evidenceCards: this.#currentEvidenceCards(),
-      claims: this.#claims,
-      findings: this.#findings,
-      decisions: this.#decisions,
-      extraIds: [this.#dataset.id, 'gate-01'].filter(Boolean)
-    });
-    const claims = verifyClaims({
-      claims: this.#claims,
-      evidenceCards: this.#currentEvidenceCards(),
-      artifacts: this.#workspace.list(),
-      findings: this.#findings,
-      decisions: this.#decisions
-    });
-    const provenance = verifyProvenance({
-      evidenceCards: this.#currentEvidenceCards(),
-      provenance: this.#provenance
-    });
-    const gate = this.#gateManager.canFinalize();
+    const { session, claims, provenance, gate } = this.#verificationReports();
     return { session, claims, provenance, gate };
   }
 
@@ -8770,8 +8911,9 @@ __modules["src/harness/export.js"] = function(__require) {
 // 对外文案统一使用 Study Agent。
 
 const { CATEGORY_LABELS } = __require("src/harness/evidence.js");
-const { verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
+const { verifyAnalysisArtifacts, verifyClaims, verifyProvenance, verifySession } = __require("src/harness/verifier.js");
 const { validateGateDecision } = __require("src/harness/gates.js");
+const { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } = __require("src/harness/dossier-content.js");
 
 const SCHEMA_VERSION = '0.2.1';
 
@@ -8814,6 +8956,44 @@ function latestArtifactOfType(artifacts, type) {
   return [...list].sort((a, b) => a.version - b.version).at(-1);
 }
 
+function deriveDossierExtras({
+  artifacts = [],
+  evidenceCards = [],
+  claims = [],
+  findings = [],
+  decisions = [],
+  provenance = null,
+  charts = null,
+  evidenceSources = null,
+  verificationSummary = null,
+  reports = null
+} = {}) {
+  const dossier = latestArtifactOfType(artifacts, 'dossier');
+  const dossierPayload = dossier && dossier.payload && typeof dossier.payload === 'object' ? dossier.payload : {};
+  const analysis = latestArtifactOfType(artifacts, 'analysis');
+  const datasetProfile = latestArtifactOfType(artifacts, 'dataset_profile');
+  const resolvedCharts = Array.isArray(charts)
+    ? charts
+    : (Array.isArray(dossierPayload.charts)
+      ? dossierPayload.charts
+      : buildDossierCharts({ analysis: analysis?.payload, datasetProfile: datasetProfile?.payload, provenance }));
+  const resolvedEvidenceSources = Array.isArray(evidenceSources)
+    ? evidenceSources
+    : (Array.isArray(dossierPayload.evidenceSources)
+      ? dossierPayload.evidenceSources
+      : buildEvidenceSourceTable(evidenceCards));
+  const resolvedSummary = verificationSummary && typeof verificationSummary === 'object'
+    ? verificationSummary
+    : (dossierPayload.verificationSummary && typeof dossierPayload.verificationSummary === 'object'
+      ? dossierPayload.verificationSummary
+      : buildVerificationSummary({ evidenceCards, claims, findings, decisions, reports }));
+  return {
+    charts: clone(resolvedCharts),
+    evidenceSources: clone(resolvedEvidenceSources),
+    verificationSummary: clone(resolvedSummary)
+  };
+}
+
 /** 从运行时各部分组装符合 contracts.md v0.2.1 的 RunBundle。 */
 function buildRunBundle({
   mission,
@@ -8827,7 +9007,11 @@ function buildRunBundle({
   inputHashes = {},
   limitations = [],
   engineVersion,
-  provenance = null
+  provenance = null,
+  charts = null,
+  evidenceSources = null,
+  verificationSummary = null,
+  verificationReports = null
 } = {}) {
   if (!mission || typeof mission !== 'object') throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 mission');
   if (!workspace || typeof workspace.list !== 'function') throw new ExportError('INVALID_INPUT', 'buildRunBundle 需要 workspace');
@@ -8868,6 +9052,21 @@ function buildRunBundle({
     limitations: uniqueLimitations
   };
   if (provenance !== null) bundle.provenance = clone(provenance);
+  const extras = deriveDossierExtras({
+    artifacts: bundle.artifacts,
+    evidenceCards,
+    claims,
+    findings,
+    decisions,
+    provenance,
+    charts,
+    evidenceSources,
+    verificationSummary,
+    reports: verificationReports
+  });
+  bundle.charts = extras.charts;
+  bundle.evidenceSources = extras.evidenceSources;
+  bundle.verificationSummary = extras.verificationSummary;
   return bundle;
 }
 
@@ -8884,6 +9083,18 @@ function renderDossierMarkdown(bundle) {
   const datasetProfile = latestArtifactOfType(artifacts, 'dataset_profile');
   const analysis = latestArtifactOfType(artifacts, 'analysis');
   const draft = latestArtifactOfType(artifacts, 'draft');
+  const extras = deriveDossierExtras({
+    artifacts,
+    evidenceCards: evidence,
+    claims,
+    findings,
+    decisions,
+    provenance: bundle.provenance ?? null,
+    charts: bundle.charts ?? null,
+    evidenceSources: bundle.evidenceSources ?? null,
+    verificationSummary: bundle.verificationSummary ?? null,
+    reports: null
+  });
   const lines = [];
 
   lines.push('# Study Agent 研究档案');
@@ -9078,6 +9289,63 @@ function renderDossierMarkdown(bundle) {
     lines.push(`- 产物 ${id}：${hash}`);
   }
   lines.push('');
+
+  lines.push('## 10. 数据图表（确定性内联 SVG）');
+  lines.push('');
+  if (extras.charts.length === 0) {
+    lines.push('（无可用图表数据）');
+  } else {
+    lines.push('> 图表由确定性代码从本次 analysis 产物（真实公开 UCI 数据）现算并内联生成；不含随机数、外链、外部字体或运行时网络；demo_corpus 证据卡不进入真实数据图表。');
+    lines.push('');
+    for (const chart of extras.charts) {
+      lines.push(`### ${chart.title}`);
+      lines.push('');
+      if (chart.description) {
+        lines.push(chart.description);
+        lines.push('');
+      }
+      lines.push(`- 图表 ID：${chart.id}；类型：${chart.kind}；数据类别：${chart.dataCategory}；样本量 n = ${chart.sampleSize}；缺失处理：${chart.missingStrategy ?? '—'}`);
+      lines.push(`- 来源：${chart.source ?? '—'}；许可：${chart.license ?? '—'}`);
+      if (chart.datasetPath) {
+        lines.push(`- 数据文件：${chart.datasetPath}（SHA-256：${chart.datasetSha256 ?? '—'}）`);
+      }
+      lines.push('');
+      lines.push(chart.svg ?? '');
+      lines.push('');
+    }
+  }
+
+  const vs = extras.verificationSummary;
+  lines.push('## 11. 验证摘要');
+  lines.push('');
+  lines.push(`- 证据数：${vs.evidenceCount}（real_public ${vs.evidenceByCategory?.real_public ?? 0}；demo_corpus ${vs.evidenceByCategory?.demo_corpus ?? 0}；synthetic ${vs.evidenceByCategory?.synthetic ?? 0}；model_generated ${vs.evidenceByCategory?.model_generated ?? 0}；user_provided ${vs.evidenceByCategory?.user_provided ?? 0}）`);
+  lines.push(`- 主张数：${vs.claimCount}（supported ${vs.claimVerification?.supported ?? 0}；weak ${vs.claimVerification?.weak ?? 0}；needs_evidence ${vs.claimVerification?.needs_evidence ?? 0}；unsupported ${vs.claimVerification?.unsupported ?? 0}；contradicted ${vs.claimVerification?.contradicted ?? 0}；not_checked ${vs.claimVerification?.not_checked ?? 0}）`);
+  lines.push(`- 审稿发现：共 ${vs.findings?.total ?? 0} 条（blocker ${vs.findings?.bySeverity?.blocker ?? 0}、major ${vs.findings?.bySeverity?.major ?? 0}、minor ${vs.findings?.bySeverity?.minor ?? 0}）；open ${vs.findings?.open ?? 0}、resolved ${vs.findings?.resolved ?? 0}、overridden ${vs.findings?.overridden ?? 0}、dismissed_with_reason ${vs.findings?.dismissedWithReason ?? 0}`);
+  lines.push(`- 人工决定：${vs.decisionsCount} 条（accept_fix ${vs.decisionsByAction?.accept_fix ?? 0}、edit ${vs.decisionsByAction?.edit ?? 0}、override ${vs.decisionsByAction?.override ?? 0}、request_more ${vs.decisionsByAction?.request_more ?? 0}）`);
+  lines.push(`- 验证级别：${vs.verificationLevelLabel}；${vs.verificationLevelNote}`);
+  lines.push(`- 确定性校验：session=${vs.checks?.session ?? 'unknown'}；claims=${vs.checks?.claims ?? 'unknown'}；provenance=${vs.checks?.provenance ?? 'unknown'}；analysis=${vs.checks?.analysis ?? 'unknown'}`);
+  lines.push(`- 回放状态：${vs.replay?.status ?? 'unknown'}（${vs.replayStatusLabel ?? '—'}；模式 ${vs.replay?.mode ?? '—'}；比较 artifacts ${vs.replay?.comparedArtifacts ?? '—'}、events ${vs.replay?.comparedEvents ?? '—'}、claims ${vs.replay?.comparedClaims ?? '—'}、findings ${vs.replay?.comparedFindings ?? '—'}、decisions ${vs.replay?.comparedDecisions ?? '—'}）`);
+  if (vs.replay?.note) lines.push(`- 回放说明：${vs.replay.note}`);
+  lines.push('');
+  lines.push('> 终态口径：已确认内容 + 未解决缺口（major 保持 open 披露）；不写成全部通过；L3/L4 未做。');
+  lines.push('');
+
+  lines.push('## 12. 证据来源表');
+  lines.push('');
+  if (extras.evidenceSources.length === 0) {
+    lines.push('（无证据卡）');
+  } else {
+    lines.push('| ID | 类别 | 引文（quote） | 来源（citation） | 原文定位 | 哈希 | 许可 | 局限 |');
+    lines.push('|---|---|---|---|---|---|---|---|');
+    for (const item of extras.evidenceSources) {
+      const label = CATEGORY_LABELS[item.category] ?? item.category ?? '—';
+      const hashText = item.sourceHash
+        ? `${item.sourceHash}${item.sourceHashAlgorithm ? `（${item.sourceHashAlgorithm}${item.sourceHashTarget ? `，${item.sourceHashTarget}` : ''}）` : ''}`
+        : '—';
+      lines.push(`| ${escapeCell(item.id ?? '—')} | ${escapeCell(label)}（${escapeCell(item.category ?? '—')}） | ${escapeCell(item.quote ?? '—')} | ${escapeCell(item.source ?? '—')} | ${escapeCell(item.sourceLocator ?? '—')} | ${escapeCell(hashText)} | ${escapeCell(item.license ?? '—')} | ${escapeCell(item.limitations ?? '—')} |`);
+    }
+  }
+  lines.push('');
   lines.push('---');
   lines.push('Study Agent · 确定性回放可用 · 相关不等于因果 · 演示数据/演示语料仅用于机制演示');
   lines.push('');
@@ -9258,6 +9526,7 @@ function exportRunBundle({
   });
   const claimsReport = verifyClaims({ claims, evidenceCards, artifacts: workspace.list(), findings, decisions });
   const provenanceReport = verifyProvenance({ evidenceCards, provenance });
+  const analysisReport = verifyAnalysisArtifacts({ artifacts: workspace.list() });
   const errors = [];
   if (sessionReport.status !== 'pass') errors.push({ stage: 'session', failures: sessionReport.failures });
   if (claimsReport.status !== 'pass') errors.push({ stage: 'claims', failures: claimsReport.failures });
@@ -9265,6 +9534,15 @@ function exportRunBundle({
   if (errors.length > 0) {
     throw new ExportError('EXPORT_BLOCKED', '导出前校验失败，拒绝导出为 final dossier', { errors });
   }
+  const dossier = latestArtifactOfType(workspace.list(), 'dossier');
+  const dossierSummary = dossier?.payload?.verificationSummary;
+  const verificationReports = {
+    session: sessionReport,
+    claims: claimsReport,
+    provenance: provenanceReport,
+    analysis: analysisReport,
+    replay: dossierSummary?.replay ?? null
+  };
   const bundle = buildRunBundle({
     mission,
     sessionEvents,
@@ -9277,7 +9555,8 @@ function exportRunBundle({
     inputHashes,
     limitations,
     engineVersion,
-    provenance
+    provenance,
+    verificationReports
   });
   const markdown = renderDossierMarkdown(bundle);
   return {
@@ -9925,6 +10204,7 @@ __modules["src/harness/agents.js"] = function(__require) {
 
 const { CATEGORY_LABELS } = __require("src/harness/evidence.js");
 const { resolvePath } = __require("src/harness/verifier.js");
+const { buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary } = __require("src/harness/dossier-content.js");
 
 const CAUSAL_TERMS = ['导致', '决定', '造成', '直接提高', '直接提升', '必然', '证明', '主要原因', '因果'];
 const NEGATION_RE = /不|并非|无法|不能|不可|避免|未/;
@@ -10912,6 +11192,21 @@ function runFinalizeAgent({ context, tools }) {
   pushLimit('相关不等于因果：全部统计结果来自观察性数据。');
   pushLimit('演示任务证据与数据来源均带类别与哈希；演示语料不代表真实文献。');
 
+  const dossierProvenance = clone(task.provenance ?? datasetProfile.payload.provenance ?? null);
+  const charts = buildDossierCharts({
+    analysis: analysis.payload,
+    datasetProfile: datasetProfile.payload,
+    provenance: dossierProvenance
+  });
+  const evidenceSources = buildEvidenceSourceTable(cards);
+  const verificationSummary = buildVerificationSummary({
+    evidenceCards: cards,
+    claims,
+    findings,
+    decisions,
+    reports: task.verification ?? null
+  });
+
   const payload = {
     brand: 'Study Agent',
     schemaVersion: '0.2.1',
@@ -10938,8 +11233,11 @@ function runFinalizeAgent({ context, tools }) {
       markdown: draft.payload.markdown,
       revisionNote: draft.payload.revisionNote
     },
+    charts,
+    verificationSummary,
+    evidenceSources,
     limitations,
-    provenance: clone(task.provenance ?? datasetProfile.payload.provenance ?? null),
+    provenance: dossierProvenance,
     note: '本档案由 Study Agent 确定性运行时生成；相关不等于因果；演示数据/语料仅用于机制演示。'
   };
   const sourceIds = [
@@ -11055,6 +11353,395 @@ function deepFreeze(value) {
 }
 
 return { HASH_PREFIX, canonicalJson, fnv1a64, hashValue, cloneJsonValue, deepFreeze };
+};
+
+__modules["src/harness/dossier-content.js"] = function(__require) {
+'use strict';
+// 研究档案增强内容：确定性内联 SVG 图表、验证摘要与证据来源表。
+// 所有图表数值都来自本次 analysis 产物（真实 UCI student-mat.csv 的确定性统计结果），
+// 不含随机数、外链、外部字体或运行时网络；demo_corpus 证据卡不进入真实数据图表。
+
+const { CATEGORIES, CATEGORY_LABELS } = __require("src/harness/evidence.js");
+
+const VERIFICATION_LEVEL = 'L0–L2';
+const VERIFICATION_LEVEL_LABEL = 'L0–L2 确定性校验 + 同环境回放';
+const VERIFICATION_LEVEL_NOTE = '未做 L3/L4（定义待负责人/外部资料确认）';
+
+function fmt(value, digits = 2) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
+  return value.toFixed(digits);
+}
+
+function compareText(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+function escapeXml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function stripUrls(text) {
+  return String(text ?? '')
+    .replace(/https?:\/\/(?:dx\.)?doi\.org\/(\S+)/gi, 'DOI: $1')
+    .replace(/https?:\/\/\S+/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function resolveProvenance(provenance, datasetProfile, analysis) {
+  const sources = [provenance, datasetProfile?.provenance, analysis?.provenance].filter((p) => p && typeof p === 'object');
+  const pick = (key) => {
+    for (const p of sources) {
+      if (typeof p[key] === 'string' && p[key].trim() !== '') return p[key];
+    }
+    return null;
+  };
+  const citation = pick('citation');
+  const source = citation ? stripUrls(citation) : '来源未提供';
+  return {
+    source,
+    citation,
+    license: pick('license') ?? '未提供许可',
+    datasetPath: pick('datasetPath'),
+    datasetSha256: pick('datasetSha256') ?? pick('sha256')
+  };
+}
+
+function licenseDisplay(license) {
+  if (license === 'CC-BY-4.0') return 'CC-BY-4.0（CC BY 4.0）';
+  return license;
+}
+
+function chartMeta({ id, title, kind, description, sampleSize, missingStrategy, prov }) {
+  return {
+    id,
+    title,
+    kind,
+    description,
+    category: 'real_public',
+    dataCategory: 'real_public',
+    n: sampleSize,
+    sampleSize,
+    missingStrategy: missingStrategy ?? 'pairwise_complete',
+    source: prov.source,
+    citation: prov.citation,
+    license: prov.license,
+    datasetPath: prov.datasetPath,
+    datasetSha256: prov.datasetSha256
+  };
+}
+
+function svgFooterLines({ sampleSize, mean, missingStrategy, prov }) {
+  const sha = typeof prov.datasetSha256 === 'string' && prov.datasetSha256.length > 0
+    ? `（SHA-256 前 12 位：${prov.datasetSha256.slice(0, 12)}）`
+    : '';
+  return [
+    `样本量 n = ${sampleSize} · G3 均值 = ${fmt(mean, 2)} · 缺失处理：${missingStrategy ?? 'pairwise_complete'}`,
+    `来源：${prov.source}`,
+    `许可：${licenseDisplay(prov.license)} · 数据文件：${prov.datasetPath ?? '—'}${sha}`
+  ];
+}
+
+function buildCorrelationChart({ analysis, prov }) {
+  const correlations = analysis?.correlations;
+  if (!correlations || typeof correlations !== 'object') return null;
+  const rows = Object.entries(correlations)
+    .filter(([, entry]) => entry && entry.status === 'ok' && typeof entry.r === 'number' && Number.isFinite(entry.r))
+    .map(([feature, entry]) => ({
+      feature,
+      r: entry.r,
+      n: entry.n,
+      pValue: typeof entry.pValue === 'number' && Number.isFinite(entry.pValue) ? entry.pValue : null
+    }))
+    .sort((a, b) => {
+      const diff = Math.abs(b.r) - Math.abs(a.r);
+      if (diff !== 0) return diff;
+      return compareText(a.feature, b.feature);
+    });
+  if (rows.length === 0) return null;
+
+  const sampleSize = analysis?.summary?.n ?? analysis?.n ?? rows[0].n;
+  const summaryMean = analysis?.summary?.mean;
+  const missingStrategy = analysis?.missingStrategy ?? 'pairwise_complete';
+  const width = 760;
+  const rowH = 24;
+  const top = 74;
+  const left = 104;
+  const right = 190;
+  const plotW = width - left - right;
+  const centerX = left + plotW / 2;
+  const scale = plotW / 2;
+  const plotBottom = top + rows.length * rowH;
+  const height = plotBottom + 108;
+  const title = `G3 与候选数值特征的 Pearson 相关（n = ${sampleSize}）`;
+  const description = '横条长度表示 Pearson r（-1 到 1）；每条标注 r 与有效样本量 n；观察性关联，不代表因果。';
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
+  parts.push(`<title>${escapeXml(title)}</title>`);
+  parts.push(`<desc>${escapeXml(description)}</desc>`);
+  parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
+  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+
+  // 轴线与刻度
+  parts.push(`<line x1="${left}" y1="${top - 4}" x2="${left}" y2="${plotBottom}" stroke="#cbd5e1" stroke-width="1"/>`);
+  parts.push(`<line x1="${centerX}" y1="${top - 4}" x2="${centerX}" y2="${plotBottom}" stroke="#94a3b8" stroke-width="1"/>`);
+  for (const tick of [-1, -0.5, 0, 0.5, 1]) {
+    const x = centerX + tick * scale;
+    parts.push(`<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 4}" stroke="#94a3b8" stroke-width="1"/>`);
+    parts.push(`<text x="${x.toFixed(1)}" y="${plotBottom + 18}" font-size="12" text-anchor="middle" fill="#475569">${tick}</text>`);
+  }
+  parts.push(`<text x="${centerX.toFixed(1)}" y="${plotBottom + 34}" font-size="12" text-anchor="middle" fill="#475569">Pearson r（0 = 无线性相关；-1 / 1 = 完全负/正相关）</text>`);
+
+  rows.forEach((row, index) => {
+    const y = top + index * rowH + 16;
+    const barY = top + index * rowH + 4;
+    const barW = Math.abs(row.r) * scale;
+    const barX = row.r >= 0 ? centerX : centerX - barW;
+    const fill = row.r >= 0 ? '#2563eb' : '#b45309';
+    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(row.feature)}</text>`);
+    parts.push(`<rect x="${barX.toFixed(1)}" y="${barY}" width="${barW.toFixed(1)}" height="14" fill="${fill}"/>`);
+    parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">r = ${fmt(row.r, 3)} · n=${row.n}</text>`);
+  });
+
+  const footer = svgFooterLines({ sampleSize, mean: summaryMean, missingStrategy, prov });
+  const footerStart = plotBottom + 62;
+  footer.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
+  parts.push('</svg>');
+
+  return {
+    ...chartMeta({
+      id: 'chart-correlations',
+      title,
+      kind: 'correlation_bar',
+      description,
+      sampleSize,
+      missingStrategy,
+      prov
+    }),
+    width,
+    height,
+    svg: parts.join(''),
+    data: {
+      target: analysis?.target ?? 'G3',
+      summaryMean: typeof summaryMean === 'number' ? summaryMean : null,
+      rows
+    }
+  };
+}
+
+function buildGroupChart({ analysis, prov }) {
+  const groupComparisons = analysis?.groupComparisons;
+  if (!groupComparisons || typeof groupComparisons !== 'object') return null;
+  const rows = [];
+  for (const variable of Object.keys(groupComparisons).sort(compareText)) {
+    const entry = groupComparisons[variable];
+    if (!entry || typeof entry !== 'object' || !entry.groups || typeof entry.groups !== 'object') continue;
+    for (const group of Object.keys(entry.groups).sort(compareText)) {
+      const data = entry.groups[group];
+      if (!data || typeof data.mean !== 'number' || !Number.isFinite(data.mean)) continue;
+      rows.push({
+        variable,
+        group,
+        n: data.n,
+        mean: data.mean,
+        median: typeof data.median === 'number' && Number.isFinite(data.median) ? data.median : null
+      });
+    }
+  }
+  if (rows.length === 0) return null;
+
+  const sampleSize = analysis?.summary?.n ?? analysis?.n ?? 0;
+  const summaryMean = analysis?.summary?.mean;
+  const missingStrategy = analysis?.missingStrategy ?? 'pairwise_complete';
+  const maxMean = rows.reduce((acc, row) => Math.max(acc, row.mean), 0);
+  const summaryMax = typeof analysis?.summary?.max === 'number' && Number.isFinite(analysis.summary.max) ? analysis.summary.max : 0;
+  const axisMax = Math.max(maxMean, summaryMax) > 0 ? Math.max(maxMean, summaryMax) : 1;
+  const width = 760;
+  const rowH = 24;
+  const top = 74;
+  const left = 128;
+  const right = 180;
+  const plotW = width - left - right;
+  const plotBottom = top + rows.length * rowH;
+  const height = plotBottom + 108;
+  const title = `G3 分组均值比较（n = ${sampleSize}）`;
+  const description = `按分组变量比较 G3 均值；条形长度按 0–${fmt(axisMax, 0)} 分制；标注组内 n；观察性描述，不代表因果。`;
+  const parts = [];
+  parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
+  parts.push(`<title>${escapeXml(title)}</title>`);
+  parts.push(`<desc>${escapeXml(description)}</desc>`);
+  parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
+  parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
+
+  parts.push(`<line x1="${left}" y1="${top - 4}" x2="${left}" y2="${plotBottom}" stroke="#cbd5e1" stroke-width="1"/>`);
+  for (const tick of [0, axisMax / 2, axisMax]) {
+    const x = left + (tick / axisMax) * plotW;
+    parts.push(`<line x1="${x.toFixed(1)}" y1="${plotBottom}" x2="${x.toFixed(1)}" y2="${plotBottom + 4}" stroke="#94a3b8" stroke-width="1"/>`);
+    parts.push(`<text x="${x.toFixed(1)}" y="${plotBottom + 18}" font-size="12" text-anchor="middle" fill="#475569">${fmt(tick, tick % 1 === 0 ? 0 : 1)}</text>`);
+  }
+  parts.push(`<text x="${left + plotW / 2}" y="${plotBottom + 34}" font-size="12" text-anchor="middle" fill="#475569">G3 均值（0–${fmt(axisMax, 0)} 分制）</text>`);
+
+  rows.forEach((row, index) => {
+    const y = top + index * rowH + 16;
+    const barY = top + index * rowH + 4;
+    const barW = (row.mean / axisMax) * plotW;
+    parts.push(`<text x="${left - 8}" y="${y}" font-size="12" text-anchor="end" fill="#0f172a">${escapeXml(`${row.variable}:${row.group}`)}</text>`);
+    parts.push(`<rect x="${left}" y="${barY}" width="${barW.toFixed(1)}" height="14" fill="#0d9488"/>`);
+    parts.push(`<text x="${width - right + 10}" y="${y}" font-size="12" fill="#0f172a">${fmt(row.mean, 2)} · n=${row.n}</text>`);
+  });
+
+  const footer = svgFooterLines({ sampleSize, mean: summaryMean, missingStrategy, prov });
+  const footerStart = plotBottom + 62;
+  footer.forEach((line, index) => {
+    parts.push(`<text x="16" y="${footerStart + index * 16}" font-size="12" fill="#475569">${escapeXml(line)}</text>`);
+  });
+  parts.push('</svg>');
+
+  return {
+    ...chartMeta({
+      id: 'chart-group-means',
+      title,
+      kind: 'group_mean_bar',
+      description,
+      sampleSize,
+      missingStrategy,
+      prov
+    }),
+    width,
+    height,
+    svg: parts.join(''),
+    data: {
+      target: analysis?.target ?? 'G3',
+      axisMax,
+      summaryMean: typeof summaryMean === 'number' ? summaryMean : null,
+      rows
+    }
+  };
+}
+
+/**
+ * 从本次 analysis / dataset_profile / provenance 生成确定性内联 SVG 图表。
+ * 仅使用真实公开数据集统计产物；不读取 demo_corpus 证据卡。
+ */
+function buildDossierCharts({ analysis, datasetProfile, provenance } = {}) {
+  if (!analysis || typeof analysis !== 'object') return [];
+  const prov = resolveProvenance(provenance, datasetProfile, analysis);
+  const charts = [];
+  const corr = buildCorrelationChart({ analysis, prov });
+  if (corr) charts.push(corr);
+  const group = buildGroupChart({ analysis, prov });
+  if (group) charts.push(group);
+  return charts;
+}
+
+/** 证据来源表：逐项来自实际证据卡，不补造缺失字段。 */
+function buildEvidenceSourceTable(evidenceCards = []) {
+  const list = Array.isArray(evidenceCards) ? evidenceCards : [];
+  return list.map((card) => ({
+    id: card.id ?? null,
+    title: card.title ?? null,
+    authors: card.authors ?? null,
+    year: card.year ?? null,
+    category: card.category ?? null,
+    categoryLabel: CATEGORY_LABELS[card.category] ?? card.category ?? null,
+    source: card.source ?? null,
+    quote: card.quote ?? null,
+    sourceLocator: card.sourceLocator ?? null,
+    sourceHash: card.sourceHash ?? null,
+    sourceHashAlgorithm: card.sourceHashAlgorithm ?? null,
+    sourceHashTarget: card.sourceHashTarget ?? null,
+    quoteType: card.quoteType ?? null,
+    license: card.license ?? null,
+    relevance: card.relevance ?? null,
+    limitations: card.limitations ?? null
+  }));
+}
+
+function countBy(list, key) {
+  const out = {};
+  for (const item of Array.isArray(list) ? list : []) {
+    const value = item && typeof item === 'object' ? item[key] : undefined;
+    if (typeof value !== 'string' || value === '') continue;
+    out[value] = (out[value] ?? 0) + 1;
+  }
+  return out;
+}
+
+function fixedCounts(keys, counts) {
+  const out = {};
+  for (const key of keys) out[key] = counts[key] ?? 0;
+  return out;
+}
+
+/** 验证摘要：计数与校验状态均取自当前运行结果；不把 L3/L4 写成已做。 */
+function buildVerificationSummary({
+  evidenceCards = [],
+  claims = [],
+  findings = [],
+  decisions = [],
+  reports = null
+} = {}) {
+  const evidenceList = Array.isArray(evidenceCards) ? evidenceCards : [];
+  const claimList = Array.isArray(claims) ? claims : [];
+  const findingList = Array.isArray(findings) ? findings : [];
+  const decisionList = Array.isArray(decisions) ? decisions : [];
+
+  const evidenceByCategory = fixedCounts(CATEGORIES, countBy(evidenceList, 'category'));
+  const claimVerification = fixedCounts(
+    ['supported', 'weak', 'needs_evidence', 'unsupported', 'contradicted', 'not_checked'],
+    countBy(claimList, 'verification')
+  );
+  const findingStatus = countBy(findingList, 'status');
+  const findingSeverity = countBy(findingList, 'severity');
+  const decisionAction = countBy(decisionList, 'action');
+
+  const replay = reports?.replay && typeof reports.replay === 'object'
+    ? JSON.parse(JSON.stringify(reports.replay))
+    : { status: 'not_checked', mode: 'not_executed', note: '未提供回放校验结果' };
+  const replayStatusLabel = replay.status === 'consistent'
+    ? '回放一致'
+    : (replay.status === 'inconsistent' ? '回放不一致' : (replay.status === 'failed' ? '回放失败' : '未回放'));
+
+  return {
+    evidenceCount: evidenceList.length,
+    evidenceByCategory,
+    claimCount: claimList.length,
+    claimVerification,
+    findings: {
+      total: findingList.length,
+      open: findingStatus.open ?? 0,
+      resolved: findingStatus.resolved ?? 0,
+      overridden: findingStatus.overridden ?? 0,
+      dismissedWithReason: findingStatus.dismissed_with_reason ?? 0,
+      bySeverity: fixedCounts(['blocker', 'major', 'minor'], findingSeverity)
+    },
+    decisionsCount: decisionList.length,
+    decisionsByAction: fixedCounts(['accept_fix', 'edit', 'override', 'request_more'], decisionAction),
+    verificationLevel: VERIFICATION_LEVEL,
+    verificationLevelLabel: VERIFICATION_LEVEL_LABEL,
+    verificationLevelNote: VERIFICATION_LEVEL_NOTE,
+    l3l4: 'not_done',
+    checks: {
+      session: reports?.session?.status ?? 'unknown',
+      claims: reports?.claims?.status ?? 'unknown',
+      provenance: reports?.provenance?.status ?? 'unknown',
+      analysis: reports?.analysis?.status ?? 'unknown'
+    },
+    replay,
+    replayStatus: replay.status,
+    replayStatusLabel
+  };
+}
+
+return { VERIFICATION_LEVEL, VERIFICATION_LEVEL_LABEL, VERIFICATION_LEVEL_NOTE, escapeXml, buildDossierCharts, buildEvidenceSourceTable, buildVerificationSummary };
 };
 __require("src/ui/app.js");
 })();
