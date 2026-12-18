@@ -707,8 +707,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 316947;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:234503a14f7c39b1';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 661174;
-const T18B_RELEASE_SHA = '037ae2525e03e694c0314e0185ed9e672512f970c4995e4c89c5828ab72a1697';
+const T18B_RELEASE_BYTES = 661329;
+const T18B_RELEASE_SHA = '2123ec22c119f3b230af345358e6b983d02ec71bb0dfcac5e077f9886c3b35eb';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -747,7 +747,7 @@ function t19aPreviewCaptureExpr(rootSel) {
       headings: Array.from(root.querySelectorAll('.dp-section-title')).map((x) => x.textContent.trim()),
       lead: root.querySelector('.dp-lead')?.textContent.trim() || '',
       charts, items,
-      sources: { count: rows.length, rows, labels, thScopes: Array.from(table?.querySelectorAll('thead th') || []).map((th) => th.getAttribute('scope')), tableAria: table?.getAttribute('aria-label') || '', wrap: wrap ? { tabindex: wrap.getAttribute('tabindex'), role: wrap.getAttribute('role'), aria: wrap.getAttribute('aria-label') || '', focusable: wrap.tabIndex === 0, fits: (() => { const r2 = wrap.getBoundingClientRect(); return r2.width > 0 && r2.left >= -1 && r2.right <= innerWidth + 1; })() } : null },
+      sources: { count: rows.length, rows, labels, thScopes: Array.from(table?.querySelectorAll('thead th') || []).map((th) => th.getAttribute('scope')), tableAria: table?.getAttribute('aria-label') || '', wrap: wrap ? { attrs: Array.from(wrap.attributes).map((a) => a.name), tabindex: wrap.getAttribute('tabindex'), role: wrap.getAttribute('role'), aria: wrap.getAttribute('aria-label') || '', focusable: wrap.tabIndex === 0, hasScrollCopy: /可滚动查看/.test(wrap.outerHTML), fits: (() => { const r2 = wrap.getBoundingClientRect(); return r2.width > 0 && r2.left >= -1 && r2.right <= innerWidth + 1; })() } : null },
       rootTech,
       links: root.querySelectorAll('a').length, hrefs: root.querySelectorAll('[href]').length, scripts: root.querySelectorAll('script').length, imgs: root.querySelectorAll('img').length,
       rectFits: r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1,
@@ -996,6 +996,7 @@ try {
         composerOverlap: overlap(r, cr),
         modalButtonOverlap: btns.reduce((acc, b) => acc + overlap(r, b), 0),
         modalOverlap: overlap(r, modalRect),
+        gap: modalRect ? Number((modalRect.top - r.bottom).toFixed(2)) : null,
         modal: (() => { const m = document.getElementById('exportModal'); return m ? !m.hidden : false; })()
       };
     })()`);
@@ -1961,8 +1962,10 @@ try {
     t19aModalPreview.sources.labels.join('|') === '证据|类别|引文|原文定位|哈希|来源 / 许可|局限' &&
     t19aModalPreview.sources.thScopes.length === 7 && t19aModalPreview.sources.thScopes.every((s) => s === 'col') &&
     t19aModalPreview.sources.tableAria === '证据来源表' &&
-    t19aModalPreview.sources.wrap && t19aModalPreview.sources.wrap.tabindex === '0' && t19aModalPreview.sources.wrap.role === 'region' &&
-    /证据来源表/.test(t19aModalPreview.sources.wrap.aria) && t19aModalPreview.sources.wrap.focusable && t19aModalPreview.sources.wrap.fits;
+    t19aModalPreview.sources.wrap && t19aModalPreview.sources.wrap.tabindex === null && t19aModalPreview.sources.wrap.role === null &&
+    t19aModalPreview.sources.wrap.aria === '' && t19aModalPreview.sources.wrap.focusable === false &&
+    t19aModalPreview.sources.wrap.hasScrollCopy === false && t19aModalPreview.sources.wrap.attrs.every((a) => a === 'class') &&
+    t19aModalPreview.sources.wrap.fits;
   const t19aVisibleForbidden = T19_FORBIDDEN_VISIBLE.filter((tok) => t19aModalPreview.visibleText.includes(tok));
   const t19aRootTech = t19aModalPreview.rootTech?.[0];
   const t19aNoVisibleInternalEnums = t19aVisibleForbidden.length === 0 &&
@@ -2816,7 +2819,7 @@ try {
   const t19a320Ok = t19a320Preview.missing === false && t19a320Preview.sectionAria === '研究档案预览' &&
     t19a320Preview.charts?.length === 2 && t19a320Preview.charts.every((c) => c.role === 'group' && c.aria.startsWith('图表：') && c.svgRole === 'img' && c.svgAria.length > 0 && c.svgHasTitle && c.svgHasDesc && c.scroll && c.scroll.tabindex === '0' && c.scroll.role === 'region' && /可横向滚动查看/.test(c.scroll.aria) && c.scroll.focusable && c.scroll.fits && c.scroll.scrollW > c.scroll.clientW) &&
     t19a320Preview.sources?.count === 5 && t19a320Preview.sources.thScopes.length === 7 && t19a320Preview.sources.thScopes.every((s) => s === 'col') &&
-    t19a320Preview.sources.tableAria === '证据来源表' && t19a320Preview.sources.wrap && t19a320Preview.sources.wrap.tabindex === '0' && t19a320Preview.sources.wrap.role === 'region' && /证据来源表/.test(t19a320Preview.sources.wrap.aria) && t19a320Preview.sources.wrap.focusable && t19a320Preview.sources.wrap.fits &&
+    t19a320Preview.sources.tableAria === '证据来源表' && t19a320Preview.sources.wrap && t19a320Preview.sources.wrap.tabindex === null && t19a320Preview.sources.wrap.role === null && t19a320Preview.sources.wrap.aria === '' && t19a320Preview.sources.wrap.focusable === false && t19a320Preview.sources.wrap.hasScrollCopy === false && t19a320Preview.sources.wrap.attrs.every((a) => a === 'class') && t19a320Preview.sources.wrap.fits &&
     t19a320Preview.links === 0 && t19a320Preview.hrefs === 0 && t19a320Preview.scripts === 0 && t19a320Preview.imgs === 0 &&
     t19a320Preview.rectFits && t19a320Preview.overflowDoc <= 0 && t19a320Preview.overflowBody <= 0 && t19a320Preview.modalOverflow <= 0 && t19a320FocusOk;
   check('T19A.browser-320-preview-accessible-responsive-keyboard', t19a320Ok,
@@ -2836,7 +2839,7 @@ try {
     toast320Modal.role === 'status' && toast320Modal.live === 'polite' &&
     toast320Modal.text === '已导出 Markdown 档案' && toast320Modal.pointerEvents === 'none' &&
     toast320Modal.centerDelta <= 1.5 && toast320Modal.modalButtonOverlap === 0 && toast320Modal.modalOverlap === 0 && toast320Modal.composerOverlap === 0 &&
-    toast320Modal.rect.top >= 0 && toast320Modal.rect.bottom <= 640,
+    toast320Modal.gap >= 8 && toast320Modal.rect.top >= 0 && toast320Modal.rect.bottom <= 640,
     toast320Modal);
   // W-G1-06：展开预览 → 限高 min(180px,28vh)=179.2px 内部滚动、可聚焦
   await click('#btnTogglePreview'); await sleep(120);

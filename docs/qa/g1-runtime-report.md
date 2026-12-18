@@ -1729,3 +1729,49 @@ art-dossier-v1: fnv1a64:234503a14f7c39b1
 
 - **最终 findings：0 blocker / 0 major / 0 minor 开放**；红队侧通过，可交负责人合并 PR #57/#58 与红队复验分支；红队不签核 G1 Gate。
 - **限制不变**：Edge 本环境不可用，未运行、未编造；未收到负责人本地 Edge 结果；未做读屏器/真人验收；自动检查通过不等于用户可用或无障碍合规；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**。
+
+## 24. T-20B QA 记录与应用内视觉自检（PR #60 head `ce3cb25`）
+
+> 日期：2026-12-18  
+> 对象：PR #60 `fix/t-20a-ui-minors` head **`ce3cb254d39f64d9f145f3f4b7087d384321bcdb`**（父 `af32f5c`）；release **661,170 B / `d63feaace86c6cef348b5528b2ded4005a7fbdaf84d73feba80f70a7ac1e5a56`**（`build.mjs` 重建一致）。  
+> 红队只写 `tests/redteam/` 与 `docs/qa/`（新增 `tests/redteam/t20b-visual-selftest.mjs`、`docs/qa/t20b-qa-visual.md`；更新 `g1-ui-chrome.redteam.mjs` 与 `t19c-internal-selftest.mjs` 受影响断言）；产品代码 0 改动。详见 `docs/qa/t20b-qa-visual.md`。  
+> **Edge 记录（按负责人来源）**：**负责人 Windows 本地补测，非 Agent Team 沙箱环境，团队环境未复现**——负责人本机 Windows Edge 158 补测 `release_smoke` 58/58、红队 386/386；团队环境（Linux 容器 Chrome 157）未运行 Edge、未编造，原始日志/截图未随任务传入。  
+> 口径：T-20B 为**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**。
+
+### 24.1 回归与视觉自检结果（`ce3cb25`）
+
+| 项 | 实测 | 结果 |
+|---|---|---|
+| **386 项 Chrome 套件** | release 断言更新为 661170/`d63feaac…e5a56`；来源表容器按 T-20A 新契约断言无 `tabindex`/`role`/`aria-label`、不可聚焦、无「可滚动查看」、不进 Tab 顺序；表格 aria/th scope 与图表滚动区语义保留；`node tests/redteam/g1-ui-chrome.redteam.mjs` **386/386，退出码 0** | **全绿** |
+| **T-19C 12 案例** | `node tests/redteam/t19c-internal-selftest.mjs` **12/12 PASS，退出码 0，nodeOk=true** | **全绿** |
+| **Node / smoke / 其他** | Node **217/217**；`release_smoke` **58/58**；`t18c-internal-selftest` **12/12**；`g1-findings-repro` **15/15**；`check`/`privacy` 通过（filesScanned 135，0 命中） | **通过** |
+| **T-20A 三个 minor** | minor1 导出 Toast 避让（top 4px、gap 26px、0 重叠）、minor2 工作台标题字号（artifact h3 13 / preview h4 13 / 分区 h5 13，弹窗 h2 16 / 预览 h3 14）、minor3 来源表容器移除无效焦点/文案（无属性、不可聚焦、不可滚动、无「可滚动查看」，表格语义与图表滚动保留）均 **关闭（verified）** | **全部关闭** |
+| **视觉自检（1440/1366/640/320）** | `node tests/redteam/t20b-visual-selftest.mjs`：4/4 视口溢出/裁切 0、字号扫描 0 越界、焦点 8/9 步可见 solid 2px、对比度最低 5.20:1（0 违规）、7 个边界状态通过、0 外链/报错/存储；**仅 1 项 P2 开放（F-T20-01）**，脚本退出码 1 | **1 P2 开放** |
+
+### 24.2 Findings（T-20B）
+
+| ID | 级别 | 状态 | 摘要/位置 |
+|---|---|---|---|
+| F-T20-01 | **P2** | **开放（不改产品代码）** | 快速画像导出 Toast 与快速画像弹窗内容重叠（1440/1366/640/320 均复现，gap -35.66/-35.24/-48.92/-95.7，重叠 ~6936.5/8320 px²）；`src/ui/styles.css:757-762,868,905,1015`（仅 `:707` 导出弹窗有避让规则）、`src/ui/template.html:115-116`、`src/ui/app.js:2731-2738`；指针 none、2.6s 自动消失、不遮挡按钮，按演示细节定 P2；建议为 `#newModal:not([hidden]) ~ .toast` 增加避让并补测试。 |
+| — | P0/P1 | — | **0 P0 / 0 P1** |
+
+- **口径不变**：T-20B 为内部自测（非真人测试）；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；Edge 记录仅按负责人本地来源，团队环境未复现。
+
+## 25. T-20B 最终复验 R2（PR #60 head `33491f7` · F-T20-01 关闭 verified）
+
+> 日期：2026-12-18  
+> 对象：PR #60 `fix/t-20a-ui-minors` head **`33491f7a736464a0b4a519e7d96e174866c59e31`**（父 `ce3cb25`）；release **661,329 B / `2123ec22c119f3b230af345358e6b983d02ec71bb0dfcac5e077f9886c3b35eb`**（`build.mjs` 重建一致）。  
+> 修复：`src/ui/styles.css:708-710` 为 `#newModal` 增加与 `#exportModal` 同构的 Toast 避让（`padding-top:32px`、`.modal margin-top:32px;max-height:calc(100vh - 72px)`、`#newModal:not([hidden]) ~ .toast{top:4px}`）；`release_smoke` 58→59，Node 217→218。  
+> 红队只改 `g1-ui-chrome.redteam.mjs` 的 release 常量 2 行与 `docs/qa/`；386 项断言与视觉自检阈值未删改/未弱化；产品代码 0 改动。详见 `docs/qa/t20b-qa-visual.md` §8。
+
+| 项 | 实测（`33491f7`） | 结果 |
+|---|---|---|
+| **386 项 Chrome 套件** | release 常量更新为 661329/`2123ec22…c3b35eb`；`node tests/redteam/g1-ui-chrome.redteam.mjs` **386/386，退出码 0** | **全绿** |
+| **T-19C 12 案例** | `node tests/redteam/t19c-internal-selftest.mjs` **12/12 PASS，退出码 0，nodeOk=true** | **全绿** |
+| **视觉自检 4 视口** | `node tests/redteam/t20b-visual-selftest.mjs` **4/4 PASS，退出码 0，findings []**；溢出/裁切 0、字号 0 越界、对比度最低 5.20:1、7 异常状态通过、0 外链/报错/存储/模型调用；`t20aMinors` 仍全 true | **全绿** |
+| **Node / smoke / 其他** | Node **218/218**；`release_smoke` **59/59**；`t18c` **12/12**；`g1-findings-repro` **15/15**；`check`/`privacy` 通过（filesScanned 135，0 命中） | **通过** |
+| **F-T20-01** | **关闭（verified）**：4 视口 Toast `top=4px`、gap **26.68 / 26.68 / 26.34 / 9.18px**（均 ≥8）、`overlapModal/Head/Buttons=0`、`role=status/live=polite/pointer-events=none`；无新回归 | **关闭** |
+| **Findings** | P0 = 0 / P1 = 0 / P2 开放 = 0（F-T20-01 已关闭；T-20A minor1/2/3 仍关闭） | **0 开放** |
+
+- **Edge 记录（保留，按负责人来源）**：**负责人 Windows 本地补测，非 Agent Team 沙箱环境，团队环境未复现**——负责人报告 Windows Edge 158 `release_smoke` 58/58、红队 386/386（其测试时 PR #60 口径）；本次 `33491f7` 未收到负责人新的 Edge 结果，团队环境无 Edge（`edge.available=false`），未在 Edge 运行、未编造。
+- **口径不变**：T-20B R2 为**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动检查全绿不等于用户可用/无障碍合规。
