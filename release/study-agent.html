@@ -81,7 +81,9 @@
   .brand{display:flex;align-items:center;gap:8px;padding:4px 4px 12px}
   .brand-mark{width:24px;height:24px;color:var(--brand-ink);display:block;flex:none}
   .brand-mark svg{display:block;width:100%;height:100%}
-  .brand-text{min-width:0}
+  .brand-text{min-width:0;flex:1}
+  .side-close{display:none;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:6px;color:var(--text-2);flex:none}
+  .side-close:hover{background:var(--surface-3)}
   .brand-row{display:flex;align-items:center;gap:4px;min-width:0}
   .brand-name{font-size:14px;font-weight:700;letter-spacing:-.02em;line-height:1.2;white-space:nowrap}
   .brand-badge{font-size:7.5px;font-weight:700;letter-spacing:.08em;line-height:1.3;border:1px solid currentColor;border-radius:2px;padding:0 4px;color:var(--text-2);flex:none;transform:translateY(-1px)}
@@ -838,6 +840,7 @@
       transition:transform .2s ease;box-shadow:var(--shadow-md);
     }
     .sidebar.open{transform:translateX(0)}
+    .side-close{display:inline-flex}
     .workbench{
       position:fixed;right:0;top:0;bottom:0;width:min(92vw,370px);z-index:60;transform:translateX(105%);
       transition:transform .2s ease;box-shadow:var(--shadow-md);border-left:1px solid var(--border);overflow:hidden;
@@ -990,6 +993,7 @@
         <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></div>
         <div class="brand-sub">科研协作 Harness</div>
       </div>
+      <button type="button" class="side-close" id="btnSideClose" aria-label="关闭 Agent 列表与导航" title="关闭导航"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
     <button type="button" class="btn new-btn block" id="btnNew" aria-label="新建研究 · 本地数据画像（最小能力）">
       <span class="plus" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
@@ -1007,7 +1011,7 @@
 
   <div class="center" id="center">
     <header class="topbar">
-      <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+      <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
       <div class="title-wrap">
         <h1 id="taskTitle">Study Agent</h1>
         <p class="task-meta" id="taskMeta"></p>
@@ -1287,6 +1291,9 @@ const view = {
   selectedArtifact: null,
   expandedFinding: null,
   gateForm: null,
+  gateFormTrigger: null,
+  mobileWbReturnFocus: null,
+  mobileAgentsReturnFocus: null,
   blockerIntroShown: false,
   mobileSummaryOpen: false,
   exportPreviewOpen: false,
@@ -2373,19 +2380,20 @@ function gateDecisionColumnHTML() {
     const isOverride = f.status === 'overridden' || decision?.action === 'override';
     const claimText = plainTechText(claim?.text || '—');
     const claimLine = `<p class="gd-claim"><strong>涉及主张：</strong>${esc(claimText)}</p>`;
+    const actionCtx = `${cat}${f.claimId ? `（${f.claimId}）` : ''}`;
     let body = '';
     if (isOpenBlocker) {
       body += `<div class="f-actions">` +
-        `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}">接受修改</button>` +
-        `<button type="button" class="btn sm" data-gate-action="rewrite" data-finding="${esc(f.id)}">手动改写</button>` +
-        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}">带理由忽略</button>` +
+        `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}" aria-label="${esc(`接受修改：${actionCtx}`)}">接受修改</button>` +
+        `<button type="button" class="btn sm" data-gate-action="rewrite" data-finding="${esc(f.id)}" aria-label="${esc(`手动改写：${actionCtx}`)}">手动改写</button>` +
+        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}" aria-label="${esc(`带理由忽略：${actionCtx}`)}">带理由忽略</button>` +
         `</div>`;
       if (view.gateForm && view.gateForm.findingId === f.id) {
         const mode = view.gateForm.mode;
         const isRewrite = mode === 'rewrite';
         body += `<div class="f-form" id="gateForm">` +
           `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '忽略理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
-          `<textarea id="gateText" spellcheck="false" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
+          `<textarea id="gateText" spellcheck="false" aria-describedby="gateHint" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
           `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖不等同于系统通过。'}</span>` +
           `<span class="f-form-btns"><button type="button" class="btn sm" data-gate-cancel="1">取消</button>` +
           `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认忽略'}</button></span></div>` +
@@ -2731,6 +2739,7 @@ function renderWorkbench() {
       : view.wbTab === 'gate' ? gatePanelHTML()
         : tracePanelHTML();
   panel.scrollTop = 0;
+  setDrawerTabOrder($('#workbench'), !isMobile() ? view.wbOpen : view.mobileWbOpen);
 }
 
 function artifactsPanelHTML(items) {
@@ -3148,6 +3157,100 @@ function syncGateClaimFolding() {
   });
 }
 
+const savedDrawerTabIndex = new WeakMap();
+
+function isVisibleFocusable(el) {
+  if (!el || el.disabled) return false;
+  if (el.hidden || el.closest('[hidden]') || el.closest('[inert]')) return false;
+  const st = getComputedStyle(el);
+  if (st.display === 'none' || st.visibility === 'hidden') return false;
+  return el.getClientRects().length > 0;
+}
+
+function getFocusable(container) {
+  if (!container) return [];
+  return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])', container)
+    .filter(isVisibleFocusable);
+}
+
+function trapTabKey(container, e) {
+  const focusables = getFocusable(container);
+  if (focusables.length === 0) {
+    e.preventDefault();
+    return;
+  }
+  const first = focusables[0];
+  const last = focusables[focusables.length - 1];
+  const idx = focusables.indexOf(document.activeElement);
+  let nextIdx;
+  if (idx === -1) nextIdx = e.shiftKey ? focusables.length - 1 : 0;
+  else if (e.shiftKey) nextIdx = idx === 0 ? focusables.length - 1 : idx - 1;
+  else nextIdx = idx === focusables.length - 1 ? 0 : idx + 1;
+  e.preventDefault();
+  focusables[nextIdx].focus();
+}
+
+function setDrawerTabOrder(container, tabbable) {
+  if (!container) return;
+  $$('a[href], button, input, select, textarea, summary, [tabindex]', container).forEach((el) => {
+    if (tabbable) {
+      if (savedDrawerTabIndex.has(el)) {
+        const orig = savedDrawerTabIndex.get(el);
+        if (orig === null) el.removeAttribute('tabindex');
+        else el.setAttribute('tabindex', orig);
+        savedDrawerTabIndex.delete(el);
+      }
+    } else if (!savedDrawerTabIndex.has(el)) {
+      savedDrawerTabIndex.set(el, el.getAttribute('tabindex'));
+      el.setAttribute('tabindex', '-1');
+    }
+  });
+}
+
+function syncDrawerAccessibility() {
+  const mobile = isMobile();
+  const sidebar = $('#sidebar');
+  const workbench = $('#workbench');
+  if (sidebar) setDrawerTabOrder(sidebar, !mobile || view.mobileAgentsOpen);
+  if (workbench) setDrawerTabOrder(workbench, !mobile ? view.wbOpen : view.mobileWbOpen);
+  const menuBtn = $('#btnMobileAgents');
+  if (menuBtn) {
+    const agentsOpen = mobile && view.mobileAgentsOpen;
+    menuBtn.setAttribute('aria-expanded', String(agentsOpen));
+    menuBtn.setAttribute('aria-label', agentsOpen ? '关闭 Agent 列表与导航' : '打开 Agent 列表与导航');
+  }
+}
+
+function focusInDrawer(container, preferred) {
+  if (!container) return;
+  const target = preferred || getFocusable(container)[0];
+  if (target && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  }
+}
+
+function drawerTriggerCandidate(explicit, drawer, fallback) {
+  if (explicit && explicit.isConnected) return explicit;
+  const active = document.activeElement;
+  if (active && active !== document.body && active !== document.documentElement &&
+    !active.closest('#sidebar, #workbench') && (!drawer || !drawer.contains(active))) return active;
+  return fallback;
+}
+
+function restoreDrawerFocus(which) {
+  const drawer = which === 'wb' ? $('#workbench') : $('#sidebar');
+  const stored = which === 'wb' ? view.mobileWbReturnFocus : view.mobileAgentsReturnFocus;
+  const fallback = which === 'wb' ? $('#btnWbToggle') : $('#btnMobileAgents');
+  if (which === 'wb') view.mobileWbReturnFocus = null;
+  else view.mobileAgentsReturnFocus = null;
+  let target = stored && stored.isConnected && !(drawer && drawer.contains(stored)) ? stored : fallback;
+  if (target && target.closest('#sidebar') && !(isMobile() && view.mobileAgentsOpen)) target = fallback;
+  if (target && target.closest('#workbench') && !((isMobile() && view.mobileWbOpen) || (!isMobile() && view.wbOpen))) target = fallback;
+  if (target && target.isConnected && typeof target.focus === 'function') {
+    try { target.focus({ preventScroll: true }); } catch { target.focus(); }
+  }
+}
+
 function syncLayout() {
   const mobile = isMobile();
   view.lastMobile = mobile;
@@ -3161,46 +3264,93 @@ function syncLayout() {
   const active = mobile ? view.mobileWbOpen : view.wbOpen;
   toggle.setAttribute('aria-expanded', String(active));
   toggle.classList.toggle('active', active);
+  syncDrawerAccessibility();
   applyWbWidth();
 }
 
-function openMobileDrawer(kind) {
+function openMobileDrawer(kind, triggerEl) {
   if (!isMobile()) return;
-  if (kind === 'wb') { view.mobileWbOpen = true; view.mobileAgentsOpen = false; }
-  else { view.mobileAgentsOpen = true; view.mobileWbOpen = false; }
-  syncLayout();
+  if (kind === 'wb') {
+    const wasOpen = view.mobileWbOpen;
+    if (!wasOpen) view.mobileWbReturnFocus = drawerTriggerCandidate(triggerEl, $('#workbench'), $('#btnWbToggle'));
+    view.mobileWbOpen = true;
+    view.mobileAgentsOpen = false;
+    syncLayout();
+    if (!wasOpen) focusInDrawer($('#workbench'), $('#btnWbClose'));
+  } else {
+    const wasOpen = view.mobileAgentsOpen;
+    if (!wasOpen) view.mobileAgentsReturnFocus = drawerTriggerCandidate(triggerEl, $('#sidebar'), $('#btnMobileAgents'));
+    view.mobileAgentsOpen = true;
+    view.mobileWbOpen = false;
+    syncLayout();
+    if (!wasOpen) focusInDrawer($('#sidebar'), $('#btnSideClose'));
+  }
 }
 
 function closeMobileDrawers() {
+  const wasWb = view.mobileWbOpen;
+  const wasAgents = view.mobileAgentsOpen;
   view.mobileWbOpen = false;
   view.mobileAgentsOpen = false;
   syncLayout();
+  if (wasWb) restoreDrawerFocus('wb');
+  else if (wasAgents) restoreDrawerFocus('agents');
+  else {
+    view.mobileWbReturnFocus = null;
+    view.mobileAgentsReturnFocus = null;
+  }
 }
 
 function toggleWorkbench() {
   if (isMobile()) {
-    view.mobileAgentsOpen = false;
-    view.mobileWbOpen = !view.mobileWbOpen;
-  } else {
-    view.wbOpen = !view.wbOpen;
+    if (view.mobileWbOpen) {
+      view.mobileWbOpen = false;
+      view.mobileAgentsOpen = false;
+      syncLayout();
+      restoreDrawerFocus('wb');
+    } else {
+      openMobileDrawer('wb', $('#btnWbToggle'));
+    }
+    return;
   }
+  view.wbOpen = !view.wbOpen;
   syncLayout();
+  if (!view.wbOpen) {
+    const toggle = $('#btnWbToggle');
+    if (toggle) {
+      try { toggle.focus({ preventScroll: true }); } catch { toggle.focus(); }
+    }
+  }
 }
 
 function openWbForContext() {
   if (isMobile()) {
+    const wasOpen = view.mobileWbOpen;
+    if (!wasOpen) view.mobileWbReturnFocus = drawerTriggerCandidate(null, $('#workbench'), $('#btnWbToggle'));
     view.mobileAgentsOpen = false;
     view.mobileWbOpen = true;
+    syncLayout();
+    if (!wasOpen) focusInDrawer($('#workbench'), $('#btnWbClose'));
   } else {
     view.wbOpen = true;
+    syncLayout();
   }
-  syncLayout();
 }
 
 function closeWorkbench() {
-  if (isMobile()) view.mobileWbOpen = false;
-  else view.wbOpen = false;
+  if (isMobile()) {
+    const wasOpen = view.mobileWbOpen;
+    view.mobileWbOpen = false;
+    syncLayout();
+    if (wasOpen) restoreDrawerFocus('wb');
+    return;
+  }
+  view.wbOpen = false;
   syncLayout();
+  const toggle = $('#btnWbToggle');
+  if (toggle) {
+    try { toggle.focus({ preventScroll: true }); } catch { toggle.focus(); }
+  }
 }
 
 function renderAll() {
@@ -3253,6 +3403,7 @@ function enterBlocked() {
   view.expandedFinding = open.length ? open[0].id : (sortedFindings(s.findings)[0]?.id || null);
   if (open.length && open[0].claimId) view.selectedClaim = open[0].claimId;
   view.gateForm = null;
+  view.gateFormTrigger = null;
   view.mobileSummaryOpen = false;
   view.keepScroll = false;
   view.scrollToGate = true;
@@ -3349,6 +3500,7 @@ function presentRouteResult(route, q, input) {
     view.snapshot = view.runtime.snapshot();
     view.activeQuestion = '';
     view.gateForm = null;
+    view.gateFormTrigger = null;
     view.expandedFinding = null;
     view.selectedClaim = null;
     view.selectedEvidence = null;
@@ -3400,6 +3552,7 @@ function resetRunUiState(question) {
   view.runtime = createRuntime(question);
   view.snapshot = view.runtime.snapshot();
   view.gateForm = null;
+  view.gateFormTrigger = null;
   view.expandedFinding = null;
   view.selectedClaim = null;
   view.selectedEvidence = null;
@@ -3692,6 +3845,45 @@ function runReplay() {
 
 // ---------------- 人工闸门交互 ----------------
 
+function closeGateForm() {
+  const trigger = view.gateFormTrigger;
+  view.gateForm = null;
+  view.gateFormTrigger = null;
+  view.keepScroll = true;
+  renderStream();
+  if (trigger) {
+    const btn = document.querySelector(`#gateCard [data-gate-action="${trigger.action}"][data-finding="${trigger.findingId}"]`);
+    if (btn) {
+      try { btn.focus({ preventScroll: true }); } catch { btn.focus(); }
+      return;
+    }
+  }
+  const fallback = document.querySelector('#gateCard .gate-decision-item .f-actions .btn');
+  if (fallback) {
+    try { fallback.focus({ preventScroll: true }); } catch { fallback.focus(); }
+  }
+}
+
+function focusGateNext() {
+  const remaining = openBlockers();
+  if (remaining.length) {
+    const btn = document.querySelector(`#gateCard [data-decision-for="${remaining[0].id}"] [data-gate-action="accept"]`);
+    if (btn) {
+      try { btn.focus(); } catch { btn.focus(); }
+      return;
+    }
+  }
+  const finalBtn = document.querySelector('#finalizeCard [data-export]') || document.querySelector('#alertSlot [data-export]');
+  if (finalBtn) {
+    try { finalBtn.focus(); } catch { finalBtn.focus(); }
+    return;
+  }
+  const run = document.getElementById('btnRun');
+  if (run) {
+    try { run.focus(); } catch { run.focus(); }
+  }
+}
+
 function ensureGateFormVisible() {
   const stream = $('#stream');
   const form = document.getElementById('gateForm');
@@ -3731,6 +3923,7 @@ function locateGate(findingId) {
     if (open.length) view.expandedFinding = open[0].id;
   }
   view.gateForm = null;
+  view.gateFormTrigger = null;
   // 移动端跳转前自动折叠摘要（≤420px 摘要为 static，偏移 8px）
   view.mobileSummaryOpen = false;
   view.keepScroll = true;
@@ -3758,6 +3951,10 @@ function selectClaim(claimId) {
   renderAgents();
   updateClaimHighlights();
   openWbForContext();
+  const selected = document.querySelector(`#wbPanel [data-claim="${claimId}"]`);
+  if (selected) {
+    try { selected.focus({ preventScroll: true }); } catch { selected.focus(); }
+  }
 }
 
 // ---------------- 新建研究（最小本地数据画像实现） ----------------
@@ -4043,6 +4240,7 @@ function resetDemo(showMsg) {
   view.selectedArtifact = null;
   view.expandedFinding = null;
   view.gateForm = null;
+  view.gateFormTrigger = null;
   view.blockerIntroShown = false;
   view.mobileSummaryOpen = false;
   view.exportPreviewOpen = false;
@@ -4143,9 +4341,16 @@ function bindEvents() {
     if (target.hasAttribute('data-toggle-finding')) {
       const fid = target.getAttribute('data-toggle-finding');
       view.expandedFinding = view.expandedFinding === fid ? null : fid;
-      if (view.gateForm && view.gateForm.findingId !== view.expandedFinding) view.gateForm = null;
+      if (view.gateForm && view.gateForm.findingId !== view.expandedFinding) {
+        view.gateForm = null;
+        view.gateFormTrigger = null;
+      }
       view.keepScroll = true;
       renderStream();
+      const head = document.querySelector(`#gateCard .finding[data-finding="${fid}"] .finding-head`);
+      if (head) {
+        try { head.focus({ preventScroll: true }); } catch { head.focus(); }
+      }
       return;
     }
     if (target.hasAttribute('data-gate-action')) {
@@ -4160,6 +4365,7 @@ function bindEvents() {
           const next = view.runtime.applyGateDecisions([payload]);
           view.snapshot = next;
           view.gateForm = null;
+          view.gateFormTrigger = null;
           if (next.status === 'waiting_human') {
             view.uiPhase = 'waiting_human';
             const remaining = openBlockers();
@@ -4168,14 +4374,17 @@ function bindEvents() {
             view.keepScroll = true;
             renderAll();
             showToast('已接受建议修改');
+            focusGateNext();
           } else if (next.status === 'done') {
             view.uiPhase = 'ready';
             view.finalizedUi = false;
             view.expandedFinding = findingId;
             view.gateForm = null;
+            view.gateFormTrigger = null;
             view.keepScroll = false;
             renderAll();
             showToast('人工闸门已完成：阻断项已全部处理');
+            focusGateNext();
           } else if (next.status === 'failed') {
             view.uiPhase = 'failed';
             renderAll();
@@ -4188,6 +4397,7 @@ function bindEvents() {
       }
       // rewrite / ignore 打开带输入的表单
       view.gateForm = { findingId, mode: action === 'rewrite' ? 'rewrite' : 'ignore' };
+      view.gateFormTrigger = { findingId, action };
       view.expandedFinding = findingId;
       view.keepScroll = true;
       renderStream();
@@ -4200,9 +4410,7 @@ function bindEvents() {
       return;
     }
     if (target.hasAttribute('data-gate-cancel')) {
-      view.gateForm = null;
-      view.keepScroll = true;
-      renderStream();
+      closeGateForm();
       return;
     }
     if (target.hasAttribute('data-gate-confirm')) {
@@ -4221,6 +4429,7 @@ function bindEvents() {
         const next = view.runtime.applyGateDecisions([payload]);
         view.snapshot = next;
         view.gateForm = null;
+        view.gateFormTrigger = null;
         if (next.status === 'waiting_human') {
           view.uiPhase = 'waiting_human';
           const remaining = openBlockers();
@@ -4229,6 +4438,7 @@ function bindEvents() {
           view.keepScroll = true;
           renderAll();
           showToast(mode === 'rewrite' ? '已保存手动改写' : '已记录为人工覆盖（不算系统通过）');
+          focusGateNext();
         } else if (next.status === 'done') {
           view.uiPhase = 'ready';
           view.finalizedUi = false;
@@ -4236,6 +4446,7 @@ function bindEvents() {
           view.keepScroll = false;
           renderAll();
           showToast(mode === 'rewrite' ? '人工闸门已完成：人工改写生效' : '人工闸门已完成：带理由覆盖已留痕');
+          focusGateNext();
         } else if (next.status === 'failed') {
           view.uiPhase = 'failed';
           renderAll();
@@ -4262,6 +4473,10 @@ function bindEvents() {
       renderStream();
       renderAgents();
       openWbForContext();
+      const tab = document.getElementById(`wbtab-${view.wbTab}`);
+      if (tab) {
+        try { tab.focus({ preventScroll: true }); } catch { tab.focus(); }
+      }
       return;
     }
     if (target.hasAttribute('data-claim')) {
@@ -4280,15 +4495,27 @@ function bindEvents() {
     if (target.hasAttribute('data-evidence-sub')) {
       view.evidenceView = target.getAttribute('data-evidence-sub');
       renderWorkbench();
+      const sub = document.querySelector(`#wbPanel [data-evidence-sub="${view.evidenceView}"]`);
+      if (sub) {
+        try { sub.focus({ preventScroll: true }); } catch { sub.focus(); }
+      }
       return;
     }
     if (target.hasAttribute('data-artifact')) {
       view.selectedArtifact = target.getAttribute('data-artifact');
       renderWorkbench();
+      const row = document.querySelector(`#wbPanel [data-artifact="${view.selectedArtifact}"]`);
+      if (row) {
+        try { row.focus({ preventScroll: true }); } catch { row.focus(); }
+      }
       return;
     }
     if (target.hasAttribute('data-replay')) {
       runReplay();
+      const replayBtn = document.querySelector('#wbPanel [data-replay]');
+      if (replayBtn) {
+        try { replayBtn.focus({ preventScroll: true }); } catch { replayBtn.focus(); }
+      }
       return;
     }
   });
@@ -4349,35 +4576,17 @@ function bindEvents() {
         ? document.getElementById('exportModal')
         : (view.newModalOpen ? document.getElementById('newModal') : null);
       if (activeModal) {
-        const focusables = $$('button:not([disabled]), summary, [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', activeModal)
-          .filter((el) => !el.hidden && !el.closest('[hidden]') && el.getClientRects().length > 0);
-        if (focusables.length > 0) {
-          const first = focusables[0];
-          const last = focusables[focusables.length - 1];
-          const currentIndex = focusables.indexOf(document.activeElement);
-          if (currentIndex === -1) {
-            e.preventDefault();
-            (e.shiftKey ? last : first).focus();
-            return;
-          }
-          if (!e.shiftKey && document.activeElement === last) {
-            e.preventDefault();
-            first.focus();
-            return;
-          }
-          if (e.shiftKey && document.activeElement === first) {
-            e.preventDefault();
-            last.focus();
-            return;
-          }
-          if (e.shiftKey || document.activeElement !== first) {
-            const nextIndex = e.shiftKey ? currentIndex - 1 : currentIndex + 1;
-            if (nextIndex >= 0 && nextIndex < focusables.length) {
-              e.preventDefault();
-              focusables[nextIndex].focus();
-              return;
-            }
-          }
+        trapTabKey(activeModal, e);
+        return;
+      }
+      if (isMobile()) {
+        if (view.mobileWbOpen) {
+          trapTabKey($('#workbench'), e);
+          return;
+        }
+        if (view.mobileAgentsOpen) {
+          trapTabKey($('#sidebar'), e);
+          return;
         }
       }
     }
@@ -4385,12 +4594,7 @@ function bindEvents() {
       if (view.modalOpen) { closeExportModal(); return; }
       if (view.newModalOpen) { closeNewModal(); return; }
       if (isMobile() && (view.mobileWbOpen || view.mobileAgentsOpen)) { closeMobileDrawers(); return; }
-      if (view.gateForm) {
-        view.gateForm = null;
-        view.keepScroll = true;
-        renderStream();
-        return;
-      }
+      if (view.gateForm) { closeGateForm(); return; }
       return;
     }
     if (e.target && e.target.id === 'questionInput' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -4414,18 +4618,23 @@ function bindEvents() {
   $('#btnNew').addEventListener('click', (e) => openNewModal(e.currentTarget));
   $('#btnWbToggle').addEventListener('click', toggleWorkbench);
   $('#btnWbClose').addEventListener('click', closeWorkbench);
-  $('#btnMobileAgents').addEventListener('click', () => {
+  $('#btnMobileAgents').addEventListener('click', (e) => {
     if (!isMobile()) return;
     if (view.mobileAgentsOpen) closeMobileDrawers();
-    else openMobileDrawer('agents');
+    else openMobileDrawer('agents', e.currentTarget);
   });
+  $('#btnSideClose').addEventListener('click', closeMobileDrawers);
   $('#scrim').addEventListener('click', closeMobileDrawers);
 
   window.addEventListener('resize', () => {
     const nowMobile = isMobile();
+    let closedDrawer = false;
     if (nowMobile !== view.lastMobile) {
+      closedDrawer = view.mobileWbOpen || view.mobileAgentsOpen;
       view.mobileWbOpen = false;
       view.mobileAgentsOpen = false;
+      view.mobileWbReturnFocus = null;
+      view.mobileAgentsReturnFocus = null;
       view.lastMobile = nowMobile;
     }
     const nowGateNarrow = window.innerWidth <= 420;
@@ -4435,6 +4644,12 @@ function bindEvents() {
     }
     syncLayout();
     autoSizeInput();
+    if (closedDrawer && document.activeElement === document.body) {
+      const toggle = $('#btnWbToggle');
+      if (toggle) {
+        try { toggle.focus({ preventScroll: true }); } catch { toggle.focus(); }
+      }
+    }
   });
 }
 
