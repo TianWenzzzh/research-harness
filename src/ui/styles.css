@@ -90,7 +90,7 @@
   .btn.danger:hover:not(:disabled){background:var(--danger-hover);border-color:var(--danger-hover)}
   .btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
   .btn.ghost:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
-  .btn.sm{padding:4px 8px;font-size:12px}
+  .btn.sm{padding:4px 8px;font-size:12px;min-height:28px}
   .btn.block{width:100%}
   .btn:disabled{color:var(--muted);background:var(--surface-3);border-color:var(--border)}
   .btn.primary:disabled{color:var(--muted);background:#e9edf3;border-color:var(--border);box-shadow:none}
@@ -284,7 +284,9 @@
   }
 
   .stream{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0}
-  .stream-inner{width:100%;max-width:812px;margin:0 auto;padding:16px 24px 16px;display:flex;flex-direction:column;gap:16px}
+  .stream-inner{width:100%;max-width:none;margin:0 auto;padding:16px 24px 16px;display:flex;flex-direction:column;gap:16px}
+  .stream-inner > *{width:100%;max-width:764px;margin-left:auto;margin-right:auto}
+  .stream-inner > #gateCard{max-width:none}
 
   /* ---------- T-10C F-01/F-04 空态欢迎块（T-12C W-G1-04 价值先行重排；T-13 锚点 + 去嵌套机制行） ---------- */
   .welcome{
@@ -344,7 +346,7 @@
     text-align:left;white-space:normal;
   }
   .route-btn:hover:not(:disabled){background:var(--primary-soft)}
-  .route-btn.btn{border-color:var(--border-strong);color:var(--text)}
+  .route-btn.btn{border-color:var(--border-strong);color:var(--text);min-height:36px}
   .route-btn.btn:hover:not(:disabled){background:var(--surface-3)}
   .route-card .tech-details{margin-top:8px}
 
@@ -724,24 +726,35 @@
   .gate-col-head h2{font-size:14px;font-weight:700;line-height:1.4;color:var(--text)}
   .gate-col-head p{font-size:12px;line-height:1.55;color:var(--muted);margin-top:4px}
   .gate-col-body{padding:12px;display:flex;flex-direction:column;gap:12px;min-width:0}
-  .gate-claim{display:flex;flex-direction:column;gap:8px;min-width:0;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:8px;padding:12px}
+  .gate-claim{display:flex;flex-direction:column;gap:4px;min-width:0;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:8px;padding:8px}
   .gate-claim.is-blocked{border-left-color:var(--danger)}
   .gate-claim.is-overridden{border-left-color:var(--warn)}
   .gate-claim.is-resolved{border-left-color:var(--ok)}
   .gate-claim-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
   .gate-claim-text{font-size:13px;line-height:1.55;color:var(--text);word-break:break-word}
+  .gate-claim-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px;min-width:0}
+  .gate-claim-evline{font-size:12px;line-height:1.5;color:var(--text-2);word-break:break-word}
+  .gate-claim-evline strong{color:var(--text);font-weight:700}
   .gate-claim-sec{display:flex;flex-direction:column;gap:8px;min-width:0}
   .gate-sec-title{font-size:12px;font-weight:700;line-height:1.45;color:var(--text-2)}
-  .gate-ev{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px;background:var(--surface-2);border-radius:8px}
-  .gate-ev-top{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
-  .gate-ev-title{font-size:13px;font-weight:600;line-height:1.45;color:var(--text);word-break:break-word}
+  .gate-ev-details{min-width:0;background:var(--surface-2);border-radius:8px}
+  .gate-ev-summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+  .gate-ev-summary::-webkit-details-marker{display:none}
+  .gate-ev-tags{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
+  .gate-ev-title{flex:1 1 160px;min-width:0;font-size:13px;font-weight:600;line-height:1.45;color:var(--text);word-break:break-word}
+  .gate-ev-refcount{font-size:12px;font-weight:600;line-height:1.45;color:var(--text-2);background:var(--surface);border-radius:4px;padding:0 4px;white-space:nowrap}
+  .gate-ev-caret{display:inline-flex;align-items:center;color:var(--muted);margin-left:auto;flex:none;transition:transform .12s ease}
+  .gate-ev-details[open] .gate-ev-caret{transform:rotate(180deg)}
+  .gate-ev-details:not([open]) .gate-ev-body{display:none}
+  .gate-ev-body{padding:8px 12px;display:flex;flex-direction:column;gap:4px;min-width:0}
   .gate-ev-quote{margin:0;font-size:12px;line-height:1.55;color:var(--text);background:var(--surface);border-radius:6px;padding:8px;word-break:break-word;overflow-wrap:anywhere}
   .gate-field{font-size:12px;line-height:1.5;color:var(--text-2);word-break:break-word;overflow-wrap:anywhere}
   .gate-field strong{color:var(--text);font-weight:700}
   .gate-note{font-size:12px;line-height:1.5;color:var(--muted);word-break:break-word}
   .gate-empty{font-size:12px;line-height:1.55;color:var(--text-2);background:var(--surface-2);border-radius:6px;padding:8px}
+  .gate-claim .nr-item{border:0;border-radius:0;box-shadow:none;background:var(--surface-2)}
   .gate-decision-item{display:flex;flex-direction:column;gap:8px;min-width:0;padding:12px;background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--border-strong);border-radius:8px}
-  .gate-decision-item.is-override{border-left-color:var(--warn);background:var(--warn-bg);border-color:var(--warn-line)}
+  .gate-decision-item.is-override{border-color:var(--warn-line);border-left-color:var(--warn);background:var(--warn-bg)}
   .gate-decision-item.is-done{border-left-color:var(--ok)}
   .gd-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
   .gd-cat{font-size:12px;font-weight:600;line-height:1.45;color:var(--text-2)}
@@ -785,8 +798,6 @@
     .welcome-mech{padding:4px 0}
     .welcome-boundary{margin-top:12px}
     .gate-col-head{padding:8px 12px}
-    .gate-col-head p{display:none}
-    .gd-claim{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
     .composer{padding-top:4px;padding-bottom:4px}
     .finding-head{padding:4px 12px}
     .finding-body{padding:8px 12px}
@@ -870,6 +881,8 @@
     .msg > .avatar{display:none}
     .gate-rail{font-size:12px}
     .alert{flex-wrap:wrap}
+    .gate-claim-text{font-size:12px;line-height:1.5}
+    .gate-ev-title{font-size:12px;line-height:1.45}
     .welcome{padding:16px 12px;margin-top:12px}
     .welcome-anchor{width:88px;height:22px;margin-bottom:4px}
     .welcome-title{font-size:16px;margin-bottom:4px}
@@ -880,6 +893,7 @@
     .welcome-boundary{font-size:12px}
     .route-actions{flex-direction:column;align-items:stretch}
     .route-btn{width:100%;min-height:40px}
+    .route-btn.btn{min-height:40px}
     .review-row .tech-chip{display:none}
     .gate-fixed-bar{padding:8px 8px;gap:8px}
     .gate-fixed-bar .gfb-text{font-size:13px}

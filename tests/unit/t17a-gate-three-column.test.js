@@ -46,6 +46,9 @@ test('T-17A 审稿闸门三栏结构：桌面三栏、320 单列、列顺序 主
   assert.match(css, /@media \(max-width:1023px\)\{[\s\S]*?\.gate-board\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/, '窄屏/320px 应折叠为单列');
   assert.ok(css.includes('.gate-col{'), '缺少 .gate-col 样式');
   assert.doesNotMatch(css.match(/\.gate-col\{[^}]*\}/)[0], /border\s*:/, '三栏容器不得增加第三层边框');
+  assert.match(css, /\.stream-inner\{[^}]*max-width:\s*none/, '聊天气泡 max-width 不得再限制主舞台容器');
+  assert.match(css, /\.stream-inner\s*>\s*#gateCard\{[^}]*max-width:\s*none/, '闸门三栏需使用主栏可用宽度');
+  assert.match(css, /\.stream-inner\s*>\s*\*\{[^}]*max-width:\s*764px/, '非闸门消息保持原有聊天宽度');
 
   const { html } = buildToTemp(t);
   for (const needle of ['class="gate-board"', 'data-gate-col="claim"', 'data-gate-col="review"', 'data-gate-col="decision"', '主张与证据', 'Reviewer 审稿发现', '你的决定']) {
@@ -67,6 +70,11 @@ test('T-17A 左栏只复用现有 claims/evidence/numberRefs 真值，不写死�
   assert.ok(fn.includes('evidenceIds'), '左栏需按 claim.evidenceIds 引用证据');
   assert.ok(fn.includes('cardSummaryHTML') || fn.includes('card.quote'), '左栏需展示证据卡引文');
   assert.ok(fn.includes('plainTechText(c.text)'), '左栏主张文本需走显示层降噪');
+  assert.ok(fn.includes('class="gate-ev-details"'), '左栏证据卡需默认折叠为 details');
+  assert.ok(fn.includes('条主张引用'), '左栏证据卡需标注被几条主张引用');
+  assert.ok(fn.includes('referencedClaimsForEvidence('), '引用数需来自现有主张真值');
+  assert.ok(fn.includes('seenEvidence') && fn.includes('new Set()'), '左栏同一 evidence id 只渲染一次');
+  assert.ok(fn.includes('gate-ev-summary') && fn.includes('gate-ev-body'), '证据卡需保留摘要与展开体');
   // 不写死任何内置演示 ID / 数值 / 假证据
   for (const fake of ['clm-011', 'clm-012', 'fnd-003', 'ev-004', 'ev-005', 'n=395']) {
     assert.equal(fn.includes(fake), false, `左栏不得写死演示数据：${fake}`);
@@ -87,6 +95,10 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.ok(dec.includes('id="gateForm"') && dec.includes('id="gateText"') && dec.includes('id="gateConfirm"'), '右栏需保留人工闸门表单 ID');
   assert.ok(dec.includes("mode === 'rewrite'") || dec.includes('gateForm.mode'), '右栏需保留改写/覆盖两种表单模式');
   assert.ok(dec.includes('人工覆盖') && dec.includes('不算系统通过'), '右栏需明确人工覆盖不算系统通过');
+  assert.ok(dec.includes('人工覆盖，不算系统通过'), 'override 结论标点统一为「人工覆盖，不算系统通过」');
+  assert.equal(dec.includes('人工覆盖（不算系统通过）'), false, '决定区不得混用括号标点的 override 结论');
+  assert.equal(dec.includes('truncate('), false, '决定区涉及主张不得截断关键信息');
+  assert.ok(dec.includes('plainTechText(claim?.text'), '决定区需保留完整主张文本');
   assert.ok(dec.includes('action: \'override\'') || app.includes("action: 'override'"), 'override 契约动作保留');
 
   // findingBlockHTML 保留中栏 finding 展开体（消息/建议/证据依据/涉及主张/技术详情）与 data-* 契约
@@ -112,8 +124,23 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.ok(bind.includes("action: 'override'"), 'override 映射保留');
   assert.ok(bind.includes("if (!text) { showToast('内容不能为空'); return; }"), '空内容/空理由校验保留');
 
+  const css = stripComments(read('src/ui/styles.css'));
+  const overrideRule = css.match(/\.gate-decision-item\.is-override\{([^}]*)\}/);
+  assert.ok(overrideRule, '缺少 .gate-decision-item.is-override 规则');
+  assert.match(overrideRule[1], /border-left-color:\s*var\(--warn\)/, 'override 左色条需为警告琥珀');
+  assert.ok(overrideRule[1].lastIndexOf('border-left-color') > overrideRule[1].indexOf('border-color'), 'border-left-color 需写在 border-color 简写之后');
+  assert.match(css, /\.btn\.sm\{[^}]*min-height:\s*28px/, 'T-13 小号按钮 min-height 需为 28px');
+  const nrRule = css.match(/\.gate-claim \.nr-item\{([^}]*)\}/);
+  assert.ok(nrRule, '缺少 .gate-claim .nr-item 去边框规则');
+  assert.match(nrRule[1], /border:\s*0/, '闸门左栏 nr-item 不得有边框');
+  assert.match(nrRule[1], /border-radius:\s*0/, '闸门左栏 nr-item 不得有圆角');
+  assert.match(nrRule[1], /box-shadow:\s*none/, '闸门左栏 nr-item 不得有阴影');
+  assert.match(nrRule[1], /background:\s*var\(--surface-2\)/, '闸门左栏 nr-item 保留 surface-2 背景');
+  assert.equal(/\.gate-col-head p\{display:\s*none\}/.test(css), false, '1366 紧凑模式不得隐藏列头说明');
+  assert.equal(/\.gd-claim\{[^}]*line-clamp/.test(css), false, '决定区涉及主张不得单行截断');
+
   const { html } = buildToTemp(t);
-  for (const needle of ['人工覆盖（不算系统通过）', '写理由覆盖', '接受修改', '手动改写', '带理由忽略', '查看证据链']) {
+  for (const needle of ['人工覆盖（不算系统通过）', '写理由覆盖', '接受修改', '手动改写', '带理由忽略', '查看证据链', 'gate-ev-details', '条主张引用']) {
     assert.ok(html.includes(needle), `单文件产物缺少必要互动/语义文案：${needle}`);
   }
   assert.equal(/localStorage|sessionStorage/.test(html), false);
