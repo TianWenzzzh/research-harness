@@ -24,6 +24,10 @@
 
 > **T-18A 复验更新（2026-12-18 · `feat/t-18a-gate-polish` @ `9379c88` · PR #52）**：红队从 `9379c88` 切出 `redteam/t-18a-gate-polish`，cherry-pick T-17E 最终重建提交 `ed68f05` 纳入重建 **337 项**基线，按 T-18A 验收项新增 33 项独立断言后共 **370 项**：`g1-ui-chrome.redteam.mjs` **370/370 全绿**（保留原 337 项不删弱）、`g1-findings-repro.mjs` **15/15**、Node 测试 **182/182**（含 T-18A 4 项单测）、`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 119，0 命中）、`release_smoke.mjs` **48/48**、`build.mjs` 重建 **588,191 bytes / SHA-256 `bc424cf2ed55088a0645c5564432d78c8aa188c48a8dd74cdad367bf7c027e64`** 与提交 `9379c88` 一致。**旧 290 项脚本异常已复现并定位**：工程所跑为 `main@0c14a11` 的 `tests/redteam/g1-ui-chrome.redteam.mjs`（3163 行 / 290 项，sha256 `c7ccad12…c442`），与重建 337 项（现 370 项）版本不一致；旧脚本对 main release 为 **284/290**、对 T-18A release 为 **285/290**，5 项失败均为 T-17A 三栏改造后的过期断言（非产品回归），已在本次同步更新、不另立任务；详见 **§17**。**本轮 findings：0 blocker / 0 major / 0 minor**（1 条非阻断观察见 §17.4）。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-18B 复验更新（2026-12-18 · `feat/t-18b-dossier-export` @ `761cf36` · PR #54）**：红队从 PR head 切出 `redteam/t-18b-dossier`（基线 main `0ec0a16`），保留全部旧 370 项断言并新增 **9 项 `T18B.*`** 独立断言，共 **379 项**：`g1-ui-chrome.redteam.mjs` **379/379 全绿**、`g1-findings-repro.mjs` **15/15**、Node 测试 **188/188**（含 T-18B 6 项单测）、`check.mjs`/`privacy_scan.mjs` 通过（0 命中）、`release_smoke.mjs` **48/48**、`build.mjs` 重建 **617,437 bytes / SHA-256 `bccd04d599580a5e2505f0165956c87f8c8641a9d54d0c5b584cf185fde804dd`** 与 PR `761cf36` 一致。独立复算真实 `student-mat.csv`（395 行，SHA-256 `e47f9ee2…ec80`）Pearson 相关 15 行与分组均值 14 行并与 SVG 逐值/条形比例一致；固定时钟双次导出与工程对照值完全一致（dossier `1820cdd3…0d84` / 47,810 B；run-bundle `7e11273e…3d5d` / 316,947 B；`art-dossier-v1` `fnv1a64:234503a14f7c39b1`）；验证摘要/证据来源表与真实运行及证据模型一致且通过 G3+5 与 N=100 反写死；`docs/contracts.md` 未改，第 1–9 节归一化后与 main 基线哈希一致（仅第 9 节 `art-dossier-v1` 哈希行随扩展 payload 更新属预期）。**T-18B findings：0 blocker / 0 major / 0 minor**（1 条非阻断观察见 §18.4）；详见 **§18**。
+
+> **T-18C 内部自测（2026-12-18 · 同一 head `761cf36` · 非真人测试）**：新增 `tests/redteam/t18c-internal-selftest.mjs`，真实 **Chrome 157.0.8103.38** 跑 12 个 case（1440/1366/640/320 × 100%/125%/150%，CDP 模拟浏览器缩放 CSS 视口+DPR）键盘主流程：核心项 **12/12 通过**（0 外链、0 console/page/log 错误、无存储写入、对比度 48 次扫描 0 违规最低 4.93:1、无横向溢出、键盘启动→闸门→接受→定稿→导出弹窗→Tab 下载→Esc 返回）；**发现 1 项 P1**（150% 缩放下 CSS 高 427px 时关闭的离屏 `#sidebar` 吞掉首个 Tab 焦点，文件/行号与复现见 `docs/qa/t18c-internal-selftest.md` §4.1；非 T-18B 引入）与 1 项 minor 观察（导出弹窗底部按钮在 320×640@125%/150% 需弹窗内滚动，键盘可达并自动滚入视口）。**Edge 在本环境不可用，未运行、未编造，已记录探针输出与复现步骤**；详见 **§19** 与 `docs/qa/t18c-internal-selftest.md`。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1490,3 +1494,103 @@ main@0c14a11 旧 290 脚本 vs T-18A release：285/290（5 fail，均为 T-17A �
 - **非阻断观察（不计入 findings，供后续参考）**：`src/ui/app.js:1272-1278` 的动作 `actionCtx` 为「类别（主张 ID）」，未包含 finding ID；当前内置语料 3 个开放 blocker 的 9 个标签唯一（`fnd-004`/`fnd-005` 同属 `clm-012` 但类别分别为「过度推断」「无依据」）。若未来数据出现同一主张、同一类别的多个开放 blocker，`aria-label` 可能重复；建议届时追加 finding ID 以保证可访问名称唯一。
 - **红队侧结论**：T-18A 分支满足任务卡验收项与 T-17E/T-15E/T-13 保留规则，**T-18A 红队复验通过**；旧 290 项脚本异常属版本不一致，已在本次同步更新，无需另立任务。
 - **口径不变**：**G1 Gate 尚未签核**（红队不签核 G1 Gate）；不要求真人测试、也未进行读屏器人工走查；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动对比度/Chrome 脚本通过不等于无障碍合规，测试全绿不等于用户可用或能拿第一。
+
+## 18. T-18B 复验记录（研究档案输出升级：内联 SVG 图表 / 验证摘要 / 证据来源表 · `feat/t-18b-dossier-export` @ `761cf36` · PR #54）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读规格/代码/产物；本轮只改 `tests/redteam/` 与 `docs/qa/`，未修改产品代码、`tests/unit/`、`design/`、`release/`）  
+> 分支：`redteam/t-18b-dossier`（从 PR #54 head `761cf36a274e3f34aa6fb308eea2fdb7d115311f` 切出；基线 main `0ec0a16c4f5935143cdf628f7c3b8ee9d26a5a63`）  
+> 验收对象：`release/study-agent.html` **617,437 bytes / SHA-256 `bccd04d599580a5e2505f0165956c87f8c8641a9d54d0c5b584cf185fde804dd`**（`build.mjs` 重建与 `761cf36` 提交一致）  
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 打开 `release/study-agent.html`）。  
+> 口径：**G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；自动检查/脚本全绿不等于用户可用或无障碍合规。
+
+### 18.1 断言结构与独立复验方法
+
+- 保留旧 **370 项**断言全部不删弱（逐项核对旧 ID 370/370 存在且 PASS），新增 **9 项 `T18B.*`**：浏览器下载导出 4 项 + Node 固定时钟/反写死/人工决定 4 项 + 工作台档案产物详情 1 项；共 **379 项**。
+- 所有图表计算均由红队脚本独立实现（自读 `src/data/uci-student-performance/student-mat.csv` 解析分号 CSV、独立算 Pearson r / 均值 / 中位数 / 样本量，不调用产品 `dossier-content.js` 的数值）；SVG 同时核对文本数值与条形宽度比例（`<rect height="14">` 宽度与数值成比例）。
+- 确定性用 Node 固定时钟 `2026-12-18T00:00:00.000Z` 两次独立运行并自行计算 SHA-256/字节数；同时用脚本内既有独立 `artifactHash`（canonical JSON + FNV-1a 64）逐产物复算。
+
+### 18.2 T-18B 要求逐项实测
+
+| 要求 | 独立实测（Redteam） | 结果 |
+|---|---|---|
+| 图表独立复算（真实 UCI CSV 395 行 → SVG 一致） | `T18B.browser-export-charts-truth-csv-recompute` + Node 固定时钟/反写死：CSV 395 行，SHA-256 `e47f9ee225e1ee6e69b7564e6dac7123e80b8486677fe111f351964cef5dec80`。相关图 15 行（除 G3 外全部数值列）：独立算得 `G2 r=0.9048679892693007 (n=395)` → SVG `r = 0.905 · n=395`；`G1 r=0.8014679320174155` → `0.801`；`failures r=-0.3604149404616501` → `-0.360`；15 行顺序按 `|r|` 降序（并列按名称）、`bundle.charts` 行值与独立计算误差 `<1e-9`、SVG 文本与条形宽度比例一致（误差 ≤0.002）。分组均值图 14 行（7 变量 ×2 组，含 `higher:yes mean=10.608 n=375`、`higher:no mean=6.8 n=20`、`school:GP 10.49/n=349` 等）：逐行独立复算 `n/均值/中位数` 一致、SVG `x.yy · n=N` 与 `变量:组` 标签齐、`axisMax=20` 且条形宽度比例一致。两图元数据 `dataCategory/category=real_public`、`sampleSize/n=395`、`missingStrategy=pairwise_complete`、`source` 含 `Cortez, P. (2008). Student Performance … UCI Machine Learning Repository. DOI: 10.24432/C5TG7T…`（无 URL）、`license=CC-BY-4.0`、`datasetPath=src/data/uci-student-performance/student-mat.csv`、`datasetSha256` 与 CSV 一致；SVG `<svg viewBox="0 0 760 …">`、`<title>`、`<desc>`、`role="img"`、`样本量 n = 395 · G3 均值 = 10.42 · 缺失处理：pairwise_complete`、`许可：CC-BY-4.0（CC BY 4.0）`、数据文件与 SHA-256 前 12 位；SVG 无 `<script>/<foreignObject>/<image>/<use>/<iframe>/@font-face/@import/url(/http(s):///Math.random/Date.now/事件属性/javascript:/href`；SVG 与图表 `data.rows` 无 `ev-004/ev-005/demo_corpus/演示语料/合成演示文本/非真实文献`；Markdown §10 原样内联两幅 SVG、标题/元数据/来源/许可且无 demo 证据内容。**反写死**：G3 全部 +5 后 `higher:yes` 均值精确 `10.608→15.608` 且新 SVG 含 `15.61 · n=375`、不含旧 `10.61 · n=375`，相关 r 独立重算仍一致；截取前 100 行后两图 `sampleSize=100`、SVG 含 `n = 100`、无 `n = 395`、G3 均值 `11.49` 与独立计算一致 | **通过** |
+| 确定性（固定时钟双次导出哈希一致；SVG 无外链/脚本/随机） | `T18B.node-fixed-clock-double-export-hashes-engineering-match`：固定时钟两次运行 `markdown` 逐字一致、`JSON.stringify(bundle,null,2)+'\n'` 逐字一致、charts/verificationSummary/evidenceSources 深相等、SVG 两次一致。**独立复算哈希与工程对照值完全一致**：dossier **47810 B / SHA-256 `1820cdd3e6310bcc24dfbbf657088798d0a4f1a51808a061e5642ca7f42a0d84`**；run-bundle **316947 B / SHA-256 `7e11273e0b953be8e8c47058ec783cba5b2a41baa2c0b298e3dd9829b883fd5d`**；`art-dossier-v1` 产物哈希 **`fnv1a64:234503a14f7c39b1`**；12 个产物独立 `artifactHash` 全部与 `artifact.hash` 及 `bundle.hashes.outputs[id]` 一致；`dossier.payload.charts/evidenceSources/verificationSummary` 与 bundle 顶层三字段一致；SVG 确定性且无外链/脚本/随机 | **通过** |
+| 验证摘要与真实运行结果一致、不硬编码 | `T18B.browser-export-verification-summary-truth`（浏览器 A 流程：override 1 + accept_fix 1 + edit 1）：`bundle.verificationSummary === dossier.payload.verificationSummary`；独立从 `bundle.evidence/claims/findings/decisions/artifacts` 重算计数逐项一致——证据 5（real_public 3 / demo_corpus 2）、主张 12（supported 9 / weak 2 / needs_evidence 1 等）、审稿发现 5（blocker 3 / major 2 / minor 0、open 2 / resolved 2 / overridden 1）、人工决定 3（accept_fix 1 / edit 1 / override 1）；`verificationLevel=L0–L2`、`L0–L2 确定性校验 + 同环境回放`、`未做 L3/L4`、`l3l4=not_done`；`checks.session/claims/provenance/analysis` 均 `pass`；`replay.status=consistent`、`mode=same_environment`、`comparedThrough=pre_finalize`、`comparedArtifacts=11 (=artifacts-1)`、`comparedEvents=54`、`comparedClaims=12`、`comparedFindings=5`、`comparedDecisions=3`、`differences=[]`；Markdown §11 逐行一致且无「L3 已做/通过」。`T18B.node-verification-summary-override-flow`：全部 override 流程（3 条）→ `overridden 3 / resolved 0 / open 2`、`override 3 / accept_fix 0`，Markdown 含 `overridden 3`/`override 3` 且不含 `accept_fix 3`/`resolved 3`，图表与默认流程完全一致。固定时钟默认流程：`resolved 3 / overridden 0 / open 2 / accept_fix 3`；G3+5 与 N=100 变体摘要均按各自 bundle 独立重算一致且 replay `consistent` | **通过** |
+| 证据来源表与证据模型一致 | `T18B.browser-export-evidence-source-table-truth`：`bundle.evidenceSources === dossier.payload.evidenceSources`，5 条顺序 `ev-004,ev-005,ev-001,ev-002,ev-003`；每条与 `bundle.evidence[i]` 及 Node 真值证据模型 `truthCards[id]` 逐字段（id/title/authors/year/category/source/quote/sourceLocator/sourceHash/sourceHashAlgorithm/sourceHashTarget/quoteType/license/relevance/limitations）一致；`categoryLabel` 正确（2 条 `演示语料`、3 条 `真实公开数据/文献`）；引文/定位/哈希（64 位十六进制、算法 `sha-256`）/局限齐全且非空；demo 来源含「演示语料」、局限含「合成/演示」；real 来源含 `UCI/Student Performance`、许可含 `CC BY 4.0`。Markdown §12 表头含 `ID/类别/引文（quote）/来源（citation）/原文定位/哈希/许可/局限`，`| ev-… |` 数据行 5 行，id/类别标签与代码/来源定位/哈希/局限/引文片段逐条出现 | **通过** |
+| 契约与回归（contracts 未改、既有字段/第 1–9 节不变、gate/路由/双入口/回放无回归） | `T18B.browser-export-existing-fields-sections-contracts` + `T18B.node-fixed-clock-sections-1-9-contracts-unchanged`：`docs/contracts.md` 在 `0ec0a16..761cf36` 无 diff，SHA-256 `cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c` 与 main 一致；固定时钟 Markdown 的第 1–9 节（切到 §10 前、仅把第 9 节独占的 `art-dossier-v1` 哈希行归一化）SHA-256 `f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30` **与 main `0ec0a16` 基线完全一致**；对照 main 基线仅 §9 `- 产物 art-dossier-v1：fnv1a64:…` 行由 `565425c920062089` 更新为 `234503a14f7c39b1`（扩展 payload 必然变化，属预期）；bundle 旧 14 个顶层字段保留 + 新 3 字段 `charts/evidenceSources/verificationSummary`（共 17）、`mission/evidence/claims/findings/decisions/limitations/provenance` 与 main 基线逐字节一致、仅 `session/events/checkpoints` 中 seq55 dossier 哈希条目与 dossier 产物 payload/hash 变化；12 个产物 id 顺序不变；Markdown 12 节标题齐全且 §9 < §10 < §11 < §12；无「研枢/占位」；旧 370 项断言（含 gate/路由/双入口/回放/导出/320/对比度/T-13/T-17/T-18A）全部保持 PASS；`T18B.browser-workbench-dossier-detail-describes-charts-summary-sources`：工作台档案产物详情包含 `2 幅内联 SVG 图表`、`验证摘要（L0–L2）`、`证据来源表` | **通过** |
+
+### 18.3 实际验收命令与输出（`redteam/t-18b-dossier` @ PR #54 `761cf36`）
+
+```text
+$ node tests/redteam/g1-findings-repro.mjs
+{ "script": "tests/redteam/g1-findings-repro.mjs", "total": 15, "passed": 15, "failed": 0, "failedIds": [] }
+退出码 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 379, "passed": 379, "failed": 0, "failedIds": [] } }
+退出码 0
+# 379 = 旧 370 项全数保留且 PASS + 新增 9 项 T18B.* PASS
+
+$ node --test tests/unit/*.test.js tests/redteam/*.test.js
+1..188
+# tests 188
+# pass 188
+# fail 0
+退出码 0
+# 182 基线 + T-18B 新增 6 项单测
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "viewports": ["1440x900", "1366x768", "320x640"],
+  "summary": { "total": 48, "passed": 48, "failed": 0 } }
+退出码 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 123, "privacyFindings": 0,
+  "dataSource": { "ok": true, "manifest": "public-samples/uci-student-performance.source.json", "filesVerified": 3, "problems": [] },
+  "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 123, "findings": [] }
+
+$ sha256sum release/study-agent.html && stat -c '%s' release/study-agent.html
+bccd04d599580a5e2505f0165956c87f8c8641a9d54d0c5b584cf185fde804dd  release/study-agent.html
+617437
+
+$ node scripts/build.mjs --out /tmp/t18b-build-check.html
+{ "ok": true, "bytes": 617437,
+  "sha256": "bccd04d599580a5e2505f0165956c87f8c8641a9d54d0c5b584cf185fde804dd" }
+# 与 PR #54 提交 761cf36 一致；红队分支仅新增/修改 tests/redteam/ 与 docs/qa/
+
+# 固定时钟哈希独立复算（Node，clock=2026-12-18T00:00:00.000Z）
+dossier:     47810 bytes  sha256 1820cdd3e6310bcc24dfbbf657088798d0a4f1a51808a061e5642ca7f42a0d84
+run-bundle:  316947 bytes sha256 7e11273e0b953be8e8c47058ec783cba5b2a41baa2c0b298e3dd9829b883fd5d
+art-dossier-v1: fnv1a64:234503a14f7c39b1
+# 与工程提供的对照值逐项一致，无 P0 哈希不符
+```
+
+- 说明：旧 370 项中本就有导出哈希/内容断言均采用独立复算（非硬编码产品哈希），因此 T-18B 变更下 **0 项旧断言失败**；未用旧断言顶替、未删弱，新增 9 项更强的 T-18B 断言。产物报告/截图在本地 `private/`（不入库）。
+- 与 main `0ec0a16` 的导出基线对比（同一固定时钟与默认决定）：`renderDossierMarkdown` 仅追加 §10–§12；第 1–9 节除 `art-dossier-v1` 哈希行外逐字不变；`bundle` 旧字段中 `mission/evidence/claims/findings/decisions/limitations/provenance` 逐字节一致，`session/events/checkpoints` 仅 dossier 哈希条目变化。
+
+### 18.4 Findings 与结论（T-18B）
+
+- **本轮 findings：0 blocker / 0 major / 0 minor（无 P0/P1）**；工程提供的三个固定时钟哈希与红队独立复算完全一致；全部 T-18B 验收项通过，gate/路由/双入口/回放/导出/320/对比度无回归。
+- **非阻断观察（不计入 findings）**：
+  1. 导出弹窗「技术详情」仍列旧 RunBundle 字段清单 `mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations`（`src/ui/app.js:2657`），未列出新增顶层 `charts/evidenceSources/verificationSummary`；工作台档案产物详情已更新（`src/ui/app.js:1588`）。属技术说明文案滞后，不影响 bundle/文件数据与导出契约。
+  2. 空数据/极小分组题目（N=100 时 `school` 只有 `GP` 一组）分组图只渲染实际存在的组，属数据驱动行为；未伪造缺失组，符合「不补造」要求。
+- **红队侧结论**：T-18B 实现满足 PR #54 验收要求，**T-18B 红队复验通过**。
+- **口径不变**：**G1 Gate 尚未签核**；未要求/未做真人测试与读屏器人工走查；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；脚本全绿不等于用户可用或无障碍合规。
+
+## 19. T-18C 内部自测（非真人测试 · 同一 head `761cf36`）
+
+> 日期：2026-12-18  
+> 性质：**内部自测（非真人测试）**；完整报告见 [`docs/qa/t18c-internal-selftest.md`](t18c-internal-selftest.md)。  
+> 脚本：`tests/redteam/t18c-internal-selftest.mjs`（真实 Chrome/CDP，支持 `CHROME_BIN` 指向 Edge）。
+
+- **Chrome 157.0.8103.38**：12 个 case（1440×900、1366×768、640×640、320×640 × 100%/125%/150%，CDP 模拟页面缩放 CSS 视口 + DPR）全部执行。**核心项 12/12 通过**：0 外链（静态属性 0，每 case 仅 1 个 file:// 请求）、0 console/page/log 错误、无存储写入/键/cookie、对比度 48 次扫描 0 违规（最低 4.93:1）、四态横向溢出 0、键盘主流程（Tab→Enter 启动、Enter 接受 3 blocker、定稿导出、Enter 弹窗、弹窗内 Tab 到 Markdown 下载并真实下载 47,715 B 含 §10–§12、Esc 返回定稿导出）全部完成。
+- **发现 1 项 P1（C1，非 T-18B 引入）**：150% 缩放下 CSS 高 427px（`640×640@150%` 与 `320×640@150%`）时，关闭的离屏 `#sidebar` 因 `overflow-y:auto` 且 `scrollHeight 490/506 > clientHeight 427` 成为可聚焦滚动区，首个 Tab 落到离屏 `aside#sidebar`（`tabIndex=-1`）而非 ☰，违反 T-18A「关闭抽屉移出 Tab 顺序」与焦点可见要求；位置 `src/ui/template.html:16`、`src/ui/styles.css:67-71,829-833`、`src/ui/app.js:2082-2097,2099-2111`；复现与建议见 `docs/qa/t18c-internal-selftest.md` §4.1。
+- **1 项 minor 观察（C2，非 P0/P1）**：`320×640@125%/150%`（CSS 256×512 / 213×427）导出弹窗底部 4 个按钮初始在视口外，需弹窗内滚动（`overflow-y:auto`）；键盘 Tab 可将焦点滚入视口并完成下载，功能不丢。详见 `docs/qa/t18c-internal-selftest.md` §4.2。
+- **Microsoft Edge：不可用，未运行、未编造**；已记录 `command -v/ls/find/dpkg/apt-cache` 探针实际输出与安装后同脚本复现步骤（`CHROME_BIN=/path/to/msedge node tests/redteam/t18c-internal-selftest.mjs --report private/t18c/edge-report.json`）。
+- **口径不变**：**G1 Gate 尚未签核**；**内部自测（非真人测试）**不能写成用户可用/无障碍合规；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**。
