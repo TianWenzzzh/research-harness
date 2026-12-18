@@ -1,16 +1,17 @@
 # T-19 设计走查 · 应用内研究档案预览（PR #57）与快速画像增强（PR #58）
 
 > 任务：T-19 设计走查（产品设计；只写 `design/`，不改代码、不改 `tests/`/`docs/`、不合并）  
-> 日期：2026-12-18  
-> 审查对象：**PR #58 `feat/t-19b-quick-profile` @ `8dbdee2143816bf54951e104758052983ac4e879`**（stacked 在 PR #57 上）；对照 **PR #57 `feat/t-19a-dossier-preview` @ `186055e081be9066f46915440602f7383a08a7b0`**；基线 `main` `bc32a078b7f8721906ce6dcd7dd83903ee0ca5b0`  
-> 产物指纹：B release `release/study-agent.html` 652,579 B，SHA-256 `b0a7ae4448c36d308c4d3e312cf9f6b71bcf05ffb613b94edfff694bb0b3f2d5`（PR #57 @ `186055e` 为 632,187 B，SHA-256 `59a7b4d55d0826e52ec893a3871d1743734377fc9c3256c7db5422550048397c`）  
+> 日期：2026-12-18（第一轮 `8dbdee2`；第二轮复验 `26904e4`）  
+> 审查对象（第一轮）：**PR #58 `feat/t-19b-quick-profile` @ `8dbdee2143816bf54951e104758052983ac4e879`**（stacked 在 PR #57 上）；对照 **PR #57 `feat/t-19a-dossier-preview` @ `186055e081be9066f46915440602f7383a08a7b0`**；基线 `main` `bc32a078b7f8721906ce6dcd7dd83903ee0ca5b0`  
+> 审查对象（第二轮复验）：**PR #58 @ `26904e4`**（修复提交 `fix(ui): address T-19 design review B-01/M-01..M-06 and minors`，父 `8dbdee2`）；release `release/study-agent.html` **659,624 B**，SHA-256 `249a30cc4efa63a48e850bfa4ad5e47d4784c1d021421721b7164f9bca862102`（与任务卡一致）  
+> 产物指纹（第一轮）：B release `release/study-agent.html` 652,579 B，SHA-256 `b0a7ae4448c36d308c4d3e312cf9f6b71bcf05ffb613b94edfff694bb0b3f2d5`（PR #57 @ `186055e` 为 632,187 B，SHA-256 `59a7b4d55d0826e52ec893a3871d1743734377fc9c3256c7db5422550048397c`）  
 > 评审依据：[c2-spec.md](c2-spec.md) v1.4（§6.2 术语降噪、§14 T-13 字阶/间距/去嵌套边框/红色预算/图标、§15 T-15 证据前台化）、[tokens.json](tokens.json) 1.4.0、[t-13-review.md](t-13-review.md) 走查口径  
-> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 加载 target 的 `release/study-agent.html`）；视口 **1440×900 / 1366×768 / 640×800 / 320×640**；另测工作台默认宽与拖到最窄 300px  
-> 口径：**本轮只做设计走查，未改 `src/`、`tests/`、`docs/`，未新增 Agent/Flow、未接云/模型、未发帖/部署/提交**；**G1 Gate 尚未签核**；**结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0**，未做真人测试、未虚构用户反馈；截图与测量仅存本地临时目录 `/tmp/t19-review/`（未入库、不随 PR 提交）；自动走查不等于无障碍合规或用户可用。
+> 环境：Linux；Node `v22.23.4`；真实 Chrome `157.0.8103.38`（headless + CDP，`file://` 加载 target 的 `release/study-agent.html`）；视口 **1440×900 / 1366×768 / 640×800 / 320×640**；另测工作台默认宽与最窄 300px（键盘 `Home` 到最小值）  
+> 口径：**本轮只做设计走查，未改 `src/`/`tests/`/`docs/`，未新增 Agent/Flow、未接云/模型、未发帖/部署/提交**；**G1 Gate 尚未签核**；**结构化 5 秒 / 60 秒 / T0–T1 仍为 0 / 0**，未做真人测试、未虚构用户反馈；截图与测量仅存本地临时目录 `/tmp/t19-review/`（第一轮）与 `/tmp/t19-review2/`（第二轮），未入库、不随 PR 提交；自动走查不等于无障碍合规或用户可用。
 
-## 0. 结论
+## 0. 第一轮结论（`8dbdee2`，保留记录）
 
-**结论：不通过，需工程修复后复验（blocker 1 / major 6 / minor 4；无已关闭项）。**
+**第一轮结论：不通过，需工程修复后复验（blocker 1 / major 6 / minor 4；无已关闭项）。**
 
 核心问题不是功能逻辑，而是**核心内容在真实视口下不可读 / 信息失真 / 违反既有视觉规则**：
 
@@ -22,9 +23,49 @@
 6. **M-05（major）**：图表 SVG 文本不换行不截断；用户 CSV 的较长字段名会**左侧被裁掉**（标签 left ≈ -157.9px）、描述/页脚**右侧被裁掉**（right ≈ 926.7px > SVG 宽），多列描述同样溢出。
 7. **M-06（major）**：快速画像提交后结果区/导出按钮/状态在 320 首屏外（状态 top 713 > 弹窗底 601），`app.js:3034` 的 `modal.scrollTop = modal.scrollHeight` 作用于不可滚动的 `#newModal` 遮罩而成为空操作；重渲染后焦点落到 `BODY`，键盘焦点丢失。T-19B 把结果拉长到 1,598–3,766px 后问题被放大（该赋值在基线已存在，本轮因长结果成为主要路径问题）。
 
-其余通过项与观察见 §2–§4；**当前不具备视觉通过/进入 G1 签核的条件**，建议优先关闭 B-01、M-01～M-06 后复验。
+其余通过项与观察见 §2–§4；**第一轮不具备视觉通过/进入 G1 签核的条件**，建议优先关闭 B-01、M-01～M-06 后复验。
 
-## 1. 发现清单
+### 0.1 第二轮复验结论（`26904e4`）
+
+**第二轮结论：通过（blocker 0 / major 0；第一轮 11 项中 8 项完全关闭、3 项部分关闭并降级为 minor 遗留；剩余 minor 4 项，均不阻塞）。**
+
+- **B-01、M-01、M-02、M-04、M-05、M-06、m-02 已关闭**；**M-03 主项已关闭**（主可见摘要/导语/报告已中文化、技术枚举折叠；残留措辞降为 R-04 minor）。
+- **部分关闭并遗留 minor**：m-01（Toast 在 320 打开导出弹窗与快速画像导出时仍与弹窗重叠 → R-01）、m-03（空态与语义层级已修，但工作台预览标题 14px 仍大于父标题 13px → R-02）、m-04（图表停靠已有效，但来源表容器变为不可滚动却保留可聚焦区域与「可滚动查看」→ R-03）。
+- **无新回归**：1440/1366/640/320 与工作台最窄 300px 文档/弹窗/面板横向溢出均为 0；对比度 0 违规（弹窗 76 节点最低 5.40:1、工作台 72 节点最低 5.40:1、快速画像 59 节点最低 5.20:1）；新焦点元素均可见 2px 主色焦点环；0 外链/0 图片/0 存储/0 console 或页面异常；全量单测 209/209、`check.mjs` 129 文件通过、`privacy_scan` 0 findings；release 指纹与任务卡一致。
+- **口径**：通过仅指视觉/交互走查通过，可用于后续红队复验/合并流程；**G1 Gate 尚未签核**，**5 秒 / 60 秒 / T0–T1 仍为 0 / 0**，不代表用户可用或无障碍合规。详细记录见 §7。
+
+**第一轮条目关闭状态总表**
+
+| 编号 | 原级别 | 第二轮状态 | 复验要点（Chrome 157 / CDP @ `26904e4`） | 遗留 |
+|---|---|---|---|---|
+| **B-01** | blocker | **已关闭** | 图表 `scale=1`，实际文字 12/16px（最小 12px）；弹窗容器 `scrollWidth 760 > clientW 480/476/156`，工作台默认 `760/191`、最窄 300px `760/143`，`scrollLeft` 实测可滚动；长字段无裁剪；四视口与 300px 工作台 0 横向溢出。 | 320/300px 横向滚动距离长（观察 O-01） |
+| **M-01** | major | **已关闭** | 来源表改块级卡片：`display:block`，每行 7 个 `data-label` 字段（证据/类别/引文/原文定位/哈希/来源·许可/局限）由 `td::before` 显示；1440 每格宽 560px、320 宽 236px，单元格横向溢出 0；首行高 253px（1440）/577px（320）；无横向滚动；Chrome AX 树保留 table/row/cell/columnheader（2/12/50/10）。 | 容器死 Tab 停靠见 R-03 |
+| **M-02** | major | **已关闭** | 工作台链：`figure.dossier-chart`(1px) → `.dossier-preview`(0px/transparent) → `.artifact-detail`(1px) = **2 层边框**；导出弹窗 chart(1px) → preview(0) → modal(1px)；快速画像 `.local-result`(1px) → `.dossier-chart`(1px) = 2 层。 | — |
+| **M-03** | major | **已关闭（主项）** | 验证摘要全部中文（真实公开/演示语料/采纳修改/运行日志：通过/未做/回放一致），导语无内部字段名，报告状态改「画像正常」；内部字段与原始枚举收进默认折叠的 `details.tech-details`（弹窗 4 个、快速画像 3 个，`open=0`；展开可读）。 | 标题「确定性内联 SVG」与运行真值英文枚举残留 → R-04 |
+| **M-04** | major | **已关闭** | 14 个数值列 CSV：描述统计表 14 行、均值图 14 根柱（aria 字段含 c1–c14、SVG 高 536px、裁剪 0），报告统计表含 c14 行；不再静默截断为 8 列。 | — |
+| **M-05** | major | **已关闭** | 长字段名标签截断为 `a_very_long_questionnai…` / `b_another_extremely_lon…`，SVG 内文本裁剪 0；描述/页脚自动折行（SVG 高 352/336）；完整字段名保留在 `<desc>`、figure `aria-label` 与 `<g><title>`，可访问。 | — |
+| **M-06** | major | **已关闭** | 提交后内部 `.modal` `scrollTop` 313/313/309/325；结果标题 top 66.5/58.5/60.5/50.4 在弹窗内并获得焦点（`#localResultTitle`，2px 主色焦点环）；正常数据 320 状态框 top 408.2 在弹窗底 624 内可见；导出按钮滚动后可点（smoke 已验）。 | 长字段/14 列时状态仍较深（观察 O-03） |
+| **m-01** | minor | **部分关闭** | 导出弹窗：1440/1366/640 Toast top 4–38 在 modal top 40 之上不重叠；320 短 Toast（下载轨迹）通过。**仍重叠**：320 打开导出弹窗的 2 行 Toast top 4 bottom 56 > modal top 40（重叠 16px）；快速画像导出 Toast 四视口（top 56/48/54/84）仍覆盖弹窗顶部。 | **R-01** |
+| **m-02** | minor | **已关闭** | 已移除 `figcaption/.dp-meta/.dp-desc`；标题/描述/来源在可见区仅 SVG 内一份（`<title>/<desc>` 供辅助技术），无 HTML 双重重复。 | — |
+| **m-03** | minor | **部分关闭** | 空态文案改为「本次运行未生成图表。」（无 `charts`）；工作台标题语义为 H3 研究档案 → H4 研究档案预览 → H5 分区。**仍存在**：H3 13px < H4 预览标题 14px，视觉字号倒置。 | **R-02** |
+| **m-04** | minor | **部分关闭** | 无效图表被过滤不渲染、不可聚焦；图表滚动区现真实可滚动，Tab 停靠有效。**仍存在**：`.dossier-table-wrap` 重排后 `scrollWidth == clientWidth`（不可滚动）但保留 `tabindex="0" role="region" aria-label="证据来源表（可滚动查看）"`，形成无效 Tab 停靠与误导名称。 | **R-03** |
+
+**第二轮剩余问题（均为 minor，非阻塞）**
+
+| 编号 | 级别 | 位置（`26904e4`） | 观察 | 建议 |
+|---|---|---|---|---|
+| **R-01** | minor | `src/ui/styles.css:701-705`；`src/ui/app.js:2738`；快速画像弹窗 `#newModal` 无对应 Toast 偏移规则 | 320 打开导出弹窗时 2 行 Toast（top 4–56）仍压住 modal 顶部 16px（modal top 40）；快速画像导出报告 Toast 在四视口仍与弹窗顶部重叠（1440 top 56–90 vs modal 54；320 top 84–136 vs modal 38.4）。 | 为 `#newModal` 增加同类 Toast 偏移/顶部留白；320 为 2 行 Toast 预留高度（如 `padding-top` 加高或 Toast 单行限宽）。 |
+| **R-02** | minor | `src/ui/styles.css:596`、`717`；`src/ui/app.js:1653,3009` | 语义层级已修，但工作台 `.artifact-detail h3` 13px 仍小于预览 `.dp-head h4` 14px（子标题视觉更大）。 | 工作台内预览标题降为 13px 或改为与父标题同级字阶。 |
+| **R-03** | minor | `src/ui/dossier-preview.js:197`；`src/ui/styles.css:736` | 来源表卡片重排后容器不再横向滚动（四视口 `scrollWidth == clientWidth`），但仍有 `tabindex="0"`、`role="region"` 与「证据来源表（可滚动查看）」名称，Tab 会停在不可操作区域。 | 移除该容器 `tabindex/role` 与「可滚动查看」文案（表格本身保留 `<table>` 语义），或改为可聚焦的语义标题。 |
+| **R-04** | minor | `src/ui/dossier-preview.js:123`；`src/ui/quick-profile.js:480`；运行真值 `src/harness/dossier-content.js` 图表页脚/证据局限（T-18B） | 两个图表分区标题仍写「确定性内联 SVG」；运行真值图表 SVG 页脚可见 `pairwise_complete`，证据局限可见 `weak/needs_evidence`（来自 T-18B 内容，非 T-19 新代码）；既有字段表类型仍为 `numeric/categorical`（T-15C 既有）。 | 下次文案整理时把标题改为「数据图表 / 画像图表」；运行真值枚举如要中文化需在真值生成层另开任务卡（同时评估导出一致性）。 |
+
+**第二轮观察（非阻塞）**
+
+- **O-01 窄屏/窄工作台横向滚动幅度**：320 弹窗图表可视 156/760px（约 20%），300px 工作台可视 143/760px（约 19%），用户需横滚约 600px 查看完整图；当前满足 B-01（12px 可读、真实滚动），建议后续加「可横向滚动」视觉提示，或为窄屏提供更紧凑的重排/放大查看入口。
+- **O-02 导出弹窗正文更长**：图表恢复自然尺寸 + 来源表卡片化后，弹窗正文滚动高 1440 为 3,452px、320 为 5,957px（底部下载按钮仍固定可见）；可考虑分区折叠。
+- **O-03 长字段/多列在 320 的纵向深度**：提交后焦点与标题已可见，但既有字段概览表（T-15C，5 列/15 行）在 320 很长，使长字段样本的状态框 top 1330、14 列样本状态框 top 1242（初始聚焦标题时在视口外）；属既有字段表布局问题，建议移动端将字段表改为少列或折叠。
+
+## 1. 第一轮发现清单（`8dbdee2`，保留）
 
 | 编号 | 级别 | 位置（B 分支文件:行号） | 期望（依据） | 实际与证据 | 建议 |
 |---|---|---|---|---|---|
@@ -169,3 +210,80 @@ Chrome/CDP 走查脚本、截图与测量 JSON 仅作本地证据（`/tmp/t19-re
 2. **Stacked 分支说明**：审查对象为 PR #58（包含 PR #57 提交）；`git diff 186055e..8dbdee2` 显示仅改动 `release/study-agent.html`、`scripts/release_smoke.mjs`、`src/ui/app.js`（移出 CSV 解析逻辑并接入优化渲染）、`src/ui/quick-profile.js`、`src/ui/styles.css`（+7 行）、`tests/unit/t19b-quick-profile.test.js`，未发现对 T-19A 预览渲染器的回退；T-19A 的发现同样适用于 PR #57 单独评审。
 3. **未验证**：未做读屏器/键盘全流程人工无障碍测试；未在真实高 DPI/移动触屏/系统字体差异下复测；未对导出 Markdown 在外部渲染器的最终排版截图；未运行部署/发帖/提交类动作。
 4. **口径提醒**：修复后需重新走查四视口并回归 §2 全部项；建议优先处理 B-01、M-01～M-06，m-01～m-04 可与工程任务卡合并处理，但不得弱化既有测试或契约断言。
+
+## 7. 第二轮复验记录（`26904e4`，2026-12-18）
+
+> 复验对象：PR #58 `feat/t-19b-quick-profile` @ `26904e4`，release **659,624 B**，SHA-256 `249a30cc4efa63a48e850bfa4ad5e47d4784c1d021421721b7164f9bca862102`。  
+> 变更范围：`git diff 8dbdee2..26904e4` 共 8 个文件（`release/study-agent.html`、`scripts/release_smoke.mjs`、`src/ui/app.js`、`src/ui/dossier-preview.js`、`src/ui/quick-profile.js`、`src/ui/styles.css` +29 行、`tests/unit/t19-design-review.test.js` 新增 208 行、`tests/unit/t19a-dossier-preview.test.js` 2 行）；未改 PR #57 契约/导出哈希。  
+> 口径：与第一轮相同；截图/测量保存在本地 `/tmp/t19-review2/`（未入库）；**G1 Gate 尚未签核，5 秒 / 60 秒 / T0–T1 仍为 0 / 0**。
+
+### 7.1 逐项修复验证
+
+**B-01（已关闭）**
+
+| 场景 | 视口 | SVG 渲染宽 | 缩放 | 实际最小字号 | 容器 scrollW / clientW | 可滚 |
+|---|---|---|---|---|---|---|
+| 导出弹窗 | 1440×900 | 760 | 1.0 | **12px**（最大 16px） | 760 / 480 | 是（`scrollLeft` 生效） |
+| 导出弹窗 | 1366×768 | 760 | 1.0 | **12px** | 760 / 480 | 是 |
+| 导出弹窗 | 640×800 | 760 | 1.0 | **12px** | 760 / 476 | 是 |
+| 导出弹窗 | 320×640 | 760 | 1.0 | **12px** | 760 / 156 | 是 |
+| 工作台（默认 348px） | 1440/1366 | 760 | 1.0 | **12px** | 760 / 191 | 是 |
+| 工作台（最窄 300px） | 1440/1366 | 760 | 1.0 | **12px** | 760 / 143 | 是 |
+| 快速画像弹窗 | 1440/1366/640/320 | 760 | 1.0 | **12px** | 760 / 454·454·450·130 | 是 |
+
+CSS 改为 `.dossier-chart-scroll svg{max-width:none;width:auto}`，容器 `overflow-x:auto`；四视口与 300px 工作台无文档/面板横向溢出。
+
+**M-01（已关闭）**：来源表 `display:block` 卡片式重排，7 个 `td[data-label]` + `td::before` 显示标签，`thead` 视觉隐藏但保留语义。1440 弹窗：表宽 584、表高 1,480、首行高 253、每格宽 560、格高 26–44px、哈希 `scrollWidth-clientWidth=0`；640 表宽 580；320 表宽 260、首行高 577、格宽 236（哈希/引文换行但不再竖排挤压）。Chrome Accessibility 树仍有 table/row/cell/columnheader 角色（2/12/50/10），标签伪元素文字 `--muted #5d6675` on white = **5.80:1**。
+
+**M-02（已关闭）**：`.dossier-preview` 改为 `border:0; background:transparent; padding:0`。工作台嵌套链 = `figure.dossier-chart`(1px) → `section.dossier-preview`(0px) → `div.artifact-detail`(1px) → `wb-panel`(0px) = **2 层边框**；导出弹窗 = chart(1px) → preview(0) → modal(1px)；快速画像 = `.local-result`(1px) → `.dossier-chart`(1px) = 2 层。
+
+**M-03（主项关闭，遗留 R-04）**：DOM 可见文本（剔除 `.tech-details`）核对：原英文枚举 `real_public / demo_corpus / accept_fix / request_more / analysis: pass / session: pass / not_done / status consistent` 均不再出现，改为「真实公开 3 · 演示语料 2 · …」「采纳修改 3」「运行日志：通过 · 主张核验：通过 · 来源溯源：通过 · 分析复算：通过」「回放一致」「同环境 · 产物 11 · 事件 54」「L3/L4：未做」；导语不再出现字段名。弹窗内 4 个、快速画像内 3 个 `details.tech-details` 默认全部关闭（`open=0`），展开后显示原始枚举与 JSON，内容可读。导出报告状态行改「画像状态：画像正常 — …」，旧 `ok` 枚举不再出现。残留：两处分区标题仍含「确定性内联 SVG」；运行真值图表页脚仍可见 `pairwise_complete`、证据局限含 `weak/needs_evidence`（T-18B 内容）→ R-04。
+
+**M-04（已关闭）**：`stats` 不再 `slice(0,8)`。14 数值列 + 1 分类列 CSV：状态「数值列 14 个」；描述统计表 14 行；均值图 14 根柱（SVG 高 536px，figure `aria-label` 字段含 c1–c14，裁剪 0）；覆盖图 12 行且仍披露「共 15 个字段，展示缺失最多的前 12 个」；`reportMarkdown` 的描述统计表含 c14 行。
+
+**M-05（已关闭）**：新增长标签宽度估算/截断（`fitLabel`）与描述/页脚折行（`wrapByWidth`）。长英/中文字段实测：均值图标签 `a_very_long_questionnai…`、`b_another_extremely_lon…`，覆盖图同；SVG 文本裁剪数 **0**（先前 left -157.9px / right 926.7px 不再复现）；SVG 高 352 / 336（描述与页脚换行）；完整字段名保留在 `<desc>`、figure `aria-label` 与每个标签 `<g><title>`；四视口图表均无越界。
+
+**M-06（已关闭）**：提交后滚动改为操作内部 `.modal` 并按结果标题定位，焦点移至 `#localResultTitle`（`tabindex="-1"`，CSS 显示 2px 主色焦点环）。实测四视口：`modal.scrollTop = 313 / 313 / 309 / 325`；标题 top `66.5 / 58.5 / 60.5 / 50.4` 在弹窗内；`activeElement.id = localResultTitle`，`outline: solid 2px rgb(29,78,216)`；正常 3 行样本在 320 状态框 top 408.2（弹窗底 624）可见；导出按钮可由 `scrollIntoView` 滚入并可见可点；关闭后焦点仍回 `#btnQuickProfile`。
+
+**m-01 / m-03 / m-04（部分关闭，见 §0.1 R-01～R-03）**：m-02 已关闭（移除 `figcaption`、`.dp-meta`、`.dp-desc`；可见区标题/描述/来源只出现于 SVG 内，`<title>/<desc>` 仅作辅助技术语义）。m-01/m-03/m-04 复验数据见 §0.1 表与 §7.2。
+
+### 7.2 无新回归核对
+
+- **布局/溢出**：1440/1366/640/320 导出弹窗、工作台、快速画像弹窗 `doc/body/模态` 横向溢出均为 0；工作台 300px 面板宽 300、图表容器 143px 可横滚、面板无溢出；导出弹窗 1440 高 844（top 40）、320 高 584（top 40），底部下载按钮仍固定可见。
+- **对比度**：可见文本节点（剔除折叠技术详情与视觉隐藏 `thead`）——导出弹窗 76 节点最低 **5.40:1**、工作台 72 节点最低 **5.40:1**、快速画像 59 节点最低 **5.20:1**，违规均为 **0**；SVG 文本 `#475569`/`#0f172a` on white 7.58/17.85:1；来源表标签 5.80:1；图形色 3.74/5.17:1（非文本 ≥3:1）。自动检查不等于无障碍合规。
+- **键盘与焦点**：图表滚动区（现真实可滚）、图表/总技术详情 `<summary>`、预览开关、导出画像报告按钮、结果标题均可聚焦且显示 `outline: solid 2px rgb(29,78,216); offset 2px`；导出弹窗 Tab 顺序为 图表滚动区 1 → 图表技术详情 → 图表滚动区 2 → 图表技术详情 → 来源表容器 → 技术详情 → 预览开关（来源表容器为唯一无效停靠，见 R-03）。
+- **空/异常状态**：空 CSV、仅表头错误仍为 `role=alert`、焦点回 `#newCsv`、清除旧结果；无数值列/单行/全缺失状态与图表同第一轮（无数值列仅覆盖图，单行无伪造标准差，全缺失显示 0/2）；长字段/14 列状态正常。
+- **安全/离线**：弹窗与快速画像内 `a[href]=0`、`img=0`、`localStorage+sessionStorage=0`、`console/page error=0`；单文件产物指纹与任务卡一致。
+- **Toast 位置（R-01）**：导出弹窗 1440/1366/640 打开时 Toast top 4、bottom 38 ≤ modal top 40（不重叠）；320 打开时 Toast 换 2 行 bottom 56 > modal top 40（重叠 16px）；快速画像导出 Toast 四视口 top 56/48/54/84，均与弹窗顶部重叠。
+
+### 7.3 本轮实际验证输出
+
+```text
+$ sha256sum release/study-agent.html          # /tmp/t19b2（26904e4）
+249a30cc4efa63a48e850bfa4ad5e47d4784c1d021421721b7164f9bca862102  release/study-agent.html
+659624 bytes
+
+$ node --test tests/unit/t19-design-review.test.js tests/unit/t19a-dossier-preview.test.js tests/unit/t19b-quick-profile.test.js
+1..17
+# pass 17
+# fail 0
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+1..209
+# pass 209
+# fail 0
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 129, "privacyFindings": 0, "problems": [] }
+
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 129, "findings": [] }
+```
+
+Chrome/CDP 第二轮脚本与截图、`measure.json` 保存在本地 `/tmp/t19-review2/`，未复制/入库；未改业务代码、未合并 PR。
+
+### 7.4 第二轮边界
+
+1. **结论边界**：第二轮结论为「视觉/交互走查通过，剩 4 项 minor 非阻塞」，不构成 G1 Gate 签核、无障碍合规或发布批准；**G1 Gate 尚未签核；5 秒 / 60 秒 / T0–T1 仍为 0 / 0**，真人测试 0。
+2. **未验证**：仅用 Chrome 157 Accessibility 树核对表语义，未做读屏器人工走查；未测试 Chrome 以外浏览器对 `display:block` 表格的辅助技术表现；未做真实触屏横向滚动手势测试；未对导出 Markdown 做外部渲染器截图。
+3. **后续建议**：优先在下一轮修 R-01/R-03（Toast 遮挡与来源表死 Tab 停靠，改动小、影响明确），R-02/R-04 可与文案整理合并；O-01～O-03 作为体验优化另排，不阻塞当前流程。
