@@ -20,6 +20,15 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+const EXPECT_RELEASE_BYTES = 665670;
+const EXPECT_RELEASE_SHA = '18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c';
+const EXPECT_DOSSIER_BYTES = 48025;
+const EXPECT_DOSSIER_SHA = '7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8';
+const EXPECT_BUNDLE_BYTES = 318018;
+const EXPECT_BUNDLE_SHA = '0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771';
+const EXPECT_QUICK_REPORT_BYTES = 15293;
+const EXPECT_QUICK_REPORT_SHA = '340f7e77948df7dedd2912cfe133e3f3eda7cf7498b1094d5ac162a25cda784b';
+const EXPECT_DOSSIER_HASH = 'fnv1a64:1dbe390fe1d3e72b';
 
 // ======================= Node 侧：独立 CSV/统计与导出审计 =======================
 
@@ -200,12 +209,21 @@ async function auditExports() {
   check('dossierNoLinksOrForbiddenClaims', mdClean);
 
   // ---- 3. 文案/字段一致性（finding 检查） ----
+  const studyCorr = analysisArt?.payload?.correlations?.studytime;
   const pEqLtLines = md.split('\n').filter((l) => l.includes('p = <'));
-  const pThresholdMismatch = corrRows.G2?.p === '< 0.0001' && /p = < 0\.001/.test(draftClaim('clm-007'));
-  check('pValueNotationConsistent', pEqLtLines.length === 0 && !pThresholdMismatch, { pEqLtLines: pEqLtLines.slice(0, 4), tableP: { G2: corrRows.G2?.p, studytime: corrRows.studytime?.p, failures: corrRows.failures?.p }, pThresholdMismatch });
+  const pTableOk = corrRows.G2?.p === '< 0.0001' && corrRows.failures?.p === '< 0.0001' && corrRows.studytime?.p === studyCorr.pValue.toFixed(4);
+  const pDraftOk = draftClaim('clm-007').includes('双侧 p < 0.0001') && draftClaim('clm-009').includes('双侧 p < 0.0001') && draftClaim('clm-008').includes(`双侧 p = ${studyCorr.pValue.toFixed(4)}`);
+  check('pValueNotationConsistent', pEqLtLines.length === 0 && !md.includes('p = <') && pTableOk && pDraftOk, { pEqLtLines: pEqLtLines.slice(0, 4), tableP: { G2: corrRows.G2?.p, studytime: corrRows.studytime?.p, failures: corrRows.failures?.p }, pTableOk, pDraftOk });
 
   const clm12 = bundle.claims.find((c) => c.id === 'clm-012');
-  const clm12Consistent = !(clm12.text.includes('没有证据卡或分析产物支持') && ((clm12.artifactIds?.length || 0) > 0 || (clm12.numberRefs?.length || 0) > 0));
+  const clm12Consistent = !(clm12.text.includes('没有证据卡或分析产物支持') && ((clm12.artifactIds?.length || 0) > 0 || (clm12.numberRefs?.length || 0) > 0)) &&
+    clm12.text.includes('家庭支持') && clm12.text.includes('原主张 clm-012') && clm12.text.includes('studytime') &&
+    clm12.text.includes(studyCorr.r.toFixed(3)) && clm12.text.includes(String(studyCorr.n)) &&
+    clm12.claimType === 'hypothesis' && clm12.verification === 'needs_evidence' && clm12.section === 'open_questions' &&
+    Array.isArray(clm12.artifactIds) && clm12.artifactIds.includes('art-analysis-v1') &&
+    (clm12.numberRefs || []).some((n) => n.name === 'correlations.studytime.r' && n.sourceArtifactId === 'art-analysis-v1' && n.value === studyCorr.r) &&
+    (clm12.numberRefs || []).some((n) => n.name === 'correlations.studytime.n' && n.sourceArtifactId === 'art-analysis-v1' && n.value === studyCorr.n) &&
+    md.includes(clm12.text);
   check('claimTextConsistentWithRefs', clm12Consistent, { text: clm12.text, artifactIds: clm12.artifactIds, numberRefs: clm12.numberRefs });
 
   const lims = bundle.limitations;
@@ -223,7 +241,9 @@ async function auditExports() {
   const emptyPlaceholdersOk = ['（无证据卡）', '（无 protocol 产物）', '（无 dataset_profile 产物）', '（无 analysis 产物）', '（无 draft 产物）', '（无 finding）', '（无人工决定）', '（无可用图表数据）'].every((t) => emptyMd.includes(t));
   check('dossierEmptyStatePlaceholders', emptyPlaceholdersOk);
   const emptySec11 = emptyMd.slice(emptyMd.indexOf('## 11.'), emptyMd.indexOf('## 12.'));
-  const emptyReplayConsistent = !(emptySec11.includes('同环境回放') && emptySec11.includes('not_checked') && emptySec11.includes('未回放'));
+  const emptyReplayConsistent = emptySec11.includes('验证级别：L0–L2 确定性校验（未回放）') && emptySec11.includes('回放状态：not_checked（未回放') && !emptySec11.includes('同环境回放') &&
+    emptyMd.includes('## 8. 已知局限\n\n（无已知局限）') &&
+    md.includes('验证级别：L0–L2 确定性校验 + 同环境回放') && md.includes('回放状态：consistent（回放一致');
   check('emptyStateVerificationLevelMatchesReplay', emptyReplayConsistent, { sec11: emptySec11.split('\n').filter((l) => /验证级别|回放状态/.test(l)) });
 
   // ---- 5. 快速画像报告与真实 UCI 数据 ----
@@ -266,13 +286,29 @@ async function auditExports() {
   check('quickProfileAbnormalStates', qpAbnormalOk, { noNumeric: qpAbnormal.noNumeric.status, singleRow: qpAbnormal.singleRow.status });
 
   const reportBytes = Buffer.byteLength(qpReport, 'utf8');
+  const reportSha = sha256(Buffer.from(qpReport, 'utf8'));
+  const dossierBytes = Buffer.byteLength(md, 'utf8');
+  const dossierSha = sha256(Buffer.from(md, 'utf8'));
+  const bundleBytes = Buffer.byteLength(demo.files['run-bundle.json'], 'utf8');
+  const bundleSha = sha256(Buffer.from(demo.files['run-bundle.json'], 'utf8'));
+  const dossierHash = bundle.artifacts.find((a) => a.id === 'art-dossier-v1')?.hash;
+  const exportHashesOk = dossierBytes === EXPECT_DOSSIER_BYTES && dossierSha === EXPECT_DOSSIER_SHA &&
+    bundleBytes === EXPECT_BUNDLE_BYTES && bundleSha === EXPECT_BUNDLE_SHA &&
+    reportBytes === EXPECT_QUICK_REPORT_BYTES && reportSha === EXPECT_QUICK_REPORT_SHA &&
+    dossierHash === EXPECT_DOSSIER_HASH;
+  check('exportHashesMatchExpected', exportHashesOk, {
+    dossier: { bytes: dossierBytes, sha256: dossierSha, expectBytes: EXPECT_DOSSIER_BYTES, expectSha: EXPECT_DOSSIER_SHA },
+    bundle: { bytes: bundleBytes, sha256: bundleSha, expectBytes: EXPECT_BUNDLE_BYTES, expectSha: EXPECT_BUNDLE_SHA },
+    quickReport: { bytes: reportBytes, sha256: reportSha, expectBytes: EXPECT_QUICK_REPORT_BYTES, expectSha: EXPECT_QUICK_REPORT_SHA },
+    dossierHash, expectDossierHash: EXPECT_DOSSIER_HASH
+  });
   return {
     checks,
     details,
     outputs: {
-      dossierBytes: Buffer.byteLength(md, 'utf8'), dossierSha256: sha256(Buffer.from(md, 'utf8')),
-      bundleBytes: Buffer.byteLength(demo.files['run-bundle.json'], 'utf8'), bundleSha256: sha256(Buffer.from(demo.files['run-bundle.json'], 'utf8')),
-      quickReportBytes: reportBytes, quickReportSha256: sha256(Buffer.from(qpReport, 'utf8')),
+      dossierBytes, dossierSha256: dossierSha,
+      bundleBytes, bundleSha256: bundleSha,
+      quickReportBytes: reportBytes, quickReportSha256: reportSha,
       bundleCounts: { session: bundle.session.length, events: bundle.events.length, artifacts: bundle.artifacts.length, evidence: bundle.evidence.length, claims: bundle.claims.length, findings: bundle.findings.length, decisions: bundle.decisions.length, limitations: lims.length },
       truth: { rows: truth.rowCount, columns: truth.columnCount, g3Mean: +truth.g3.mean.toFixed(6), g3Stdev: +truth.g3.stdev.toFixed(6), porRows, corrG2: +truth.correlations.G2.toFixed(6), corrStudytime: +truth.correlations.studytime.toFixed(6) },
       findingsEvidence: { pEqLtLines: pEqLtLines.slice(0, 3), tableP: { G2: corrRows.G2?.p, studytime: corrRows.studytime?.p, failures: corrRows.failures?.p }, clm12, nearDupPairs, causalTheme, emptySec11Lines: emptySec11.split('\n').filter((l) => /验证级别|回放状态/.test(l)) }
@@ -645,7 +681,7 @@ async function auditChrome() {
           focusAfterLaunch,
           ax: gateAx ? { landmarks: gateAx.landmarks, unnamedInteractive: gateAx.unnamed, regionNames: gateAx.regionNames, longRegions: gateAx.regionNames.filter((n) => n.length > 80), byRole: gateAx.byRole } : null
         };
-        res.focus.gateAfterLaunch = { id: focusAfterLaunch.id, tag: focusAfterLaunch.tag, name: focusAfterLaunch.name, focusVisible: focusAfterLaunch.focusVisible, outline: focusAfterLaunch.outline, indicator: focusAfterLaunch.indicator, focusIndicator: focusAfterLaunch.focusIndicator };
+        res.focus.gateAfterLaunch = { id: focusAfterLaunch.id, tag: focusAfterLaunch.tag, name: focusAfterLaunch.name, visible: focusAfterLaunch.visible, focusVisible: focusAfterLaunch.focusVisible, outline: focusAfterLaunch.outline, indicator: focusAfterLaunch.indicator, focusIndicator: focusAfterLaunch.focusIndicator };
         res.focus.gateSeq = gateSeq.map((x) => ({ id: x.id, tag: x.tag, name: x.name, visible: x.visible, focusVisible: x.focusVisible, outline: x.outline, indicator: x.indicator, focusIndicator: x.focusIndicator }));
 
         if (c.deep && c.w === 1440) {
@@ -715,11 +751,14 @@ async function auditChrome() {
           fonts: exportVisual.fonts, links: exportVisual.links, scripts: exportVisual.scripts,
           focusSeqOk: exportSeq.every((x) => x.insideModal && x.visible && x.focusVisible && x.focusIndicator) && exportSeq.some((x) => x.cls.includes('dossier-chart-scroll')) && exportSeq.some((x) => x.name.includes('导出 Markdown 档案'))
         };
-        // Esc 关闭并记录焦点返回
+        // Esc 关闭并记录焦点返回 + 背景恢复
         await press('Escape', 'Escape', 27);
         await waitFor("document.getElementById('exportModal').hidden", '关闭导出弹窗');
         await sleep(80);
         res.focus.exportEscReturn = await active();
+        const exportClosedDom = await evaluate(`(() => { const app = document.getElementById('app'); return { appInert: !!app.inert, appAriaHidden: app.getAttribute('aria-hidden'), modalHidden: document.getElementById('exportModal').hidden }; })()`);
+        const exportClosedAx = c.deep ? await ax() : null;
+        res.states.export.closed = { ...exportClosedDom, backgroundRestored: exportClosedAx ? exportClosedAx.landmarks.some((l) => l.role === 'main' && l.name === '对话与任务流') : null };
 
         // ---------- 工作台（仅 1440） ----------
         if (c.w === 1440) {
@@ -800,6 +839,43 @@ async function auditChrome() {
         await waitFor("document.getElementById('newModal').hidden", '关闭快速画像');
         await sleep(80);
         res.focus.quickEscReturn = await active();
+        const quickClosedDom = await evaluate(`(() => { const app = document.getElementById('app'); return { appInert: !!app.inert, appAriaHidden: app.getAttribute('aria-hidden'), modalHidden: document.getElementById('newModal').hidden }; })()`);
+        const quickClosedAx = c.deep ? await ax() : null;
+        res.states.quick.closed = { ...quickClosedDom, backgroundRestored: quickClosedAx ? quickClosedAx.landmarks.some((l) => l.role === 'main' && l.name === '对话与任务流') : null };
+
+        // ---------- 新建研究模态（#btnNew / F1 焦点返回，1440 + 640 + 320） ----------
+        if (c.w === 1440 || c.w === 640 || c.w === 320) {
+          const nm = { mode: c.w === 1440 ? 'desktop' : 'mobile' };
+          if (c.w === 1440) {
+            await evaluate("document.getElementById('btnNew').focus()");
+          } else {
+            await evaluate("document.getElementById('btnMobileAgents').focus()");
+            await press('Enter', 'Enter', 13, '\r'); await sleep(150);
+            await waitFor("document.getElementById('sidebar').classList.contains('open')", '打开侧栏');
+            await evaluate("document.getElementById('btnNew').focus()");
+          }
+          await press('Enter', 'Enter', 13, '\r');
+          await waitFor("!document.getElementById('newModal').hidden", '新建研究弹窗');
+          await sleep(100);
+          nm.open = await evaluate(`(() => { const app = document.getElementById('app'); const m = document.querySelector('#newModal .modal'); return { appInert: !!app.inert, appAriaHidden: app.getAttribute('aria-hidden'), modalTitle: m?.querySelector('.modal-head h2')?.textContent.trim() || '', activeId: document.activeElement?.id || '' }; })()`);
+          nm.tabSeq = [];
+          for (let i = 0; i < 3; i++) { await press('Tab', 'Tab', 9); await sleep(20); const info = await active(); nm.tabSeq.push({ id: info.id, tag: info.tag, insideModal: info.insideModal, visible: info.visible, focusVisible: info.focusVisible, focusIndicator: info.focusIndicator }); }
+          await press('Escape', 'Escape', 27);
+          await waitFor("document.getElementById('newModal').hidden", '关闭新建研究弹窗');
+          await sleep(100);
+          nm.closed = await evaluate(`(() => { const app = document.getElementById('app'); return { appInert: !!app.inert, appAriaHidden: app.getAttribute('aria-hidden'), modalHidden: document.getElementById('newModal').hidden, sidebarInert: !!document.getElementById('sidebar').inert, sidebarOpen: document.getElementById('sidebar').classList.contains('open') }; })()`);
+          nm.focusAfterEscape = await active();
+          if (c.w === 1440) {
+            await evaluate("document.getElementById('btnNew').focus()");
+            await press('Enter', 'Enter', 13, '\r');
+            await waitFor("!document.getElementById('newModal').hidden", '新建研究重开'); await sleep(80);
+            await click('#newCancel');
+            await waitFor("document.getElementById('newModal').hidden", '取消关闭新建研究'); await sleep(80);
+            nm.focusAfterCancel = await active();
+            nm.closedAfterCancel = await evaluate(`(() => { const app = document.getElementById('app'); return { appInert: !!app.inert, appAriaHidden: app.getAttribute('aria-hidden') }; })()`);
+          }
+          res.newModal = nm;
+        }
 
         // ---------- 320：移动抽屉焦点 ----------
         if (c.w === 320) {
@@ -876,9 +952,29 @@ function evaluateChrome(rep) {
   // F-T21-01：模态打开时背景未从 AX 树隐藏
   const bgResults = vps.map((v) => ({ id: v.id, export: v.states.export?.background, quick: v.states.quick?.background }));
   checks.a11yModalBackgroundHidden = four && bgResults.every((b) => b.export && b.quick && b.export.appInert === true && b.export.appAriaHidden === 'true' && !b.export.backgroundExposed && b.quick.appInert === true && b.quick.appAriaHidden === 'true' && !b.quick.backgroundExposed);
+  checks.a11yModalBackgroundRestored = four && vps.every((v) => {
+    const e = v.states.export?.closed; const q = v.states.quick?.closed;
+    const axOk = (v.id === '1440x900' || v.id === '320x640') ? (e.backgroundRestored === true && q.backgroundRestored === true) : true;
+    return e && q && e.appInert === false && e.appAriaHidden === null && e.modalHidden === true && q.appInert === false && q.appAriaHidden === null && q.modalHidden === true && axOk;
+  });
   // F-T21-02：键盘启动内置演示后焦点落 body
   const launchResults = vps.map((v) => ({ id: v.id, focus: v.focus.gateAfterLaunch, firstGateStop: v.focus.gateSeq?.[0] || null }));
-  checks.a11yFocusAfterDemoLaunch = four && vps.every((v) => v.focus.gateAfterLaunch && v.focus.gateAfterLaunch.tag !== 'BODY' && v.focus.gateAfterLaunch.focusVisible && v.focus.gateAfterLaunch.focusIndicator);
+  checks.a11yFocusAfterDemoLaunch = four && vps.every((v) => v.focus.gateAfterLaunch && v.focus.gateAfterLaunch.id === 'gateTitle' && v.focus.gateAfterLaunch.visible && v.focus.gateAfterLaunch.focusVisible && v.focus.gateAfterLaunch.focusIndicator);
+  // F1 / #btnNew 行为：新建研究模态打开隔离背景、焦点陷阱、关闭恢复、桌面回 #btnNew、移动端回 #btnMobileAgents
+  const nmVps = vps.filter((v) => v.newModal);
+  checks.a11yNewModalAndF1 = four && nmVps.length === 3 && nmVps.every((v) => {
+    const nm = v.newModal;
+    const openOk = nm.open && nm.open.appInert === true && nm.open.appAriaHidden === 'true' && nm.open.modalTitle === '新建研究 · 本地数据画像（最小能力）' && nm.open.activeId === 'newQuestion';
+    const tabOk = Array.isArray(nm.tabSeq) && nm.tabSeq.length === 3 && nm.tabSeq.every((x) => x.insideModal && x.visible && x.focusVisible && x.focusIndicator);
+    const closedOk = nm.closed && nm.closed.appInert === false && nm.closed.appAriaHidden === null && nm.closed.modalHidden === true;
+    if (nm.mode === 'desktop') {
+      return openOk && tabOk && closedOk && nm.focusAfterEscape.id === 'btnNew' && nm.focusAfterEscape.visible && nm.focusAfterEscape.focusIndicator &&
+        nm.focusAfterCancel && nm.focusAfterCancel.id === 'btnNew' && nm.focusAfterCancel.visible && nm.focusAfterCancel.focusIndicator &&
+        nm.closedAfterCancel && nm.closedAfterCancel.appInert === false && nm.closedAfterCancel.appAriaHidden === null;
+    }
+    return openOk && tabOk && closedOk && nm.closed.sidebarInert === true && nm.closed.sidebarOpen === false &&
+      nm.focusAfterEscape.id === 'btnMobileAgents' && nm.focusAfterEscape.visible && nm.focusAfterEscape.focusIndicator && !nm.focusAfterEscape.inSidebar && !nm.focusAfterEscape.insideModal;
+  });
   // F-T21-03：标题层级跳级
   const headingResults = vps.map((v) => ({ id: v.id, initialSkips: v.states.initial.headingSkips, gateSkips: v.states.gate.headingSkips, exportSkips: v.states.export.headingSkips, quickSkips: v.states.quick.headingSkips, gateHeadings: v.states.gate.headings }));
   checks.a11yHeadingNoSkip = four && vps.every((v) => v.states.initial.headingSkips.length === 0 && v.states.gate.headingSkips.length === 0 && v.states.export.headingSkips.length === 0 && v.states.quick.headingSkips.length === 0);
@@ -916,6 +1012,8 @@ function evaluateChrome(rep) {
 
   const details = {
     background: bgResults, launch: launchResults, headings: headingResults, longRegions: longRegionResults,
+    backgroundClosed: vps.map((v) => ({ id: v.id, export: v.states.export?.closed, quick: v.states.quick?.closed })),
+    newModal: vps.filter((v) => v.newModal).map((v) => ({ id: v.id, ...v.newModal, focusAfterEscape: v.newModal.focusAfterEscape, focusAfterCancel: v.newModal.focusAfterCancel })),
     reducedMotion: rm, mobileDrawer: rep.mobileDrawer, workbench: rep.workbench,
     visualSummary: vps.map((v) => ({ id: v.id, export: v.visual.export && { overflow: [v.visual.export.docOverflow, v.visual.export.modalOverflowX, v.visual.export.modalBodyOverflowX], clip: v.visual.export.clipCount, typo: v.visual.export.typoOffenders, contrastMin: v.visual.export.contrast.minRatio, contrastViolations: v.visual.export.contrast.violationCount, fonts: v.visual.export.fonts, focusSeqOk: v.visual.export.focusSeqOk }, quick: v.visual.quick && { overflow: [v.visual.quick.docOverflow, v.visual.quick.modalOverflowX, v.visual.quick.modalBodyOverflowX], clip: v.visual.quick.clipCount, typo: v.visual.quick.typoOffenders, contrastMin: v.visual.quick.contrast.minRatio, contrastViolations: v.visual.quick.contrast.violationCount, fonts: v.visual.quick.fonts, focusSeqOk: v.visual.quick.focusSeqOk } })),
     focus: vps.map((v) => ({ id: v.id, initial: v.focus.initialSeq.map((x) => ({ id: x.id || x.name, indicator: x.indicator })), gateAfterLaunch: v.focus.gateAfterLaunch, gate: (v.focus.gateSeq || []).map((x) => x.name), exportEsc: v.focus.exportEscReturn?.id, quickEsc: v.focus.quickEscReturn?.id, workbenchClose: v.focus.workbenchCloseReturn?.id }))
@@ -929,7 +1027,9 @@ const report = { ok: false, auditComplete: false, html: args.html, release: null
 
 try {
   const relBuf = readFileSync(args.html);
-  report.release = { bytes: relBuf.length, sha256: sha256(relBuf) };
+  const relSha = sha256(relBuf);
+  const releaseOk = relBuf.length === EXPECT_RELEASE_BYTES && relSha === EXPECT_RELEASE_SHA;
+  report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: EXPECT_RELEASE_BYTES, expectSha: EXPECT_RELEASE_SHA, ok: releaseOk };
   const nodeAudit = await auditExports();
   report.node = { checks: nodeAudit.checks, outputs: nodeAudit.outputs, details: nodeAudit.details };
   console.log('NODE audit done: ' + Object.values(nodeAudit.checks).filter(Boolean).length + '/' + Object.keys(nodeAudit.checks).length + ' checks passed');
@@ -939,7 +1039,7 @@ try {
   report.chrome = { browserPath: chromeAudit.browserPath, viewports: chromeAudit.viewports, reducedMotion: chromeAudit.reducedMotion, mobileDrawer: chromeAudit.mobileDrawer, workbench: chromeAudit.workbench };
   const chromeEval = evaluateChrome(chromeAudit);
 
-  const allChecks = { ...nodeAudit.checks, ...chromeEval.checks };
+  const allChecks = { releaseConstantMatches: releaseOk, ...nodeAudit.checks, ...chromeEval.checks };
   report.checks = allChecks;
   report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k);
   report.details = { node: nodeAudit.details, chrome: chromeEval.details };

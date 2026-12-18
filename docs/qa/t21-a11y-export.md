@@ -5,7 +5,8 @@
 > 角色：红队与质量（独立于工程；只写 `tests/redteam/` 与 `docs/qa/`，未修改产品代码、`scripts/`、`tests/unit/`、`design/`、`release/`）。  
 > 基线：main **`8f0fe66c4bf9c7efdbe1b41322d08270f39c20c5`**（PR #60/#61 已合入）；release `release/study-agent.html` **661,329 bytes / SHA-256 `2123ec22c119f3b230af345358e6b983d02ec71bb0dfcac5e077f9886c3b35eb`**（`node scripts/build.mjs --out /tmp/t21-rebuild.html` 重建字节/哈希一致）。  
 > 自测脚本：`tests/redteam/t21a-a11y-export-selftest.mjs`（新增；真实 Chrome/CDP + Node 独立复算；报告默认写入 `private/t21a/report.json`）。  
-> 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；本报告不能写成“用户可用 / 无障碍合规 / 已签核”。
+> 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；本报告不能写成“用户可用 / 无障碍合规 / 已签核”。  
+> **T-21B 最终复验（PR #62 head `ee392a5`）见 §9**：F-T21-01 / F-T21-02 / F-T21-05 / F-T21-06 / F-T21-08 已关闭（verified）；F-T21-03 / F-T21-04 / F-T21-07（P2）仍开放。
 
 ## 1. 环境、浏览器与 Edge 缺口
 
@@ -270,3 +271,102 @@ CHROME 320x640 done (errors=0, external=0, storage=0)
 - **红队侧结论**：存在 3 项 P1 与 5 项 P2，**在修复/确认前不建议将 T-21A 视为通过**；未修改产品代码、未合并、未改动 `release/`。建议工程优先评估 P1（模态背景 `inert`/`aria-hidden`、演示启动焦点管理、clm-012 改写与引用一致性），P2 可随 T-21 后续小修一并处理；所有修复均需补对应失败测试后再改产品代码。
 - **Edge**：**负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge**，团队仅在 Linux Chrome 157.0.8103.38 实测（本报告 §2 命令输出）。
 - **口径**：本报告为**内部自测（非真人测试）**；未做读屏器/真人验收；CDP 模拟视口与 reduced-motion 不等同真机/OS/读屏器；自动检查通过不等同于用户可用或无障碍合规；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+## 9. T-21B 最终复验（PR #62 head `ee392a5` · F-T21-01/02/05/06/08 关闭 verified；F-T21-03/04/07 仍开放 P2）
+
+> 日期：2026-12-18  
+> 对象：PR #62 `fix/t-21b-a11y-export` head **`ee392a521ea0ce768d5b70c6978a2895b4734a91`**（父 `8f0fe66c4bf9c7efdbe1b41322d08270f39c20c5`）；release **665,670 bytes / SHA-256 `18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c`**（`node scripts/build.mjs --out /tmp/t21b-rebuild.html` 重建字节/哈希一致）。  
+> 红队分支：`test/t-21b-a11y-export-reverify`（已 rebase 到 `ee392a5`；相对 `ee392a5` 仅改 `tests/redteam/` 与 `docs/qa/`，产品代码 0 改动；最终 head 见共享目录 `expected-head.txt`）。  
+> 口径：**内部自测（非真人测试）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+### 9.1 工程修复只读核对（`git diff 8f0fe66..ee392a5`）
+
+- `src/ui/app.js`：新增 `syncModalBackgroundIsolation()`，在 `openExportModal`/`closeExportModal`/`openNewModal`/`openQuickProfileModal`/`closeNewModal`/`resetDemo` 调用，对 `#app` 设/恢复 `inert` + `aria-hidden`；新增 `focusGateEntry()` 在 `enterBlocked()` 末尾聚焦 `#gateTitle`；`#gateTitle` 加 `tabindex="-1"` 与 `:focus` 可见 outline；`fmtP` 阈值统一 `< 0.0001` + `fmtPExpression`；分析卡片使用 `fmtPExpression`。
+- `src/harness/agents.js`：`fmtP` 统一 `< 0.0001`；相关主张改为 `双侧 p < 0.0001 / p = 0.xxxx`；`no_evidence` 改写读取 `originalClaimTexts`、按 `numberRefs` 生成 studytime 背景复算值说明、保留原主张主题，不再写“没有证据卡或分析产物支持”。
+- `src/harness/dossier-content.js`：新增 `verificationLevelLabelFor(replay)`（consistent → `+ 同环境回放`；inconsistent/failed/未回放分别如实表述）；`buildVerificationSummary` 使用该标签。
+- `src/harness/export.js`：§11 使用 `verificationLevelLabelFor`；§8 空局限输出「（无已知局限）」；`fmtP` 移除冗余分支。
+- `src/ui/styles.css`：`#gateTitle:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}`。
+- `src/ui/template.html`：`<body tabindex="-1">`（不进入顺序 Tab）。
+- `tests/unit/t21b-a11y-export.test.js`（134 行，新增）；`scripts/release_smoke.mjs` 新增 2 项（59 → 61）；`release/study-agent.html` 更新为 665,670 B / `18d21c48…d07c`。
+
+### 9.2 P1 / P2 关闭独立复验（真实 Chrome 157 CDP + Node 独立复算）
+
+| Finding | 最终状态 | 独立实测证据（`ee392a5`） |
+|---|---|---|
+| **F-T21-01**（P1）模态背景 AX 暴露 | **关闭 verified** | 4 视口导出/快速画像打开时 `#app.inert=true`、`aria-hidden="true"`；1440/320 AX 树 `backgroundLandmarks=[]`、`backgroundHeadings=[]`、`backgroundExposed=false`（快速画像 `role=textbox` 仅 2 个模态内输入框；导出 0 个背景 textbox）。Esc 关闭后 `#app.inert=false`、`aria-hidden=null`，AX 树恢复 `main:对话与任务流`（1440/320 `backgroundRestored=true`）；1366/640 DOM 恢复亦通过。新建研究模态同样隔离/恢复（见下）。 |
+| **F-T21-02**（P1）启动演示焦点落 body | **关闭 verified** | 4 视口首屏聚焦 `#btnLoadDemo` 真实 `Enter` 进入 HUMAN_GATE：`document.activeElement` 为 `#gateTitle`（`B`「人工闸门」），`visible=true`、`:focus-visible=true`、`outline solid 2px`；随后 8 个 Tab 站均可见且有焦点指示（首站「什么是审稿阻断？」summary）。 |
+| **F-T21-05**（P1）clm-012 文案/引用矛盾 | **关闭 verified** | `run-bundle.json` `clm-012`：`claimType=hypothesis`、`verification=needs_evidence`、`section=open_questions`、`artifactIds=["art-analysis-v1"]`、`numberRefs` 为 studytime r/n（值与 analysis 一致）；文案为「待验证假设（原主张 clm-012）：原主张内容「家庭支持是决定数学成绩差异的主要原因。」所指主题，现有分析产物仅提供 studytime 与最终成绩 G3 的观察性关联（r = 0.098，n = 395，不代表因果）作为背景复算值，不能作为该主题的证据或结论；未挂接证据卡，需补充可核对证据后再讨论，不作为研究结论。」——保留「家庭支持」、说明真实复算值与局限、不再声称无分析产物；导出档案含同文案。 |
+| **F-T21-06**（P2）p 值格式/阈值 | **关闭 verified** | `research-dossier.md` 无 `p = <`；§5 表格 G2/failures 为 `< 0.0001`、studytime 为 `0.0521`；草稿 clm-007/clm-009 为 `双侧 p < 0.0001`、clm-008 为 `双侧 p = 0.0521`；UI 分析卡片使用 `fmtPExpression`（源码检查 `p = ${esc(fmtP` 已不存在）。 |
+| **F-T21-08**（P2）空态验证级别与回放矛盾 | **关闭 verified** | 空 bundle §11：`验证级别：L0–L2 确定性校验（未回放）` 与 `回放状态：not_checked（未回放；模式 not_executed…）` 一致，且不含「同环境回放」；§8 输出「（无已知局限）」；正常演示 bundle 仍为 `L0–L2 确定性校验 + 同环境回放` / `回放状态：consistent（回放一致…）`。 |
+| **F-T21-03**（P2）标题跳级 | **仍开放** | 4 视口闸门可见标题仍为 `h1` → `h3`（路由结果）跳级 1 处；`ee392a5` diff 未触及标题层级。 |
+| **F-T21-04**（P2）region 名称过长 | **仍开放** | 1440/320 闸门仍 10 个 region，其中 2 个名称 >80 字符（166/172 字符，clm-001/002 决策项拼接整段主张）；`ee392a5` 未改 `gate-decision-item` `aria-label`。 |
+| **F-T21-07**（P2）局限近重复 | **仍开放** | `limitations=19` 条，相似度 ≥0.45 近重复对仍为 5 组（(3,8) 0.71、(6,17) 0.62、(9,19) 0.48、(13,15) 0.95、(14,16) 0.64），因果主题 5 条；`ee392a5` 未改 `#combinedLimitations` 去重逻辑。 |
+
+### 9.3 无回归独立确认
+
+- **既有焦点陷阱**：导出弹窗 13 步 Tab 全在模态内、可见、有焦点指示（图表滚动区/技术详情/预览开关/三个下载/关闭/关闭按钮），`.dossier-table-wrap` 不在 Tab 序列；快速画像空态 6 步与结果态 18 步 Tab 全在模态内，含 2 个 `.stat-table-wrap`、2 个 `.dossier-chart-scroll`、导出画像报告按钮；Esc 后焦点分别返回 `#btnRun`、`#btnQuickProfile`（4 视口一致）。320 移动抽屉焦点陷阱保持（`btnNew` ↔ `btnSideClose`，Esc 回 `#btnMobileAgents`）。
+- **F1 焦点返回 / `#btnNew` 行为**：桌面 1440 打开新建研究（焦点 `#newQuestion`，`#app` inert/aria-hidden）→ Esc 与「取消」关闭后焦点均回 `#btnNew`（可见、outline solid 2px），`#app` 恢复；移动 640/320 从侧栏 `#btnNew` 打开新建研究 → Esc 关闭后焦点回 `#btnMobileAgents`（可见、不在侧栏/模态、outline solid 2px），侧栏关闭且 `inert=true`，`#app` 恢复；三种入口/尺寸行为无回归。
+- **导出内容/视觉**：固定时钟导出哈希更新为 dossier **48,025 B / `7404ec05bfa6a58c809659d362e619bf490497ace42fab3efd52c377c1adfae8`**、bundle **318,018 B / `0d2824c5b6d9ef291424bee563e8b2b9008150c4bc9f2f00d273ae137a706771`**、`art-dossier-v1` `fnv1a64:1dbe390fe1d3e72b`；quick-profile-report 仍 15,293 B / `340f7e77948df7dedd2912cfe133e3f3eda7cf7498b1094d5ac162a25cda784b`。UCI 独立复算（395×33、G3 均值 10.41519/标准差 4.581443、15 相关、7 组均值）、16 数值列统计、证据引文/哈希/类别、bundle 计数/哈希/回放、7 个异常状态、XSS 转义全部保持通过。
+- **视觉/动效/安全**：1440/1366/640/320 导出档案预览与快速画像溢出 0、裁切 0、字号越界 0、对比度违规 0（最低 5.20:1）；工作台 1440 通过；`prefers-reduced-motion` 通过；4 视口 0 console/page/log 错误、0 外部/非本地请求、0 存储/网络调用。
+
+### 9.4 红队脚本更新（不删改、不弱化断言）
+
+- `tests/redteam/g1-ui-chrome.redteam.mjs`：更新常量 `T18B_RELEASE_BYTES=665670`、`T18B_RELEASE_SHA=18d21c48…d07c`；`T18B_EXPECT_DOSSIER_BYTES/SHA=48025/7404ec05…fae8`、`T18B_EXPECT_BUNDLE_BYTES/SHA=318018/0d2824c5…6771`、`T18B_EXPECT_DOSSIER_HASH=fnv1a64:1dbe390fe1d3e72b`、`T18B_BASELINE_SECTIONS1_9_SHA=da218578e322f8bc4308d5c886d4006a04e712868d194da3ca9cc1d424915f64`；386 项断言保持。
+- `tests/redteam/t19c-internal-selftest.mjs`：更新固定时钟导出哈希常量（dossier/bundle/dossier hash）；新增 release 常量断言（665670 / `18d21c48…d07c`）并纳入 `nodeOk`；12 案例断言未删改/未弱化。
+- `tests/redteam/t20b-visual-selftest.mjs`：新增 release 常量断言（665670 / `18d21c48…d07c`）纳入 `ok`；4 视口视觉断言与阈值未改。
+- `tests/redteam/t21a-a11y-export-selftest.mjs`：新增 release/导出哈希常量断言（dossier/bundle/quick report/art-dossier-v1）；**加强** F-T21-01（关闭恢复 + AX 背景恢复）、F-T21-02（`#gateTitle` 可见/焦点）、F-T21-05（保留家庭支持 + studytime r/n + 引用一致）、F-T21-06（`p < 0.0001` / `p = 0.0521` 表与草稿一致）、F-T21-08（未回放/一致两种标签 + §8 占位）；新增新建研究模态与 F1 焦点返回检查；F-T21-03/04/07 断言原样保留（未删除/未弱化）。
+
+### 9.5 复跑实际输出（`ee392a5`，Chrome 157.0.8103.38 / Node v22.23.4）
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c  release/study-agent.html
+665670 release/study-agent.html
+
+$ node scripts/build.mjs --out /tmp/t21b-rebuild.html
+{ "ok": true, "bytes": 665670, "sha256": "18d21c48f1c6c2a9eae9e05a7ce44af8197c3d38ae9bef3b2f31524a3d79007c", ... }
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 223  # pass 223  # fail 0   （退出码 0）
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }   （退出码 0）
+
+$ node tests/redteam/t19c-internal-selftest.mjs --report /tmp/t21b-t19c-final.json
+{ "ok": true, "nodeOk": true, "browser": "Chrome/157.0.8103.38",
+  "edge": { "available": false }, "total": 12, "failed": 0 }   （退出码 0）
+
+$ node tests/redteam/t20b-visual-selftest.mjs --report /tmp/t21b-t20b-final.json
+{ "ok": true, "browser": "Chrome/157.0.8103.38",
+  "release": { "bytes": 665670, "sha256": "18d21c48…d07c", "ok": true },
+  "total": 4, "failed": 0 }   （退出码 0）
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 61, "passed": 61, "failed": 0 } }   （退出码 0）
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 138, "privacyFindings": 0, "dataSource": { "ok": true, "filesVerified": 3, "problems": [] } }
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 138, "findings": [] }
+
+$ node tests/redteam/t21a-a11y-export-selftest.mjs --report /tmp/t21b-t21a-final.json
+NODE audit done: 22/23 checks passed
+CHROME 1440x900 / 1366x768 / 640x640 / 320x640 done (errors=0, external=0, storage=0)
+{
+  "ok": false, "auditComplete": true,
+  "release": { "bytes": 665670, "sha256": "18d21c48…d07c", "ok": true },
+  "nodeChecksPassed": "22/23", "chromeChecksPassed": "24/26",
+  "failedChecks": ["limitationsDeduped", "a11yHeadingNoSkip", "a11yRegionNamesConcise"],
+  "findings": [ F-T21-03, F-T21-04, F-T21-07 ]
+}   （退出码 1：仅剩未在 T-21B 范围的 3 项 P2；F-T21-01/02/05/06/08 对应检查全部 PASS）
+```
+
+> 说明：T-21B 要求的 5 项修复（F-T21-01/02/05/06/08）全部通过；但 `t21a` 严格口径为 **Node 22/23、Chrome 24/26、退出码 1**，未达到任务指令中的“24/24 且退出码 0”——原因仅是 F-T21-03 / F-T21-04 / F-T21-07 三项 P2 在 PR #62 diff 中未修复，红队按“不删改、不弱化断言”原则未移除/未跳过这些断言。若需 `t21a` 全绿退出码 0，需工程补修这三项或由负责人明确将三项 P2 转为接受风险后另行调整口径。
+
+### 9.6 T-21B 最终结论与边界
+
+- **P0 = 0；P1 开放 = 0**（F-T21-01 / F-T21-02 / F-T21-05 全部关闭 verified）；**P2 关闭 = 2**（F-T21-06 / F-T21-08）；**P2 仍开放 = 3**（F-T21-03 / F-T21-04 / F-T21-07，均为非阻断、非 T-21B diff 范围）。
+- **回归**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、Node 223/223、`release_smoke` 61/61、`check`/`privacy`（138 文件 0 命中）全部通过；既有焦点陷阱、Esc 焦点返回、F1 焦点返回与 `#btnNew` 行为无回归。
+- **Edge**：**负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge**（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
+- **口径**：本报告为**内部自测（非真人测试）**；未做读屏器/真人验收；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。
