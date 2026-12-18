@@ -414,6 +414,8 @@
   .stat-table td{padding:8px 8px 8px 0;border-bottom:1px solid var(--border);color:var(--text-2);vertical-align:top;word-break:break-word}
   .stat-table tr:last-child td{border-bottom:0}
   .stat-table td.num{font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap}
+  .stat-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border-radius:var(--radius-xs);margin-bottom:8px}
+  .stat-table-wrap > .stat-table{width:max-content;min-width:100%}
 
   .claims{display:flex;flex-direction:column;gap:8px}
   .claim{
@@ -747,8 +749,9 @@
   .qp-status{font-size:12px;font-weight:600;color:var(--text);line-height:1.5;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;margin-bottom:8px;word-break:break-word}
   .qp-status strong{color:var(--text)}
   .quick-profile-charts{min-width:0}
-  .qp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .qp-actions .hint{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word}
+  .qp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;min-width:0}
+  .qp-actions .btn{white-space:normal;max-width:100%;min-width:0}
+  .qp-actions .hint{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word;min-width:0}
   .toast{
     position:fixed;left:50%;top:56px;bottom:auto;transform:translate(-50%,-8px);z-index:120;background:#101828;color:#fff;
     font-size:12px;line-height:1.5;padding:8px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.22);

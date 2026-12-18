@@ -423,6 +423,8 @@
   .stat-table td{padding:8px 8px 8px 0;border-bottom:1px solid var(--border);color:var(--text-2);vertical-align:top;word-break:break-word}
   .stat-table tr:last-child td{border-bottom:0}
   .stat-table td.num{font-family:var(--mono);font-size:12px;color:var(--text);white-space:nowrap}
+  .stat-table-wrap{overflow-x:auto;max-width:100%;min-width:0;border-radius:var(--radius-xs);margin-bottom:8px}
+  .stat-table-wrap > .stat-table{width:max-content;min-width:100%}
 
   .claims{display:flex;flex-direction:column;gap:8px}
   .claim{
@@ -756,8 +758,9 @@
   .qp-status{font-size:12px;font-weight:600;color:var(--text);line-height:1.5;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xs);padding:8px 12px;margin-bottom:8px;word-break:break-word}
   .qp-status strong{color:var(--text)}
   .quick-profile-charts{min-width:0}
-  .qp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-  .qp-actions .hint{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word}
+  .qp-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;min-width:0}
+  .qp-actions .btn{white-space:normal;max-width:100%;min-width:0}
+  .qp-actions .hint{font-size:12px;color:var(--text-2);line-height:1.5;word-break:break-word;min-width:0}
   .toast{
     position:fixed;left:50%;top:56px;bottom:auto;transform:translate(-50%,-8px);z-index:120;background:#101828;color:#fff;
     font-size:12px;line-height:1.5;padding:8px 12px;border-radius:8px;box-shadow:0 8px 24px rgba(16,24,40,.22);
@@ -4134,10 +4137,13 @@ function renderNewModal() {
     let body = '';
     if (r.hasCsv) {
       const rows = r.columns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td class="num">${esc(c.missingCount)}</td><td class="num">${esc(c.uniqueCount)}</td></tr>`).join('');
+      const columnsTable = `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段概览表（可横向滚动）">` +
+        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       const stats = r.stats.length
-        ? `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
+        ? `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="描述统计表（可横向滚动）">` +
+          `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
-          `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
+          `</tbody></table></div>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
       const note = quick || r.quick
         ? `<p class="warn-note">${esc(QUICK_RESULT_NOTE)}</p>` +
           techDetailsHTML(['路由 local_profile（仅本地画像）', '材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'])
@@ -4145,7 +4151,7 @@ function renderNewModal() {
           techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
       const extras = (quick || r.quick) && Array.isArray(r.charts) ? renderQuickProfileExtrasHTML(r) : '';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
-        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
+        columnsTable +
         `<div style="margin-top:8px">${stats}</div>` + extras + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
@@ -6720,6 +6726,32 @@ const CHECK_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
 const SEVERITY_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
 const REPLAY_STATUS_ZH = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
 const REPLAY_MODE_ZH = { same_environment: '同环境', not_executed: '未执行' };
+// 可见文本中即便来自证据卡原文的英文枚举词也本地化显示；原始文本仍保留在导出文件与折叠技术详情中。
+const VISIBLE_ENUM_ZH = [
+  ['needs_evidence', '需补证据'],
+  ['accept_fix', '采纳修改'],
+  ['request_more', '要求补充'],
+  ['not_checked', '未核验'],
+  ['contradicted', '与证据矛盾'],
+  ['unsupported', '无依据'],
+  ['real_public', '真实公开'],
+  ['demo_corpus', '演示语料'],
+  ['model_generated', '模型生成'],
+  ['user_provided', '用户提供'],
+  ['synthetic', '合成数据'],
+  ['overridden', '已人工覆盖'],
+  ['supported', '有依据'],
+  ['override', '带理由覆盖'],
+  ['weak', '证据较弱']
+];
+
+function localizeEnums(value) {
+  let text = String(value == null ? '' : value);
+  for (const [token, zh] of VISIBLE_ENUM_ZH) {
+    text = text.replace(new RegExp(`\\b${token}\\b`, 'g'), zh);
+  }
+  return text;
+}
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
@@ -6864,17 +6896,17 @@ function sourcesSection(sources, idPrefix, sectionTag) {
   }
   const rows = list.map((src) => {
     const s = src && typeof src === 'object' ? src : {};
-    const category = s.categoryLabel || labelOf(CATEGORY_ZH, s.category);
-    const idTitle = s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id);
-    const origin = [s.source, s.license].filter((x) => x != null && x !== '').join(' · ');
+    const category = localizeEnums(s.categoryLabel || labelOf(CATEGORY_ZH, s.category));
+    const idTitle = localizeEnums(s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id));
+    const origin = localizeEnums([s.source, s.license].filter((x) => x != null && x !== '').join(' · '));
     return `<tr>` +
       `<td data-label="证据">${esc(idTitle)}</td>` +
       `<td data-label="类别">${esc(category)}</td>` +
-      `<td data-label="引文">${esc(textOrDash(s.quote))}</td>` +
-      `<td data-label="原文定位">${esc(textOrDash(s.sourceLocator))}</td>` +
+      `<td data-label="引文">${esc(localizeEnums(textOrDash(s.quote)))}</td>` +
+      `<td data-label="原文定位">${esc(localizeEnums(textOrDash(s.sourceLocator)))}</td>` +
       `<td data-label="哈希" class="dp-hash">${esc(textOrDash(s.sourceHash))}</td>` +
-      `<td data-label="来源 / 许可">${esc(textOrDash(origin))}</td>` +
-      `<td data-label="局限">${esc(textOrDash(s.limitations))}</td>` +
+      `<td data-label="来源 / 许可">${esc(origin)}</td>` +
+      `<td data-label="局限">${esc(localizeEnums(textOrDash(s.limitations)))}</td>` +
       `</tr>`;
   }).join('');
   return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +

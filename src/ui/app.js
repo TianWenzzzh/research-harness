@@ -2982,10 +2982,13 @@ function renderNewModal() {
     let body = '';
     if (r.hasCsv) {
       const rows = r.columns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td class="num">${esc(c.missingCount)}</td><td class="num">${esc(c.uniqueCount)}</td></tr>`).join('');
+      const columnsTable = `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段概览表（可横向滚动）">` +
+        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       const stats = r.stats.length
-        ? `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
+        ? `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="描述统计表（可横向滚动）">` +
+          `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
-          `</tbody></table>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
+          `</tbody></table></div>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
       const note = quick || r.quick
         ? `<p class="warn-note">${esc(QUICK_RESULT_NOTE)}</p>` +
           techDetailsHTML(['路由 local_profile（仅本地画像）', '材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'])
@@ -2993,7 +2996,7 @@ function renderNewModal() {
           techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化']);
       const extras = (quick || r.quick) && Array.isArray(r.charts) ? renderQuickProfileExtrasHTML(r) : '';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
-        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table>` +
+        columnsTable +
         `<div style="margin-top:8px">${stats}</div>` + extras + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +

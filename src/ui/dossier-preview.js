@@ -35,6 +35,32 @@ const CHECK_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
 const SEVERITY_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
 const REPLAY_STATUS_ZH = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
 const REPLAY_MODE_ZH = { same_environment: '同环境', not_executed: '未执行' };
+// 可见文本中即便来自证据卡原文的英文枚举词也本地化显示；原始文本仍保留在导出文件与折叠技术详情中。
+const VISIBLE_ENUM_ZH = [
+  ['needs_evidence', '需补证据'],
+  ['accept_fix', '采纳修改'],
+  ['request_more', '要求补充'],
+  ['not_checked', '未核验'],
+  ['contradicted', '与证据矛盾'],
+  ['unsupported', '无依据'],
+  ['real_public', '真实公开'],
+  ['demo_corpus', '演示语料'],
+  ['model_generated', '模型生成'],
+  ['user_provided', '用户提供'],
+  ['synthetic', '合成数据'],
+  ['overridden', '已人工覆盖'],
+  ['supported', '有依据'],
+  ['override', '带理由覆盖'],
+  ['weak', '证据较弱']
+];
+
+function localizeEnums(value) {
+  let text = String(value == null ? '' : value);
+  for (const [token, zh] of VISIBLE_ENUM_ZH) {
+    text = text.replace(new RegExp(`\\b${token}\\b`, 'g'), zh);
+  }
+  return text;
+}
 
 function esc(value) {
   return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
@@ -179,17 +205,17 @@ function sourcesSection(sources, idPrefix, sectionTag) {
   }
   const rows = list.map((src) => {
     const s = src && typeof src === 'object' ? src : {};
-    const category = s.categoryLabel || labelOf(CATEGORY_ZH, s.category);
-    const idTitle = s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id);
-    const origin = [s.source, s.license].filter((x) => x != null && x !== '').join(' · ');
+    const category = localizeEnums(s.categoryLabel || labelOf(CATEGORY_ZH, s.category));
+    const idTitle = localizeEnums(s.title ? `${textOrDash(s.id)} · ${s.title}` : textOrDash(s.id));
+    const origin = localizeEnums([s.source, s.license].filter((x) => x != null && x !== '').join(' · '));
     return `<tr>` +
       `<td data-label="证据">${esc(idTitle)}</td>` +
       `<td data-label="类别">${esc(category)}</td>` +
-      `<td data-label="引文">${esc(textOrDash(s.quote))}</td>` +
-      `<td data-label="原文定位">${esc(textOrDash(s.sourceLocator))}</td>` +
+      `<td data-label="引文">${esc(localizeEnums(textOrDash(s.quote)))}</td>` +
+      `<td data-label="原文定位">${esc(localizeEnums(textOrDash(s.sourceLocator)))}</td>` +
       `<td data-label="哈希" class="dp-hash">${esc(textOrDash(s.sourceHash))}</td>` +
-      `<td data-label="来源 / 许可">${esc(textOrDash(origin))}</td>` +
-      `<td data-label="局限">${esc(textOrDash(s.limitations))}</td>` +
+      `<td data-label="来源 / 许可">${esc(origin)}</td>` +
+      `<td data-label="局限">${esc(localizeEnums(textOrDash(s.limitations)))}</td>` +
       `</tr>`;
   }).join('');
   return `<section class="dp-section" aria-labelledby="${idPrefix}-sources-title">` +

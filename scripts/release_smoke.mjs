@@ -1731,12 +1731,19 @@ async function main() {
             return { ok: true, scale: Number(scale.toFixed(3)), renderedWidth: Math.round(rect.width), viewBoxWidth: vb.width, minRendered: Number(minRendered.toFixed(2)), scrollable: scroller.scrollWidth > scroller.clientWidth + 1, scrollWorked: scrolled > 0 };
           });
           const headings = Array.from(document.querySelectorAll('#workbench .artifact-detail h3, #workbench .artifact-detail h4, #workbench .artifact-detail h5')).map((x) => ({ tag: x.tagName, text: x.textContent.trim().slice(0, 12) }));
+          const visibleText = (() => {
+            if (!preview) return '';
+            const clone = preview.cloneNode(true);
+            clone.querySelectorAll('.tech-details').forEach((n) => n.remove());
+            return clone.innerText || '';
+          })();
           return {
             charts: charts.length,
             chartMetrics,
             svgsOk: Array.from(document.querySelectorAll('#workbench .dossier-chart svg')).every((s) => s.getAttribute('role') === 'img' && (s.getAttribute('aria-label') || '').length > 0),
             sourceRows: document.querySelectorAll('#workbench .dossier-sources-table tbody tr').length,
             text: preview?.innerText || '',
+            visibleText,
             tableAria: document.querySelectorAll('#workbench .dossier-table-wrap[role="region"][tabindex="0"]').length,
             links: document.querySelectorAll('#workbench .dossier-preview a').length,
             overflowDoc: document.documentElement.scrollWidth - innerWidth,
@@ -1761,7 +1768,7 @@ async function main() {
         const sourcesTruth = expectedCards.every((c) => (c.sourceLocator || '') && modalInfo.previewText.includes(c.sourceLocator) &&
           (c.sourceHash || '') && modalInfo.previewText.includes(c.sourceHash));
         const chartScaleOk = (list) => list.length >= 2 && list.every((c) => c.ok && c.scale >= 0.99 && c.minRendered >= 11 && c.scrollable && c.scrollWorked);
-        const visibleForbidden = ['charts /', 'verificationSummary', 'evidenceSources', 'real_public', 'demo_corpus', 'accept_fix', 'request_more', 'analysis: pass', 'session: pass', 'not_done', 'status consistent', 'charts 为空'];
+        const visibleForbidden = ['charts /', 'verificationSummary', 'evidenceSources', 'real_public', 'demo_corpus', 'user_provided', 'accept_fix', 'request_more', 'needs_evidence', 'analysis: pass', 'session: pass', 'not_done', 'status consistent', 'charts 为空'];
         const visibleOk = visibleForbidden.every((x) => !modalInfo.visibleText.includes(x)) &&
           ['真实公开', '演示语料', '采纳修改', '运行日志', '通过', '未做', '回放一致', '证据来源表', '验证摘要'].every((x) => modalInfo.visibleText.includes(x));
         const modalOk = modalInfo.present && modalInfo.charts >= 2 && modalInfo.svgsOk && modalInfo.chartGroupsNamed &&
@@ -1787,6 +1794,7 @@ async function main() {
           wbInfo.sourceRows === modalInfo.sourceRows &&
           wbInfo.tableAria >= 1 && wbInfo.text.includes(expectedCards[0].sourceLocator) && wbInfo.text.includes(expectedCards[0].sourceHash) &&
           wbInfo.text.includes(String(expectedEvidenceCount)) && wbInfo.links === 0 &&
+          visibleForbidden.every((x) => !wbInfo.visibleText.includes(x)) &&
           wbInfo.overflowDoc <= 0 && wbInfo.overflowBody <= 0 && wbInfo.fits &&
           wbInfo.panelScrollW <= wbInfo.panelClientW + 1 &&
           wbInfo.borderLayers.chart >= 1 && wbInfo.borderLayers.preview === 0 && wbInfo.borderLayers.artifact >= 1 && wbHeadingsOk &&
@@ -4150,7 +4158,8 @@ async function main() {
         result.statusChip.includes('待运行') && result.progress === '0 / 7 完成' && result.welcomeVisible &&
         result.planCards === 0 && result.evidenceCards === 0 && result.reviewCards === 0 &&
         result.exportButtons === 0 && result.storage === 0 && chartsOk &&
-        result.activeId === 'localResultTitle';
+        result.activeId === 'localResultTitle' &&
+        !result.text.includes('user_provided') && !result.text.includes('real_public');
       await contrast('quick-profile-result-1440');
       // T-19B 导出画像报告：浏览器内生成并下载
       await click('#localResult [data-profile-download]');
@@ -4353,6 +4362,110 @@ async function main() {
           cols14: { ...cols14, labels: cols14.labels.slice(0, 16), text: cols14.text.slice(0, 160) }, colsOk
         }
       };
+    });
+
+    await test('t19c-quick-profile-320-zoom-no-overflow', async () => {
+      const results = {};
+      let okAll = true;
+      for (const zoom of [1, 1.25, 1.5]) {
+        const { cssW, cssH } = await loadPageZoom(320, 640, zoom);
+        await click('#btnQuickProfile');
+        await waitFor(`!document.getElementById('newModal').hidden`, `T-19C 320@${Math.round(zoom * 100)}% 快速画像弹窗`, 8000);
+        await setTextArea('#newCsv', 'score,hours,group\n12,3,A\n15,5,A\n18,7,B\n');
+        await click('#newSubmit');
+        await waitFor(`Boolean(document.querySelector('#localResult .quick-profile-extras'))`, `T-19C 320@${Math.round(zoom * 100)}% 快速画像结果`, 8000);
+        await sleep(160);
+        const info = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const result = document.getElementById('localResult');
+          const mr = modal.getBoundingClientRect();
+          const wraps = Array.from(document.querySelectorAll('#localResult .stat-table-wrap'));
+          const tables = Array.from(document.querySelectorAll('#localResult .stat-table'));
+          const isAllowed = (el) => !!el.closest('.stat-table-wrap') || !!el.closest('.dossier-chart-scroll');
+          const overflowers = Array.from(modal.querySelectorAll('*')).filter((el) => {
+            if (isAllowed(el)) return false;
+            if (el.closest('[hidden]')) return false;
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && (r.right > mr.right + 1 || r.left < mr.left - 1);
+          }).slice(0, 10).map((el) => (el.id || el.className || el.tagName).toString().slice(0, 40));
+          return {
+            innerW: innerWidth, innerH: innerHeight,
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth,
+            modalOverflowX: modal.scrollWidth - modal.clientWidth,
+            resultOverflowX: result ? result.scrollWidth - result.clientWidth : 0,
+            wraps: wraps.map((w) => {
+              const r = w.getBoundingClientRect();
+              const before = w.scrollLeft;
+              w.scrollLeft = 40;
+              const moved = w.scrollLeft;
+              w.scrollLeft = before;
+              return {
+                role: w.getAttribute('role'), label: w.getAttribute('aria-label') || '',
+                tab: w.getAttribute('tabindex'), overflow: w.scrollWidth - w.clientWidth,
+                scrollWorked: moved > 0, fits: r.left >= mr.left - 1 && r.right <= mr.right + 1,
+                left: Math.round(r.left), right: Math.round(r.right), modalLeft: Math.round(mr.left), modalRight: Math.round(mr.right)
+              };
+            }),
+            tables: tables.length,
+            overflowers,
+            btnFits: (() => {
+              const b = document.querySelector('#localResult [data-profile-download]');
+              if (!b) return false;
+              const r = b.getBoundingClientRect();
+              return r.width > 0 && r.left >= mr.left - 1 && r.right <= mr.right + 1;
+            })(),
+            btnText: document.querySelector('#localResult [data-profile-download]')?.textContent.trim() || '',
+            activeId: document.activeElement?.id,
+            storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+          };
+        })()`);
+        const wrapsOk = info.wraps.length >= 2 && info.wraps.every((w) => w.role === 'region' && w.tab === '0' && w.label.length > 0 && w.fits && (w.overflow <= 0 || w.scrollWorked));
+        const ok = info.overflowDoc <= 0 && info.overflowBody <= 0 && info.modalOverflowX <= 1 && info.resultOverflowX <= 1 &&
+          wrapsOk && info.tables >= 2 && info.overflowers.length === 0 && info.btnFits &&
+          info.btnText.includes('导出画像报告') && info.activeId === 'localResultTitle' && info.storage === 0;
+        results[`${cssW}x${cssH}@${Math.round(zoom * 100)}%`] = { ok, info };
+        if (!ok) okAll = false;
+        await click('#newCancel');
+        await waitFor(`document.getElementById('newModal').hidden`, `T-19C 320@${Math.round(zoom * 100)}% 关闭`, 8000);
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    await test('t19c-real-uci-16-numeric-columns', async () => {
+      const csv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
+      await loadPage(1440, 900);
+      await click('#btnQuickProfile');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-19C 真实 UCI 快速画像弹窗', 8000);
+      await setTextArea('#newCsv', csv);
+      await click('#newSubmit');
+      await waitFor(`document.getElementById('localResult')?.innerText.includes('G3') === true`, 'T-19C 真实 UCI 画像结果', 15000);
+      await sleep(300);
+      const info = await evaluate(`(() => {
+        const tables = Array.from(document.querySelectorAll('#localResult table.stat-table'));
+        const statsTable = tables.length >= 2 ? tables[1] : null;
+        const statsRows = statsTable ? Array.from(statsTable.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('td')?.textContent.trim() || '') : [];
+        const meansSvg = document.querySelector('#localResult .dossier-chart svg');
+        const labels = meansSvg ? Array.from(meansSvg.querySelectorAll('text[text-anchor="end"]')).map((t) => t.textContent || '') : [];
+        const text = document.getElementById('localResult')?.innerText || '';
+        return {
+          statsRows, labels, labelCount: labels.length,
+          status: document.querySelector('#localResult .quick-profile-extras [role="status"]')?.textContent || '',
+          textHasG3: text.includes('G3'), textHasAbsences: text.includes('absences'),
+          textHasEnum: text.includes('user_provided') || text.includes('real_public'),
+          wraps: document.querySelectorAll('#localResult .stat-table-wrap').length,
+          overflowDoc: document.documentElement.scrollWidth - innerWidth,
+          storage: Object.keys(localStorage).length + Object.keys(sessionStorage).length
+        };
+      })()`);
+      const expected = ['age', 'Medu', 'Fedu', 'traveltime', 'studytime', 'failures', 'famrel', 'freetime', 'goout', 'Dalc', 'Walc', 'health', 'absences', 'G1', 'G2', 'G3'];
+      const ok = info.statsRows.length === 16 && JSON.stringify(info.statsRows) === JSON.stringify(expected) &&
+        info.labelCount === 16 && expected.every((n) => info.labels.includes(n)) &&
+        info.status.includes('数值列 16 个') && info.textHasG3 && info.textHasAbsences && !info.textHasEnum &&
+        info.wraps >= 2 && info.overflowDoc <= 0 && info.storage === 0;
+      await click('#newCancel');
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-19C 关闭真实 UCI 画像', 8000);
+      return { ok, detail: { ...info, labels: info.labels.slice(0, 16) } };
     });
 
     await test('t15d-quick-profile-preserves-workbench-1440', async () => {
