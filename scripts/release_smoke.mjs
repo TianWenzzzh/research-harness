@@ -431,9 +431,11 @@ async function main() {
         el.dispatchEvent(new Event('input', { bubbles: true }));
       })()`);
     }
-    async function keyTap(key, code, vk, modifiers = 0) {
-      await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
-      await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+    async function keyTap(key, code, vk, modifiers = 0, text) {
+      const payload = { key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers };
+      if (text !== undefined) payload.text = text;
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyDown', ...payload });
+      await sendPage('Input.dispatchKeyEvent', { type: 'keyUp', ...payload });
     }
     async function mouseDrag(x1, y1, x2, y2) {
       await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', buttons: 1, clickCount: 1 });
@@ -2981,6 +2983,385 @@ async function main() {
           final320
         }
       };
+    });
+
+    // ---------- 9b4. T-18A 闸门键盘操作、焦点返回、可访问名称（640/320 真实走查） ----------
+    await test('t18a-gate-keyboard-and-accessible-names', async () => {
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of [[640, 640], [320, 640]]) {
+        await loadPage(w, h);
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-18A ${w} 阻断态`, 15000);
+        await sleep(120);
+        const firstId = expectedBlockers[0].id;
+        const secondId = expectedBlockers[1].id;
+
+        // 关闭的移动抽屉不得进入 Tab 顺序；首个 Tab 落点应为主界面入口
+        await evaluate('document.body.focus()');
+        await keyTap('Tab', 'Tab', 9);
+        const firstTab = await evaluate(`(() => {
+          const el = document.activeElement;
+          return { id: el?.id || '', insideSidebar: !!el?.closest('#sidebar'), insideWorkbench: !!el?.closest('#workbench'), tag: el?.tagName || '' };
+        })()`);
+        const closedTabs = await evaluate(`({
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          sideCloseTabIndex: document.getElementById('btnSideClose').tabIndex,
+          wbCloseTabIndex: document.getElementById('btnWbClose').tabIndex,
+          wbTabTabIndex: document.querySelector('#wbtab-artifacts')?.tabIndex,
+          sidebarOpen: document.getElementById('sidebar').classList.contains('open'),
+          wbOpen: document.getElementById('workbench').classList.contains('open'),
+          overflow: document.documentElement.scrollWidth - innerWidth
+        })`);
+
+        // 闸门内 Tab 顺序：先收起首条 finding 的展开体，避免其内部折叠控件穿插；Tab 从 finding 头 → 其余 finding 头 → 你的决定动作
+        await evaluate(`document.querySelector('#gateCard .finding[data-finding="${firstId}"] .finding-head').click()`);
+        await sleep(80);
+        const collapsedFirst = await evaluate(`({
+          bodyExists: Boolean(document.querySelector('#gateCard .finding[data-finding="${firstId}"] .finding-body')),
+          activeIsHead: document.activeElement?.matches?.('#gateCard .finding[data-finding="${firstId}"] .finding-head')
+        })`);
+        await evaluate(`document.querySelector('#gateCard .finding[data-finding="${firstId}"] .finding-head').focus()`);
+        const tabSeq = [];
+        for (let i = 0; i < 10; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          tabSeq.push(await evaluate(`(() => {
+            const el = document.activeElement;
+            const r = el.getBoundingClientRect();
+            const st = getComputedStyle(el);
+            return {
+              tag: el.tagName, toggle: el.getAttribute('data-toggle-finding'), action: el.getAttribute('data-gate-action'),
+              finding: el.getAttribute('data-finding'), inGate: !!el.closest('#gateCard'),
+              rectOk: r.width > 0 && r.height > 0, outline: st.outlineStyle + ' ' + st.outlineWidth
+            };
+          })()`));
+        }
+        const orderOk = collapsedFirst.bodyExists === false && collapsedFirst.activeIsHead === true &&
+          tabSeq.slice(0, 4).every((x) => x.toggle && x.inGate) &&
+          tabSeq.slice(4, 7).map((x) => x.action).join(',') === 'accept,rewrite,ignore' &&
+          tabSeq.slice(4, 7).every((x) => x.finding === firstId && x.inGate) &&
+          tabSeq.slice(7, 10).map((x) => x.action).join(',') === 'accept,rewrite,ignore' &&
+          tabSeq.slice(7, 10).every((x) => x.finding === secondId && x.inGate) &&
+          tabSeq.every((x) => x.inGate && x.rectOk && x.outline.includes('solid 2px'));
+
+        // 键盘打开忽略表单：焦点入输入框、空理由禁用、Tab 顺序 textarea → 取消 → 确认、Esc 关闭并返回触发按钮
+        await evaluate(`document.querySelector('[data-gate-action="ignore"][data-finding="${firstId}"]').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`Boolean(document.getElementById('gateText'))`, `T-18A ${w} 打开忽略表单`);
+        await sleep(80);
+        const openState = await evaluate(`(() => {
+          const ta = document.getElementById('gateText');
+          const desc = ta ? ta.getAttribute('aria-describedby') : null;
+          return {
+            activeId: document.activeElement?.id || '',
+            describedBy: desc,
+            hintText: desc ? (document.getElementById(desc)?.textContent || '') : '',
+            confirmDisabled: document.getElementById('gateConfirm').disabled,
+            activeLabel: document.activeElement?.getAttribute('aria-label') || ''
+          };
+        })()`);
+        await evaluate(`(() => { const ta = document.getElementById('gateText'); ta.value = '   '; ta.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+        const spacesDisabled = await evaluate(`document.getElementById('gateConfirm').disabled`);
+        await evaluate(`(() => { const ta = document.getElementById('gateText'); ta.value = '键盘验收理由：保留原文并在局限中披露'; ta.dispatchEvent(new Event('input', { bubbles: true })); })()`);
+        const textEnabled = await evaluate(`!document.getElementById('gateConfirm').disabled`);
+        const formTabs = [];
+        for (let i = 0; i < 2; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          formTabs.push(await evaluate(`(() => { const el = document.activeElement; return { cancel: !!el?.hasAttribute('data-gate-cancel'), confirm: el?.id === 'gateConfirm', text: (el?.textContent || '').trim() }; })()`));
+        }
+        await evaluate(`document.getElementById('gateText').focus()`);
+        await keyTap('Escape', 'Escape', 27);
+        await sleep(100);
+        const afterEsc = await evaluate(`(() => {
+          const el = document.activeElement;
+          return {
+            form: Boolean(document.getElementById('gateText')),
+            activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '',
+            status: document.querySelector('.finding[data-finding="${firstId}"]')?.getAttribute('data-status')
+          };
+        })()`);
+
+        // 取消按钮同样返回焦点到原触发按钮
+        await evaluate(`document.querySelector('[data-gate-action="rewrite"][data-finding="${firstId}"]').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`Boolean(document.getElementById('gateText'))`, `T-18A ${w} 打开改写表单`);
+        await sleep(60);
+        await keyTap('Tab', 'Tab', 9);
+        const cancelFocus = await evaluate(`({ cancel: !!document.activeElement?.hasAttribute('data-gate-cancel'), id: document.activeElement?.id || '' })`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await sleep(100);
+        const afterCancel = await evaluate(`(() => {
+          const el = document.activeElement;
+          return {
+            form: Boolean(document.getElementById('gateText')),
+            activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '',
+            status: document.querySelector('.finding[data-finding="${firstId}"]')?.getAttribute('data-status')
+          };
+        })()`);
+
+        // 接受首条 blocker：焦点落到下一条开放 blocker 的首动作
+        await evaluate(`document.querySelector('[data-gate-action="accept"][data-finding="${firstId}"]').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.querySelector('.finding[data-finding="${firstId}"]')?.getAttribute('data-status') === 'resolved'`, `T-18A ${w} 键盘接受`, 8000);
+        await sleep(100);
+        const afterAccept = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el ? el.getBoundingClientRect() : null;
+          return {
+            activeAction: el?.getAttribute('data-gate-action') || '', activeFinding: el?.getAttribute('data-finding') || '',
+            expectedNext: '${secondId}', inGate: !!el?.closest('#gateCard'),
+            rectOk: !!r && r.width > 0 && r.height > 0,
+            statusNext: document.querySelector('.finding[data-finding="${secondId}"]')?.getAttribute('data-status')
+          };
+        })()`);
+
+        // 可访问名称补测：可见可聚焦控件无空名、闸门动作按钮名称唯一且含上下文、图标按钮有 aria-label
+        const names = await evaluate(`(() => {
+          function nameOf(el) {
+            const aria = el.getAttribute('aria-label');
+            if (aria && aria.trim()) return aria.trim();
+            const lb = el.getAttribute('aria-labelledby');
+            if (lb) {
+              const t = lb.split(/\\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ').trim();
+              if (t) return t;
+            }
+            if (el.id) {
+              const l = document.querySelector('label[for="' + el.id + '"]');
+              if (l && l.textContent.trim()) return l.textContent.trim();
+            }
+            const title = el.getAttribute('title');
+            if (title && title.trim()) return title.trim();
+            return (el.textContent || el.value || el.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim();
+          }
+          const els = Array.from(document.querySelectorAll('a[href], button, summary, input, textarea, select, [tabindex]')).filter((el) => {
+            if (el.closest('[hidden]')) return false;
+            if (el.closest('#sidebar:not(.open)') || el.closest('#workbench:not(.open)')) return false;
+            if (el.closest('[inert]')) return false;
+            const st = getComputedStyle(el);
+            const r = el.getBoundingClientRect();
+            return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0 && el.tabIndex >= 0;
+          });
+          const empty = els.filter((el) => !nameOf(el)).map((el) => ({ tag: el.tagName, id: el.id, cls: String(el.className).slice(0, 60) }));
+          const gateActionNames = Array.from(document.querySelectorAll('#gateCard [data-gate-action]')).map((b) => b.getAttribute('aria-label') || '');
+          return {
+            visibleCount: els.length,
+            empty,
+            gateActionNames,
+            gateActionUnique: gateActionNames.length === 6 && new Set(gateActionNames).size === gateActionNames.length &&
+              gateActionNames.every((n) => /^(接受修改|手动改写|带理由忽略)：/.test(n) && /（clm-\\d+）$/.test(n)),
+            menuAria: {
+              expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+              controls: document.getElementById('btnMobileAgents').getAttribute('aria-controls'),
+              label: document.getElementById('btnMobileAgents').getAttribute('aria-label')
+            },
+            wbToggleAria: {
+              expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+              controls: document.getElementById('btnWbToggle').getAttribute('aria-controls')
+            },
+            iconButtons: ['btnMobileAgents', 'btnWbClose', 'btnSideClose'].map((id) => ({ id, label: document.getElementById(id)?.getAttribute('aria-label') || '' })),
+            decisionLabels: Array.from(document.querySelectorAll('#gateCard .gate-decision-item')).map((el) => el.getAttribute('aria-label') || '')
+          };
+        })()`);
+
+        const viewportOk = firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench &&
+          closedTabs.btnNewTabIndex === -1 && closedTabs.sideCloseTabIndex === -1 &&
+          closedTabs.wbCloseTabIndex === -1 && closedTabs.wbTabTabIndex === -1 &&
+          closedTabs.sidebarOpen === false && closedTabs.wbOpen === false && closedTabs.overflow <= 0;
+        const formOk = openState.activeId === 'gateText' && openState.describedBy === 'gateHint' &&
+          openState.hintText.length > 0 && openState.confirmDisabled === true &&
+          spacesDisabled === true && textEnabled === true &&
+          formTabs[0].cancel === true && formTabs[1].confirm === true &&
+          afterEsc.form === false && afterEsc.activeAction === 'ignore' && afterEsc.activeFinding === firstId && afterEsc.status === 'open' &&
+          cancelFocus.cancel === true && afterCancel.form === false &&
+          afterCancel.activeAction === 'rewrite' && afterCancel.activeFinding === firstId && afterCancel.status === 'open';
+        const acceptOk = afterAccept.activeAction === 'accept' && afterAccept.activeFinding === secondId &&
+          afterAccept.inGate && afterAccept.rectOk && afterAccept.statusNext === 'open';
+        const namesOk = names.empty.length === 0 && names.visibleCount > 20 && names.gateActionUnique &&
+          names.menuAria.expanded === 'false' && names.menuAria.controls === 'sidebar' && names.menuAria.label === '打开 Agent 列表与导航' &&
+          names.wbToggleAria.expanded === 'false' && names.wbToggleAria.controls === 'workbench' &&
+          names.iconButtons.every((x) => x.label.length > 0) &&
+          names.decisionLabels.length === expectedFindingsCount && names.decisionLabels.every((l) => l.length > 10);
+        const flags = { viewportOk, orderOk, formOk, acceptOk, namesOk };
+        results[`${w}x${h}`] = {
+          flags, firstTab, closedTabs,
+          tabSeq: tabSeq.map((x) => ({ toggle: x.toggle, action: x.action, finding: x.finding, inGate: x.inGate, outline: x.outline })),
+          openState, spacesDisabled, textEnabled, formTabs, afterEsc, cancelFocus, afterCancel, afterAccept,
+          names: { visibleCount: names.visibleCount, empty: names.empty, gateActionUnique: names.gateActionUnique, gateActionNames: names.gateActionNames, menuAria: names.menuAria, wbToggleAria: names.wbToggleAria, iconButtons: names.iconButtons }
+        };
+        if (!Object.values(flags).every(Boolean)) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9b5. T-18A 移动工作台/侧栏抽屉完整 focus trap、开关与焦点返回（640/320） ----------
+    await test('t18a-mobile-drawers-focus-trap', async () => {
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of [[640, 640], [320, 640]]) {
+        await loadPage(w, h);
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-18A 抽屉 ${w} 阻断态`, 15000);
+        await sleep(120);
+        const initial = await evaluate(`({
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          sideCloseTabIndex: document.getElementById('btnSideClose').tabIndex,
+          wbCloseTabIndex: document.getElementById('btnWbClose').tabIndex,
+          wbTabTabIndex: document.querySelector('#wbtab-artifacts')?.tabIndex,
+          menuExpanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+          menuLabel: document.getElementById('btnMobileAgents').getAttribute('aria-label'),
+          overflow: document.documentElement.scrollWidth - innerWidth
+        })`);
+
+        // 工作台抽屉：键盘打开 → 焦点入抽屉 → Tab/Shift+Tab 循环 → 抽屉内 tab 操作保持焦点 → Esc 关闭并返回开关
+        await evaluate(`document.getElementById('btnWbToggle').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.getElementById('workbench').classList.contains('open')`, `T-18A ${w} 工作台抽屉打开`);
+        await sleep(300);
+        const wbOpened = await evaluate(`(() => {
+          const wb = document.getElementById('workbench');
+          const r = wb.getBoundingClientRect();
+          return {
+            activeId: document.activeElement?.id || '', insideWb: !!document.activeElement?.closest('#workbench'),
+            expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+            scrim: document.getElementById('scrim').classList.contains('show'),
+            rectOk: r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            activeLabel: document.activeElement?.getAttribute('aria-label') || ''
+          };
+        })()`);
+        const wbTabs = [];
+        for (let i = 0; i < 30; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          wbTabs.push(await evaluate(`(() => { const el = document.activeElement; return { inside: !!el?.closest('#workbench'), id: el?.id || '', cls: String(el?.className || '').slice(0, 40) }; })()`));
+        }
+        const wbShift = [];
+        for (let i = 0; i < 8; i++) {
+          await keyTap('Tab', 'Tab', 9, 8);
+          wbShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#workbench'), id: document.activeElement?.id || '' })`));
+        }
+        const wbNames = await evaluate(`(() => {
+          const els = Array.from(document.querySelectorAll('#workbench button, #workbench summary, #workbench [tabindex]')).filter((el) => {
+            const st = getComputedStyle(el); const r = el.getBoundingClientRect();
+            return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0 && el.tabIndex >= 0;
+          });
+          const empty = els.filter((el) => !((el.getAttribute('aria-label') || '').trim() || (el.textContent || '').trim())).map((el) => ({ tag: el.tagName, id: el.id, cls: String(el.className).slice(0, 40) }));
+          return { count: els.length, empty };
+        })()`);
+        // 抽屉内切换 tab：焦点保持在所选项
+        await evaluate(`document.getElementById('wbtab-evidence').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'evidence'`, `T-18A ${w} 抽屉内切换证据 tab`);
+        await sleep(80);
+        const afterWbTab = await evaluate(`({ activeId: document.activeElement?.id || '', insideWb: !!document.activeElement?.closest('#workbench'), selected: document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') })`);
+        await evaluate(`document.getElementById('wbtab-gate').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'gate'`, `T-18A ${w} 抽屉内切回闸门 tab`);
+        await sleep(80);
+        await evaluate(`document.getElementById('btnWbClose').focus()`);
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor(`!document.getElementById('workbench').classList.contains('open')`, `T-18A ${w} Esc 关闭工作台抽屉`);
+        await sleep(120);
+        const wbClosed = await evaluate(`({
+          activeId: document.activeElement?.id || '', activeIsToggle: document.activeElement?.id === 'btnWbToggle',
+          expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+          scrim: document.getElementById('scrim').classList.contains('show'),
+          wbCloseTabIndex: document.getElementById('btnWbClose').tabIndex,
+          wbTabTabIndex: document.querySelector('#wbtab-artifacts')?.tabIndex
+        })`);
+        // 关闭后 Tab 不进入工作台
+        await evaluate(`document.getElementById('btnWbToggle').focus()`);
+        let leakedAfterClose = 0;
+        for (let i = 0; i < 12; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          if (await evaluate(`Boolean(document.activeElement?.closest('#workbench'))`)) leakedAfterClose++;
+        }
+        // 再次打开并用关闭按钮键盘关闭：焦点返回开关
+        await evaluate(`document.getElementById('btnWbToggle').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.getElementById('workbench').classList.contains('open')`, `T-18A ${w} 工作台二次打开`);
+        await sleep(100);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`!document.getElementById('workbench').classList.contains('open')`, `T-18A ${w} 关闭按钮关闭工作台`);
+        await sleep(100);
+        const wbAfterCloseBtn = await evaluate(`({ activeId: document.activeElement?.id || '', activeIsToggle: document.activeElement?.id === 'btnWbToggle' })`);
+
+        // 侧栏抽屉：键盘打开 → 焦点入侧栏 → Tab/Shift+Tab 循环 → Esc/关闭按钮返回 ☰，aria-expanded/名称同步
+        await evaluate(`document.getElementById('btnMobileAgents').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.getElementById('sidebar').classList.contains('open')`, `T-18A ${w} 侧栏抽屉打开`);
+        await sleep(300);
+        const sideOpened = await evaluate(`(() => {
+          const r = document.getElementById('sidebar').getBoundingClientRect();
+          return {
+            activeId: document.activeElement?.id || '', insideSide: !!document.activeElement?.closest('#sidebar'),
+            expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+            label: document.getElementById('btnMobileAgents').getAttribute('aria-label'),
+            controls: document.getElementById('btnMobileAgents').getAttribute('aria-controls'),
+            scrim: document.getElementById('scrim').classList.contains('show'),
+            rectOk: r.left >= -1 && r.right <= innerWidth + 1 && r.width > 0,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            activeLabel: document.activeElement?.getAttribute('aria-label') || ''
+          };
+        })()`);
+        const sideTabs = [];
+        for (let i = 0; i < 8; i++) {
+          await keyTap('Tab', 'Tab', 9);
+          sideTabs.push(await evaluate(`({ inside: !!document.activeElement?.closest('#sidebar'), id: document.activeElement?.id || '' })`));
+        }
+        const sideShift = [];
+        for (let i = 0; i < 6; i++) {
+          await keyTap('Tab', 'Tab', 9, 8);
+          sideShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#sidebar'), id: document.activeElement?.id || '' })`));
+        }
+        await evaluate(`document.getElementById('btnSideClose').focus()`);
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor(`!document.getElementById('sidebar').classList.contains('open')`, `T-18A ${w} Esc 关闭侧栏`);
+        await sleep(120);
+        const sideClosed = await evaluate(`({
+          activeId: document.activeElement?.id || '', activeIsMenu: document.activeElement?.id === 'btnMobileAgents',
+          expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+          label: document.getElementById('btnMobileAgents').getAttribute('aria-label'),
+          scrim: document.getElementById('scrim').classList.contains('show'),
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          sideCloseTabIndex: document.getElementById('btnSideClose').tabIndex
+        })`);
+        // 侧栏关闭按钮键盘关闭
+        await evaluate(`document.getElementById('btnMobileAgents').focus()`);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`document.getElementById('sidebar').classList.contains('open')`, `T-18A ${w} 侧栏二次打开`);
+        await sleep(100);
+        await keyTap('Enter', 'Enter', 13, 0, '\r');
+        await waitFor(`!document.getElementById('sidebar').classList.contains('open')`, `T-18A ${w} 侧栏关闭按钮关闭`);
+        await sleep(100);
+        const sideAfterCloseBtn = await evaluate(`({ activeId: document.activeElement?.id || '', activeIsMenu: document.activeElement?.id === 'btnMobileAgents', expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded') })`);
+
+        const flags = {
+          initialOk: initial.btnNewTabIndex === -1 && initial.sideCloseTabIndex === -1 && initial.wbCloseTabIndex === -1 && initial.wbTabTabIndex === -1 &&
+            initial.menuExpanded === 'false' && initial.menuLabel === '打开 Agent 列表与导航' && initial.overflow <= 0,
+          wbOpenOk: wbOpened.activeId === 'btnWbClose' && wbOpened.insideWb && wbOpened.activeLabel === '收起工作台' &&
+            wbOpened.expanded === 'true' && wbOpened.scrim && wbOpened.rectOk && wbOpened.overflow <= 0,
+          wbTrapOk: wbTabs.every((x) => x.inside) && wbShift.every((x) => x.inside) && wbTabs.some((x) => x.id === 'btnWbClose'),
+          wbNamesOk: wbNames.count > 3 && wbNames.empty.length === 0,
+          wbTabFocusOk: afterWbTab.activeId === 'wbtab-evidence' && afterWbTab.insideWb && afterWbTab.selected === 'evidence',
+          wbCloseOk: wbClosed.activeId === 'btnWbToggle' && wbClosed.activeIsToggle && wbClosed.expanded === 'false' && !wbClosed.scrim &&
+            wbClosed.wbCloseTabIndex === -1 && wbClosed.wbTabTabIndex === -1 && leakedAfterClose === 0,
+          wbCloseBtnOk: wbAfterCloseBtn.activeId === 'btnWbToggle' && wbAfterCloseBtn.activeIsToggle,
+          sideOpenOk: sideOpened.activeId === 'btnSideClose' && sideOpened.insideSide && sideOpened.activeLabel === '关闭 Agent 列表与导航' &&
+            sideOpened.expanded === 'true' && sideOpened.label === '关闭 Agent 列表与导航' && sideOpened.controls === 'sidebar' &&
+            sideOpened.scrim && sideOpened.rectOk && sideOpened.overflow <= 0,
+          sideTrapOk: sideTabs.every((x) => x.inside) && sideShift.every((x) => x.inside),
+          sideCloseOk: sideClosed.activeId === 'btnMobileAgents' && sideClosed.activeIsMenu &&
+            sideClosed.expanded === 'false' && sideClosed.label === '打开 Agent 列表与导航' && !sideClosed.scrim &&
+            sideClosed.btnNewTabIndex === -1 && sideClosed.sideCloseTabIndex === -1,
+          sideCloseBtnOk: sideAfterCloseBtn.activeId === 'btnMobileAgents' && sideAfterCloseBtn.activeIsMenu && sideAfterCloseBtn.expanded === 'false'
+        };
+        results[`${w}x${h}`] = {
+          flags, initial, wbOpened, wbTabs, wbShift, wbNames, afterWbTab, wbClosed, leakedAfterClose, wbAfterCloseBtn,
+          sideOpened, sideTabs, sideShift, sideClosed, sideAfterCloseBtn
+        };
+        if (!Object.values(flags).every(Boolean)) okAll = false;
+      }
+      return { ok: okAll, detail: results };
     });
 
     // ---------- 9c. T-15C 运行前路由/范围守卫、快速画像与证据前台化 ----------
