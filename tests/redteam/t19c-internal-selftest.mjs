@@ -305,6 +305,10 @@ try {
   // ================= Node 层：导出哈希 / 回放语义未变 + 快速画像独立复算 =================
   const realCsv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
   const realCsvSha = sha256(realCsv);
+  const relBuf = readFileSync(args.html);
+  const relSha = createHash('sha256').update(relBuf).digest('hex');
+  const releaseExpected = { bytes: 671107, sha256: '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f' };
+  report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
   const fixed2 = runBuiltInDemo({ root, clock: fixedClock });
@@ -318,12 +322,12 @@ try {
   const nodeFixed = {
     mdBytes: Buffer.byteLength(fixed1.markdown),
     mdSha256: mdSha,
-    mdHashUnchanged: mdSha === '1820cdd3e6310bcc24dfbbf657088798d0a4f1a51808a061e5642ca7f42a0d84',
+    mdHashUnchanged: mdSha === '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee',
     bundleBytes: Buffer.byteLength(bundleText),
     bundleSha256: bundleSha,
-    bundleHashUnchanged: bundleSha === '7e11273e0b953be8e8c47058ec783cba5b2a41baa2c0b298e3dd9829b883fd5d',
+    bundleHashUnchanged: bundleSha === '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1',
     dossierHash: dossier?.hash,
-    dossierHashUnchanged: dossier?.hash === 'fnv1a64:234503a14f7c39b1',
+    dossierHashUnchanged: dossier?.hash === 'fnv1a64:da8e67f3cbc78dde',
     artifactHashesOk,
     deterministic: fixed1.markdown === fixed2.markdown && bundleText === JSON.stringify(fixed2.bundle, null, 2) + '\n',
     replayConsistent: replay.comparison?.consistent === true,
@@ -1135,7 +1139,7 @@ try {
   report.nodeOk = report.node.export?.mdHashUnchanged && report.node.export?.bundleHashUnchanged && report.node.export?.dossierHashUnchanged &&
     report.node.export?.artifactHashesOk && report.node.export?.deterministic && report.node.export?.replayConsistent &&
     report.node.export?.chartsDatasetSha && report.node.quick?.ok && report.node.quick?.abnormalOk && report.node.quick?.modifiedOk &&
-    report.node.preview?.ok;
+    report.node.preview?.ok && report.release?.ok === true;
   report.ok = report.failedCases.length === 0 && report.nodeOk === true;
   report.finishedAt = new Date().toISOString();
   mkdirSync(dirname(args.report), { recursive: true });

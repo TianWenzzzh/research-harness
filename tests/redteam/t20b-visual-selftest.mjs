@@ -3,6 +3,7 @@
 // 并逐项确认 T-20A 三个 minor（Toast 避让、工作台预览标题字号、来源表卡片容器不可聚焦/无「可滚动查看」）是否真实关闭。
 // 只读 release/study-agent.html；不修改产品代码。用法：node tests/redteam/t20b-visual-selftest.mjs [--html <path>] [--report <path>]
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -16,6 +17,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (process.argv[i] === '--report') args.report = resolve(process.argv[++i]);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const EXPECT_RELEASE_BYTES = 671107;
+const EXPECT_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
 
 function findBrowser() {
   const candidates = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
@@ -202,9 +205,12 @@ const abnormalSpecs = [
   { name: 'allMissing', csv: 'x,y\n,\n,\n', statusSub: '未检测到', charts: 1 }
 ];
 
-const report = { ok: false, browser: null, html: args.html, cases: [], failedCases: [], findings: [], startedAt: new Date().toISOString() };
+const report = { ok: false, browser: null, html: args.html, release: null, cases: [], failedCases: [], findings: [], startedAt: new Date().toISOString() };
 let cdp; let chrome; let tmp;
 try {
+  const relBuf = readFileSync(args.html);
+  const relSha = createHash('sha256').update(relBuf).digest('hex');
+  report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: EXPECT_RELEASE_BYTES, expectSha: EXPECT_RELEASE_SHA, ok: relBuf.length === EXPECT_RELEASE_BYTES && relSha === EXPECT_RELEASE_SHA };
   const realCsv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
   const profileDir = mkdtempSync(join(tmpdir(), 't20b-profile-'));
   tmp = mkdtempSync(join(tmpdir(), 't20b-tmp-'));
@@ -360,7 +366,7 @@ try {
       const escFocus = await evaluate("(() => { const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null; return { id: el?.id || '', tag: el?.tagName || '', visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1, dataExport: el?.getAttribute?.('data-export') || '', inFinalize: !!el?.closest?.('#finalizeCard') }; })()");
 
       // ---------- 工作台档案预览（标题层级 minor2 + 来源表容器 minor3） ----------
-      await click('#btnWbToggle'); await waitFor("getComputedStyle(document.getElementById('workbench')).display !== 'none'", '打开工作台');
+      await click('#btnWbToggle'); await waitFor("(() => { const w = document.getElementById('workbench'); if (getComputedStyle(w).display === 'none' || w.getAttribute('inert') !== null) return false; const r = w.getBoundingClientRect(); return r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; })()", '打开工作台');
       await click('#wbtab-artifacts');
       await waitFor("Boolean(document.querySelector('#wbPanel [data-artifact=\"dossier\"]:not([disabled])'))", '档案产物入口');
       await click('#wbPanel [data-artifact="dossier"]');
@@ -563,11 +569,11 @@ try {
       cases: quickToastOverlap
     });
   }
-  report.ok = report.failedCases.length === 0;
+  report.ok = report.failedCases.length === 0 && report.release?.ok === true;
   report.finishedAt = new Date().toISOString();
   mkdirSync(dirname(args.report), { recursive: true });
   writeFileSync(args.report, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ ok: report.ok, browser: report.browser, html: report.html, total: report.cases.length, failed: report.failedCases.length, failedCases: report.failedCases, report: args.report }, null, 2));
+  console.log(JSON.stringify({ ok: report.ok, browser: report.browser, html: report.html, release: report.release, total: report.cases.length, failed: report.failedCases.length, failedCases: report.failedCases, report: args.report }, null, 2));
   cdp.close(); chrome.kill('SIGKILL'); await sleep(200);
   try { rmSync(tmp, { recursive: true, force: true }); } catch { /* ignore */ }
   try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* ignore */ }
