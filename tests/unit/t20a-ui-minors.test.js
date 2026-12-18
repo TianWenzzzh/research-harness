@@ -87,6 +87,34 @@ test('T-20A minor1 导出弹窗为顶部 Toast 预留足量净空（1440/1366/64
   assert.ok([0, 4, 8, 12, 16, 24, 32].includes(padTop) && [0, 4, 8, 12, 16, 24, 32].includes(padBottom) && [0, 4, 8, 12, 16, 24, 32].includes(modalMarginTop), '留白需符合 T-13 间距收敛 0/4/8/12/16/24/32');
 });
 
+test('T-20A F-T20-01 快速画像弹窗 #newModal 为顶部 Toast 预留净空（四视口不重叠）', () => {
+  const css = stripComments(read('src/ui/styles.css'));
+  const newModalRule = ruleBody(css, '#newModal');
+  assert.ok(newModalRule, '缺少 #newModal 规则');
+  const padTop = pxOf(newModalRule, 'padding-top');
+  const padBottom = pxOf(newModalRule, 'padding-bottom');
+  assert.ok(padTop != null && padBottom != null, '#newModal 需显式 padding-top/padding-bottom');
+  const modalRule = ruleBody(css, '#newModal .modal');
+  assert.ok(modalRule, '缺少 #newModal .modal 规则');
+  const modalMarginTop = pxOf(modalRule, 'margin-top') || 0;
+  const maxH = modalRule.match(/max-height\s*:\s*calc\(100vh\s*-\s*([0-9.]+)px\)/);
+  assert.ok(maxH, '#newModal .modal 需用 calc(100vh - Npx) 约束高度');
+  assert.equal(Number(maxH[1]), padTop + modalMarginTop + padBottom, '#newModal .modal 最大高度必须扣除顶部留白（含 margin）/底部留白，避免居中外溢压住 Toast');
+  const modalToastRule = ruleBody(css, '#newModal:not([hidden]) ~ .toast');
+  assert.ok(modalToastRule, '缺少快速画像弹窗打开时的 Toast 定位规则');
+  assert.equal(pxOf(modalToastRule, 'top'), 4, '快速画像弹窗打开时 Toast 仍保持顶部 4px 契约');
+  const toastRule = ruleBody(css, '.toast');
+  const fontSize = pxOf(toastRule, 'font-size') || 12;
+  const padY = pxOf(toastRule, 'padding') ?? 8;
+  const worstToastBottom = 4 + fontSize * 1.5 * 2 + padY * 2;
+  const topClearance = padTop + modalMarginTop;
+  assert.ok(topClearance >= worstToastBottom + 8, `快速画像弹窗顶部净空 ${topClearance}px 需 ≥ 两行 Toast 底部 ${worstToastBottom}px + 8px 间距`);
+  assert.ok([0, 4, 8, 12, 16, 24, 32].includes(padTop) && [0, 4, 8, 12, 16, 24, 32].includes(padBottom) && [0, 4, 8, 12, 16, 24, 32].includes(modalMarginTop), '留白需符合 T-13 间距收敛 0/4/8/12/16/24/32');
+  const tpl = read('src/ui/template.html');
+  assert.ok(tpl.indexOf('id="newModal"') < tpl.indexOf('id="toast"'), '#newModal 需位于 .toast 之前以启用相邻兄弟避让选择器');
+  assert.match(tpl, /<div class="toast" id="toast" role="status" aria-live="polite"><\/div>/, 'Toast 需保留 role=status 与 aria-live=polite');
+});
+
 test('T-20A minor1 Toast 仍保留 role=status / aria-live=polite 与顶部居中基础契约', () => {
   const tpl = read('src/ui/template.html');
   assert.match(tpl, /<div class="toast" id="toast" role="status" aria-live="polite"><\/div>/, 'Toast 需保留 role=status 与 aria-live=polite');

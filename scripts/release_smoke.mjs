@@ -4362,6 +4362,66 @@ async function main() {
       return { ok: okAll, detail: results };
     });
 
+    await test('t20a-f01-quick-profile-toast-clearance-all-viewports', async () => {
+      const viewports = [[1440, 900], [1366, 768], [640, 800], [320, 640]];
+      const results = {};
+      let okAll = true;
+      for (const [w, h] of viewports) {
+        await loadPage(w, h);
+        await click('#btnQuickProfile');
+        await waitFor(`!document.getElementById('newModal').hidden`, `F-T20-01 ${w} 快速画像弹窗`, 8000);
+        await setTextArea('#newCsv', 'score,hours,group\n12,3,A\n15,5,A\n18,7,B\n');
+        await click('#newSubmit');
+        await waitFor(`Boolean(document.querySelector('#localResult .quick-profile-extras'))`, `F-T20-01 ${w} 画像增强`, 8000);
+        await evaluate(`document.querySelector('#localResult [data-profile-download]')?.scrollIntoView({ block: 'center' })`);
+        await sleep(120);
+        await click('#localResult [data-profile-download]');
+        await sleep(120);
+        const info = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const toast = document.getElementById('toast');
+          const tr = toast.getBoundingClientRect();
+          const mr = modal ? modal.getBoundingClientRect() : null;
+          const ts = getComputedStyle(toast);
+          const overlap = (a, b) => a && b ? Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)) : 0;
+          const actions = Array.from(document.querySelectorAll('#newModal .modal-foot .btn, #newModal .modal-close, #localResult [data-profile-download]'));
+          const btn = document.querySelector('#localResult [data-profile-download]');
+          const br = btn ? btn.getBoundingClientRect() : null;
+          return {
+            shown: toast.classList.contains('show'),
+            text: toast.textContent.trim(),
+            top: ts.top,
+            role: toast.getAttribute('role'),
+            live: toast.getAttribute('aria-live'),
+            pointerEvents: ts.pointerEvents,
+            toastRect: { top: Math.round(tr.top), bottom: Math.round(tr.bottom), height: Math.round(tr.height) },
+            modalTop: mr ? Math.round(mr.top) : null,
+            modalBottom: mr ? Math.round(mr.bottom) : null,
+            gap: mr ? Number((mr.top - tr.bottom).toFixed(2)) : null,
+            overlapModal: overlap(tr, mr),
+            overlapActions: actions.reduce((acc, el) => acc + overlap(tr, el.getBoundingClientRect()), 0),
+            btnVisible: !!br && br.width > 0 && br.height > 0 && br.top >= -1 && br.bottom <= innerHeight + 1,
+            btnHit: (() => {
+              if (!br) return false;
+              const el = document.elementFromPoint(br.left + br.width / 2, br.top + br.height / 2);
+              return !!el && (el === btn || btn.contains(el));
+            })(),
+            overflowDoc: document.documentElement.scrollWidth - innerWidth,
+            overflowBody: document.body.scrollWidth - innerWidth
+          };
+        })()`);
+        const ok = info.shown && info.text === '已导出画像报告（浏览器内生成）' && info.top === '4px' &&
+          info.role === 'status' && info.live === 'polite' && info.pointerEvents === 'none' &&
+          info.overlapModal === 0 && info.overlapActions === 0 && info.gap >= 7.5 &&
+          info.btnVisible && info.btnHit && info.overflowDoc <= 0 && info.overflowBody <= 0;
+        results[`${w}x${h}`] = { ok, ...info };
+        if (!ok) okAll = false;
+        await click('#newCancel');
+        await waitFor(`document.getElementById('newModal').hidden`, `F-T20-01 ${w} 关闭快速画像`, 8000);
+      }
+      return { ok: okAll, detail: results };
+    });
+
     await test('t19-design-review-long-fields-and-14-columns', async () => {
       await loadPage(640, 800);
       await click('#btnQuickProfile');
