@@ -3192,7 +3192,9 @@ function trapTabKey(container, e) {
 
 function setDrawerTabOrder(container, tabbable) {
   if (!container) return;
-  $$('a[href], button, input, select, textarea, summary, [tabindex]', container).forEach((el) => {
+  if (tabbable) container.removeAttribute('inert');
+  else container.setAttribute('inert', '');
+  [container, ...$$('a[href], button, input, select, textarea, summary, [tabindex]', container)].forEach((el) => {
     if (tabbable) {
       if (savedDrawerTabIndex.has(el)) {
         const orig = savedDrawerTabIndex.get(el);
@@ -3765,7 +3767,8 @@ function renderExportModalIfOpen() {
     techDetailsHTML([
       `schemaVersion ${bundle.schemaVersion}`,
       `engine ${bundle.engineVersion}`,
-      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations'
+      `charts ${bundle.charts?.length ?? 0}（内联 SVG） · verificationSummary ${bundle.verificationSummary?.verificationLevel || '—'}（回放 ${bundle.verificationSummary?.replayStatus || '—'}） · evidenceSources ${bundle.evidenceSources?.length ?? 0}`,
+      'RunBundle 字段清单：mission/session/events/artifacts/evidence/claims/findings/decisions/hashes/limitations/charts/verificationSummary/evidenceSources'
     ]) +
     `<div class="modal-foot">` +
     `<button type="button" class="btn primary" data-download="research-dossier.md">导出 Markdown 档案</button>` +

@@ -325,6 +325,10 @@ async function main() {
       await sendPage('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
       await sleep(50);
     }
+    async function setZoomedViewport(cssWidth, cssHeight, dpr) {
+      await sendPage('Emulation.setDeviceMetricsOverride', { width: cssWidth, height: cssHeight, deviceScaleFactor: dpr, mobile: false });
+      await sleep(50);
+    }
     async function evaluate(expression) {
       const res = await sendPage('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
       if (res.exceptionDetails) {
@@ -348,6 +352,14 @@ async function main() {
       await setViewport(width, height);
       await sendPage('Page.navigate', { url: htmlUrl });
       await waitFor("document.readyState === 'complete' && document.querySelectorAll('#agentList .agent-row').length === 6", '页面初始化', 15000);
+    }
+    async function loadPageZoom(baseW, baseH, zoom) {
+      const cssW = Math.round(baseW / zoom);
+      const cssH = Math.round(baseH / zoom);
+      await setZoomedViewport(cssW, cssH, zoom);
+      await sendPage('Page.navigate', { url: htmlUrl });
+      await waitFor("document.readyState === 'complete' && document.querySelectorAll('#agentList .agent-row').length === 6", '页面初始化', 15000);
+      return { cssW, cssH };
     }
     async function click(selector) {
       const res = await evaluate(`(() => {
@@ -3390,6 +3402,71 @@ async function main() {
           sideOpened, sideTabs, sideShift, sideClosed, sideAfterCloseBtn
         };
         if (!Object.values(flags).every(Boolean)) okAll = false;
+      }
+      return { ok: okAll, detail: results };
+    });
+
+    // ---------- 9b6. T-18C C1：150% 缩放下关闭态离屏抽屉不得成为 Tab 焦点 ----------
+    await test('t18c-150pct-zoom-closed-drawer-not-focusable', async () => {
+      const results = {};
+      let okAll = true;
+      for (const [baseW, baseH] of [[640, 640], [320, 640]]) {
+        const { cssW, cssH } = await loadPageZoom(baseW, baseH, 1.5);
+        const before = await evaluate(`(() => {
+          const s = document.getElementById('sidebar');
+          const wb = document.getElementById('workbench');
+          const st = getComputedStyle(s);
+          return {
+            innerW: innerWidth, innerH: innerHeight, dpr: devicePixelRatio,
+            sidebarScrollH: s.scrollHeight, sidebarClientH: s.clientHeight,
+            sidebarInert: s.hasAttribute('inert'), sidebarTabIndex: s.tabIndex, sidebarOverflowY: st.overflowY,
+            wbInert: wb.hasAttribute('inert'), wbTabIndex: wb.tabIndex,
+            menuDisplay: getComputedStyle(document.getElementById('btnMobileAgents')).display,
+            btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+            overflow: document.documentElement.scrollWidth - innerWidth
+          };
+        })()`);
+        await evaluate('document.body.focus()');
+        await keyTap('Tab', 'Tab', 9);
+        const firstTab = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          return {
+            id: el?.id || '', tag: el?.tagName || '',
+            insideSidebar: !!el?.closest?.('#sidebar'), insideWorkbench: !!el?.closest?.('#workbench'),
+            visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1
+          };
+        })()`);
+        await click('#btnMobileAgents');
+        await waitFor("document.getElementById('sidebar').classList.contains('open')", '150% 打开侧栏');
+        await sleep(140);
+        const opened = await evaluate(`({
+          activeId: document.activeElement?.id || '',
+          insideSidebar: !!document.activeElement?.closest?.('#sidebar'),
+          sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded')
+        })`);
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor("!document.getElementById('sidebar').classList.contains('open')", '150% Esc 关闭侧栏');
+        await sleep(120);
+        const closed = await evaluate(`({
+          activeId: document.activeElement?.id || '',
+          sidebarInert: document.getElementById('sidebar').hasAttribute('inert'),
+          sidebarTabIndex: document.getElementById('sidebar').tabIndex,
+          btnNewTabIndex: document.getElementById('btnNew').tabIndex,
+          expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
+          overflow: document.documentElement.scrollWidth - innerWidth
+        })`);
+        const ok = before.innerW === cssW && before.innerH === cssH && before.menuDisplay !== 'none' &&
+          before.sidebarScrollH > before.sidebarClientH && before.sidebarOverflowY === 'auto' &&
+          before.sidebarInert === true && before.sidebarTabIndex === -1 && before.btnNewTabIndex === -1 &&
+          firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench && firstTab.visible &&
+          opened.activeId === 'btnSideClose' && opened.insideSidebar && opened.sidebarInert === false && opened.btnNewTabIndex === 0 && opened.expanded === 'true' &&
+          closed.activeId === 'btnMobileAgents' && closed.sidebarInert === true && closed.sidebarTabIndex === -1 && closed.btnNewTabIndex === -1 &&
+          closed.expanded === 'false' && closed.overflow <= 0;
+        results[`${baseW}x${baseH}@150%`] = { cssW, cssH, before, firstTab, opened, closed, ok };
+        if (!ok) okAll = false;
       }
       return { ok: okAll, detail: results };
     });
