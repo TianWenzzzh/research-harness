@@ -28,6 +28,8 @@
 
 > **T-18C 内部自测（2026-12-18 · 同一 head `761cf36` · 非真人测试）**：新增 `tests/redteam/t18c-internal-selftest.mjs`，真实 **Chrome 157.0.8103.38** 跑 12 个 case（1440/1366/640/320 × 100%/125%/150%，CDP 模拟浏览器缩放 CSS 视口+DPR）键盘主流程：核心项 **12/12 通过**（0 外链、0 console/page/log 错误、无存储写入、对比度 48 次扫描 0 违规最低 4.93:1、无横向溢出、键盘启动→闸门→接受→定稿→导出弹窗→Tab 下载→Esc 返回）；**发现 1 项 P1**（150% 缩放下 CSS 高 427px 时关闭的离屏 `#sidebar` 吞掉首个 Tab 焦点，文件/行号与复现见 `docs/qa/t18c-internal-selftest.md` §4.1；非 T-18B 引入）与 1 项 minor 观察（导出弹窗底部按钮在 320×640@125%/150% 需弹窗内滚动，键盘可达并自动滚入视口）。**Edge 在本环境不可用，未运行、未编造，已记录探针输出与复现步骤**；详见 **§19** 与 `docs/qa/t18c-internal-selftest.md`。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
 
+> **T-18B 最终复验（2026-12-18 · PR #54 head `d1dde7a` · C1/C2 修正）**：红队基于 `d1dde7ae0488d95df85d0e2bbc3f20db4d498393`（含 `636c8f3` C1、`d1dde7a` C2）新建 `redteam/t-18b-dossier-final`，保留 379 项并更新 `T18B.browser-export-existing-fields-sections-contracts` 的 release 断言为 **618,219 B / SHA-256 `ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707`**（通过；`build.mjs` 重建与 `d1dde7a` 一致）。结果：`t18c-internal-selftest.mjs` **12/12 PASS、退出码 0**（**C1 `closedDrawerNotInTabOrder`、C2 `modalButtonsInView` 在 640@150%/320@125%/150% 真通过，C1/C2 关闭 verified**；Edge 环境限制保留）；Node **191/191**、`release_smoke` **50/50**、`check`/`privacy` 通过（filesScanned 124，0 命中）、`g1-findings-repro` 15/15。**但 `g1-ui-chrome.redteam.mjs` 为 378/379，唯一失败 `C.wg107-320-new-research-close-focus-return`（`newFocusReturn=""`）**：C1 给关闭侧栏加 `inert` 后，`closeNewModal`（`src/ui/app.js:2896-2921`）仍把焦点返回已 inert 的 `#btnNew`（`src/ui/app.js:2863` 打开弹窗时关闭侧栏），focus 失败后停在 `body`——**新增 P1 finding F1（开放，阻塞合并）**；未修改/未弱化断言。详见 **§20** 与 `docs/qa/t18c-internal-selftest.md` §4.3。**G1 Gate 尚未签核；结构化 5 秒/60 秒/T0-T1 仍为 0/0。**
+
 ## 0. 结论（先行）
 
 | 项 | 结论 |
@@ -1594,3 +1596,41 @@ art-dossier-v1: fnv1a64:234503a14f7c39b1
 - **1 项 minor 观察（C2，非 P0/P1）**：`320×640@125%/150%`（CSS 256×512 / 213×427）导出弹窗底部 4 个按钮初始在视口外，需弹窗内滚动（`overflow-y:auto`）；键盘 Tab 可将焦点滚入视口并完成下载，功能不丢。详见 `docs/qa/t18c-internal-selftest.md` §4.2。
 - **Microsoft Edge：不可用，未运行、未编造**；已记录 `command -v/ls/find/dpkg/apt-cache` 探针实际输出与安装后同脚本复现步骤（`CHROME_BIN=/path/to/msedge node tests/redteam/t18c-internal-selftest.mjs --report private/t18c/edge-report.json`）。
 - **口径不变**：**G1 Gate 尚未签核**；**内部自测（非真人测试）**不能写成用户可用/无障碍合规；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**。
+
+## 20. T-18B 最终复验（PR #54 head `d1dde7a` · C1/C2 修正记录）
+
+> 日期：2026-12-18  
+> 角色：红队与质量（独立于工程；只读核对；本轮只改 `tests/redteam/` 与 `docs/qa/`，未修改产品代码、`tests/unit/`、`design/`、`release/`）  
+> 分支：`redteam/t-18b-dossier-final`（从 PR #54 head `d1dde7ae0488d95df85d0e2bbc3f20db4d498393` 切出；相对 `d1dde7a` 仅改红队文件，含上一轮红队修订）  
+> 验收对象：`release/study-agent.html` **618,219 bytes / SHA-256 `ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707`**（`git show d1dde7a:release/study-agent.html` 与 `build.mjs` 重建一致）；`docs/contracts.md` 仍为 `cb251ad7…f6c`，相对 `0ec0a16` 无改动。  
+> 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；T-18C 为内部自测（非真人测试）。
+
+### 20.1 工程修正核对（只读）
+
+- `636c8f3 fix(t-18c): 关闭态离屏抽屉移出 Tab 焦点并补齐导出弹窗技术详情字段`：`src/ui/app.js:2082-2098` `setDrawerTabOrder` 对容器设置/移除 `inert` 并将容器自身纳入 `tabindex` 管理；`src/ui/app.js:2657-2664` 导出弹窗技术详情补 `charts/verificationSummary/evidenceSources` 与字段清单；新增 `tests/unit/t18c-closed-drawer-focus.test.js`（3 项）与 `scripts/release_smoke.mjs` C1 测试。
+- `d1dde7a fix(t-18c): 320 缩放导出弹窗内容区滚动且底部按钮初始可见`：`src/ui/app.js:2627-2668` 导出弹窗拆 `.modal-body`（可滚动内容区）+ 固定 `.modal-foot`；`src/ui/styles.css:700-703` `#exportModal .modal{display:flex;flex-direction:column;overflow:hidden}` / `.modal-body{flex:1 1 auto;min-height:0;overflow-y:auto}` / `.modal-foot{flex:none;margin-top:8px}`；`scripts/release_smoke.mjs` 新增 C2 测试。
+- 红队 379 项脚本的 release 体积/哈希断言已更新到 `618219` / `ef69d805…f707`（`T18B.browser-export-existing-fields-sections-contracts` 内 `releaseOk=true`）；T-18B 固定时钟 dossier `47810 / 1820cdd3…0d84`、run-bundle `316947 / 7e11273e…3d5d`、`art-dossier-v1` `fnv1a64:234503a14f7c39b1` 及 CSV 独立复算/验证摘要/证据来源表断言继续全部通过（9/9 `T18B.*` PASS）。
+
+### 20.2 最终实测结果
+
+| 项 | 实测（`d1dde7a`，真实 Chrome 157.0.8103.38 / Node 22.23.4） | 结果 |
+|---|---|---|
+| **C1 关闭验证** | `t18c-internal-selftest.mjs` 12/12、退出码 0：`640×640@150%`（CSS 427×427，sidebar `inert=true`、`tabIndex=-1`、`scrollHeight 490 > clientHeight 427`）首 Tab=`btnMobileAgents`（`closedDrawerNotInTabOrder=true`，5 次 Tab 到演示）；`320×640@150%`（CSS 213×427，`inert=true`、`tabIndex=-1`、`scrollHeight 506 > 427`）首 Tab=`btnMobileAgents`（`closedDrawerNotInTabOrder=true`，5 次 Tab）；12/12 case 均 true；T-18A 抽屉打开/关闭/焦点返回/断点既有断言仍 PASS | **C1 已关闭（verified）** |
+| **C2 关闭验证** | `320×640@125%`（CSS 256×512）：modal 高 450.5、`overflowY=hidden`、`scrollOverflow=0`，`.modal-body` `scrollH 418 > clientH 256`（`overflow-y:auto`），底部 4 按钮 y `307.5..468.3` 全在视口 512 内；`320×640@150%`（CSS 213×427）：modal 高 375.75、`.modal-body` `scrollH 475 > clientH 181`，4 按钮 y `227.6..388.4` 全在视口 427 内；12/12 case `modalButtonsInView=true`，键盘 Tab 可达 Markdown 并下载 47,715 B | **C2 已关闭（verified）** |
+| **T-18C 内部自测** | `node tests/redteam/t18c-internal-selftest.mjs`：**12/12 PASS、退出码 0**；0 外链（每 case 仅 1 个 `file://` 请求）、0 console/page/log 错误、无存储写入/键/cookie、对比度 48 次扫描 0 违规（最低 4.93:1，320@150 为 5.19:1）、四态横向溢出 0、键盘主流程 12/12；Edge 未运行限制保留（见 `docs/qa/t18c-internal-selftest.md` §1） | **通过（非真人测试）** |
+| **379 项 Chrome 套件** | `node tests/redteam/g1-ui-chrome.redteam.mjs`：**378/379**，`T18B.*` 9/9 PASS、旧 369/370 PASS；唯一失败 **`C.wg107-320-new-research-close-focus-return`**（`{"newFocusReturn":""}`，期望 `btnNew`，实际 `body`）→ **新 P1 finding F1（§20.3）**；未删弱/未改该断言 | **未全绿（1 P1）** |
+| **Node / smoke / check / build** | `node --test tests/unit/*.test.js tests/redteam/*.test.js` **191/191**；`g1-findings-repro.mjs` **15/15**；`release_smoke.mjs` **50/50**；`check.mjs`/`privacy_scan.mjs` 通过（filesScanned 124，0 命中）；`build.mjs` 重建 **618,219 B / `ef69d805…f707`** 与 `d1dde7a` 一致；`contracts.md` 未改 | **通过** |
+
+### 20.3 新 finding F1（P1 / major，开放，阻塞合并）：移动侧栏打开「新建研究」弹窗后关闭，焦点丢失到 `body`
+
+- **文件与行号（`d1dde7a`）**：`src/ui/app.js:2860-2873`（`openNewModal`，第 2863 行 `view.mobileAgentsOpen = false; syncLayout()` 关闭侧栏并置 `inert`）；`src/ui/app.js:2896-2921`（`closeNewModal`，2917 行仍选择 `trigger`=`#btnNew`，2920 行 `target.focus()` 对 `inert` 内元素失败且无回退）；`src/ui/app.js:2082-2098`（`setDrawerTabOrder` C1 `inert` 实现）。
+- **期望**：关闭新建研究弹窗（取消/Esc/关闭按钮）后焦点返回**可见且可聚焦**入口：`#btnMobileAgents`（☰，推荐）或重新打开侧栏并聚焦 `#btnNew`；不得停在 `body` 或 `inert`/离屏控件。
+- **实际/复现**：`320×640@100%` 打开 `release/study-agent.html`（`d1dde7a`）→ 点 ☰ 打开侧栏（焦点 `btnSideClose`，`inert=false`）→ 点 `#btnNew` 打开弹窗（`newQuestion` 获焦，侧栏自动关闭 `sideOpen=false, inert=true, btnNewTabIndex=-1`）→ 点 `#newCancel` 或按 Esc → `document.activeElement` 为 `BODY`（`id=""`）。自动复现：`node tests/redteam/g1-ui-chrome.redteam.mjs` → 378/379，失败 `C.wg107-320-new-research-close-focus-return`（该断言在 `761cf36` 通过）。`t18c-internal-selftest.mjs` 12 个缩放/主流程 case 未含新建研究弹窗，故 12/12 不能覆盖此回归。
+- **建议**：`closeNewModal` 选择返回目标时检测目标是否在 `inert`/关闭抽屉内；若是则回退 `#btnMobileAgents`（或恢复侧栏开合并聚焦 `#btnNew`）；修复后协调更新 `C.wg107` 的期望（若返回 ☰ 需红队按可见契约更新并保留「不得为 body/不得落入 inert」加强断言），并补 1440/640/320 取消/Esc/关闭按钮回归。具体记录见 `docs/qa/t18c-internal-selftest.md` §4.3。
+
+### 20.4 结论与边界（T-18B 最终复验）
+
+- **T-18B 数据面**：图表独立复算、固定时钟哈希、验证摘要、证据来源表、契约/第 1–9 节回归全部通过（9/9 `T18B.*`），**0 blocker / 0 major / 0 minor**；工程 C1/C2 修正经 T-18C 12 case 与本次 379 套件验证 **C1、C2 关闭（verified）**。
+- **最终 findings**：**1 项 P1 开放（F1，C1 修正引入的新建研究弹窗焦点返回回归）**；无 P0。因 F1，`g1-ui-chrome.redteam.mjs` 当前 **378/379** 未全绿，**PR #54 及本轮复验分支不应在 F1 修复前合并**；红队未修改产品代码、未弱化/替换任何断言（F1 由既有 T-18A 回归断言真实捕获）。
+- **Edge 环境限制保留**：本环境无 Edge，`t18c-internal-selftest.mjs` 仅 Chrome 运行；探针输出与安装后复现步骤保留在 `docs/qa/t18c-internal-selftest.md` §1。
+- **口径不变**：**G1 Gate 尚未签核**；T-18C 为内部自测（非真人测试）；未做读屏器/真人验收；**结构化 5 秒/60 秒/T0-T1 仍为 0/0**；脚本/自动对比度通过不等于用户可用或无障碍合规。

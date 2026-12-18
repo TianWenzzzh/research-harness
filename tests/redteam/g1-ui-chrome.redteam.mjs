@@ -705,6 +705,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 316947;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:234503a14f7c39b1';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'f67a041f13f56ff3f275c2d07af17f67943d1678b3e8eb8665170fc97ba5cc30';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
+const T18B_RELEASE_BYTES = 618219;
+const T18B_RELEASE_SHA = 'ef69d8059f7ca098722e7facf37e880641e33d4c45c1649b22bc3e4d59daf707';
 
 const tmp = mkdtempSync(join(tmpdir(), 'rt-g1-chrome-'));
 const profileDir = join(tmp, 'profile'); const downloadDir = join(tmp, 'downloads');
@@ -1926,6 +1928,10 @@ try {
   const t18bDossierOldKeys = ['analysis', 'brand', 'claims', 'datasetProfile', 'decisions', 'deliverable', 'draft', 'engineVersion', 'evidenceCards', 'evidenceCount', 'findings', 'limitations', 'missionId', 'nonGoals', 'note', 'phases', 'protocol', 'provenance', 'question', 'schemaVersion', 'scope', 'title'];
   const t18bBrowserHeadings = ['## 1. 研究问题与范围', '## 2. 证据卡', '## 3. 研究设计', '## 4. 数据画像', '## 5. 分析结果', '## 6. 草稿与主张台账', '## 7. 审稿与人工决定', '## 8. 已知局限', '## 9. 来源与哈希', '## 10. 数据图表（确定性内联 SVG）', '## 11. 验证摘要', '## 12. 证据来源表'];
   const t18bContractsSha = sha256File('docs/contracts.md');
+  const t18bReleaseBuf = readFileSync(join(root, 'release/study-agent.html'));
+  const t18bReleaseBytes = Buffer.byteLength(t18bReleaseBuf);
+  const t18bReleaseSha = createHash('sha256').update(t18bReleaseBuf).digest('hex');
+  const t18bReleaseOk = t18bReleaseBytes === T18B_RELEASE_BYTES && t18bReleaseSha === T18B_RELEASE_SHA;
   const t18bBrowserLegacyOk = t18bOldKeys.every((k) => Object.prototype.hasOwnProperty.call(bundle, k)) &&
     t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(bundle, k)) &&
     Object.keys(bundle).length === t18bOldKeys.length + t18bNewKeys.length &&
@@ -1935,9 +1941,9 @@ try {
     t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier.payload, k)) &&
     t18bI10 > md.indexOf('## 9. 来源与哈希') && t18bI11 > t18bI10 && t18bI12 > t18bI11 &&
     t18bBrowserHeadings.every((h) => md.includes(h)) &&
-    t18bContractsSha === T18B_BASELINE_CONTRACTS_SHA && !md.includes('研枢') && !md.includes('占位');
+    t18bContractsSha === T18B_BASELINE_CONTRACTS_SHA && t18bReleaseOk && !md.includes('研枢') && !md.includes('占位');
   check('T18B.browser-export-existing-fields-sections-contracts', t18bBrowserLegacyOk,
-    { oldKeys: t18bOldKeys.length, newKeys: Object.keys(bundle).filter((k) => t18bNewKeys.includes(k)), bundleKeys: Object.keys(bundle).length, artifacts: bundle.artifacts.map((a) => a.id), dossierHasOld: t18bDossierOldKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), dossierHasNew: t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), headings: t18bBrowserHeadings.every((h) => md.includes(h)), contractsSha: t18bContractsSha });
+    { oldKeys: t18bOldKeys.length, newKeys: Object.keys(bundle).filter((k) => t18bNewKeys.includes(k)), bundleKeys: Object.keys(bundle).length, artifacts: bundle.artifacts.map((a) => a.id), dossierHasOld: t18bDossierOldKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), dossierHasNew: t18bNewKeys.every((k) => Object.prototype.hasOwnProperty.call(t18bDossier?.payload || {}, k)), headings: t18bBrowserHeadings.every((h) => md.includes(h)), contractsSha: t18bContractsSha, releaseBytes: t18bReleaseBytes, releaseSha: t18bReleaseSha, expectReleaseBytes: T18B_RELEASE_BYTES, expectReleaseSha: T18B_RELEASE_SHA, releaseOk: t18bReleaseOk });
 
   // 5) Node 固定时钟双次导出：哈希与工程对照值一致、两次一致、独立哈希校验
   const t18bFixed1 = runBuiltInDemo({ root, clock: T18B_FIXED_CLOCK });
