@@ -385,7 +385,8 @@ test('RT-G1-GATE-01 open blocker 阻止定稿；override 空理由/非人类被�
   assert.ok(gateEvents.every((e) => e.actor === 'human:owner' && typeof e.payload.reason === 'string' && e.payload.reason.trim().length > 0));
   assert.equal(snap.artifacts.some((a) => a.id === 'art-draft-v2'), false, 'override 不应生成修订草稿');
   const { markdown, bundle } = runtime.exportRun();
-  assert.ok(markdown.includes('overridden') && markdown.includes('不伪装成系统通过'));
+  assert.ok(markdown.includes('overridden') && markdown.includes('不算系统通过') && markdown.includes('人工覆盖，不算系统通过（标记为 overridden，不记为已处理）'));
+  assert.equal(markdown.includes('不伪装成系统通过'), false, '导出定稿说明不应残留旧写法「不伪装成系统通过」');
   assert.ok(markdown.includes(first.reason));
   assert.equal(bundle.findings.filter((f) => blockers.some((b) => b.id === f.id)).every((f) => f.status === 'overridden'), true);
   // 导出的 finding 状态与 finding_created/gate_decided 对应

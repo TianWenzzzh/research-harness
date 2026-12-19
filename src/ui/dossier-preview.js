@@ -20,8 +20,8 @@ const CLAIM_VERIFY_ZH = {
   not_checked: '未核验'
 };
 const ACTION_ZH = {
-  accept_fix: '采纳修改',
-  edit: '人工改写',
+  accept_fix: '接受修改',
+  edit: '手动改写',
   override: '写理由覆盖',
   request_more: '要求补充'
 };
@@ -38,7 +38,7 @@ const REPLAY_MODE_ZH = { same_environment: '同环境', not_executed: '未执行
 // 可见文本中即便来自证据卡原文的英文枚举词也本地化显示；原始文本仍保留在导出文件与折叠技术详情中。
 const VISIBLE_ENUM_ZH = [
   ['needs_evidence', '需补证据'],
-  ['accept_fix', '采纳修改'],
+  ['accept_fix', '接受修改'],
   ['request_more', '要求补充'],
   ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'],
@@ -48,7 +48,7 @@ const VISIBLE_ENUM_ZH = [
   ['model_generated', '模型生成'],
   ['user_provided', '用户提供'],
   ['synthetic', '合成数据'],
-  ['overridden', '已人工覆盖'],
+  ['overridden', '已写理由覆盖'],
   ['supported', '有依据'],
   ['override', '写理由覆盖'],
   ['weak', '证据较弱']
@@ -187,7 +187,7 @@ function verificationSection(summary, idPrefix, sectionTag) {
     `<div class="dp-grid">` +
     item('证据数', textOrDash(vs.evidenceCount), evidenceCats) +
     item('主张数', textOrDash(vs.claimCount), claims) +
-    item('审稿发现', `共 ${textOrDash(findings.total)} 条（待处理 ${textOrDash(findings.open)} · 已解决 ${textOrDash(findings.resolved)} · 已人工覆盖 ${textOrDash(findings.overridden)}）`, severity) +
+    item('审稿发现', `共 ${textOrDash(findings.total)} 条（待处理 ${textOrDash(findings.open)} · 已解决 ${textOrDash(findings.resolved)} · 已写理由覆盖 ${textOrDash(findings.overridden)}）`, severity) +
     item('人工决定', textOrDash(vs.decisionsCount), decisions) +
     item('校验状态', '见下方明细', checks) +
     item('回放状态', replayLabel, replayMeta) +

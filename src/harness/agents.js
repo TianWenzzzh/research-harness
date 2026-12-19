@@ -642,7 +642,7 @@ export function runSynthesizerRevision({ context, tools }) {
 
     if (decision.action === 'edit' && typeof decision.editedText === 'string' && decision.editedText.trim() !== '') {
       claim.text = decision.editedText.trim();
-      claim.note = `人工改写（${finding.id}）：${decision.reason || '人工修改'}`;
+      claim.note = `手动改写（${finding.id}）：${decision.reason || '手动修改'}`;
       if (claim.verification === 'supported' && (claim.evidenceIds?.length ?? 0) === 0 && (claim.artifactIds?.length ?? 0) === 0) {
         claim.verification = 'needs_evidence';
       }

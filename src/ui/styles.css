@@ -962,7 +962,12 @@
     .stage-dot{width:16px;height:16px;font-size:12px}
     .stage-name{font-size:12px}
     .composer .btn{padding:8px 12px;font-size:12px}
-    .f-actions .btn{flex:1 1 auto}
+    .f-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .f-actions .btn{width:100%;min-height:40px}
+    .f-actions [data-gate-action="ignore"]{grid-column:1 / -1}
+    .f-form-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;margin-left:0}
+    .f-form-btns .btn{min-height:40px}
+    #gateConfirm,[data-gate-cancel]{min-height:40px}
     .finding-head{flex-wrap:wrap;row-gap:4px;align-items:flex-start}
     .finding-head > .tag:not(.f-status){order:0}
     .finding-head .ref-chip{order:1}
@@ -978,7 +983,7 @@
     .welcome-anchor{display:none;width:88px;height:22px;margin-bottom:0}
     .welcome-title{font-size:16px;line-height:1.2;margin-bottom:0}
     .welcome-lead{font-size:13px;line-height:1.3;margin-bottom:4px}
-    .welcome-entries{grid-template-columns:1fr;gap:4px;margin-bottom:4px}
+    .welcome-entries{grid-template-columns:1fr;gap:8px;margin-bottom:4px}
     .welcome-entry-btn{width:100%;min-height:56px;padding:4px 12px;gap:0}
     .welcome-entry-btn .we-label{line-height:1.25}
     .welcome-entry-btn .we-hint{line-height:1.25}

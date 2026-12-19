@@ -138,7 +138,7 @@ test('T-18B 图表数值随真实数据变化（反写死）：修改 G3 与截�
   const mod = new ResearchRuntime({ ...built.inputs, dataset: { ...built.inputs.dataset, csvText: modCsv }, clock: fixedClock });
   mod.run();
   for (const b of mod.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
-    mod.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' }]);
+    mod.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '接受修改' }]);
   }
   const modExport = mod.exportRun();
   const modGroup = findChart(modExport.bundle.charts, 'group');
@@ -153,7 +153,7 @@ test('T-18B 图表数值随真实数据变化（反写死）：修改 G3 与截�
   const small = new ResearchRuntime({ ...built.inputs, dataset: { ...built.inputs.dataset, csvText: csv100 }, clock: fixedClock });
   small.run();
   for (const b of small.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
-    small.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' }]);
+    small.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '接受修改' }]);
   }
   const smallExport = small.exportRun();
   const smallCharts = smallExport.bundle.charts;

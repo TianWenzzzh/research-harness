@@ -37,7 +37,7 @@ test('T-19C F-T19-01 T-19A 可见文案全路径中文化：真实运行 bundle 
   for (const token of forbidden) {
     assert.equal(visible.includes(token), false, `F-T19-01 可见文案仍泄漏内部枚举/字段：${token}`);
   }
-  for (const label of ['真实公开', '演示语料', '采纳修改', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖']) {
+  for (const label of ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已写理由覆盖']) {
     assert.ok(visible.includes(label), `F-T19-01 可见文案缺少中文人话：${label}`);
   }
   // 技术细节折叠区仍保留原始枚举供追溯

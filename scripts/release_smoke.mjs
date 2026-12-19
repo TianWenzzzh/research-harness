@@ -503,7 +503,7 @@ async function main() {
         findingId: expectedBlockers[2].id,
         action: 'edit',
         actor: 'human:owner',
-        reason: '人工改写为审慎表述（工作台人工闸门）',
+        reason: '手动改写为审慎表述（工作台人工闸门）',
         editedText: '学习时间与最终数学成绩仅为观察性关联，不能推断因果关系。'
       }
     ];
@@ -791,6 +791,7 @@ async function main() {
         planCards: document.querySelectorAll('#streamInner [data-card="plan"]').length,
         receipt: (() => { const el = document.getElementById('routeReceipt'); if (!el) return null; return {
           role: el.getAttribute('role'), live: el.getAttribute('aria-live'), label: el.getAttribute('aria-label'),
+          tag: el.querySelector('.route-tag')?.textContent.trim(),
           title: el.querySelector('.route-title')?.textContent.trim(),
           reason: el.querySelector('.route-reason')?.textContent.trim(),
           btn: el.querySelector('[data-route-action="scroll-plan"]')?.textContent.trim(),
@@ -821,8 +822,8 @@ async function main() {
       const okLoad = loading.inputValue === expectedRun.inputs.mission.question && loading.inputDisabled === true &&
         loading.welcomeVisible === false && loading.loadBtnVisible === false && loading.quickBtnVisible === false && loading.planCards === 1 &&
         loading.receipt && loading.receipt.role === 'status' && loading.receipt.live === 'polite' &&
-        loading.receipt.label === '路由结果：内置证据链演示' &&
-        loading.receipt.title === '路由结果 · 内置证据链演示' &&
+        loading.receipt.label === '已进入内置演示：内置证据链演示' &&
+        loading.receipt.tag === '已进入内置演示' && loading.receipt.title === '内置证据链演示' &&
         loading.receipt.reason === '你的问题与内置 UCI 示例问题一致，将运行完整 7 阶段演示（数据来自 UCI 数学课程学生数据；离线 · 0 模型调用）。' &&
         loading.receipt.btn === '查看演示范围' && loading.receipt.techOpen === false &&
         loading.receipt.techText.includes('route builtin_demo') && loading.receipt.techText.includes('不写入事件/产物/导出') &&
@@ -994,7 +995,7 @@ async function main() {
           it.go === '去处理' && it.goIcon === true) &&
         info.summary.intro && info.summary.intro.tag === 'DETAILS' && info.summary.intro.open === false &&
         info.summary.intro.summary === '什么是审稿阻断？' &&
-        info.summary.intro.inGateCard === true && info.summary.intro.text === '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+        info.summary.intro.inGateCard === true && info.summary.intro.text === '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；接受修改、手动改写还是写理由覆盖，由你拍板。';
       const annOk = info.announcement && info.announcement.text === `审稿拦下 ${expectedN} 处内容，处理前不能定稿，需要你拍板。请到人工闸门逐条处理。` &&
         info.announcement.role === 'alert' && info.announcement.live === 'assertive' && info.announcement.atomic === 'true' &&
         info.announcement.srOnly === true && info.announcement.width <= 1 && info.announcement.height <= 1;
@@ -1354,7 +1355,7 @@ async function main() {
         afterOverride.decisionRecord.includes('理由：仅作课程示例保留原文，并在局限中说明（人工覆盖）') &&
         afterOverride.decisionOverride.includes('人工覆盖，不算系统通过') &&
         overrideDecisionOk &&
-        afterOverride.headText.includes('人工覆盖，不算系统通过') &&
+        afterOverride.headText.includes('已写理由覆盖') &&
         afterOverride.badge === String(expectedBlockers.length - 1) &&
         afterOverride.statusChip === `等你拍板 · ${expectedBlockers.length - 1} 项` &&
         afterOverride.fixedBarText === `审稿拦下 ${expectedBlockers.length - 1} 处内容，处理前不能定稿` &&
@@ -1406,12 +1407,12 @@ async function main() {
       })`);
       const draftRow = artInfo.rows.find((r) => r.name === '证据链草稿');
       const ok = gateInfo.summary.includes(`阻断项已处理 ${expectedBlockers.length} / ${expectedBlockers.length}`) &&
-        gateInfo.summary.includes('闸门已完成') && gateInfo.overriddenText.includes('人工覆盖，不算系统通过') &&
+        gateInfo.summary.includes('闸门已完成') && gateInfo.overriddenText.includes('已写理由覆盖') && gateInfo.overriddenText.includes('人工覆盖，不算系统通过') &&
         gateInfo.overriddenTech.includes('overridden') &&
         gateInfo.cards === expectedFindingsCount &&
         artInfo.cnt === '6/7' && draftRow && draftRow.meta.includes('art-draft-v2') &&
         evInfo.claims === expectedClaimsCount &&
-        evInfo.text.includes('已人工改写') && evInfo.text.includes('人工覆盖，不算系统通过');
+        evInfo.text.includes('已手动改写') && evInfo.text.includes('已写理由覆盖') && !evInfo.text.includes('人工覆盖（不算系统通过）');
       await click('#btnWbClose');
       return { ok, detail: { gateSummary: gateInfo.summary, artCnt: artInfo.cnt, draftMeta: draftRow?.meta, claims: evInfo.claims } };
     });
@@ -1535,7 +1536,7 @@ async function main() {
         md.includes('## 11. 验证摘要') && md.includes('L0–L2') && md.includes('回放状态：consistent') &&
         md.includes('## 12. 证据来源表') && md.includes('real_public') && md.includes('demo_corpus') &&
         md.includes('引文') && md.includes('原文定位') && md.includes('哈希') && md.includes('局限');
-      const okFiles = md.includes('# Study Agent 研究档案') && md.includes('人工覆盖') && md.includes('不伪装成系统通过') && md.includes('overridden') &&
+      const okFiles = md.includes('# Study Agent 研究档案') && md.includes('人工覆盖，不算系统通过（标记为 overridden，不记为已处理）') && !md.includes('不伪装成系统通过') && md.includes('overridden') && md.includes('| 理由 | 手动改写文本 |') &&
         md.includes(expectedDecisions[0].reason) && md.includes(expectedDecisions[2].editedText) &&
         !md.includes('研枢') && !md.includes('演示占位') &&
         bundle.schemaVersion === '0.2.1' && typeof bundle.engineVersion === 'string' &&
@@ -1823,7 +1824,7 @@ async function main() {
         const chartScaleOk = (list) => list.length >= 2 && list.every((c) => c.ok && c.scale >= 0.99 && c.minRendered >= 11 && c.scrollable && c.scrollWorked);
         const visibleForbidden = ['charts /', 'verificationSummary', 'evidenceSources', 'real_public', 'demo_corpus', 'user_provided', 'accept_fix', 'request_more', 'needs_evidence', 'analysis: pass', 'session: pass', 'not_done', 'status consistent', 'charts 为空'];
         const visibleOk = visibleForbidden.every((x) => !modalInfo.visibleText.includes(x)) &&
-          ['真实公开', '演示语料', '采纳修改', '运行日志', '通过', '未做', '回放一致', '证据来源表', '验证摘要'].every((x) => modalInfo.visibleText.includes(x));
+          ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '已写理由覆盖', '运行日志', '通过', '未做', '回放一致', '证据来源表', '验证摘要'].every((x) => modalInfo.visibleText.includes(x));
         const modalOk = modalInfo.present && modalInfo.charts >= 2 && modalInfo.svgsOk && modalInfo.chartGroupsNamed &&
           chartScaleOk(modalInfo.chartMetrics) && modalInfo.figcaptions === 0 &&
           modalInfo.previewText.includes('n = 395') && /Pearson/.test(modalInfo.previewText) && /G3 分组均值比较/.test(modalInfo.previewText) &&
@@ -3186,9 +3187,17 @@ async function main() {
         mobile.cols.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定' &&
         mobile.cols[0].top < mobile.cols[1].top && mobile.cols[1].top < mobile.cols[2].top &&
         mobile.cols[0].bottom <= mobile.cols[1].top + 1 && mobile.cols[1].bottom <= mobile.cols[2].top + 1;
+      const mAccept = mobile.decActions.find((a) => a.action === 'accept');
+      const mRewrite = mobile.decActions.find((a) => a.action === 'rewrite');
+      const mIgnore = mobile.decActions.find((a) => a.action === 'ignore');
+      const mobileActionsTwoColOk = !!mAccept && !!mRewrite && !!mIgnore &&
+        Math.abs(mAccept.top - mRewrite.top) <= 1 && Math.abs(mAccept.width - mRewrite.width) <= 2 &&
+        Math.abs(mIgnore.left - mAccept.left) <= 1 && mIgnore.top >= mAccept.bottom &&
+        mIgnore.width >= mAccept.width * 2 - 2;
       const mobileActionsOk = mobile.decActions.length === 3 &&
         mobile.decActions.map((a) => a.action).join(',') === 'accept,rewrite,ignore' &&
-        mobile.decActions.every((a) => a.width > 0 && a.height >= 28 && a.minHeight === '28px' && a.right <= 321);
+        mobile.decActions.every((a) => a.width > 0 && a.height >= 40 && a.minHeight === '40px' && a.right <= 321) &&
+        mobileActionsTwoColOk;
       const scrollDistanceOk = typeof mobile.firstActionTopFromGate === 'number' &&
         mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1280;
       const mobileEvidenceOk = mobile.evCount === truthEvIds.length && mobile.evOpenCount === 0;
@@ -4028,6 +4037,7 @@ async function main() {
         inputDisabled: document.getElementById('questionInput').disabled,
         receipt: (() => { const el = document.getElementById('routeReceipt'); return el ? {
           role: el.getAttribute('role'), live: el.getAttribute('aria-live'), label: el.getAttribute('aria-label'),
+          tag: el.querySelector('.route-tag')?.textContent.trim(),
           title: el.querySelector('.route-title')?.textContent.trim(),
           reason: el.querySelector('.route-reason')?.textContent.trim(),
           actions: Array.from(el.querySelectorAll('[data-route-action]')).map((b) => ({ action: b.getAttribute('data-route-action'), text: b.textContent.trim() })),
@@ -4059,8 +4069,8 @@ async function main() {
       })`);
       const okStart = afterStart.inputValue === canonical && afterStart.inputDisabled === true &&
         afterStart.receipt && afterStart.receipt.role === 'status' && afterStart.receipt.live === 'polite' &&
-        afterStart.receipt.label === '路由结果：内置证据链演示' &&
-        afterStart.receipt.title === '路由结果 · 内置证据链演示' &&
+        afterStart.receipt.label === '已进入内置演示：内置证据链演示' &&
+        afterStart.receipt.tag === '已进入内置演示' && afterStart.receipt.title === '内置证据链演示' &&
         afterStart.receipt.reason === '你的问题与内置 UCI 示例问题一致，将运行完整 7 阶段演示（数据来自 UCI 数学课程学生数据；离线 · 0 模型调用）。' &&
         afterStart.receipt.actions.length === 1 && afterStart.receipt.actions[0].action === 'scroll-plan' && afterStart.receipt.actions[0].text === '查看演示范围' &&
         afterStart.receipt.techOpen === false && afterStart.receipt.techText.includes('route builtin_demo') &&
@@ -5581,6 +5591,92 @@ async function main() {
           gateCopy, fit1440, c6, c12, labelsReady, labelsDone, focusBack, exportTitle, fitOthers, idle320, quick320, fit320
         }
       };
+    });
+
+    // ---------- 9i. T-25B 文案字典与 320 交互规格（双入口 / 40px 两列整行 / 首条 finding 头与标题可见） ----------
+    await test('t25b-copy-spec-and-mobile-controls', async () => {
+      const forbidden = [
+        '人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过',
+        '覆盖不算系统通过', '≠', '不伪装成系统通过', '带理由忽略', '带理由覆盖',
+        '已人工改写', '已人工覆盖', '已路由', '路由结果 · 内置证据链演示', '路由结果：内置证据链演示'
+      ];
+      const entriesExpr = `(() => {
+        const entries = document.getElementById('welcomeEntries');
+        const q = document.getElementById('btnQuickProfile');
+        const d = document.getElementById('btnLoadDemo');
+        const r = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: b.width, height: b.height, padding: s.padding, minHeight: s.minHeight }; };
+        const qr = r(q), dr = r(d);
+        return { gap: getComputedStyle(entries).gap, columns: getComputedStyle(entries).gridTemplateColumns, q: qr, d: dr,
+          sameWidth: Math.abs(qr.width - dr.width) <= 1,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth };
+      })()`;
+      await loadPage(320, 720);
+      const e320 = await evaluate(entriesExpr);
+      const b320 = await evaluate(`(() => { const s = document.getElementById('stream').getBoundingClientRect(); const b = document.getElementById('welcomeBoundary').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, streamBottom: s.bottom, firstScreen: b.top >= s.top && b.bottom <= s.bottom + 1 }; })()`);
+      const e320Ok = e320.gap === '8px' && e320.q.padding === '4px 12px' && e320.d.padding === '4px 12px' &&
+        e320.q.minHeight === '56px' && e320.d.minHeight === '56px' && e320.sameWidth &&
+        e320.q.height > 56 && e320.d.height > 56 && Math.abs(e320.q.height - e320.d.height) > 1 &&
+        e320.overflow <= 0 && e320.bodyOverflow <= 0 && b320.firstScreen;
+
+      await loadPage(640, 800);
+      const e640 = await evaluate(entriesExpr);
+      const e640Ok = e640.gap === '12px' && e640.q.padding === '12px 16px' && e640.d.padding === '12px 16px' &&
+        e640.q.minHeight === '64px' && e640.d.minHeight === '64px' &&
+        Math.abs(e640.q.height - e640.d.height) <= 1 && e640.sameWidth && e640.overflow <= 0 && e640.bodyOverflow <= 0;
+
+      await loadPage(320, 720);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-25B 320 闸门', 15000);
+      await sleep(180);
+      const gate320 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const f = card.querySelector('.f-actions');
+        const acts = Array.from(card.querySelectorAll('.f-actions .btn')).slice(0, 3).map((b) => { const s = getComputedStyle(b); const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), action: b.getAttribute('data-gate-action'), minHeight: s.minHeight, height: r.height, top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width }; });
+        const firstAccept = card.querySelector('[data-gate-action="accept"]');
+        const dist = Math.round(firstAccept.getBoundingClientRect().top - card.getBoundingClientRect().top);
+        const visibleText = document.body.innerText || '';
+        return { display: getComputedStyle(f).display, cols: getComputedStyle(f).gridTemplateColumns, gap: getComputedStyle(f).gap, acts, dist,
+          forbidden: ${JSON.stringify(forbidden)}.filter((w) => visibleText.includes(w)),
+          overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+      })()`);
+      const ga = gate320.acts;
+      const gate320Ok = gate320.display === 'grid' && gate320.cols.split(' ').length === 2 && gate320.gap === '8px' &&
+        ga.length === 3 && ga.map((x) => x.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
+        ga.every((x) => x.minHeight === '40px' && x.height >= 40) &&
+        Math.abs(ga[0].top - ga[1].top) <= 1 && Math.abs(ga[0].width - ga[1].width) <= 2 &&
+        Math.abs(ga[2].left - ga[0].left) <= 1 && ga[2].top >= ga[0].bottom && ga[2].width >= ga[0].width * 2 - 2 &&
+        gate320.dist <= 1280 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+
+      await click('#gateCard [data-gate-action="ignore"]');
+      await waitFor(`Boolean(document.getElementById('gateText'))`, 'T-25B 320 覆盖表单');
+      await sleep(120);
+      const form320 = await evaluate(`(() => {
+        const btns = Array.from(document.querySelectorAll('#gateForm .btn')).map((x) => { const s = getComputedStyle(x); const r = x.getBoundingClientRect(); return { id: x.id || x.getAttribute('data-gate-cancel') || '', text: x.textContent.trim(), minHeight: s.minHeight, height: r.height, left: r.left, right: r.right, width: r.width }; });
+        const box = document.querySelector('.f-form-btns');
+        return { activeId: document.activeElement?.id || '', btns, display: box ? getComputedStyle(box).display : '', cols: box ? getComputedStyle(box).gridTemplateColumns : '', overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+      })()`);
+      const cancelBtn = form320.btns.find((x) => x.text === '取消');
+      const confirmBtn = form320.btns.find((x) => x.id === 'gateConfirm');
+      const form320Ok = form320.activeId === 'gateText' && form320.display === 'grid' && form320.cols.split(' ').length === 2 &&
+        !!cancelBtn && !!confirmBtn && cancelBtn.minHeight === '40px' && confirmBtn.minHeight === '40px' &&
+        cancelBtn.height >= 40 && confirmBtn.height >= 40 && form320.overflow <= 0 && form320.bodyOverflow <= 0;
+      await contrast('t25b-320-gate-form');
+      await click('#gateForm [data-gate-cancel]');
+      await sleep(100);
+
+      await click('#alertSlot [data-goto-gate]');
+      await sleep(160);
+      const firstFind = await evaluate(`(() => {
+        const s = document.getElementById('stream').getBoundingClientRect();
+        const f = document.querySelector('#gateCard .finding[data-severity="blocker"]');
+        const head = f?.querySelector('.finding-head')?.getBoundingClientRect();
+        const title = f?.querySelector('.f-title')?.getBoundingClientRect();
+        const ok = (r) => !!r && r.width > 0 && r.height > 0 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+        return { headOk: ok(head), titleOk: ok(title) };
+      })()`);
+      const firstFindOk = firstFind.headOk && firstFind.titleOk;
+      return { ok: e320Ok && e640Ok && gate320Ok && form320Ok && firstFindOk, detail: { e320Ok, e640Ok, gate320Ok, form320Ok, firstFindOk, e320, e640, gate320, form320, firstFind } };
     });
 
     // ---------- 10. 无 console error / 无外部请求 ----------
