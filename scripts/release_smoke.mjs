@@ -1075,7 +1075,11 @@ async function main() {
         expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
         activeTab: document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab'),
         tabCount: document.querySelectorAll('.wb-tab').length,
-        allTabsFocusable: Array.from(document.querySelectorAll('.wb-tab')).every((b) => b.tabIndex === 0),
+        rovingTabsOk: (() => {
+          const tabs = Array.from(document.querySelectorAll('.wb-tab'));
+          const sel = tabs.filter((b) => b.getAttribute('aria-selected') === 'true');
+          return tabs.length === 4 && sel.length === 1 && tabs.every((b) => b.tabIndex === (b.getAttribute('aria-selected') === 'true' ? 0 : -1));
+        })(),
         gateSummary: document.querySelector('#wbPanel .wb-summary')?.textContent,
         findingCards: document.querySelectorAll('#wbPanel .finding-card').length,
         gatePanelSeverities: Array.from(document.querySelectorAll('#wbPanel .finding-card')).map((c) => c.getAttribute('data-severity')),
@@ -1104,7 +1108,7 @@ async function main() {
         gatePanelBlockerCards.every((c) => c.redTags === 1 && c.statusNeutral) &&
         gatePanelOtherCards.every((c) => c.redTags === 0);
       const ok1 = opened.wbClosed === false && opened.expanded === 'true' && opened.activeTab === 'gate' &&
-        opened.tabCount === 4 && opened.allTabsFocusable && opened.findingCards === expectedFindingsCount &&
+        opened.tabCount === 4 && opened.rovingTabsOk && opened.findingCards === expectedFindingsCount &&
         opened.gateSummary.includes(`阻断项已处理 0 / ${expectedBlockers.length}`) && Math.round(opened.width) === 348 &&
         gatePanelOrderOk && gatePanelTagsOk;
 
@@ -3496,7 +3500,10 @@ async function main() {
             empty,
             gateActionNames,
             gateActionUnique: gateActionNames.length === 6 && new Set(gateActionNames).size === gateActionNames.length &&
-              gateActionNames.every((n) => /^(接受修改|手动改写|带理由忽略)：/.test(n) && /（clm-\\d+）$/.test(n)),
+              gateActionNames.every((n) => /^(接受修改|手动改写|带理由忽略)：/.test(n) && /clm-\\d+/.test(n) && /fnd-\\d+/.test(n) &&
+                /(阻断|建议|提示)/.test(n) && /(待处理|已处理)/.test(n) && n.length <= 80) &&
+              Array.from(document.querySelectorAll('#gateCard [data-gate-action="ignore"]')).every((b) =>
+                /人工覆盖，不算系统通过/.test(b.getAttribute('aria-label') || '')),
             menuAria: {
               expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'),
               controls: document.getElementById('btnMobileAgents').getAttribute('aria-controls'),
@@ -3580,12 +3587,12 @@ async function main() {
         const wbTabs = [];
         for (let i = 0; i < 30; i++) {
           await keyTap('Tab', 'Tab', 9);
-          wbTabs.push(await evaluate(`(() => { const el = document.activeElement; return { inside: !!el?.closest('#workbench'), id: el?.id || '', cls: String(el?.className || '').slice(0, 40) }; })()`));
+          wbTabs.push(await evaluate(`(() => { const el = document.activeElement; return { inside: !!el?.closest('#workbench'), id: el?.id || '', cls: String(el?.className || '').slice(0, 40), tabIndex: el ? el.tabIndex : null }; })()`));
         }
         const wbShift = [];
         for (let i = 0; i < 8; i++) {
           await keyTap('Tab', 'Tab', 9, 8);
-          wbShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#workbench'), id: document.activeElement?.id || '' })`));
+          wbShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#workbench'), id: document.activeElement?.id || '', tabIndex: document.activeElement ? document.activeElement.tabIndex : null })`));
         }
         const wbNames = await evaluate(`(() => {
           const els = Array.from(document.querySelectorAll('#workbench button, #workbench summary, #workbench [tabindex]')).filter((el) => {
@@ -3688,7 +3695,11 @@ async function main() {
             initial.menuExpanded === 'false' && initial.menuLabel === '打开 Agent 列表与导航' && initial.overflow <= 0,
           wbOpenOk: wbOpened.activeId === 'btnWbClose' && wbOpened.insideWb && wbOpened.activeLabel === '收起工作台' &&
             wbOpened.expanded === 'true' && wbOpened.scrim && wbOpened.rectOk && wbOpened.overflow <= 0,
-          wbTrapOk: wbTabs.every((x) => x.inside) && wbShift.every((x) => x.inside) && wbTabs.some((x) => x.id === 'btnWbClose'),
+          wbTrapOk: wbTabs.every((x) => x.inside && x.tabIndex >= 0) && wbShift.every((x) => x.inside && x.tabIndex >= 0) &&
+            wbTabs.some((x) => x.id === 'btnWbClose') &&
+            wbTabs.filter((x) => x.id.startsWith('wbtab-')).length >= 1 &&
+            wbTabs.filter((x) => x.id.startsWith('wbtab-')).every((x) => x.tabIndex === 0) &&
+            wbShift.filter((x) => x.id.startsWith('wbtab-')).every((x) => x.tabIndex === 0),
           wbNamesOk: wbNames.count > 3 && wbNames.empty.length === 0,
           wbTabFocusOk: afterWbTab.activeId === 'wbtab-evidence' && afterWbTab.insideWb && afterWbTab.selected === 'evidence',
           wbCloseOk: wbClosed.activeId === 'btnWbToggle' && wbClosed.activeIsToggle && wbClosed.expanded === 'false' && !wbClosed.scrim &&
@@ -5223,6 +5234,133 @@ async function main() {
           decisionRegions: info.decisionRegions.map((d) => ({ label: d.label, labelLen: d.labelLen, descId: d.descId, descExists: d.descExists, hasClaimText: d.hasClaimText })),
           regions: regions.map((r) => ({ name: r.name, nameLen: r.name.length, descLen: (r.desc || '').length })),
           noSkip, sizesOk, tagsOk, decisionOk, regionsOk
+        }
+      };
+    });
+
+    // ---------- 9g. T-22B 读屏器语义 P1：阶段状态 / 决策名称 / live / 同名 / tablist / toast ----------
+    await test('t22b-screenreader-p1-semantics', async () => {
+      const axDuplicateNames = async () => {
+        const { nodes } = await sendPage('Accessibility.getFullAXTree');
+        const interactive = new Set(['button', 'textbox', 'link', 'checkbox', 'radio', 'combobox', 'listbox', 'slider', 'spinbutton', 'tab', 'menuitem', 'switch', 'searchbox', 'DisclosureTriangle', 'separator']);
+        const counts = {};
+        for (const n of nodes) {
+          if (n.ignored) continue;
+          const role = n.role?.value || '';
+          if (!interactive.has(role)) continue;
+          const name = n.name?.value ?? '';
+          if (!name.trim() || role === 'textbox' || role === 'searchbox') continue;
+          counts[name] = (counts[name] || 0) + 1;
+        }
+        return Object.entries(counts).filter(([, c]) => c > 1).map(([name, count]) => ({ name, count }));
+      };
+      await loadPage(1440, 900);
+      await click('#btnLoadDemo');
+      await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T-22B 闸门态', 15000);
+      await sleep(220);
+      const gate = await evaluate(`(() => {
+        const stages = Array.from(document.querySelectorAll('#stages .stage')).map((li) => ({
+          cls: li.className, ariaCurrent: li.getAttribute('aria-current') || '', ariaLabel: li.getAttribute('aria-label') || '', title: li.title || ''
+        }));
+        const buttons = Array.from(document.querySelectorAll('#gateCard [data-gate-action]')).map((b) => ({
+          action: b.getAttribute('data-gate-action'), label: b.getAttribute('aria-label') || '', finding: b.getAttribute('data-finding') || ''
+        }));
+        const rail = document.getElementById('gateRail');
+        const ann = document.getElementById('gateAnnouncement');
+        const liveGate = Array.from(document.querySelectorAll('[aria-live],[role="status"],[role="alert"]'))
+          .filter((el) => !el.closest('[hidden]') && getComputedStyle(el).display !== 'none')
+          .map((el) => ({ id: el.id || '', role: el.getAttribute('role') || '', live: el.getAttribute('aria-live') || '', text: (el.textContent || '').trim().replace(/\\s+/g, ' ') }))
+          .filter((x) => x.text && /审稿拦下|阻断项待你拍板/.test(x.text));
+        return {
+          stages, buttons,
+          railLive: rail.getAttribute('aria-live'),
+          railText: rail.textContent.trim(),
+          ann: { role: ann.getAttribute('role'), live: ann.getAttribute('aria-live'), text: ann.textContent.trim() },
+          liveGate
+        };
+      })()`);
+      const gateDuplicates = await axDuplicateNames();
+      const stagesOk = gate.stages.length === 7 && gate.stages.every((s) => s.ariaLabel) &&
+        /等待人工/.test(gate.stages[5].ariaLabel) && gate.stages[5].ariaCurrent === 'step' &&
+        gate.stages.slice(0, 5).every((s) => /已完成/.test(s.ariaLabel) && !s.ariaCurrent);
+      const decisionOk = gate.buttons.length === 9 && gate.buttons.every((b) =>
+        /clm-\d+/.test(b.label) && /fnd-\d+/.test(b.label) && /(阻断|建议|提示)/.test(b.label) && /(待处理|已处理)/.test(b.label) && b.label.length <= 80) &&
+        gate.buttons.filter((b) => b.action === 'ignore').every((b) => /人工覆盖，不算系统通过/.test(b.label));
+      const gateLiveOk = gate.railLive === null && gate.ann.role === 'alert' && gate.ann.live === 'assertive' &&
+        /审稿拦下/.test(gate.ann.text) && gate.liveGate.length === 1 && gate.liveGate[0].role === 'alert';
+      const gateOk = stagesOk && decisionOk && gateLiveOk && gateDuplicates.length === 0;
+
+      for (const b of expectedBlockers) {
+        const hasBody = await evaluate(`Boolean(document.querySelector('.finding[data-finding="${b.id}"] .finding-body'))`);
+        if (!hasBody) { await click(`#gateCard .finding-head[data-toggle-finding="${b.id}"]`); await sleep(70); }
+        await click(`#gateCard [data-gate-action="accept"][data-finding="${b.id}"]`);
+        await waitFor(`document.querySelector('.finding[data-finding="${b.id}"]')?.getAttribute('data-status') === 'resolved'`, `T-22B accept ${b.id}`, 10000);
+        await sleep(90);
+      }
+      await waitFor("document.getElementById('statusChip').textContent.includes('可定稿')", 'T-22B 可定稿', 15000);
+      await click('#btnWbToggle');
+      await waitFor(`getComputedStyle(document.getElementById('workbench')).display !== 'none'`, 'T-22B 工作台展开');
+      await sleep(160);
+      const tabs0 = await evaluate("Array.from(document.querySelectorAll('#wbTabs .wb-tab')).map((b) => ({ id: b.id, sel: b.getAttribute('aria-selected'), tabIndex: b.tabIndex }))");
+      const selId = tabs0.find((t) => t.sel === 'true')?.id;
+      await evaluate(`document.getElementById(${JSON.stringify(selId)}).focus()`);
+      await keyTap('ArrowRight', 'ArrowRight', 39);
+      await sleep(100);
+      const afterRight = await evaluate("({ active: document.activeElement.id, selected: document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')?.id, labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby') })");
+      await keyTap('Home', 'Home', 36); await sleep(80);
+      const afterHome = await evaluate("document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')?.id");
+      await keyTap('End', 'End', 35); await sleep(80);
+      const afterEnd = await evaluate("document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')?.id");
+      const wbTabsOk = tabs0.length === 4 && tabs0.every((t) => t.tabIndex === (t.sel === 'true' ? 0 : -1)) &&
+        afterRight.selected !== selId && afterRight.active === afterRight.selected && afterRight.labelledby === afterRight.selected &&
+        afterHome === 'wbtab-artifacts' && afterEnd === 'wbtab-trace';
+      await click('#wbtab-evidence'); await sleep(140);
+      const sub0 = await evaluate(`Array.from(document.querySelectorAll('#wbPanel .sub-tab')).map((b) => ({ id: b.id, sel: b.getAttribute('aria-selected'), controls: b.getAttribute('aria-controls'), tabIndex: b.tabIndex }))`);
+      const subPanel0 = await evaluate("({ count: document.querySelectorAll('#wbPanel [role=\"tabpanel\"]').length, labelledby: document.getElementById('evPanel')?.getAttribute('aria-labelledby') || '' })");
+      await evaluate("document.getElementById('evtab-claims').focus()");
+      await keyTap('ArrowRight', 'ArrowRight', 39); await sleep(120);
+      const subAfter = await evaluate("({ active: document.activeElement.id, selected: document.querySelector('#wbPanel .sub-tab[aria-selected=\"true\"]')?.id, labelledby: document.getElementById('evPanel')?.getAttribute('aria-labelledby') || '', panelCount: document.querySelectorAll('#wbPanel [role=\"tabpanel\"]').length })");
+      const subOk = sub0.length === 2 && sub0.every((t) => t.controls === 'evPanel' && t.tabIndex === (t.sel === 'true' ? 0 : -1)) &&
+        subPanel0.count >= 1 && subPanel0.labelledby === `evtab-${sub0.find((t) => t.sel === 'true')?.id.replace('evtab-', '')}` &&
+        subAfter.selected === 'evtab-evidences' && subAfter.active === 'evtab-evidences' && subAfter.labelledby === 'evtab-evidences' && subAfter.panelCount >= 1;
+      await click('#wbtab-gate'); await sleep(140);
+      const wbGateDup = await evaluate(`(() => {
+        const names = Array.from(document.querySelectorAll('#wbPanel button, #wbPanel [role="tab"], #wbPanel summary, #wbPanel a[href]'))
+          .filter((el) => el.getClientRects().length > 0)
+          .map((el) => (el.getAttribute('aria-label') || el.textContent.trim().replace(/\\s+/g, ' ')).replace(/→/g, '').trim());
+        const counts = {}; names.forEach((n) => { counts[n] = (counts[n] || 0) + 1; });
+        return Object.entries(counts).filter(([, c]) => c > 1).map(([name, count]) => ({ name, count }));
+      })()`);
+      const wbOk = wbTabsOk && subOk && wbGateDup.length === 0;
+      await click('#btnWbClose'); await sleep(100);
+      await click('#btnRun');
+      await waitFor("!document.getElementById('exportModal').hidden", 'T-22B 导出弹窗');
+      await sleep(160);
+      const exportDetailsUnique = await evaluate(`(() => {
+        const texts = Array.from(document.querySelectorAll('#exportModal summary')).map((s) => s.textContent.trim());
+        return { texts, unique: new Set(texts).size === texts.length, chartTech: texts.filter((t) => t.startsWith('图表技术详情：')).length };
+      })()`);
+      const exportAxDup = await axDuplicateNames();
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor("document.getElementById('exportModal').hidden", 'T-22B 关闭导出弹窗');
+      await sleep(120);
+      const doneLive = await evaluate(`Array.from(document.querySelectorAll('[aria-live],[role="status"],[role="alert"]'))
+        .map((el) => ({ id: el.id || '', role: el.getAttribute('role') || '', text: (el.textContent || '').trim().replace(/\\s+/g, ' ') }))
+        .filter((x) => x.text && /研究档案已生成/.test(x.text))`);
+      const exportOk = exportDetailsUnique.unique && exportDetailsUnique.chartTech >= 2 && exportAxDup.length === 0 &&
+        doneLive.filter((x) => x.role === 'status' && /研究档案已生成/.test(x.text)).length === 1;
+      await sleep(3100);
+      const toastHidden = await evaluate(`(() => {
+        const e = document.getElementById('toast');
+        const s = getComputedStyle(e);
+        return { hidden: e.hidden, ariaHidden: e.getAttribute('aria-hidden'), role: e.getAttribute('role'), live: e.getAttribute('aria-live'), text: e.textContent.trim(), opacity: s.opacity };
+      })()`);
+      const toastOk = toastHidden.hidden === true && toastHidden.ariaHidden === 'true' && toastHidden.role === null && toastHidden.text === '' && toastHidden.opacity === '0';
+      return {
+        ok: gateOk && wbOk && exportOk && toastOk,
+        detail: {
+          gateOk, stagesOk, decisionOk, gateLiveOk, gateDuplicates, wbOk, wbTabsOk, subOk, wbGateDup, tabs0, selId, afterRight, afterHome, afterEnd, sub0, subPanel0, subAfter,
+          exportOk, exportDetailsUnique, exportAxDup, doneLive, toastOk, toastHidden
         }
       };
     });
