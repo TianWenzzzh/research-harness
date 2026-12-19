@@ -107,7 +107,7 @@
   .btn.sm{padding:4px 8px;font-size:12px;min-height:28px}
   .btn.block{width:100%}
   .btn:disabled{color:var(--muted);background:var(--surface-3);border-color:var(--border)}
-  .btn.primary:disabled{color:var(--muted);background:#e9edf3;border-color:var(--border);box-shadow:none}
+  .btn.primary:disabled{color:#596272;background:#e9edf3;border-color:var(--border);box-shadow:none}
   .new-btn{margin-bottom:12px;justify-content:flex-start;gap:8px;padding:8px 12px;min-height:40px;white-space:normal;text-align:left}
   .new-btn .plus{display:inline-flex;align-items:center;color:var(--primary);flex:none}
   .new-btn-text{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
@@ -924,8 +924,10 @@
   }
   @media (max-width:420px){
     .stream-inner{padding-top:8px}
-    .gate-board{gap:4px;margin-top:8px}
+    .gate-board{gap:4px;margin-top:4px}
     .gate-col-head{padding:4px 8px}
+    .gate-col-head h2{font-size:13px;line-height:1.25}
+    .gate-col-head p{margin-top:0;line-height:1.25}
     .gate-col-k{display:none}
     .gate-col-body{padding:4px 8px;gap:0}
     .gate-rule{padding:4px 8px}
@@ -943,7 +945,8 @@
     .gate-claim-details[open] > .gate-claim-summary{min-height:32px}
     .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
     .gate-claim-body{padding:8px}
-    .gate-decision-item{padding:8px;gap:4px}
+    .gate-decision-item{padding:4px 8px;gap:4px}
+    .gd-claim{line-height:1.35}
     .finding-head{padding:4px 8px}
     .finding-body{padding:8px}
     .finding-body .f-msg{margin-bottom:4px}
@@ -1041,6 +1044,22 @@
     .manifest{margin-bottom:8px}
     .preview-toggle-row{margin-bottom:8px}
     .toast{top:84px}
+  }
+  /* T-26C 768 临时低风险收敛：单列平板决策前置（待 T-26A 定稿；若登记不修则回退） */
+  @media (min-width:768px) and (max-width:1023px){
+    .gate-col-decision{order:-1}
+  }
+  /* T-26C：≤420px 短视口（如 320×640）压缩欢迎块，标题/双入口/能力边界首屏完整可见；320×720 与 ≥421 保持现状 */
+  @media (max-width:420px) and (max-height:680px){
+    .stream-inner{padding-top:0}
+    .welcome{padding:4px 12px}
+    .welcome-title{font-size:14px;line-height:1.1}
+    .welcome-lead{font-size:12px;line-height:1.15;margin-bottom:0}
+    .welcome-entries{margin-bottom:0}
+    .welcome-mech-heading{line-height:1.15}
+    .welcome-mech{line-height:1.15;align-items:flex-start}
+    .welcome-mech .mech-idx{width:18px;height:18px}
+    .welcome-boundary{line-height:1.1;margin-top:0;padding-top:4px}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
