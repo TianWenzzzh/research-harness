@@ -20,10 +20,10 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 686024;
-const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
-const EXPECT_DOSSIER_BYTES = 48792;
-const EXPECT_DOSSIER_SHA = 'ae605b8ed0e3dd0f9dda4c4ea2b4638518e8f3c4abf92bf55878d7e80605cea6';
+const EXPECT_RELEASE_BYTES = 688457;
+const EXPECT_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
+const EXPECT_DOSSIER_BYTES = 48808;
+const EXPECT_DOSSIER_SHA = 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a';
 const EXPECT_BUNDLE_BYTES = 317644;
 const EXPECT_BUNDLE_SHA = '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be';
 const EXPECT_QUICK_REPORT_BYTES = 15293;

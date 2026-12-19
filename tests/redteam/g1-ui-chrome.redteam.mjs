@@ -389,7 +389,7 @@ function anchorScanFn() {
   const circles = Array.from(a.querySelectorAll('circle'));
   const parent = a.parentElement;
   return {
-    tag: a.tagName, viewBox: a.getAttribute('viewBox'), widthAttr: a.getAttribute('width'), heightAttr: a.getAttribute('height'),
+    tag: a.tagName, display: cs.display, viewBox: a.getAttribute('viewBox'), widthAttr: a.getAttribute('width'), heightAttr: a.getAttribute('height'),
     ariaHidden: a.getAttribute('aria-hidden'), focusable: a.getAttribute('focusable'), tabindexAttr: a.getAttribute('tabindex'), tabIndex: a.tabIndex,
     rect: { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height },
     titleRect: tr ? { top: tr.top, bottom: tr.bottom, left: tr.left, right: tr.right, width: tr.width, height: tr.height } : null,
@@ -700,15 +700,15 @@ function rtNormalizedSections1to9(md) {
   return md.slice(start, end).trimEnd().replace(/^- 产物 art-dossier-v1：fnv1a64:[0-9a-f]+$/m, '- 产物 art-dossier-v1：<HASH>');
 }
 const T18B_FIXED_CLOCK = () => '2026-12-18T00:00:00.000Z';
-const T18B_EXPECT_DOSSIER_SHA = 'ae605b8ed0e3dd0f9dda4c4ea2b4638518e8f3c4abf92bf55878d7e80605cea6';
-const T18B_EXPECT_DOSSIER_BYTES = 48792;
+const T18B_EXPECT_DOSSIER_SHA = 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a';
+const T18B_EXPECT_DOSSIER_BYTES = 48808;
 const T18B_EXPECT_BUNDLE_SHA = '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be';
 const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
-const T18B_BASELINE_SECTIONS1_9_SHA = '6ff7ada8669509fbf6da6d965bb1f057cd63e5fd379dd9ce4abe67f28fa3438d';
+const T18B_BASELINE_SECTIONS1_9_SHA = 'c9a3fad2438e867cc727008d1df33b19e733e99d259f5b7dbd5d0aa4a9d81167';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 686024;
-const T18B_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
+const T18B_RELEASE_BYTES = 688457;
+const T18B_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -760,7 +760,7 @@ const T19_VISIBLE_ENUM_ZH = [
   ['needs_evidence', '需补证据'], ['accept_fix', '采纳修改'], ['request_more', '要求补充'], ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
   ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
-  ['supported', '有依据'], ['override', '带理由覆盖'], ['weak', '证据较弱']
+  ['supported', '有依据'], ['override', '写理由覆盖'], ['weak', '证据较弱']
 ];
 const t19Localize = (value) => {
   let text = String(value == null ? '' : value);
@@ -1133,7 +1133,7 @@ try {
   await scanNesting('1440-idle');
   const anchor1440 = await evaluate(`(${anchorScanFn.toString()})()`);
   check('T13.anchor:1440-idle-112x28-7-nodes-above-title', !anchor1440.missing &&
-    anchor1440.tag === 'svg' && anchor1440.viewBox === '0 0 112 28' &&
+    anchor1440.tag === 'svg' && anchor1440.display === 'block' && anchor1440.viewBox === '0 0 112 28' &&
     Math.abs(anchor1440.rect.width - 112) <= 0.6 && Math.abs(anchor1440.rect.height - 28) <= 0.6 &&
     anchor1440.circles.length === 7 && anchor1440.circles.every((c) => c.r === '2' && c.fill === '#98a2b3') &&
     anchor1440.path && anchor1440.path.stroke === '#cfd5df' && anchor1440.path.fill === 'none' && anchor1440.path.strokeWidth === '1.5' &&
@@ -1727,8 +1727,8 @@ try {
   const remainingAfterOverride = N - 1;
   const overrideMainCopy = await mainCopy();
   check('A.override-empty-disabled-and-overridden-recorded', overrideDisabled === true && overrideEnabled && afterOverride.status === 'overridden' &&
-    afterOverride.headStatus === '人工覆盖（不算系统通过）' &&
-    afterOverride.result.includes('不算系统通过') && afterOverride.result.includes('人工覆盖（不算系统通过）') && !afterOverride.result.includes('overridden') &&
+    afterOverride.headStatus === '人工覆盖，不算系统通过' &&
+    afterOverride.result.includes('不算系统通过') && afterOverride.result.includes('人工覆盖，不算系统通过') && !afterOverride.result.includes('overridden') &&
     afterOverride.techDetails.includes('status overridden') && afterOverride.techDetails.includes('decision override') &&
     afterOverride.headAria.includes(b0.id) &&
     afterOverride.decisionStatus === 'overridden' && afterOverride.decisionClass.includes('is-override') &&
@@ -1742,7 +1742,7 @@ try {
     afterOverride.decisionBg === 'rgb(255, 250, 235)' &&
     afterOverride.calloutText.includes('写理由覆盖') && afterOverride.calloutText.includes('人工覆盖') && afterOverride.calloutText.includes('不算系统通过') &&
     afterOverride.legendTitles.join('|') === '接受修改|手动改写|写理由覆盖' &&
-    toastOverride.shown && toastOverride.text === '已记录为人工覆盖（不算系统通过）' &&
+    toastOverride.shown && toastOverride.text === '已记录为人工覆盖，不算系统通过' &&
     overrideMainCopy.hits.length === 0 && afterOverride.chip === `等你拍板 · ${remainingAfterOverride} 项` &&
     afterOverride.badge === String(remainingAfterOverride) &&
     afterOverride.fixedBarText === `审稿拦下 ${remainingAfterOverride} 处内容，处理前不能定稿` &&
@@ -1915,7 +1915,7 @@ try {
   const t19aVs = bundle.verificationSummary || {};
   const T19_CAT_ZH = { real_public: '真实公开', demo_corpus: '演示语料', synthetic: '合成数据', model_generated: '模型生成', user_provided: '用户提供' };
   const T19_CLAIM_ZH = { supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验' };
-  const T19_ACTION_ZH = { accept_fix: '采纳修改', edit: '人工改写', override: '带理由覆盖', request_more: '要求补充' };
+  const T19_ACTION_ZH = { accept_fix: '采纳修改', edit: '人工改写', override: '写理由覆盖', request_more: '要求补充' };
   const T19_CHECK_ZH = { session: '运行日志', claims: '主张核验', provenance: '来源溯源', analysis: '分析复算' };
   const T19_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
   const T19_SEV_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
@@ -1969,7 +1969,7 @@ try {
   const t19aVisibleForbidden = T19_FORBIDDEN_VISIBLE.filter((tok) => t19aModalPreview.visibleText.includes(tok));
   const t19aRootTech = t19aModalPreview.rootTech?.[0];
   const t19aNoVisibleInternalEnums = t19aVisibleForbidden.length === 0 &&
-    ['真实公开', '演示语料', '采纳修改', '人工改写', '带理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => t19aModalPreview.visibleText.includes(lbl));
+    ['真实公开', '演示语料', '采纳修改', '人工改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => t19aModalPreview.visibleText.includes(lbl));
   const t19aTechPreservesRaw = t19aRootTech && t19aRootTech.open === false && /技术详情/.test(t19aRootTech.summary) &&
     t19aRootTech.text.includes('accept_fix') && t19aRootTech.text.includes('needs_evidence') && t19aRootTech.text.includes('real_public');
   const t19aMd10 = md.slice(md.indexOf('## 10. 数据图表'), md.indexOf('## 11. 验证摘要'));
@@ -2541,9 +2541,10 @@ try {
     idle320.inputValue === '' && idle320.planCards === 0 && idle320.resizerDisplay === 'none' && idle320.storageKeys === 0, idle320);
   check('C.wg104-320-welcome-first-screen-order-and-entry-visible', idle320.stream.scrollTop === 0 &&
     idle320.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
-    idle320.cardPadding === '16px 12px' && idle320.titleSize === '16px' && idle320.leadSize === '13px' && idle320.boundarySize === '12px' &&
+    // T-24B F-T24-03：≤420 压缩欢迎块（padding 8px 12px、入口间距 4px），边界句进入 320×720 首屏；保留双入口 56px/270px 规格
+    idle320.cardPadding === '8px 12px' && idle320.titleSize === '16px' && idle320.leadSize === '13px' && idle320.boundarySize === '12px' &&
     idle320.cardTopInStream && idle320.titleInStream && idle320.leadInStream && idle320.quickBtn.inStream && idle320.loadBtn.inStream &&
-    idle320.entries.columns.split(' ').length === 1 && idle320.entries.gap === '8px' &&
+    idle320.entries.columns.split(' ').length === 1 && idle320.entries.gap === '4px' &&
     idle320.quickBtn.minHeight === '56px' && idle320.loadBtn.minHeight === '56px' &&
     idle320.quickBtn.w >= 260 && idle320.loadBtn.w >= 260 && idle320.quickBtn.w === idle320.loadBtn.w &&
     idle320.loadBtn.text === '证据链研究（内置演示）' && idle320.quickBtn.text === '快速画像（本地 CSV）' &&
@@ -2558,24 +2559,30 @@ try {
   await scanGlyphs('320-idle');
   await scanNesting('320-idle');
   const anchor320 = await evaluate(`(${anchorScanFn.toString()})()`);
-  check('T13.anchor:320-idle-88x22-7-nodes-above-title', !anchor320.missing &&
-    anchor320.viewBox === '0 0 112 28' && Math.abs(anchor320.rect.width - 88) <= 0.6 && Math.abs(anchor320.rect.height - 22) <= 0.6 &&
+  // T-24B F-T24-03：≤420 装饰锚点 display:none（DOM 保留），仍校验 SVG 结构/7 节点/无动画/子节点顺序
+  check('T13.anchor:320-idle-hidden-dom-preserved-7-nodes', !anchor320.missing &&
+    anchor320.tag === 'svg' && anchor320.display === 'none' && Math.abs(anchor320.rect.width) <= 0.6 && Math.abs(anchor320.rect.height) <= 0.6 &&
+    anchor320.viewBox === '0 0 112 28' && anchor320.widthAttr === '112' && anchor320.heightAttr === '28' &&
     anchor320.circles.length === 7 && anchor320.path && anchor320.path.stroke === '#cfd5df' && anchor320.path.fill === 'none' &&
-    anchor320.ariaHidden === 'true' && anchor320.focusable === 'false' && anchor320.tabindexAttr === null &&
-    anchor320.animationName === 'none' && anchor320.aboveTitle && anchor320.leftAligned && anchor320.marginBottom === '4px' &&
+    anchor320.path.strokeWidth === '1.5' && anchor320.path.strokeLinecap === 'round' &&
+    anchor320.ariaHidden === 'true' && anchor320.focusable === 'false' && anchor320.tabindexAttr === null && anchor320.tabIndex < 0 &&
+    anchor320.animationName === 'none' && anchor320.animNodes === 0 && anchor320.marginBottom === '0px' &&
+    anchor320.parentId === 'welcomeCard' &&
     anchor320.parentTextChildren.join('|') === 'welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary',
     anchor320);
   const spacing320Idle = await evaluate(`(() => {
     const get = (sel, props) => { const el = document.querySelector(sel); const st = getComputedStyle(el); const o = {}; for (const p of props) o[p] = st[p]; return o; };
-    return { rail: get('#gateRail', ['marginTop']), welcome: get('#welcomeCard', ['padding']), lead: get('#welcomeLead', ['fontSize', 'marginBottom']), title: get('#welcomeTitle', ['marginBottom']), boundary: get('#welcomeBoundary', ['fontSize']), mech: get('.welcome-mech', ['padding', 'fontSize']), mechHeading: get('#welcomeMechHeading', ['marginBottom']), entries: get('#welcomeEntries', ['gap', 'marginBottom']), streamInner: get('#streamInner', ['padding', 'gap']), anchor: get('.welcome-anchor', ['width', 'height', 'marginBottom']) };
+    return { rail: get('#gateRail', ['marginTop']), welcome: get('#welcomeCard', ['padding', 'marginTop']), lead: get('#welcomeLead', ['fontSize', 'lineHeight', 'marginBottom']), title: get('#welcomeTitle', ['fontSize', 'lineHeight', 'marginBottom']), boundary: get('#welcomeBoundary', ['fontSize', 'lineHeight']), mech: get('.welcome-mech', ['padding', 'fontSize', 'lineHeight']), mechHeading: get('#welcomeMechHeading', ['marginBottom']), entries: get('#welcomeEntries', ['gap', 'marginBottom']), streamInner: get('#streamInner', ['padding', 'gap']), anchor: get('.welcome-anchor', ['display', 'width', 'height', 'marginBottom']) };
   })()`);
-  check('T13.spacing-computed:320-idle-and-welcome-mech-dedup', spacing320Idle.rail.marginTop === '4px' && spacing320Idle.welcome.padding === '16px 12px' &&
-    spacing320Idle.title.marginBottom === '4px' && spacing320Idle.lead.fontSize === '13px' && spacing320Idle.lead.marginBottom === '12px' &&
-    spacing320Idle.boundary.fontSize === '12px' &&
-    spacing320Idle.mech.padding === '4px 0px' && spacing320Idle.mech.fontSize === '13px' &&
-    spacing320Idle.mechHeading.marginBottom === '8px' && spacing320Idle.entries.gap === '8px' && spacing320Idle.entries.marginBottom === '16px' &&
-    spacing320Idle.streamInner.padding === '12px 12px 16px' && spacing320Idle.streamInner.gap === '12px' &&
-    spacing320Idle.anchor.width === '88px' && spacing320Idle.anchor.height === '22px' && spacing320Idle.anchor.marginBottom === '4px',
+  // T-24B F-T24-03：≤420 紧凑间距（保留 rail 4px / streamInner gap 12px / 锚点 DOM 88×22 但 display:none）
+  check('T13.spacing-computed:320-idle-and-welcome-mech-dedup', spacing320Idle.rail.marginTop === '4px' && spacing320Idle.welcome.padding === '8px 12px' && spacing320Idle.welcome.marginTop === '0px' &&
+    spacing320Idle.title.marginBottom === '0px' && spacing320Idle.title.fontSize === '16px' && spacing320Idle.title.lineHeight === '19.2px' &&
+    spacing320Idle.lead.fontSize === '13px' && spacing320Idle.lead.lineHeight === '16.9px' && spacing320Idle.lead.marginBottom === '4px' &&
+    spacing320Idle.boundary.fontSize === '12px' && spacing320Idle.boundary.lineHeight === '15px' &&
+    spacing320Idle.mech.padding === '0px' && spacing320Idle.mech.fontSize === '12px' && spacing320Idle.mech.lineHeight === '15px' &&
+    spacing320Idle.mechHeading.marginBottom === '0px' && spacing320Idle.entries.gap === '4px' && spacing320Idle.entries.marginBottom === '4px' &&
+    spacing320Idle.streamInner.padding === '8px 12px 16px' && spacing320Idle.streamInner.gap === '12px' &&
+    spacing320Idle.anchor.display === 'none' && spacing320Idle.anchor.width === '88px' && spacing320Idle.anchor.height === '22px' && spacing320Idle.anchor.marginBottom === '0px',
     spacing320Idle);
   const composer320 = await evaluate(`(${composerScanFn.toString()})()`);
   check('T13.composer-docked-bottom:320-idle', !composer320.missing && composer320.bottomDelta <= 1 && composer320.topRatio > 0.55 &&
@@ -3343,7 +3350,9 @@ try {
     const r = document.getElementById('localResult'); const modal = document.querySelector('#newModal .modal');
     const tech = Array.from(r.querySelectorAll('.tech-details')).find((x) => x.textContent.includes('路由 local_profile') || x.textContent.includes('材料类别 user_provided')) || r.querySelector('.tech-details');
     return {
-      title: r.querySelector('h3')?.textContent.trim(), text: r.innerText,
+      title: r.querySelector('h3')?.textContent.trim(), titleAttr: r.querySelector('h3')?.getAttribute('title') || '',
+      fullQuestion: (() => { const d = r.querySelector('.lr-question-full'); return d ? { tag: d.tagName, open: d.open, summary: d.querySelector('summary')?.textContent.trim() || '', text: (d.querySelector('.tech-details-body')?.textContent || '').trim() } : null; })(),
+      text: r.innerText,
       tech: tech ? { tag: tech.tagName, open: tech.open, text: tech.textContent.replace(/\\s+/g, ' ').trim() } : null,
       xss: window.__t15xss ?? null, imgs: document.querySelectorAll('#newModal img').length, scripts: document.querySelectorAll('#newModal script').length,
       anchors: modal.querySelectorAll('a').length,
@@ -3363,7 +3372,12 @@ try {
   })()`);
   const quickNote = '以上仅为本地数据画像与描述统计，不构成证据链研究，也不包含证据卡、引用、审稿或 7 阶段；证据链研究当前离线不可用，P1 可选云端适配器路线待提供。';
   const quickResMain = await mainCopy('#newModal', { forbidden: [...FORBIDDEN_MAIN_COPY, 'user_provided', 'local_profile', 'evidence_chain_research', 'non_research', 'builtin_demo'] });
-  const quickResOk = quickRes.title === '本地数据画像（仅本地）：<img src=x onerror="window.__t15xss=1"> 学习时间与成绩' &&
+  // T-24B：长问题标题截断为 20 字 + …，title 属性保留全文，并提供「完整研究问题」折叠详情
+  const quickFullQ = '<img src=x onerror="window.__t15xss=1"> 学习时间与成绩';
+  const quickResOk = quickRes.title === `本地数据画像（仅本地）：${quickFullQ.slice(0, 20)}…` &&
+    quickRes.titleAttr === `本地数据画像（仅本地）：${quickFullQ}` &&
+    quickRes.fullQuestion && quickRes.fullQuestion.tag === 'DETAILS' && quickRes.fullQuestion.open === false &&
+    quickRes.fullQuestion.summary === '完整研究问题' && quickRes.fullQuestion.text === quickFullQ &&
     quickRes.text.includes('用户材料') && quickRes.text.includes('3 行 × 3 列') &&
     quickRes.text.includes('13.50') && quickRes.text.includes('2.12') && quickRes.text.includes('5.00') && quickRes.text.includes('2.00') &&
     quickRes.text.includes('score') && quickRes.text.includes('数值列') && quickRes.text.includes(quickNote) &&
@@ -4105,7 +4119,7 @@ try {
     const t = t17Findings[i]; const isOpenBlocker = t.severity === 'blocker' && t.status === 'open';
     const actsOk = isOpenBlocker
       ? d.actions.length === 3 && d.actions.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
-        d.actions.map((a) => a.text).join('|') === '接受修改|手动改写|带理由忽略' &&
+        d.actions.map((a) => a.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
         d.actions.every((a) => a.finding === t.id && a.tag === 'BUTTON' && a.height >= 28 && a.minHeight === '28px')
       : d.actions.length === 0 && d.note.includes('提示项不阻断定稿');
     return d.for === t.id && d.sev === t.severity && d.status === t.status && d.aria.startsWith('处理 ') &&
@@ -4113,7 +4127,7 @@ try {
   }) &&
     t17_1440.legend.length === 3 && t17_1440.legend.map((x) => x.h).join('|') === '接受修改|手动改写|写理由覆盖' &&
     t17_1440.legend.every((x) => x.p && x.p.length > 8) &&
-    t17_1440.callout.includes('写理由覆盖 ≠ 系统通过') && t17_1440.callout.includes('人工覆盖') && t17_1440.callout.includes('不算系统通过') &&
+    t17_1440.callout.includes('写理由覆盖：人工覆盖，不算系统通过') && t17_1440.callout.includes('人工覆盖') && t17_1440.callout.includes('不算系统通过') &&
     t17_1440.callout.includes('导出档案与运行轨迹都会保留覆盖标记与理由');
   check('T17.right-column-decision-items-actions-legend-callout', t17DecOk, { decItems: t17_1440.decItems, legend: t17_1440.legend, callout: t17_1440.callout });
   const t17Main = await mainCopy(null, { forbidden: [...FORBIDDEN_MAIN_COPY, 'overridden', 'accept_fix', 'local_profile', 'evidence_chain_research', 'non_research', 'builtin_demo'] });
@@ -4155,7 +4169,7 @@ try {
     t17_1366.cols.map((c) => c.heading).join('|') === '主张与证据|Reviewer 审稿发现|你的决定' &&
     t17_1366.cols[0].desc.text === '运行时草稿与证据集；不重算、不编造' &&
     t17_1366.cols[1].desc.text === '只在真实运行时产生；不预渲染假发现' &&
-    t17_1366.cols[2].desc.text === '三种既有动作；覆盖不算系统通过' &&
+    t17_1366.cols[2].desc.text === '三种既有动作；人工覆盖，不算系统通过' &&
     t17_1366.cols[0].rect.left < t17_1366.cols[1].rect.left && t17_1366.cols[1].rect.left < t17_1366.cols[2].rect.left &&
     Math.abs(t17_1366.cols[0].rect.top - t17_1366.cols[2].rect.top) <= 1 &&
     t17_1366.title.visible && t17_1366.title.text === '过度推断' && t17_1366.title.scrollWidth <= t17_1366.title.clientWidth + 1 &&
@@ -4196,7 +4210,7 @@ try {
     t17_320.cols[0].rect.bottom <= t17_320.cols[1].rect.top + 1 && t17_320.cols[1].rect.bottom <= t17_320.cols[2].rect.top + 1 &&
     t17_320.firstFindingHasActions === false && t17_320.decExists && t17_320.decStatus === 'open' && t17_320.decSev === 'blocker' &&
     t17_320.acts.length === 3 && t17_320.acts.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
-    t17_320.acts.map((a) => a.text).join('|') === '接受修改|手动改写|带理由忽略' &&
+    t17_320.acts.map((a) => a.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
     t17_320.acts.every((a) => a.finding === t17_320.fid && a.height >= 28 && a.minHeight === '28px') &&
     t17_320.allActs.length >= 9 && t17_320.allActs.every((a) => a.height >= 28 && a.minHeight === '28px') &&
     t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1280 &&
@@ -4331,7 +4345,7 @@ try {
     t17Override320.override.includes('人工覆盖，不算系统通过') && t17Override320.override.includes('仅作课程示例保留原文，并在局限中说明') &&
     t17Override320.phraseCount === 1 && !t17Override320.decText.includes('人工覆盖（不算系统通过）') && t17Override320.headStatus === '' &&
     t17Override320.borderLeftWidth === '3px' && t17Override320.borderLeftColor === 'rgb(181, 71, 8)' && t17Override320.bg === 'rgb(255, 250, 235)' &&
-    t17Override320.findingStatus === 'overridden' && t17Override320.findingResult.includes('人工覆盖（不算系统通过）') && !t17Override320.findingResult.includes('overridden') &&
+    t17Override320.findingStatus === 'overridden' && t17Override320.findingResult.includes('人工覆盖，不算系统通过') && !t17Override320.findingResult.includes('overridden') &&
     t17Override320.summaryTitle === '阻断摘要 · 2 条待处理' && t17Override320.summaryItems === 2 &&
     t17Override320.fixedBar === '审稿拦下 2 处内容，处理前不能定稿' && t17Override320.statusChip === '等你拍板 · 2 项' &&
     t17Override320.overflow <= 0 && t17Override320.bodyOverflow <= 0, t17Override320);
@@ -4503,7 +4517,7 @@ try {
 
   // ================= T-18A：闸门键盘/焦点收尾、可访问名称、移动抽屉 focus trap 独立复验 =================
   const T18_CAT_ZH = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
-  const T18_ACT_ZH = { accept: '接受修改', rewrite: '手动改写', ignore: '带理由忽略' };
+  const T18_ACT_ZH = { accept: '接受修改', rewrite: '手动改写', ignore: '写理由覆盖' };
   const t18Rank = { blocker: 0, major: 1, minor: 2 };
   const t18Sorted = [...truthFindings].sort((a, b) => ((t18Rank[a.severity] ?? 9) - (t18Rank[b.severity] ?? 9)) || String(a.id).localeCompare(String(b.id)));
   const t18OpenBlockers = t18Sorted.filter((f) => f.severity === 'blocker' && f.status === 'open');
@@ -4626,7 +4640,7 @@ try {
   await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
   const t18HeadT1 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); const b = f.querySelector('.finding-body'); return { body: !!b, bodyId: b ? b.id : '', aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
   await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
-  const t18HeadT2 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); return { body: !!f.querySelector('.finding-body'), aria: h.getAttribute('aria-expanded'), active: document.activeElement === h }; })()`);
+  const t18HeadT2 = await evaluate(`(() => { const f = document.querySelector('.finding[data-finding="${t18First}"]'); const h = f.querySelector('.finding-head'); const b = f.querySelector('.finding-body'); return { body: !!b, bodyId: b ? b.id : '', aria: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls'), active: document.activeElement === h }; })()`);
   let t18HeadCollapsed = !t18HeadT2.body;
   if (t18HeadT2.body) {
     await pressKey('Enter', 'Enter', 13, { text: '\r' }); await sleep(130);
@@ -4636,7 +4650,9 @@ try {
     t18HeadT1.body === !t18HeadInit.body && t18HeadT1.aria === String(!t18HeadInit.body) &&
     (t18HeadT1.body ? t18HeadT1.bodyId === `fb-${t18First}` : true) &&
     t18HeadT2.body === t18HeadInit.body && t18HeadT2.aria === t18HeadInit.aria &&
-    t18HeadInit.controls === `fb-${t18First}` && t18HeadT1.controls === `fb-${t18First}` && t18HeadCollapsed,
+    // T-24B 无悬空 aria-controls：展开态指向 fb-<id>，折叠态不输出 aria-controls；再展开后恢复指向
+    t18HeadInit.controls === `fb-${t18First}` && (t18HeadT1.body ? t18HeadT1.controls === `fb-${t18First}` : t18HeadT1.controls === null) &&
+    (t18HeadT2.body ? (t18HeadT2.controls === `fb-${t18First}` && t18HeadT2.bodyId === `fb-${t18First}`) : t18HeadT2.controls === null) && t18HeadCollapsed,
     { t18HeadInit, t18HeadT1, t18HeadT2, t18HeadCollapsed });
 
   // Tab 顺序：finding 头（其余 4 条）→ 首条 3 动作 → 次条 3 动作
@@ -4684,16 +4700,16 @@ try {
   await setValue('#gateText', '仅作课程示例，将在局限中说明');
   const t18IgnoreTextEntered = await evaluate("({ enabled: document.getElementById('gateConfirm').disabled === false, hint: document.getElementById('gateHint').textContent.trim(), hintVisible: document.getElementById('gateHint').getBoundingClientRect().height > 0 })");
   const t18IgnoreOk = t18IgnoreOpen.activeId === 'gateText' && t18IgnoreOpen.describedBy === 'gateHint' &&
-    t18IgnoreOpen.hintText === '内容不能为空：请填写忽略理由后确认。' && t18IgnoreOpen.hintVisible &&
-    t18IgnoreOpen.labelFor && t18IgnoreOpen.labelText === '忽略理由（必填；记录为人工覆盖，不算系统通过）' &&
+    t18IgnoreOpen.hintText === '内容不能为空：请填写覆盖理由后确认。' && t18IgnoreOpen.hintVisible &&
+    t18IgnoreOpen.labelFor && t18IgnoreOpen.labelText === '覆盖理由（必填；记录为人工覆盖，不算系统通过）' &&
     t18IgnoreOpen.placeholder === '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…' &&
-    t18IgnoreOpen.confirmDisabled === true && t18IgnoreOpen.confirmText === '确认忽略' && t18IgnoreOpen.confirmAttr === 'ignore' &&
+    t18IgnoreOpen.confirmDisabled === true && t18IgnoreOpen.confirmText === '确认覆盖' && t18IgnoreOpen.confirmAttr === 'ignore' &&
     t18IgnoreOpen.formInDecision && t18IgnoreOpen.taVisible && t18IgnoreOpen.formVisible &&
     t18IgnoreOpen.decisionStatus === 'open' && t18IgnoreOpen.statusOpen === 'open' && t18IgnoreOpen.recordCount === 0 &&
     t18IgnoreSpaces.disabled && t18IgnoreTextEntered.enabled && t18IgnoreTextEntered.hintVisible &&
-    t18IgnoreTextEntered.hint === '理由不能为空；人工覆盖不等同于系统通过。' &&
+    t18IgnoreTextEntered.hint === '理由不能为空；人工覆盖，不算系统通过。' &&
     t18IgnoreTaAx && !t18IgnoreTaAx.ignored && t18IgnoreTaAx.role === 'textbox' &&
-    (t18IgnoreTaAx.name || '').includes('忽略理由') && (t18IgnoreTaAx.description || '') === t18IgnoreOpen.hintText;
+    (t18IgnoreTaAx.name || '').includes('覆盖理由') && (t18IgnoreTaAx.description || '') === t18IgnoreOpen.hintText;
   check('T18.desktop-1440-ignore-form-focus-aria-describedby-guard', t18IgnoreOk, { t18IgnoreOpen, t18IgnoreSpaces, t18IgnoreTextEntered, t18IgnoreTaAx });
 
   await evaluate("document.getElementById('gateText').focus()");
@@ -4708,7 +4724,7 @@ try {
       status: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decisionStatus: dec?.getAttribute('data-decision-status'), recordCount: dec ? dec.querySelectorAll('.gd-record').length : -1, actionsCount: dec ? dec.querySelectorAll('[data-gate-action]').length : -1 };
   })()`);
   check('T18.desktop-1440-ignore-form-tab-order-esc-returns-trigger', t18FormTab1.cancel && t18FormTab1.id !== 'gateConfirm' &&
-    t18FormTab2.confirm && !t18FormTab2.disabled && t18FormTab2.text === '确认忽略' &&
+    t18FormTab2.confirm && !t18FormTab2.disabled && t18FormTab2.text === '确认覆盖' &&
     t18AfterIgnoreEsc.form === false && t18AfterIgnoreEsc.activeAction === 'ignore' && t18AfterIgnoreEsc.activeFinding === t18First &&
     t18AfterIgnoreEsc.status === 'open' && t18AfterIgnoreEsc.decisionStatus === 'open' && t18AfterIgnoreEsc.recordCount === 0 && t18AfterIgnoreEsc.actionsCount === 3,
     { t18FormTab1, t18FormTab2, t18AfterIgnoreEsc });

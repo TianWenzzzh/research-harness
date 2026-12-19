@@ -125,3 +125,97 @@ $ node scripts/privacy_scan.mjs # ok true, filesScanned 148, findings []
 - **只记录不改产品**：F-T24-01 文案不一致仅记录，等待 T-24B/负责人决定是否修；不编造用户、截图或真实测试数据。
 - **口径**：结构化 5 秒/60 秒/T0-T1 保持 0/0；**G1 Gate 尚未签核**；本任务非 Gate 签核。
 - **Edge**：负责人本机 Windows Edge 158 当前 main 实测 smoke 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非团队环境；团队环境未运行 Edge。
+
+---
+
+# T-24C 独立复验（T-24B 修复关闭确认）
+
+> 日期：2026-12-19  
+> 口径：**内部自动化复验（非真人测试；非真实读屏器人工走查；非真实语音播报实测）**；不构成「读屏器验收通过」「无障碍合规」或「用户可用」证明。  
+> 复验基线：main **`060bb461a03e977f893300df3a336c5f516f5a5e`**（T-24A 红队脚本 PR #71 + 设计走查 PR #72 已并入）；T-24B PR #73 head **`d7b37d9`**（分支 `fix/t-24b-flow-visual`；完整 40 位 SHA 见共享交接 `expected-head.txt`/`PR_BODY.md`）；release `release/study-agent.html` **688,457 B / SHA-256 `e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31`**。  
+> 本轮分支：`test/t-24c-flow-visual-reverify`（从 `d7b37d9` 新建）；仅改 `tests/redteam/` 6 个脚本的 release/导出哈希/文案与结构预期（不删改、不弱化检查项数）与本文档；**未改产品代码、`scripts/`、`release/`、`design/`**。  
+> 口径：**G1 Gate 仍未签核**；本任务非 Gate 签核；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；团队环境未运行 Edge（仅负责人本机补测，见上）。
+
+## 6. 脚本同步（保持 386 / 12 / 4 / 52 / 48 / 31 不删改、不弱化）
+
+| 脚本 | 同步内容 | 结果 |
+|---|---|---|
+| `tests/redteam/t24a-flow-visual-selftest.mjs` | release 常量 688457 / `e78e8b2b…cc31`；固定时钟 Markdown 48808 / `f55c107f…48a`；**在既有 31 项检查内补强**：工作台四标签宽度/内边距/字号/计数隐藏、clm-006/012 主张派生文案与真实状态比对、320×720 边界句首屏（stream 内、scrollTop=0）、快速画像下载区先于图表/等价表/字段概览表/描述统计表、导出 ready/done 双标签、长问题标题 20 字截断+`title` 全文+`完整研究问题`详情、折叠 finding 无悬空 `aria-controls`、决策项 `gd-head → 涉及主张 → 动作/记录` 顺序、override 标点统一 | **31/31、findings 0、exit 0** |
+| `tests/redteam/g1-ui-chrome.redteam.mjs` | release 与导出哈希常量（dossier 48808/`f55c…`、bundle 317644/`0557…`、dossier hash `fbab…`、§1–9 `c9a3…`）；旧文案 → 新口径（写理由覆盖 / 人工覆盖，不算系统通过 / 确认覆盖 / 覆盖理由 / 写理由覆盖：人工覆盖，不算系统通过）；320 紧凑欢迎块（padding 8px 12px、入口 gap 4px、锚点 `display:none` DOM 保留、保留 56px 双入口规格）；快速画像标题截断+详情、表格按 aria-label 定位；finding 折叠无悬空 `aria-controls`；T19A 本地化动作名 | **386/386** |
+| `tests/redteam/t19c-internal-selftest.mjs` | release 与 md 哈希；`override → 写理由覆盖` 本地化与可见标签；快速画像 4 表按 aria-label 定位（字段概览 33 行 / 描述统计 16 行及表头不变）；4 个 `.stat-table-wrap` 新顺序（均值等价、覆盖等价、字段概览、描述统计）与 320 描述统计表滚动；AX 四个 region 名称全部断言 | **12/12** |
+| `tests/redteam/t20b-visual-selftest.mjs` | release 常量；描述统计表 16 行按 aria-label 取数（新增字段概览表 33 行断言）；wrap 新顺序与 320 滚动表 `wraps[3]`；快速画像 Tab 焦点序列在下载按钮前移后继续走到表格/图表滚动区再结束 | **4/4** |
+| `tests/redteam/t21a-a11y-export-selftest.mjs` | release 与导出哈希常量 | **52/52（23 node + 28 chrome + release）** |
+| `tests/redteam/t22a-screenreader-semantics-selftest.mjs` | release 常量；`gateFindingExpandedSync` 同步为「展开项必须有有效 `aria-controls` 目标且可见；折叠项不得指向不存在目标（可无 `aria-controls`）」 | **48/48** |
+
+## 7. 两个 P1 关闭确认
+
+| 设计走查项 | 关闭证据（4 视口） | 结论 |
+|---|---|---|
+| **F-T24-01 · P1** 工作台四标签被裁切 | `#wbTabs`：1440/1024 `scrollWidth=clientWidth=323`、768 `345`、320 `269`；四标签全部 `inTabs=true`、`overflow=false`、宽高 >0；`.wb-tabs gap=0px`、`.wb-tab` 桌面/768 `padding 8px 4px`、`font-size 12px`、内部 `gap 0px`；320 保留既有左右 8px 内边距且计数 `display:none`，四标签总宽 244px ≤ 269px 完整可见；`prefers`/横向滚动兜底保留（`overflow-x:auto`） | **关闭** |
+| **F-T24-02 · P1** 主张详情自相矛盾 | clm-006（`supported`，证据卡 0、复算值 5、分析产物 1）：`未挂接可引用证据卡。该主张由5 项复算值与1 个分析产物支持（见下方）；…`；clm-012（`needs_evidence`，证据卡 0、复算值 2、分析产物 1、阻断发现 2）：`未挂接可引用证据卡。该主张有2 项复算值与1 个分析产物可核对，但尚未达到证据支持门槛（核验：待核验），Reviewer 已生成 2 条阻断发现；…`；两者均不再出现「该主张未被证据卡或分析产物支持」；计数行保持 `证据卡 0 张 · 复算值 N 项 · 审稿发现 N 条`；证据/支持语义未改（`t19c` 12/12、`t21a` 52/52、`t22a` 48/48、`g1` 386/386） | **关闭** |
+
+## 8. 低风险 P2 关闭确认与按记录不修项
+
+| 设计走查项 | 关闭证据 | 结论 |
+|---|---|---|
+| **F-T24-03 · P2** 320 边界句首屏可读 | 320×720：`#welcomeBoundary` rect `473.7–538.7`，`#stream` `148.4–574.8`，`scrollTop=0`，`inStream=true`、`inViewportY=true`、`scrollWidth=clientWidth`、无重叠；1440/1024/768 同样 `inStream=true` | **关闭**（另见观察 O-1） |
+| **F-T24-05 · P2** 快速画像下载区前移 | 4 视口真实 UCI 与宽表：`[data-profile-download]` 均在 `.quick-profile-charts`、等价数据表、字段概览表、描述统计表之前（`dlBefore*=true`）；1440/1024/768 `dlTop=351 < chartsTop=437 < colsTop=2725 < statsTop=3934`；320 `627 < 731 < 3084 < 4293` | **关闭** |
+| **F-T24-07 · P2** override 标点与动作命名统一 | 4 视口动作按钮/图例均为 `接受修改 / 手动改写 / 写理由覆盖`；ignore `aria-label` 以 `写理由覆盖：` 开头并含 `人工覆盖，不算系统通过`；callout `写理由覆盖：人工覆盖，不算系统通过`；表单 label `覆盖理由（必填；记录为人工覆盖，不算系统通过）`、确认按钮 `确认覆盖`、空提示 `内容不能为空：请填写覆盖理由后确认。`、非空提示 `理由不能为空；人工覆盖，不算系统通过。`；闸门可见文案无旧变体（括号版/不等同/覆盖不算/≠）；导出 Markdown 含 `> 人工覆盖，不算系统通过（override 标记为 overridden，不伪装成系统通过）` | **关闭** |
+| **F-T24-08 · P2** 导出动作双标签统一 | ready：顶部提示按钮可见 `导出研究档案` / aria `导出研究档案：完成提示`，定稿卡 `导出研究档案` / aria `导出研究档案：定稿卡`；done：两处均 `查看导出清单` / aria `查看导出清单：完成提示` 与 `查看导出清单：定稿卡`；4 视口一致且可见 | **关闭** |
+| **F-T24-13 · P2** 长问题结果标题整段回显 | 4 视口长问题（114 字）结果标题为 `本地数据画像（仅本地）：` + 前 20 字 + `…`；`title` 属性保留全文（144 字符）；折叠 `<details class="lr-question-full"><summary>完整研究问题</summary>` 文本与输入全文一致，默认折叠；2 行截断样式生效且无横向溢出 | **关闭** |
+| **F-T24-14 · P2** 折叠 finding 悬空 `aria-controls` | 初始/展开后 5 个 finding 头：展开项均有真实目标且 body 可见，折叠项 `aria-controls=null`（无悬空）；`t22a` 48/48、`g1` T18 Enter 展开/收起通过 | **关闭** |
+| **F-T24-11 · P2** 决定卡「涉及主张」顺序 | 4 视口 5 个 `.gate-decision-item` 均 `gd-head → .gd-claim → body(.f-actions/.gd-note)`（`claimAfterHead=true`、`claimBeforeBody=true`）；320 首个动作距 `#gateCard` 顶部 **1274px ≤ 1280px** | **关闭** |
+| T-24A 红队 finding（三动作文案不一致） | `gateActionCopyConsistent` 通过；`t24a` findings 0 | **关闭** |
+
+**按 T-24B 记录仍不修（本轮确认未新增回归，不列 finding）**：设计走查 **F-T24-04**（1024 三栏 224.7px 偏窄）、**F-T24-06**（导出弹窗「展开 Markdown 原文预览」仍在长预览末尾）、**F-T24-09**（320/1024 首条 blocker 整卡仍需滚动）、**F-T24-10**（动作/表单按钮仍 28px 触控高度）、**F-T24-12**（320 双入口 padding 4px 12px 规格例外与高度不等，`min-height 56px` 保留）。
+
+## 9. 实际命令与输出（T-24C 最终复验）
+
+```text
+$ node scripts/build.mjs && sha256sum release/study-agent.html && wc -c release/study-agent.html
+e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31  release/study-agent.html
+688457 release/study-agent.html          # 构建可复现，与 T-24B head 一致
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 247  # pass 247  # fail 0
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 64, "passed": 64, "failed": 0 } }
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 150, "privacyFindings": 0, "dataSource": { "ok": true, "filesVerified": 3, "problems": [] }, "problems": [] }
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 150, "findings": [] }
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }
+$ node tests/redteam/t19c-internal-selftest.mjs
+{ "ok": true, "total": 12, "failed": 0, "failedCases": [] }
+$ node tests/redteam/t20b-visual-selftest.mjs
+{ "ok": true, "total": 4, "failed": 0, "failedCases": [] }
+$ node tests/redteam/t21a-a11y-export-selftest.mjs
+{ "ok": true, "nodeChecksPassed": "23/23", "chromeChecksPassed": "28/28", "failedChecks": [], "findings": [] }
+$ node tests/redteam/t22a-screenreader-semantics-selftest.mjs
+{ "ok": true, "checksPassed": "48/48", "failedChecks": [], "gating": { "openP0": 0, "openP1": 0, "openP2": 0, "openP0P1": 0 }, "findings": [] }
+$ node tests/redteam/t24a-flow-visual-selftest.mjs --report private/t24a/report.json
+EXIT:0
+{ "ok": true, "auditComplete": true, "checksPassed": "31/31", "failedChecks": [], "gating": { "openP0": 0, "openP1": 0, "openP2": 0, "openP0P1": 0 }, "findings": [] }
+```
+
+- **四视口回归**（1440×900 / 1024×768 / 768×1024 / 320×720）：`document/body` 横向溢出 0、真实裁切扫描 0、字号越界 0、运行时错误 0、外部请求 0；文本对比度最低 **4.93:1**（闸门状态「等待人工处理」，0 违规，≥4.5）。`t20b` 4 视口（1440/1366/640/320）最低对比度 5.20:1，裁切 0。
+- **导出 Markdown**：固定时钟 `2026-12-18T00:00:00.000Z` 下 **48,808 B / SHA-256 `f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a`**；单一 `h1`（1 个）、无跳级/重复标题、2 幅图表章节均含数据表 + SVG + `<desc>` + 来源、证据来源表存在；无 `undefined`/`NaN`/`[object Object]`/占位符。
+- **320 首动作距离**：**1274px ≤ 1,280px**（1440=278、1024=307、768=1959 非阈值口径）。
+
+## 10. 观察项（非 findings，不阻断 T-24C 结论）
+
+- **O-1 · 320×640 旧 g1 视口下边界句需滚动约 4px**：320×720 首屏完整可读（473.7–538.7 在 stream 148.4–574.8 内）；但在 g1 的 320×640 视口，`#welcomeBoundary` 顶部 498.7 略低于 `#stream` 底部 494.8（约 3.9px），需滚 ~4px 才完全进入 stream 可视区（仍位于 640px 视口内）。T-24A 口径为 320×720，故 F-T24-03 关闭；记录供后续如需覆盖 320×640 时参考。
+- **O-2 · 320 首动作距离余量 6px**：T-24A 记录 1248px，T-24B 因「涉及主张」前置到动作之前增至 1274px（+26px），仍 ≤1280；后续若再加高决定卡前缀内容可能触线。
+- **O-3 · 768 首动作距离 1959px**（T-24A 记录 1933px）：任务阈值仅约束 320，768 单列决策区仍在主张/审稿之后，未列 finding。
+- **O-4 · 最低对比度 4.93:1**：闸门状态「等待人工处理」低于 T-24A 文档记录的 5.26:1，但仍高于 4.5:1 普通文本阈值且 0 违规。
+- **O-5 · 320 工作台标签内边距**：≤420 既有规则保留 `padding 8px 8px 8px`（桌面/768 为 T-24B 的 `8px 4px`）；320 四标签总宽 244px < 269px，完整可见无需滚动。
+
+## 11. 限制
+
+- 沿用 §5 全部限制：非真人、非真实读屏器（NVDA/VoiceOver/JAWS/TalkBack）人工走查，不构成无障碍合规或用户可用证明；仅 Chrome 157.0.8103.38（Linux 容器），未覆盖 Edge/Firefox/Safari/真实移动设备/高对比度/屏幕放大/语音控制；团队环境未运行 Edge。
+- 本轮仅做 T-24B 修复的独立复验与脚本预期同步，未新增产品功能测试范围；未改产品代码与契约/统计/证据内容。
+- 口径：结构化 5 秒/60 秒/T0-T1 保持 0/0；**G1 Gate 尚未签核**。

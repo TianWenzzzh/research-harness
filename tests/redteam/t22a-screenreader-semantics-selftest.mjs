@@ -19,8 +19,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 686024;
-const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
+const EXPECT_RELEASE_BYTES = 688457;
+const EXPECT_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
@@ -689,9 +689,11 @@ function evaluateAll(mdAudit, chromeRep) {
   }));
   C('gateFindingExpandedSync', all((v) => {
     const f = v.states.gate?.findingHeads; if (!f) return false;
-    const beforeOk = f.before.length === 5 && f.before.every((b) => b.controls && (b.expanded === 'true' ? b.controlsExists : true));
-    const changed = f.after.some((a) => { const b = f.before.find((x) => x.id === a.id); return b && b.expanded !== a.expanded && a.expanded === 'true' && a.controlsExists && a.bodyVisible; });
-    return beforeOk && changed && f.after.every((a) => a.expanded === 'true' ? (a.controlsExists && a.bodyVisible) : true);
+    // T-24B 无悬空 aria-controls：展开项必须有有效 aria-controls 目标且可见；折叠项不得指向不存在的目标（可为空）。
+    const noDangling = (x) => !x.controls || x.controlsExists;
+    const beforeOk = f.before.length === 5 && f.before.every((b) => (b.expanded === 'true' ? (b.controls && b.controlsExists) : noDangling(b)));
+    const changed = f.after.some((a) => { const b = f.before.find((x) => x.id === a.id); return b && b.expanded !== a.expanded && a.expanded === 'true' && a.controls && a.controlsExists && a.bodyVisible; });
+    return beforeOk && changed && f.after.every((a) => a.expanded === 'true' ? (a.controls && a.controlsExists && a.bodyVisible) : noDangling(a));
   }));
   const findingHeadLabels = vps.map((v) => (v.states.gate?.findingHeads?.before || []).map((x) => x.label));
   const findingHeadBad = [];
