@@ -3587,12 +3587,12 @@ async function main() {
         const wbTabs = [];
         for (let i = 0; i < 30; i++) {
           await keyTap('Tab', 'Tab', 9);
-          wbTabs.push(await evaluate(`(() => { const el = document.activeElement; return { inside: !!el?.closest('#workbench'), id: el?.id || '', cls: String(el?.className || '').slice(0, 40) }; })()`));
+          wbTabs.push(await evaluate(`(() => { const el = document.activeElement; return { inside: !!el?.closest('#workbench'), id: el?.id || '', cls: String(el?.className || '').slice(0, 40), tabIndex: el ? el.tabIndex : null }; })()`));
         }
         const wbShift = [];
         for (let i = 0; i < 8; i++) {
           await keyTap('Tab', 'Tab', 9, 8);
-          wbShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#workbench'), id: document.activeElement?.id || '' })`));
+          wbShift.push(await evaluate(`({ inside: !!document.activeElement?.closest('#workbench'), id: document.activeElement?.id || '', tabIndex: document.activeElement ? document.activeElement.tabIndex : null })`));
         }
         const wbNames = await evaluate(`(() => {
           const els = Array.from(document.querySelectorAll('#workbench button, #workbench summary, #workbench [tabindex]')).filter((el) => {
@@ -3695,7 +3695,11 @@ async function main() {
             initial.menuExpanded === 'false' && initial.menuLabel === '打开 Agent 列表与导航' && initial.overflow <= 0,
           wbOpenOk: wbOpened.activeId === 'btnWbClose' && wbOpened.insideWb && wbOpened.activeLabel === '收起工作台' &&
             wbOpened.expanded === 'true' && wbOpened.scrim && wbOpened.rectOk && wbOpened.overflow <= 0,
-          wbTrapOk: wbTabs.every((x) => x.inside) && wbShift.every((x) => x.inside) && wbTabs.some((x) => x.id === 'btnWbClose'),
+          wbTrapOk: wbTabs.every((x) => x.inside && x.tabIndex >= 0) && wbShift.every((x) => x.inside && x.tabIndex >= 0) &&
+            wbTabs.some((x) => x.id === 'btnWbClose') &&
+            wbTabs.filter((x) => x.id.startsWith('wbtab-')).length >= 1 &&
+            wbTabs.filter((x) => x.id.startsWith('wbtab-')).every((x) => x.tabIndex === 0) &&
+            wbShift.filter((x) => x.id.startsWith('wbtab-')).every((x) => x.tabIndex === 0),
           wbNamesOk: wbNames.count > 3 && wbNames.empty.length === 0,
           wbTabFocusOk: afterWbTab.activeId === 'wbtab-evidence' && afterWbTab.insideWb && afterWbTab.selected === 'evidence',
           wbCloseOk: wbClosed.activeId === 'btnWbToggle' && wbClosed.activeIsToggle && wbClosed.expanded === 'false' && !wbClosed.scrim &&

@@ -2121,8 +2121,8 @@ function isVisibleFocusable(el) {
 
 function getFocusable(container) {
   if (!container) return [];
-  return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])', container)
-    .filter(isVisibleFocusable);
+  return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]', container)
+    .filter((el) => el.getAttribute('tabindex') !== '-1' && isVisibleFocusable(el));
 }
 
 function trapTabKey(container, e) {
