@@ -2475,7 +2475,7 @@ async function main() {
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent && idle.quickPresent &&
         idleKeysInStream &&
-        idle.welcomePadding === '8px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
+        idle.welcomePadding === '4px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
         idle.boundarySize === '12px' && idle.boundaryVisible &&
         idle.loadBtnInViewport && idle.quickBtnInViewport &&
         idle.loadBtnWidth >= 260 && idle.quickBtnWidth >= 260 &&
@@ -3199,7 +3199,7 @@ async function main() {
         mobile.decActions.every((a) => a.width > 0 && a.height >= 40 && a.minHeight === '40px' && a.right <= 321) &&
         mobileActionsTwoColOk;
       const scrollDistanceOk = typeof mobile.firstActionTopFromGate === 'number' &&
-        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1280;
+        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1240;
       const mobileEvidenceOk = mobile.evCount === truthEvIds.length && mobile.evOpenCount === 0;
       const mobileClaimSummaryOk = mobile.claimDetails.length === truthClaims.length &&
         mobile.claimDetails.every((d, i) => {
@@ -3249,7 +3249,7 @@ async function main() {
       };
     });
 
-    // ---------- 9b3. T-17 复验 M-03：跨 420px 断点 resize 不刷新时主张折叠/可见同步 ----------
+    // ---------- 9b3. T-17 复验 M-03 / T-26A §15.11.3：跨 1023px 单列断点 resize 不刷新时主张折叠/可见同步 ----------
     await test('t17a-gate-claim-folding-resize', async () => {
       const snapshot = () => evaluate(`(() => {
         const gate = document.getElementById('gateCard');
@@ -3290,7 +3290,12 @@ async function main() {
         s.gridCols.split(' ').length === 1 &&
         s.claims.every((c) => c.open === false && c.summaryDisplay !== 'none' && c.bodyH === 0 &&
           c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
-        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1280;
+        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1240;
+      const narrowTabletOk = (s) => noBlankAndOverflow(s) &&
+        s.gridCols.split(' ').length === 1 &&
+        s.claims.every((c) => c.open === false && c.summaryDisplay === 'flex' && c.bodyH === 0 &&
+          c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
+        typeof s.dist === 'number' && s.dist > 0;
       const openOk = (s) => noBlankAndOverflow(s) &&
         s.claims.every((c) => c.open === true && c.summaryDisplay === 'none' && c.bodyH > 0 &&
           c.visibleText.includes('查看证据链') && c.visibleText.includes('证据卡'));
@@ -3305,7 +3310,7 @@ async function main() {
       await setViewport(640, 900);
       await sleep(180);
       const at640 = await snapshot();
-      const ok640 = openOk(at640);
+      const ok640 = narrowTabletOk(at640);
 
       await setViewport(320, 640);
       await sleep(180);
@@ -5616,7 +5621,7 @@ async function main() {
       const b320 = await evaluate(`(() => { const s = document.getElementById('stream').getBoundingClientRect(); const b = document.getElementById('welcomeBoundary').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, streamBottom: s.bottom, firstScreen: b.top >= s.top && b.bottom <= s.bottom + 1 }; })()`);
       const e320Ok = e320.gap === '8px' && e320.q.padding === '4px 12px' && e320.d.padding === '4px 12px' &&
         e320.q.minHeight === '56px' && e320.d.minHeight === '56px' && e320.sameWidth &&
-        e320.q.height > 56 && e320.d.height > 56 && Math.abs(e320.q.height - e320.d.height) > 1 &&
+        e320.q.height > 56 && e320.d.height >= 56 && Math.abs(e320.q.height - e320.d.height) > 1 &&
         e320.overflow <= 0 && e320.bodyOverflow <= 0 && b320.firstScreen;
 
       await loadPage(640, 800);
@@ -5646,7 +5651,7 @@ async function main() {
         ga.every((x) => x.minHeight === '40px' && x.height >= 40) &&
         Math.abs(ga[0].top - ga[1].top) <= 1 && Math.abs(ga[0].width - ga[1].width) <= 2 &&
         Math.abs(ga[2].left - ga[0].left) <= 1 && ga[2].top >= ga[0].bottom && ga[2].width >= ga[0].width * 2 - 2 &&
-        gate320.dist <= 1280 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+        gate320.dist <= 1240 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
 
       await click('#gateCard [data-gate-action="ignore"]');
       await waitFor(`Boolean(document.getElementById('gateText'))`, 'T-25B 320 覆盖表单');
@@ -5677,6 +5682,308 @@ async function main() {
       })()`);
       const firstFindOk = firstFind.headOk && firstFind.titleOk;
       return { ok: e320Ok && e640Ok && gate320Ok && form320Ok && firstFindOk, detail: { e320Ok, e640Ok, gate320Ok, form320Ok, firstFindOk, e320, e640, gate320, form320, firstFind } };
+    });
+
+    // ---------- 9j. T-26C/A 视觉与信息层级定稿：320×640 欢迎块 / 320 闸门前缀 / 禁用态对比度 / 768 单列主张折叠 / 输入焦点环 / F-T26-05 ----------
+    await test('t26c-visual-refine-mobile-contrast-tablet', async () => {
+      const parseRgb = (s) => {
+        const m = String(s || '').match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+        return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+      };
+      const lum = ({ r, g, b }) => {
+        const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const ratioOf = (fg, bg) => { const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+      const ringOk = (r) => !!r && r.outlineWidth === '2px' && r.outlineStyle === 'solid' && r.outlineColor === 'rgb(29, 78, 216)' && r.borderColor === 'rgb(29, 78, 216)';
+
+      // 1) 320×640 首屏：标题 + 双入口 + 能力边界句全部在 #stream 内（scrollTop=0，余量约 7px）
+      await loadPage(320, 640);
+      const idle320 = await evaluate(`(() => {
+        const stream = document.getElementById('stream');
+        const sr = stream.getBoundingClientRect();
+        const rect = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, padding: s.padding, minHeight: s.minHeight, fontSize: s.fontSize, lineHeight: s.lineHeight, marginTop: s.marginTop, marginBottom: s.marginBottom }; };
+        const title = rect(document.getElementById('welcomeTitle'));
+        const lead = rect(document.getElementById('welcomeLead'));
+        const entries = document.getElementById('welcomeEntries');
+        const q = rect(document.getElementById('btnQuickProfile'));
+        const d = rect(document.getElementById('btnLoadDemo'));
+        const boundaryEl = document.getElementById('welcomeBoundary');
+        const boundary = rect(boundaryEl);
+        const boundaryMetrics = { clientH: boundaryEl.clientHeight, scrollH: boundaryEl.scrollHeight, clientW: boundaryEl.clientWidth, scrollW: boundaryEl.scrollWidth };
+        const inStream = (r) => r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+        const er = entries.getBoundingClientRect();
+        const es = getComputedStyle(entries);
+        return {
+          scrollTop: stream.scrollTop, streamTop: sr.top, streamBottom: sr.bottom,
+          streamInnerPadding: getComputedStyle(document.getElementById('streamInner')).padding,
+          welcome: rect(document.getElementById('welcomeCard')),
+          title, lead, q, d, boundary, boundaryMetrics,
+          titleIn: inStream(title), entriesIn: inStream({ top: er.top, bottom: er.bottom, left: er.left, right: er.right }),
+          qIn: inStream(q), dIn: inStream(d), boundaryIn: inStream(boundary),
+          boundaryGap: Number((sr.bottom - boundary.bottom).toFixed(1)),
+          entriesGap: es.gap, entriesMarginBottom: es.marginBottom, entriesCols: es.gridTemplateColumns,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const idle320Ok = idle320.scrollTop === 0 && idle320.titleIn && idle320.entriesIn && idle320.qIn && idle320.dIn && idle320.boundaryIn &&
+        idle320.boundaryGap >= 6 && idle320.boundaryGap <= 10 &&
+        idle320.streamInnerPadding === '4px 12px 16px' && idle320.welcome.padding === '4px 12px' &&
+        idle320.title.fontSize === '16px' && idle320.title.lineHeight === '17.6px' &&
+        idle320.lead.fontSize === '13px' && idle320.lead.lineHeight === '14.3px' && idle320.lead.marginBottom === '0px' &&
+        idle320.boundary.fontSize === '12px' && idle320.boundary.lineHeight === '13.2px' && idle320.boundary.marginTop === '0px' &&
+        idle320.boundaryMetrics.scrollH <= idle320.boundaryMetrics.clientH + 1 && idle320.boundaryMetrics.scrollW <= idle320.boundaryMetrics.clientW + 1 &&
+        idle320.boundary.padding.split(' ')[0] === '0px' &&
+        idle320.entriesGap === '8px' && idle320.entriesMarginBottom === '0px' && idle320.entriesCols.split(' ').length === 1 &&
+        idle320.q.padding === '4px 12px' && idle320.d.padding === '4px 12px' &&
+        idle320.q.minHeight === '56px' && idle320.d.minHeight === '56px' &&
+        Math.abs(idle320.q.width - idle320.d.width) <= 1 && idle320.q.height > 56 && idle320.d.height >= 56 &&
+        Math.abs(idle320.q.height - idle320.d.height) > 1 &&
+        idle320.overflow <= 0 && idle320.bodyOverflow <= 0;
+      const focusInput = await evaluate(`(() => { const el = document.getElementById('questionInput'); el.focus(); const s = getComputedStyle(el); return { outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, outlineColor: s.outlineColor, borderColor: s.borderColor }; })()`);
+
+      // 2) 320×720 欢迎块同步二次压缩（余量约 87px）+ 320 闸门首动作/摘要/对比度/焦点环
+      await loadPage(320, 720);
+      const idle720 = await evaluate(`(() => {
+        const sr = document.getElementById('stream').getBoundingClientRect();
+        const el = (id) => document.getElementById(id);
+        const b = el('welcomeBoundary').getBoundingClientRect();
+        const q = el('btnQuickProfile').getBoundingClientRect();
+        const d = el('btnLoadDemo').getBoundingClientRect();
+        const entries = el('welcomeEntries');
+        return {
+          scrollTop: el('stream').scrollTop,
+          welcomePadding: getComputedStyle(el('welcomeCard')).padding,
+          streamInnerPadding: getComputedStyle(el('streamInner')).padding,
+          titleFs: getComputedStyle(el('welcomeTitle')).fontSize,
+          titleLh: getComputedStyle(el('welcomeTitle')).lineHeight,
+          leadFs: getComputedStyle(el('welcomeLead')).fontSize,
+          leadLh: getComputedStyle(el('welcomeLead')).lineHeight,
+          boundaryFs: getComputedStyle(el('welcomeBoundary')).fontSize,
+          boundaryLh: getComputedStyle(el('welcomeBoundary')).lineHeight,
+          boundaryIn: b.top >= sr.top && b.bottom <= sr.bottom + 1,
+          boundaryGap: Number((sr.bottom - b.bottom).toFixed(1)),
+          entriesGap: getComputedStyle(entries).gap,
+          qPadding: getComputedStyle(el('btnQuickProfile')).padding,
+          qMinHeight: getComputedStyle(el('btnQuickProfile')).minHeight,
+          dMinHeight: getComputedStyle(el('btnLoadDemo')).minHeight,
+          sameWidth: Math.abs(q.width - d.width) <= 1,
+          qHeight: q.height, dHeight: d.height,
+          overflow: document.documentElement.scrollWidth - innerWidth
+        };
+      })()`);
+      const idle720Ok = idle720.scrollTop === 0 && idle720.welcomePadding === '4px 12px' &&
+        idle720.streamInnerPadding === '4px 12px 16px' &&
+        idle720.titleFs === '16px' && idle720.titleLh === '17.6px' &&
+        idle720.leadFs === '13px' && idle720.leadLh === '14.3px' &&
+        idle720.boundaryFs === '12px' && idle720.boundaryLh === '13.2px' &&
+        idle720.boundaryIn && idle720.boundaryGap >= 80 &&
+        idle720.entriesGap === '8px' && idle720.qPadding === '4px 12px' &&
+        idle720.qMinHeight === '56px' && idle720.dMinHeight === '56px' && idle720.sameWidth &&
+        idle720.qHeight > 56 && idle720.dHeight >= 56 && idle720.overflow <= 0;
+
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 320 闸门', 15000);
+      await sleep(180);
+      const gate320 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const act = card.querySelector('[data-gate-action="accept"]');
+        const item = act?.closest('.gate-decision-item');
+        const claim = item?.querySelector('.gd-claim');
+        const descId = item?.getAttribute('aria-describedby') || '';
+        const desc = descId ? document.getElementById(descId) : null;
+        const buttons = Array.from(card.querySelectorAll('.f-actions .btn')).slice(0, 3).map((b) => ({ text: b.textContent.trim(), minHeight: getComputedStyle(b).minHeight, height: b.getBoundingClientRect().height }));
+        const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+        const s0 = details[0]?.querySelector('.gate-claim-summary');
+        const colHeads = Array.from(card.querySelectorAll('.gate-col-head')).map((h) => {
+          const r = h.getBoundingClientRect();
+          const h2 = h.querySelector('h2');
+          return { visible: r.width > 0 && r.height > 0, headingFs: h2 ? getComputedStyle(h2).fontSize : '', h2Rect: h2 ? { w: h2.getBoundingClientRect().width, sw: h2.scrollWidth } : null };
+        });
+        return {
+          dist: Math.round(act.getBoundingClientRect().top - cr.top),
+          buttons,
+          beforeClaim: !!item && item.firstElementChild?.classList.contains('gd-head') && !!(claim && item.querySelector('.gd-head')?.compareDocumentPosition(claim) & Node.DOCUMENT_POSITION_FOLLOWING),
+          claimBeforeActions: !!claim && !!(claim.compareDocumentPosition(act) & Node.DOCUMENT_POSITION_FOLLOWING),
+          claimText: claim?.textContent || '',
+          claimClipped: claim ? claim.scrollWidth > claim.clientWidth + 1 : true,
+          descId, descExists: !!desc, descHasClaim: (desc?.textContent || '').includes('涉及主张'),
+          itemLabel: item?.getAttribute('aria-label') || '',
+          detailsOpen: details.map((d) => d.open),
+          detailsCount: details.length,
+          summaryH: s0 ? Number(s0.getBoundingClientRect().height.toFixed(1)) : 0,
+          summaryDisplay: s0 ? getComputedStyle(s0).display : '',
+          colHeads,
+          colOrder: Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => el.getAttribute('data-gate-col')),
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const waitBtn = await evaluate(`(() => { const b = document.getElementById('btnRun'); const s = getComputedStyle(b); return { text: b.textContent.trim(), disabled: b.disabled, color: s.color, bg: s.backgroundColor }; })()`);
+      const fg = parseRgb(waitBtn.color), bg = parseRgb(waitBtn.bg);
+      const waitRatio = fg && bg ? Number(ratioOf(fg, bg).toFixed(2)) : 0;
+      const scan320 = await evaluate(`(${pageContrastScan.toString()})()`);
+      await contrast('t26c-waiting-320');
+      await click('#gateCard [data-gate-action="ignore"]');
+      await waitFor(`Boolean(document.getElementById('gateText'))`, 'T-26C 320 覆盖表单', 8000);
+      await sleep(110);
+      const focusGate = await evaluate(`(() => { const el = document.getElementById('gateText'); el.focus(); const s = getComputedStyle(el); return { active: document.activeElement === el, outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, outlineColor: s.outlineColor, borderColor: s.borderColor }; })()`);
+      await click('#gateForm [data-gate-cancel]');
+      await sleep(90);
+      const gate320Ok = gate320.dist > 0 && gate320.dist <= 1240 &&
+        gate320.buttons.length === 3 && gate320.buttons.map((b) => b.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
+        gate320.buttons.every((b) => b.minHeight === '40px' && b.height >= 40) &&
+        gate320.beforeClaim && gate320.claimBeforeActions && gate320.claimText.startsWith('涉及主张：') &&
+        !gate320.claimClipped && gate320.descExists && gate320.descHasClaim && gate320.itemLabel.startsWith('处理 ') &&
+        gate320.colHeads.length === 3 && gate320.colHeads.every((c) => c.visible && c.headingFs === '13px' && c.h2Rect && c.h2Rect.sw <= c.h2Rect.w + 1) &&
+        gate320.detailsCount === 4 && gate320.detailsOpen.every((o) => o === false) &&
+        gate320.summaryDisplay === 'flex' && gate320.summaryH > 36 &&
+        gate320.colOrder.join(',') === 'claim,review,decision' &&
+        gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+      const waitOk = waitBtn.text === '等待人工处理' && waitBtn.disabled === true &&
+        waitBtn.color === 'rgb(88, 97, 114)' && waitBtn.bg === 'rgb(233, 237, 243)' &&
+        waitRatio >= 5.0 && scan320.violationCount === 0 && scan320.minRatio >= 5.0 &&
+        focusGate.active && ringOk(focusGate);
+
+      // 3) 320×640 闸门首动作同样 ≤1,240px（T-26A 判据）
+      await loadPage(320, 640);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 320×640 闸门', 15000);
+      await sleep(180);
+      const gate640 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const accept = card.querySelector('[data-gate-action="accept"]');
+        const acts = Array.from(card.querySelectorAll('.f-actions .btn')).slice(0, 3).map((b) => ({ h: b.getBoundingClientRect().height, mh: getComputedStyle(b).minHeight }));
+        const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+        return { dist: Math.round(accept.getBoundingClientRect().top - cr.top), acts, detailsOpen: details.map((d) => d.open), overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+      })()`);
+      const gate640Ok = gate640.dist > 0 && gate640.dist <= 1240 && gate640.acts.length === 3 &&
+        gate640.acts.every((a) => a.mh === '40px' && a.h >= 40) &&
+        gate640.detailsOpen.length === 4 && gate640.detailsOpen.every((o) => o === false) &&
+        gate640.overflow <= 0 && gate640.bodyOverflow <= 0;
+
+      // 4) F-T26-05 快速画像 320×640 下载按钮在摘要前、无需滚动可见 + F-T26-06 #newCsv 焦点环
+      await loadPage(320, 640);
+      const uciCsv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
+      await click('#btnQuickProfile');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-26C 320×640 快速画像弹窗');
+      await setTextArea('#newCsv', uciCsv);
+      await setTextArea('#newQuestion', '本地 CSV 学习时间与数学成绩观察性关系');
+      const focusCsv = await evaluate(`(() => { const el = document.getElementById('newCsv'); el.focus(); const s = getComputedStyle(el); return { active: document.activeElement === el, outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, outlineColor: s.outlineColor, borderColor: s.borderColor }; })()`);
+      await click('#newSubmit');
+      await waitFor(`document.querySelector('#localResult .quick-profile-extras') !== null`, 'T-26C 320×640 真实 UCI 画像结果', 15000);
+      await sleep(240);
+      const quick640 = await evaluate(`(() => {
+        const modal = document.querySelector('#newModal .modal');
+        const mr = modal.getBoundingClientRect();
+        const body = document.getElementById('localResult');
+        const btn = document.querySelector('#localResult [data-profile-download]');
+        const br = btn.getBoundingClientRect();
+        const actions = document.querySelector('#localResult .qp-actions');
+        const grid = document.querySelector('#localResult .dp-grid');
+        const follows = !!(actions && grid && (actions.compareDocumentPosition(grid) & Node.DOCUMENT_POSITION_FOLLOWING));
+        btn.focus();
+        return {
+          btn: { top: br.top, bottom: br.bottom, left: br.left, right: br.right, focused: document.activeElement === btn, tabIndex: btn.tabIndex, file: btn.getAttribute('data-profile-download') },
+          modal: { top: mr.top, bottom: mr.bottom, scrollTop: modal.scrollTop, scrollHeight: modal.scrollHeight, clientHeight: modal.clientHeight },
+          inModal: br.top >= mr.top - 1 && br.bottom <= mr.bottom + 1 && br.left >= mr.left - 1 && br.right <= mr.right + 1,
+          visibleNow: br.top >= 0 && br.bottom <= innerHeight + 1 && (mr.top >= 0),
+          topFromModalTop: Math.round(br.top - mr.top),
+          actionsBeforeGrid: follows,
+          modalScrollTop: modal.scrollTop,
+          overflowDoc: document.documentElement.scrollWidth - innerWidth,
+          overflowBody: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const quickOk = quick640.btn.file === 'quick-profile-report.md' && quick640.btn.focused && quick640.btn.tabIndex >= 0 &&
+        quick640.inModal && quick640.visibleNow && quick640.actionsBeforeGrid &&
+        quick640.topFromModalTop <= quick640.modal.clientHeight &&
+        quick640.overflowDoc <= 0 && quick640.overflowBody <= 0 &&
+        focusCsv.active && ringOk(focusCsv);
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-26C 关闭快速画像', 8000);
+      await sleep(100);
+
+      // 5) 768×1024 单列：4 条主张默认折叠一行摘要（36px），首动作 ≤1,400px，可点击展开；列顺序/DOM 不变
+      await loadPage(768, 1024);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 768 闸门', 15000);
+      await sleep(180);
+      const gate768 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const accept = card.querySelector('[data-gate-action="accept"]');
+        const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+        const summaries = details.map((d) => {
+          const s = d.querySelector('.gate-claim-summary');
+          const sr = s.getBoundingClientRect();
+          const st = getComputedStyle(s);
+          const txt = s.querySelector('.gate-claim-summary-text');
+          const tr = txt.getBoundingClientRect();
+          return { open: d.open, visible: sr.width > 0 && sr.height > 0, h: Number(sr.height.toFixed(1)), w: Number(sr.width.toFixed(1)), display: st.display, textWhiteSpace: getComputedStyle(txt).whiteSpace, textDisplay: getComputedStyle(txt).display, textH: Number(tr.height.toFixed(1)), textScrollH: txt.scrollHeight, textClientH: txt.clientHeight, textHasClaim: (txt.textContent || '').length > 4 };
+        });
+        const cols = Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { k: el.getAttribute('data-gate-col'), top: r.top, bottom: r.bottom, height: r.height, width: r.width, order: getComputedStyle(el).order }; });
+        return { dist: Math.round(accept.getBoundingClientRect().top - cr.top), details: summaries, cols, domCols: Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => el.getAttribute('data-gate-col')), overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
+      })()`);
+      await evaluate(`document.querySelector('#gateColClaim .gate-claim-summary').click()`);
+      await sleep(120);
+      const gate768Open = await evaluate(`(() => {
+        const d = document.querySelector('#gateColClaim .gate-claim-details');
+        const body = d.querySelector('.gate-claim-body');
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const accept = card.querySelector('[data-gate-action="accept"]');
+        const all = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details')).map((x) => x.open);
+        return { open: d.open, bodyVisible: !!body && body.getBoundingClientRect().height > 0, bodyH: body ? Number(body.getBoundingClientRect().height.toFixed(1)) : 0, summaryH: Number(d.querySelector('.gate-claim-summary').getBoundingClientRect().height.toFixed(1)), allOpen: all, dist: Math.round(accept.getBoundingClientRect().top - cr.top), overflow: document.documentElement.scrollWidth - innerWidth };
+      })()`);
+      const scan768 = await evaluate(`(${pageContrastScan.toString()})()`);
+      await contrast('t26c-waiting-768');
+      const gate768Ok = gate768.dist > 0 && gate768.dist <= 1400 &&
+        gate768.details.length === 4 && gate768.details.every((d) => d.open === false && d.visible && Math.abs(d.h - 36) <= 1 && d.display === 'flex' && d.textWhiteSpace === 'nowrap' && d.textHasClaim && d.textScrollH <= d.textClientH + 1) &&
+        gate768.domCols.join(',') === 'claim,review,decision' &&
+        gate768.cols.map((c) => c.k).join(',') === 'claim,review,decision' &&
+        gate768.cols.every((c) => Math.abs(c.width - 678) <= 1 && c.order === '0') &&
+        gate768.cols[0].top < gate768.cols[1].top && gate768.cols[1].top < gate768.cols[2].top &&
+        gate768.overflow <= 0 && gate768.bodyOverflow <= 0 &&
+        gate768Open.open === true && gate768Open.bodyVisible && gate768Open.bodyH > 100 && Math.abs(gate768Open.summaryH - 36) <= 1 &&
+        gate768Open.allOpen.filter(Boolean).length === 1 && gate768Open.dist > gate768.dist &&
+        scan768.violationCount === 0 && scan768.minRatio >= 5.0;
+
+      // 6) ≥1024 桌面三栏保持主张默认展开，禁用态/全页对比度 ≥5.0 且 0 违规
+      await loadPage(1440, 900);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 1440 闸门', 15000);
+      await sleep(180);
+      const gate1440 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+        const firstSummary = details[0]?.querySelector('.gate-claim-summary');
+        const cols = Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { k: el.getAttribute('data-gate-col'), top: r.top, left: r.left, width: r.width }; });
+        const b = document.getElementById('btnRun');
+        const st = getComputedStyle(b);
+        return { detailsOpen: details.map((d) => d.open), summaryDisplay: firstSummary ? getComputedStyle(firstSummary).display : '', cols, gridCols: getComputedStyle(document.getElementById('gateBoard')).gridTemplateColumns, wait: { color: st.color, bg: st.backgroundColor, text: b.textContent.trim(), disabled: b.disabled }, overflow: document.documentElement.scrollWidth - innerWidth };
+      })()`);
+      const scan1440 = await evaluate(`(${pageContrastScan.toString()})()`);
+      await contrast('t26c-waiting-1440');
+      const wf = parseRgb(gate1440.wait.color), wb = parseRgb(gate1440.wait.bg);
+      const waitRatio1440 = wf && wb ? Number(ratioOf(wf, wb).toFixed(2)) : 0;
+      const gate1440Ok = gate1440.detailsOpen.length === 4 && gate1440.detailsOpen.every((o) => o === true) &&
+        gate1440.summaryDisplay === 'none' &&
+        gate1440.gridCols.split(' ').length === 3 &&
+        gate1440.cols.map((c) => c.k).join(',') === 'claim,review,decision' &&
+        gate1440.cols.every((c) => c.width > 0) &&
+        gate1440.wait.text === '等待人工处理' && gate1440.wait.disabled && waitRatio1440 >= 5.0 &&
+        gate1440.overflow <= 0 && scan1440.violationCount === 0 && scan1440.minRatio >= 5.0;
+
+      return {
+        ok: idle320Ok && idle720Ok && gate320Ok && waitOk && focusInput && ringOk(focusInput) && gate640Ok && quickOk && gate768Ok && gate1440Ok,
+        detail: { idle320Ok, idle720Ok, gate320Ok, waitOk, focusInputOk: ringOk(focusInput), gate640Ok, quickOk, gate768Ok, gate1440Ok, idle320, idle720, gate320, wait: { ...waitBtn, ratio: waitRatio, scanViolations: scan320.violationCount, scanMin: scan320.minRatio }, focusInput, focusGate, gate640, focusCsv, quick640, gate768, gate768Open, scan768: { violations: scan768.violationCount, minRatio: scan768.minRatio }, gate1440, waitRatio1440, scan1440: { violations: scan1440.violationCount, minRatio: scan1440.minRatio, minText: scan1440.minText } }
+      };
     });
 
     // ---------- 10. 无 console error / 无外部请求 ----------

@@ -1246,7 +1246,7 @@ function gateClaimColumnHTML() {
   const review = latestArtifact('review');
   const report = review?.payload?.verificationReport || null;
   const seenEvidence = new Set();
-  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 420;
+  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 1023;
   return ids.map((id) => {
     const c = claims.find((x) => x.id === id);
     const info = claimStatusInfo(c);
@@ -2182,7 +2182,7 @@ function initResizer() {
 }
 
 function syncGateClaimFolding() {
-  const narrow = window.innerWidth <= 420;
+  const narrow = window.innerWidth <= 1023;
   $$('#gateColClaim .gate-claim-details').forEach((el) => {
     const shouldOpen = !narrow;
     if (el.open !== shouldOpen) el.open = shouldOpen;
@@ -3843,7 +3843,7 @@ function bindEvents() {
       view.mobileAgentsReturnFocus = null;
       view.lastMobile = nowMobile;
     }
-    const nowGateNarrow = window.innerWidth <= 420;
+    const nowGateNarrow = window.innerWidth <= 1023;
     if (nowGateNarrow !== view.lastGateNarrow) {
       view.lastGateNarrow = nowGateNarrow;
       syncGateClaimFolding();
@@ -3883,7 +3883,7 @@ function init() {
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
-  view.lastGateNarrow = window.innerWidth <= 420;
+  view.lastGateNarrow = window.innerWidth <= 1023;
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();
