@@ -707,8 +707,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317138;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:da8e67f3cbc78dde';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'ee3565461f4c7f5dc3b61a86071e2aaf8700974ae0fe1df1a860c184f0864f85';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 676604;
-const T18B_RELEASE_SHA = '478229c9dae0a6f6c1789f6ed59a0e5d4126bc5410ac0f292453d5d93e40041d';
+const T18B_RELEASE_BYTES = 676635;
+const T18B_RELEASE_SHA = '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -4861,11 +4861,12 @@ try {
     const t18mWbFocus = await evaluate(`(() => {
       const c = document.getElementById('workbench');
       window.__t18WbFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.getAttribute('tabindex') === '-1') return false;
         if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
         const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
       });
       const active = document.activeElement;
-      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.classList.contains('wb-tab') ? (el.getAttribute('aria-selected') === 'true' ? el.tabIndex === 0 : el.tabIndex === -1) : el.tabIndex >= 0) };
+      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), selectedTabId: document.querySelector('#wbTabs .wb-tab[aria-selected="true"]')?.id || '', activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.classList.contains('wb-tab') ? (el.getAttribute('aria-selected') === 'true' ? el.tabIndex === 0 : el.tabIndex === -1) : el.tabIndex >= 0) };
     })()`);
     await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
     const t18mWbShift = await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
@@ -4878,7 +4879,8 @@ try {
     const t18mWbTrapOk = Lwb >= 4 && kwb >= 0 &&
       t18mWbShift.inside && t18mWbShift.idx === (kwb - 1 + Lwb) % Lwb &&
       t18mWbSeq.length === Lwb + 1 && t18mWbSeq.every((x, i) => x.inside && x.idx === (kwb + i) % Lwb) &&
-      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.ids.includes('wbtab-evidence') && t18mWbFocus.allTabIndexOk;
+      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.selectedTabId && t18mWbFocus.ids.includes(t18mWbFocus.selectedTabId) &&
+      t18mWbFocus.ids.filter((x) => x.startsWith('wbtab-')).length === 1 && t18mWbFocus.allTabIndexOk;
     const t18mWbOpenOk = t18mWbOpen.wbOpen && t18mWbOpen.active.id === 'btnWbClose' && t18mWbOpen.active.inWorkbench && t18mWbOpen.active.label === '收起工作台' &&
       t18mWbOpen.toggleExpanded === 'true' && t18mWbOpen.toggleControls === 'workbench' &&
       t18mWbOpen.scrimShow && t18mWbOpen.scrimVisible && t18mWbOpen.scrimCovers &&

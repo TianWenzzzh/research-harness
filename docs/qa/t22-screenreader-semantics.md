@@ -1,6 +1,6 @@
 # T-22A 读屏器语义走查 · 自动化 AX 树与播报口径基线
 
-> **T-22C 独立复验（PR #66 head `f28cff0`）见 §8**：7 项 P1（T-22A F-T22-01~07）全部关闭 verified；`t22a` 改为严重级别门控（仅 P0/P1 失败退出码 1），本轮 **48 项检查 32 通过 / 16 失败、0 开放 P0/P1、13 项 P2 开放、退出码 0**。§1–7 为 T-22A 首轮基线记录，保留作历史。
+> **T-22C 最终复验（PR #66 head `e26fe22`）见 §9**：7 项 P1（T-22A F-T22-01~07）与补修 P2（F-T22-13 移动抽屉 Tab roving）全部关闭 verified；`t22a` **48 项检查 33 通过 / 15 失败、0 开放 P0/P1、12 项 P2 开放、退出码 0**。§1–7 为 T-22A 首轮基线记录，§8 为 `f28cff0` 中间复验记录，保留作历史。
 >
 > 日期：2026-12-19  
 > 性质：**内部自动化语义走查（非真人测试；非 NVDA/VoiceOver/JAWS 人工走查；非真实语音播报实测）**。本文不是「读屏器验收通过」，不是「无障碍合规」结论，也不是「用户可用」证明。  
@@ -408,5 +408,73 @@ $ node scripts/privacy_scan.mjs
 - **P0 开放 = 0；P1 开放 = 0**（T-22A F-T22-01~07 全部关闭 verified）；**P2 开放 = 13**（含 1 项 T-22C 新增 roving 抽屉 Tab 顺序 P2）。
 - **回归全绿**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、`t21a` 52/52、Node 233/233、`release_smoke` 63/63、`check`/`privacy` 143 文件 0 命中、`build.mjs` 重建一致。
 - **观察**：暂停 toast 定时 2.6s；若用户在 2.6s 内点击继续并到达闸门，闸门态 `#toast` 仍可能短暂显示「已暂停 · 点击「继续」…」（本轮实测 timing 命中）；未列入 P2 findings，建议后续统一状态切换时清理 toast。
+- **Edge**：负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
+- **口径**：内部自动化语义走查（非真人、非真实读屏器人工走查、非真实语音实测）；不是「读屏器验收通过」/「无障碍合规」/「用户可用」；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。
+
+## 9. T-22C 最终补修复验（PR #66 head `e26fe22` · F-T22-13 关闭 verified；0 开放 P0/P1；12 项 P2 开放）
+
+> 日期：2026-12-19  
+> 对象：PR #66 `fix/t-22b-screenreader-p1` 新 head **`e26fe2265d856c0d284e627494f94b7c95aa91ef`**（父 `f28cff0`）；release **676,635 B / SHA-256 `886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8`**（`node scripts/build.mjs --out /tmp/t22d-rebuild.html` 重建一致）。  
+> 红队分支：`test/t-22c-screenreader-reverify`（已 rebase 到 `e26fe22`；相对 `e26fe22` 仅改 `tests/redteam/` 与 `docs/qa/`，产品代码 0 改动；最终 head 见共享目录 `expected-head.txt`）。  
+> 口径：**内部自动化语义走查（非真人、非真实 NVDA/VoiceOver/JAWS 人工走查、非真实语音实测）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+### 9.1 补修只读核对（`git diff f28cff0..e26fe22`）
+
+- `src/ui/app.js:2122-2126`：`getFocusable()` 改为先取 `[tabindex]` 与按钮/链接/表单控件/summary，再在过滤阶段排除 `getAttribute('tabindex') === '-1'` 与不可见/inert 元素；`trapTabKey` 仅使用该结果。
+- `tests/unit/t22c-focusable-roving.test.js`（新增 29 行）：静态断言 `getFocusable` 排除 `tabindex="-1"`、保留 `isVisibleFocusable`、`trapTabKey` 只用 `getFocusable`、工作台选中 tab 保持 `tabindex="0"` 未选中 `-1`。
+- `scripts/release_smoke.mjs` 新增 1 项（63 项保持/扩充）；`release/study-agent.html` 676,604→676,635 B / `886d7a42…85e8`；导出数据/哈希未变（dossier 47,311 B / `95bf4486…60ee`、bundle 317,138 B / `8c8f8457…c8c1`、`art-dossier-v1` `fnv1a64:da8e67f3cbc78dde`）。
+
+### 9.2 F-T22-13 关闭与 P1 保持
+
+- **F-T22-13（T-22C 新增 P2）关闭 verified**：768/320 移动工作台抽屉内聚焦 `#btnWbClose` 按 Tab 后不再落入未选中 `wbtab-artifacts`；`t22a` `wbTabFromCloseFails=[]`（`wbTabFromCloseSkipsUnselectedTabs` PASS）；`g1` 640/320 抽屉焦点陷阱通过，且候选序列仅包含选中 tab（`wbtab-gate`）一个 `wbtab-*` 元素、焦点不逃逸；`t22a` 48 项检查 33 通过 / 15 失败，findings **12 条全部 P2**，`gating={openP0:0, openP1:0, openP2:12, openP0P1:0}`，退出码 **0**。
+- **前 7 项 P1 保持关闭**：F-T22-01~07 对应检查全部 PASS（roving + 方向键、子视图 tab/tabpanel、阶段状态、决策按钮名称/覆盖语义、重名 0、单一播报源、toast 移出 AX）。
+- **脚本同步（不删改/不弱化）**：`g1`/`t19c`/`t20b`/`t21a`/`t22a` release 常量更新为 676,635 / `886d7a42…85e8`；`g1` 移动抽屉焦点陷阱候选集合过滤 `tabindex="-1"` 并断言仅含选中 tab（`wbtab-*` 计数 1），386 项保持；其余断言未改。
+- **剩余 P2（12 项，T-22C 当前编号 / 原 T-22A 编号）**：01/08 gateAnnouncement 残留、02/09 progressText 非 live、03/10 表格 caption/scope、04/11 图表数据要点/数据表、05/12 skip link、06/13 表单错误 aria-invalid/describedby、07/14 aria-description 兼容、08/15 resizer aria-valuetext、09/16 禁用原因、10/17 Markdown 多 h1、11/18 主张名称过长、12/19 finding-head 重复「阻断」。
+
+### 9.3 复跑实际输出（`e26fe22`，Chrome 157.0.8103.38 / Node v22.23.4）
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8  release/study-agent.html
+676635 release/study-agent.html
+
+$ node scripts/build.mjs --out /tmp/t22d-rebuild.html
+{ "ok": true, "bytes": 676635, "sha256": "886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8", ... }
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 234  # pass 234  # fail 0
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }
+
+$ node tests/redteam/t19c-internal-selftest.mjs
+{ "ok": true, "nodeOk": true, "total": 12, "failed": 0 }
+
+$ node tests/redteam/t20b-visual-selftest.mjs
+{ "ok": true, "release": { "bytes": 676635, "ok": true }, "total": 4, "failed": 0 }
+
+$ node tests/redteam/t21a-a11y-export-selftest.mjs
+{ "ok": true, "nodeChecksPassed": "23/23", "chromeChecksPassed": "28/28", "failedChecks": [], "findings": [] }
+
+$ node tests/redteam/t22a-screenreader-semantics-selftest.mjs
+{ "ok": true, "auditComplete": true, "checksPassed": "33/48",
+  "gating": { "policy": "only P0/P1 failures exit 1; P2 recorded as findings", "openP0": 0, "openP1": 0, "openP2": 12, "openP0P1": 0 },
+  "findings": 12 }   （退出码 0）
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 63, "passed": 63, "failed": 0 } }
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 144, "privacyFindings": 0, "dataSource": { "ok": true, "filesVerified": 3, "problems": [] } }
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 144, "findings": [] }
+```
+
+### 9.4 最终结论与边界
+
+- **Findings：P0 = 0 / P1 = 0 / P2 开放 = 12**；F-T22-13 关闭 verified；T-22A 首轮 7 项 P1 保持关闭；T-22C 中间轮其余 12 项 P2 保持开放。
+- **回归全绿**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、`t21a` 52/52、Node 234/234、`release_smoke` 63/63、`check`/`privacy` 144 文件 0 命中、`build.mjs` 重建一致；焦点陷阱、Esc 返回、F1、320 抽屉、reduced-motion 无回归；640/320 抽屉 Tab 循环不再落入 `tabindex=-1`。
+- **观察（保留）**：暂停 toast 定时 2.6s，若 2.6s 内继续并进入闸门，闸门态 toast 可能短暂显示「已暂停…」；未列 P2，建议后续统一清理。
 - **Edge**：负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
 - **口径**：内部自动化语义走查（非真人、非真实读屏器人工走查、非真实语音实测）；不是「读屏器验收通过」/「无障碍合规」/「用户可用」；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。
