@@ -2475,7 +2475,7 @@ async function main() {
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent && idle.quickPresent &&
         idleKeysInStream &&
-        idle.welcomePadding === '8px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
+        idle.welcomePadding === '4px 12px' && idle.welcomeTitleSize === '14px' && idle.welcomeLeadSize === '12px' &&
         idle.boundarySize === '12px' && idle.boundaryVisible &&
         idle.loadBtnInViewport && idle.quickBtnInViewport &&
         idle.loadBtnWidth >= 260 && idle.quickBtnWidth >= 260 &&
@@ -3199,7 +3199,7 @@ async function main() {
         mobile.decActions.every((a) => a.width > 0 && a.height >= 40 && a.minHeight === '40px' && a.right <= 321) &&
         mobileActionsTwoColOk;
       const scrollDistanceOk = typeof mobile.firstActionTopFromGate === 'number' &&
-        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1280;
+        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1240;
       const mobileEvidenceOk = mobile.evCount === truthEvIds.length && mobile.evOpenCount === 0;
       const mobileClaimSummaryOk = mobile.claimDetails.length === truthClaims.length &&
         mobile.claimDetails.every((d, i) => {
@@ -3290,7 +3290,7 @@ async function main() {
         s.gridCols.split(' ').length === 1 &&
         s.claims.every((c) => c.open === false && c.summaryDisplay !== 'none' && c.bodyH === 0 &&
           c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
-        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1280;
+        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1240;
       const openOk = (s) => noBlankAndOverflow(s) &&
         s.claims.every((c) => c.open === true && c.summaryDisplay === 'none' && c.bodyH > 0 &&
           c.visibleText.includes('查看证据链') && c.visibleText.includes('证据卡'));
@@ -5646,7 +5646,7 @@ async function main() {
         ga.every((x) => x.minHeight === '40px' && x.height >= 40) &&
         Math.abs(ga[0].top - ga[1].top) <= 1 && Math.abs(ga[0].width - ga[1].width) <= 2 &&
         Math.abs(ga[2].left - ga[0].left) <= 1 && ga[2].top >= ga[0].bottom && ga[2].width >= ga[0].width * 2 - 2 &&
-        gate320.dist <= 1280 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+        gate320.dist <= 1240 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
 
       await click('#gateCard [data-gate-action="ignore"]');
       await waitFor(`Boolean(document.getElementById('gateText'))`, 'T-25B 320 覆盖表单');
@@ -5677,6 +5677,174 @@ async function main() {
       })()`);
       const firstFindOk = firstFind.headOk && firstFind.titleOk;
       return { ok: e320Ok && e640Ok && gate320Ok && form320Ok && firstFindOk, detail: { e320Ok, e640Ok, gate320Ok, form320Ok, firstFindOk, e320, e640, gate320, form320, firstFind } };
+    });
+
+    // ---------- 9j. T-26C 视觉/信息层级精修：320×640 欢迎块 / 320 闸门前缀 / 禁用态对比度 / 768 临时决策前置 ----------
+    await test('t26c-visual-refine-mobile-contrast-tablet', async () => {
+      const parseRgb = (s) => {
+        const m = String(s || '').match(/rgba?\(([^)]+)\)/);
+        if (!m) return null;
+        const p = m[1].split(/[,\s/]+/).filter(Boolean).map(Number);
+        return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 };
+      };
+      const lum = ({ r, g, b }) => {
+        const f = (v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const ratioOf = (fg, bg) => { const a = lum(fg), b = lum(bg); return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); };
+
+      await loadPage(320, 640);
+      const idle320 = await evaluate(`(() => {
+        const stream = document.getElementById('stream');
+        const sr = stream.getBoundingClientRect();
+        const rect = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, padding: s.padding, minHeight: s.minHeight, fontSize: s.fontSize, lineHeight: s.lineHeight }; };
+        const title = rect(document.getElementById('welcomeTitle'));
+        const lead = rect(document.getElementById('welcomeLead'));
+        const entries = document.getElementById('welcomeEntries');
+        const q = rect(document.getElementById('btnQuickProfile'));
+        const d = rect(document.getElementById('btnLoadDemo'));
+        const boundary = rect(document.getElementById('welcomeBoundary'));
+        const inStream = (r) => r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1;
+        return {
+          scrollTop: stream.scrollTop, streamTop: sr.top, streamBottom: sr.bottom,
+          welcome: rect(document.getElementById('welcomeCard')),
+          title, lead, q, d, boundary,
+          titleIn: inStream(title), entriesIn: inStream(entries.getBoundingClientRect ? { top: entries.getBoundingClientRect().top, bottom: entries.getBoundingClientRect().bottom, left: entries.getBoundingClientRect().left, right: entries.getBoundingClientRect().right } : {}),
+          qIn: inStream(q), dIn: inStream(d), boundaryIn: inStream(boundary),
+          boundaryGap: Number((sr.bottom - boundary.bottom).toFixed(1)),
+          entriesGap: getComputedStyle(entries).gap,
+          entriesCols: getComputedStyle(entries).gridTemplateColumns,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const idle320Ok = idle320.scrollTop === 0 && idle320.titleIn && idle320.qIn && idle320.dIn && idle320.boundaryIn &&
+        idle320.boundaryGap >= 2 &&
+        idle320.welcome.padding === '4px 12px' && idle320.title.fontSize === '14px' && idle320.lead.fontSize === '12px' &&
+        idle320.boundary.fontSize === '12px' && idle320.boundary.lineHeight === '13.2px' &&
+        idle320.entriesGap === '8px' && idle320.entriesCols.split(' ').length === 1 &&
+        idle320.q.padding === '4px 12px' && idle320.d.padding === '4px 12px' &&
+        idle320.q.minHeight === '56px' && idle320.d.minHeight === '56px' &&
+        Math.abs(idle320.q.width - idle320.d.width) <= 1 && idle320.q.height > 56 && idle320.d.height > 56 &&
+        Math.abs(idle320.q.height - idle320.d.height) > 1 &&
+        idle320.overflow <= 0 && idle320.bodyOverflow <= 0;
+
+      await loadPage(320, 720);
+      const idle720 = await evaluate(`(() => {
+        const sr = document.getElementById('stream').getBoundingClientRect();
+        const el = (id) => document.getElementById(id);
+        const b = el('welcomeBoundary').getBoundingClientRect();
+        const q = el('btnQuickProfile').getBoundingClientRect();
+        const d = el('btnLoadDemo').getBoundingClientRect();
+        const entries = el('welcomeEntries');
+        return {
+          scrollTop: el('stream').scrollTop,
+          welcomePadding: getComputedStyle(el('welcomeCard')).padding,
+          titleFs: getComputedStyle(el('welcomeTitle')).fontSize,
+          leadFs: getComputedStyle(el('welcomeLead')).fontSize,
+          boundaryFs: getComputedStyle(el('welcomeBoundary')).fontSize,
+          boundaryIn: b.top >= sr.top && b.bottom <= sr.bottom + 1,
+          entriesGap: getComputedStyle(entries).gap,
+          qPadding: getComputedStyle(el('btnQuickProfile')).padding,
+          qMinHeight: getComputedStyle(el('btnQuickProfile')).minHeight,
+          dMinHeight: getComputedStyle(el('btnLoadDemo')).minHeight,
+          sameWidth: Math.abs(q.width - d.width) <= 1,
+          overflow: document.documentElement.scrollWidth - innerWidth
+        };
+      })()`);
+      const idle720Ok = idle720.scrollTop === 0 && idle720.welcomePadding === '8px 12px' &&
+        idle720.titleFs === '16px' && idle720.leadFs === '13px' && idle720.boundaryFs === '12px' &&
+        idle720.boundaryIn && idle720.entriesGap === '8px' && idle720.qPadding === '4px 12px' &&
+        idle720.qMinHeight === '56px' && idle720.dMinHeight === '56px' && idle720.sameWidth && idle720.overflow <= 0;
+
+      await loadPage(640, 800);
+      const idle640 = await evaluate(`(() => {
+        const q = document.getElementById('btnQuickProfile');
+        const d = document.getElementById('btnLoadDemo');
+        const qr = q.getBoundingClientRect(), dr = d.getBoundingClientRect();
+        return {
+          qPadding: getComputedStyle(q).padding, dPadding: getComputedStyle(d).padding,
+          qMinHeight: getComputedStyle(q).minHeight, dMinHeight: getComputedStyle(d).minHeight,
+          equalHeight: Math.abs(qr.height - dr.height) <= 1 && Math.abs(qr.width - dr.width) <= 1,
+          gap: getComputedStyle(document.getElementById('welcomeEntries')).gap,
+          overflow: document.documentElement.scrollWidth - innerWidth
+        };
+      })()`);
+      const idle640Ok = idle640.qPadding === '12px 16px' && idle640.dPadding === '12px 16px' &&
+        idle640.qMinHeight === '64px' && idle640.dMinHeight === '64px' && idle640.equalHeight && idle640.gap === '12px' && idle640.overflow <= 0;
+
+      await loadPage(320, 640);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 320 闸门', 15000);
+      await sleep(180);
+      const gate320 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const act = card.querySelector('[data-gate-action="accept"]');
+        const item = act?.closest('.gate-decision-item');
+        const claim = item?.querySelector('.gd-claim');
+        const descId = item?.getAttribute('aria-describedby') || '';
+        const desc = descId ? document.getElementById(descId) : null;
+        const acts = Array.from(card.querySelectorAll('.f-actions .btn')).slice(0, 3);
+        const buttons = acts.map((b) => ({ text: b.textContent.trim(), minHeight: getComputedStyle(b).minHeight, height: b.getBoundingClientRect().height }));
+        const colHeads = Array.from(card.querySelectorAll('.gate-col-head')).map((h) => {
+          const r = h.getBoundingClientRect();
+          return { title: h.querySelector('h2')?.textContent.trim(), visible: r.width > 0 && r.height > 0, headingFs: h.querySelector('h2') ? getComputedStyle(h.querySelector('h2')).fontSize : '', h2Rect: h.querySelector('h2') ? { w: h.querySelector('h2').getBoundingClientRect().width, sw: h.querySelector('h2').scrollWidth } : null };
+        });
+        return {
+          dist: Math.round(act.getBoundingClientRect().top - cr.top),
+          buttons,
+          beforeClaim: !!item && item.firstElementChild?.classList.contains('gd-head') && !!(claim && item.querySelector('.gd-head')?.compareDocumentPosition(claim) & Node.DOCUMENT_POSITION_FOLLOWING),
+          claimBeforeActions: !!claim && !!(claim.compareDocumentPosition(act) & Node.DOCUMENT_POSITION_FOLLOWING),
+          claimText: claim?.textContent || '',
+          claimClipped: claim ? claim.scrollWidth > claim.clientWidth + 1 : true,
+          descId, descExists: !!desc, descHasClaim: (desc?.textContent || '').includes('涉及主张'),
+          itemLabel: item?.getAttribute('aria-label') || '',
+          colHeads,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth,
+          core: { gdHeadH: Math.round(item?.querySelector('.gd-head')?.getBoundingClientRect().height || 0), colHeadH: Math.round(card.querySelector('.gate-col-decision .gate-col-head')?.getBoundingClientRect().height || 0) }
+        };
+      })()`);
+      const waitBtn = await evaluate(`(() => { const b = document.getElementById('btnRun'); const s = getComputedStyle(b); return { text: b.textContent.trim(), disabled: b.disabled, color: s.color, bg: s.backgroundColor }; })()`);
+      const fg = parseRgb(waitBtn.color), bg = parseRgb(waitBtn.bg);
+      const waitRatio = fg && bg ? Number(ratioOf(fg, bg).toFixed(2)) : 0;
+      const scan320 = await evaluate(`(${pageContrastScan.toString()})()`);
+      await contrast('t26c-waiting-320');
+      const gate320Ok = gate320.dist > 0 && gate320.dist <= 1240 &&
+        gate320.buttons.length === 3 && gate320.buttons.map((b) => b.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
+        gate320.buttons.every((b) => b.minHeight === '40px' && b.height >= 40) &&
+        gate320.beforeClaim && gate320.claimBeforeActions && gate320.claimText.startsWith('涉及主张：') &&
+        !gate320.claimClipped && gate320.descExists && gate320.descHasClaim && gate320.itemLabel.startsWith('处理 ') &&
+        gate320.colHeads.length === 3 && gate320.colHeads.every((c) => c.visible && c.headingFs === '13px' && c.h2Rect && c.h2Rect.sw <= c.h2Rect.w + 1) &&
+        gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+      const waitOk = waitBtn.text === '等待人工处理' && waitBtn.disabled === true && waitRatio >= 5.0 && scan320.violationCount === 0;
+
+      await loadPage(768, 1024);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 768 闸门', 15000);
+      await sleep(180);
+      const gate768 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const act = card.querySelector('[data-gate-action="accept"]');
+        const cols = Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { k: el.getAttribute('data-gate-col'), top: r.top, bottom: r.bottom, height: r.height, order: getComputedStyle(el).order, width: r.width }; });
+        return { dist: Math.round(act.getBoundingClientRect().top - cr.top), cols, domCols: Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => el.getAttribute('data-gate-col')), overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth, accept: { minHeight: getComputedStyle(act).minHeight, height: act.getBoundingClientRect().height } };
+      })()`);
+      const scan768 = await evaluate(`(${pageContrastScan.toString()})()`);
+      await contrast('t26c-waiting-768');
+      const decisionCol = gate768.cols.find((c) => c.k === 'decision');
+      const claimCol = gate768.cols.find((c) => c.k === 'claim');
+      const gate768Ok = gate768.dist > 0 && gate768.dist <= 800 &&
+        gate768.domCols.join(',') === 'claim,review,decision' &&
+        decisionCol && claimCol && decisionCol.order === '-1' && decisionCol.top < claimCol.top &&
+        gate768.accept.minHeight === '28px' && gate768.accept.height >= 28 &&
+        gate768.overflow <= 0 && gate768.bodyOverflow <= 0 && scan768.violationCount === 0;
+
+      return {
+        ok: idle320Ok && idle720Ok && idle640Ok && gate320Ok && waitOk && gate768Ok,
+        detail: { idle320Ok, idle720Ok, idle640Ok, gate320Ok, waitOk, gate768Ok, idle320, idle720, idle640, gate320, wait: { ...waitBtn, ratio: waitRatio, scanViolations: scan320.violationCount, scanMin: scan320.minRatio }, gate768, scan768: { violations: scan768.violationCount, minRatio: scan768.minRatio, minText: scan768.minText } }
+      };
     });
 
     // ---------- 10. 无 console error / 无外部请求 ----------
