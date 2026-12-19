@@ -17,6 +17,7 @@
     --text:#101828;
     --text-2:#475467;
     --muted:#5d6675;
+    --disabled-ink:#586172;
     --brand-ink:#0F172A;
     --primary:#1d4ed8;
     --primary-hover:#1e40af;
@@ -106,8 +107,8 @@
   .btn.ghost:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
   .btn.sm{padding:4px 8px;font-size:12px;min-height:28px}
   .btn.block{width:100%}
-  .btn:disabled{color:var(--muted);background:var(--surface-3);border-color:var(--border)}
-  .btn.primary:disabled{color:#596272;background:#e9edf3;border-color:var(--border);box-shadow:none}
+  .btn:disabled{color:var(--disabled-ink);background:var(--surface-3);border-color:var(--border)}
+  .btn.primary:disabled{color:var(--disabled-ink);background:#e9edf3;border-color:var(--border);box-shadow:none}
   .new-btn{margin-bottom:12px;justify-content:flex-start;gap:8px;padding:8px 12px;min-height:40px;white-space:normal;text-align:left}
   .new-btn .plus{display:inline-flex;align-items:center;color:var(--primary);flex:none}
   .new-btn-text{display:flex;flex-direction:column;align-items:flex-start;gap:0;min-width:0}
@@ -494,7 +495,8 @@
     width:100%;border:1px solid var(--border-strong);border-radius:var(--radius-xs);padding:8px 8px;
     font-size:13px;line-height:1.5;background:var(--surface);resize:vertical;min-height:58px;display:block;
   }
-  .f-form textarea:focus{border-color:var(--primary);outline:2px solid rgba(29,78,216,.18);outline-offset:0}
+  .f-form textarea:focus{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
+  .f-form textarea:focus-visible{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
   .f-form-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
   .f-form-hint{font-size:12px;color:var(--muted)}
   .f-form-btns{display:flex;gap:8px;margin-left:auto}
@@ -528,7 +530,8 @@
     flex:1;min-width:0;border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;
     font-size:14px;line-height:1.45;background:var(--surface);resize:none;height:42px;min-height:42px;max-height:108px;display:block;overflow-y:auto;
   }
-  .input-row textarea:focus{border-color:var(--primary);outline:none}
+  .input-row textarea:focus{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
+  .input-row textarea:focus-visible{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
   .input-row textarea:disabled{background:var(--surface-2);color:var(--text-2)}
   .control-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
   .control-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -725,7 +728,8 @@
   .field{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
   .field label{font-size:12px;font-weight:600;color:var(--text-2)}
   .field textarea{border:1px solid var(--border-strong);border-radius:var(--radius-xs);padding:8px 8px;font-size:13px;line-height:1.5;background:var(--surface);resize:vertical;min-height:58px;width:100%}
-  .field textarea:focus{border-color:var(--primary);outline:2px solid rgba(29,78,216,.18);outline-offset:0}
+  .field textarea:focus{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
+  .field textarea:focus-visible{border-color:var(--primary);outline:2px solid var(--primary);outline-offset:0}
   .form-error{margin:0 0 8px;padding:8px 12px;border:1px solid var(--danger-line);border-radius:var(--radius-xs);background:var(--danger-bg);color:var(--danger);font-size:12px;line-height:1.5}
   .local-result{border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);padding:12px 12px;margin-bottom:8px}
   .local-result h3{font-size:13px;font-weight:700;margin-bottom:4px}
@@ -922,8 +926,20 @@
     .topbar-right .btn.ghost{display:none}
     .toast{top:54px}
   }
+  /* T-26A §15.11.3：421–1023 单列平板主张默认折叠一行摘要（列顺序 / DOM / aria 不变，可点击展开） */
+  @media (min-width:421px) and (max-width:1023px){
+    .gate-claim{padding:0}
+    .gate-claim-summary{position:relative;display:flex;align-items:center;gap:8px;padding:4px 24px 4px 8px;min-height:36px;cursor:pointer;font-size:12px;line-height:1.4;color:var(--text-2);list-style:none}
+    .gate-claim-summary::-webkit-details-marker{display:none}
+    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:8px;margin-left:0}
+    .gate-claim-summary-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px;flex:none}
+    .gate-claim-counts{display:inline-flex;align-items:center;gap:4px}
+    .gate-claim-summary-text{flex:1 1 auto;min-width:0;font-size:12px;line-height:1.4;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .gate-claim-collapse{display:none}
+    .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
+  }
   @media (max-width:420px){
-    .stream-inner{padding-top:8px}
+    .stream-inner{padding-top:4px}
     .gate-board{gap:4px;margin-top:4px}
     .gate-col-head{padding:4px 8px}
     .gate-col-head h2{font-size:13px;line-height:1.25}
@@ -991,18 +1007,19 @@
     .alert{flex-wrap:wrap}
     .gate-claim-text{font-size:12px;line-height:1.5}
     .gate-ev-title{font-size:12px;line-height:1.45}
-    .welcome{padding:8px 12px;margin-top:0}
+    .welcome{padding:4px 12px;margin-top:0}
     .welcome-anchor{display:none;width:88px;height:22px;margin-bottom:0}
-    .welcome-title{font-size:16px;line-height:1.2;margin-bottom:0}
-    .welcome-lead{font-size:13px;line-height:1.3;margin-bottom:4px}
-    .welcome-entries{grid-template-columns:1fr;gap:8px;margin-bottom:4px}
+    .welcome-title{font-size:16px;line-height:1.1;margin-bottom:0}
+    .welcome-lead{font-size:13px;line-height:1.1;margin-bottom:0}
+    .welcome-entries{grid-template-columns:1fr;gap:8px;margin-bottom:0}
     .welcome-entry-btn{width:100%;min-height:56px;padding:4px 12px;gap:0}
-    .welcome-entry-btn .we-label{line-height:1.25}
-    .welcome-entry-btn .we-hint{line-height:1.25}
-    .welcome-mech-heading{line-height:1.25;margin-bottom:0}
+    .welcome-entry-btn .we-label{line-height:1.1}
+    .welcome-entry-btn .we-hint{line-height:1.1}
+    .welcome-mech-heading{line-height:1.1;margin-bottom:0}
     .welcome-mechs{gap:0}
-    .welcome-mech{font-size:12px;line-height:1.25;padding:0;gap:4px}
-    .welcome-boundary{font-size:12px;line-height:1.25;margin-top:4px;padding-top:4px}
+    .welcome-mech{font-size:12px;line-height:1.1;padding:0;gap:4px}
+    .welcome-mech .mech-idx{width:18px;height:18px}
+    .welcome-boundary{font-size:12px;line-height:1.1;margin-top:0;padding-top:4px}
     .route-actions{flex-direction:column;align-items:stretch}
     .route-btn{width:100%;min-height:40px}
     .route-btn.btn{min-height:40px}
@@ -1044,22 +1061,6 @@
     .manifest{margin-bottom:8px}
     .preview-toggle-row{margin-bottom:8px}
     .toast{top:84px}
-  }
-  /* T-26C 768 临时低风险收敛：单列平板决策前置（待 T-26A 定稿；若登记不修则回退） */
-  @media (min-width:768px) and (max-width:1023px){
-    .gate-col-decision{order:-1}
-  }
-  /* T-26C：≤420px 短视口（如 320×640）压缩欢迎块，标题/双入口/能力边界首屏完整可见；320×720 与 ≥421 保持现状 */
-  @media (max-width:420px) and (max-height:680px){
-    .stream-inner{padding-top:0}
-    .welcome{padding:4px 12px}
-    .welcome-title{font-size:14px;line-height:1.1}
-    .welcome-lead{font-size:12px;line-height:1.15;margin-bottom:0}
-    .welcome-entries{margin-bottom:0}
-    .welcome-mech-heading{line-height:1.15}
-    .welcome-mech{line-height:1.15;align-items:flex-start}
-    .welcome-mech .mech-idx{width:18px;height:18px}
-    .welcome-boundary{line-height:1.1;margin-top:0;padding-top:4px}
   }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
@@ -2445,7 +2446,7 @@ function gateClaimColumnHTML() {
   const review = latestArtifact('review');
   const report = review?.payload?.verificationReport || null;
   const seenEvidence = new Set();
-  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 420;
+  const narrowGate = typeof window !== 'undefined' && window.innerWidth <= 1023;
   return ids.map((id) => {
     const c = claims.find((x) => x.id === id);
     const info = claimStatusInfo(c);
@@ -3381,7 +3382,7 @@ function initResizer() {
 }
 
 function syncGateClaimFolding() {
-  const narrow = window.innerWidth <= 420;
+  const narrow = window.innerWidth <= 1023;
   $$('#gateColClaim .gate-claim-details').forEach((el) => {
     const shouldOpen = !narrow;
     if (el.open !== shouldOpen) el.open = shouldOpen;
@@ -5042,7 +5043,7 @@ function bindEvents() {
       view.mobileAgentsReturnFocus = null;
       view.lastMobile = nowMobile;
     }
-    const nowGateNarrow = window.innerWidth <= 420;
+    const nowGateNarrow = window.innerWidth <= 1023;
     if (nowGateNarrow !== view.lastGateNarrow) {
       view.lastGateNarrow = nowGateNarrow;
       syncGateClaimFolding();
@@ -5082,7 +5083,7 @@ function init() {
   view.runtime = createRuntime(DEFAULT_QUESTION);
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
-  view.lastGateNarrow = window.innerWidth <= 420;
+  view.lastGateNarrow = window.innerWidth <= 1023;
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();
@@ -6995,16 +6996,16 @@ function renderQuickProfileExtrasHTML(profile) {
     : '<p class="dp-empty">本次画像未生成图表（未检测到可计算数值的数值列）。</p>';
   return `<div class="quick-profile-extras" aria-label="画像增强（确定性图表、摘要与可导出报告）">` +
     `<p class="qp-status" role="status"><strong>画像状态：</strong>${esc(p.statusText || '—')}</p>` +
+    `<div class="qp-actions">` +
+    `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
+    `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +
+    `</div>` +
     `<div class="dp-grid" role="group" aria-label="画像摘要">` +
     item('样本行数', rowCount) +
     item('字段数', summary.columnCount != null ? summary.columnCount : '—') +
     item('数值列 / 分类列', `${summary.numericColumnCount != null ? summary.numericColumnCount : '—'} / ${summary.categoricalColumnCount != null ? summary.categoricalColumnCount : '—'}`) +
     item('缺失合计', summary.missingTotal != null ? summary.missingTotal : '—') +
     item('完整行', `${summary.completeRows != null ? summary.completeRows : '—'}/${rowCount}`) +
-    `</div>` +
-    `<div class="qp-actions">` +
-    `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
-    `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +
     `</div>` +
     `<h4 class="dp-section-title">画像图表（确定性内联 SVG，${charts.length} 幅）</h4>` +
     `<div class="quick-profile-charts" role="group" aria-label="画像图表">${chartHtml}</div>` +

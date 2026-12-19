@@ -1,5 +1,6 @@
 'use strict';
-// T-26C 视觉/信息层级精修契约（先红后绿）：320×640 欢迎块、320 闸门前缀、禁用态对比度、768 临时决策前置。
+// T-26C / T-26A 定稿视觉与信息层级契约（先红后绿）：320×640 欢迎块二次压缩、320 闸门前缀、禁用态对比度、
+// 421–1023 单列主张折叠摘要、快速画像下载前移与输入框焦点环。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -10,12 +11,19 @@ const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const css = read('src/ui/styles.css');
 const app = read('src/ui/app.js');
 
-function mediaBlock(startMarker, endMarker) {
-  const start = css.indexOf(startMarker);
-  assert.ok(start >= 0, `缺少媒体查询：${startMarker}`);
-  const end = endMarker ? css.indexOf(endMarker, start + startMarker.length) : css.indexOf('\n  }', start);
-  assert.ok(end > start, `无法定位媒体查询结束：${startMarker}`);
-  return css.slice(start, end);
+function mediaBlock(marker) {
+  const start = css.indexOf(marker);
+  assert.ok(start >= 0, `缺少媒体查询：${marker}`);
+  const open = css.indexOf('{', start);
+  let depth = 0;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) return css.slice(start, i + 1);
+    }
+  }
+  throw new Error(`媒体查询未闭合：${marker}`);
 }
 function rule(block, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -31,47 +39,51 @@ function srgb(hex) {
 }
 function contrast(a, b) {
   const la = srgb(a), lb = srgb(b);
-  const hi = Math.max(la[0] * 0.2126 + la[1] * 0.7152 + la[2] * 0.0722, lb[0] * 0.2126 + lb[1] * 0.7152 + lb[2] * 0.0722);
-  const lo = Math.min(la[0] * 0.2126 + la[1] * 0.7152 + la[2] * 0.0722, lb[0] * 0.2126 + lb[1] * 0.7152 + lb[2] * 0.0722);
+  const L = ([r, g, b]) => r * 0.2126 + g * 0.7152 + b * 0.0722;
+  const hi = Math.max(L(la), L(lb)), lo = Math.min(L(la), L(lb));
   return (hi + 0.05) / (lo + 0.05);
 }
 
-test('T-26C 320×640 欢迎块：短视口压缩且保持 320×720 / ≥421 与 T-25 双入口规格', () => {
-  const base420 = mediaBlock('@media (max-width:420px){', '@media (max-width:420px) and (max-height:680px)');
+test('T-26C/A 320×640 欢迎块二次压缩：≤420 设计参数对齐并保持双入口规格与 ≥421 不变', () => {
+  assert.equal(css.includes('max-height:680px'), false, '不得保留旧短视口专用媒体查询；设计二次压缩适用于全部 ≤420');
+  const base420 = mediaBlock('@media (max-width:420px){');
+  const stream = rule(base420, '.stream-inner');
+  assert.ok(stream && /padding-top:4px/.test(stream), '≤420 流顶部内边距需为 4px（§15.11.1）');
+  const welcome = rule(base420, '.welcome');
+  assert.ok(welcome && /padding:4px 12px/.test(welcome), '≤420 欢迎块 padding 需为 4px 12px');
+  const title = rule(base420, '.welcome-title');
+  assert.ok(title && /line-height:1\.1\b/.test(title) && !/font-size:14px/.test(title), '≤420 标题保持 16px 字阶并压到 1.1 行高（17.6px）');
+  const lead = rule(base420, '.welcome-lead');
+  assert.ok(lead && /line-height:1\.1\b/.test(lead) && /margin-bottom:0/.test(lead), '≤420 导语需 13px/1.1、margin-bottom 0');
   const entries = rule(base420, '.welcome-entries');
   const entryBtn = rule(base420, '.welcome-entry-btn');
-  assert.ok(entries && /grid-template-columns:1fr/.test(entries) && /gap:8px/.test(entries), '≤420 双入口需保持单列同宽 gap 8px');
-  assert.ok(entryBtn && /padding:4px 12px/.test(entryBtn) && /min-height:56px/.test(entryBtn) && /width:100%/.test(entryBtn), '≤420 双入口需保持 4px 12px / 56px / 同宽');
-
-  const compact = mediaBlock('@media (max-width:420px) and (max-height:680px){', '@media (prefers-reduced-motion:reduce)');
-  assert.match(compact, /\.stream-inner\{padding-top:0\}/, '短视口需去掉流顶部 8px 内边距');
-  const welcome = rule(compact, '.welcome');
-  assert.ok(welcome && /padding:4px 12px/.test(welcome), '短视口需压缩欢迎块纵向 padding 到 4px 12px（T-13 间距 token）');
-  const title = rule(compact, '.welcome-title');
-  assert.ok(title && /font-size:14px/.test(title) && /line-height:1\.1\b/.test(title), '短视口标题需用 14px 字阶并压缩行高');
-  const lead = rule(compact, '.welcome-lead');
-  assert.ok(lead && /font-size:12px/.test(lead) && /line-height:1\.15/.test(lead) && /margin-bottom:0/.test(lead), '短视口导语需压缩字号/行高并去下边距');
-  const boundary = rule(compact, '.welcome-boundary');
-  assert.ok(boundary && /line-height:1\.1\b/.test(boundary) && /margin-top:0/.test(boundary) && /padding-top:4px/.test(boundary), '短视口边界句需压缩行高并去上边距');
-  assert.equal(compact.includes('.welcome-entry-btn'), false, '短视口不得改动双入口 padding / min-height 规格');
-  assert.equal(/\.welcome-entries\{[^}]*gap:/.test(compact), false, '短视口不得改动双入口 gap 8px 规格');
-  assert.ok(css.includes('@media (min-width:1024px)') || css.includes('padding:12px 16px'), '≥421 基础双入口规则保持');
+  assert.ok(entries && /grid-template-columns:1fr/.test(entries) && /gap:8px/.test(entries) && /margin-bottom:0/.test(entries), '≤420 双入口保持单列 gap 8px 且下边距 0');
+  assert.ok(entryBtn && /padding:4px 12px/.test(entryBtn) && /min-height:56px/.test(entryBtn) && /width:100%/.test(entryBtn), 'T-25 双入口 padding 4px 12px / min-height 56px / 同宽保持');
+  const label = rule(base420, '.welcome-entry-btn .we-label');
+  const hint = rule(base420, '.welcome-entry-btn .we-hint');
+  assert.ok(label && /line-height:1\.1\b/.test(label), '入口 label 行高需 1.1');
+  assert.ok(hint && /line-height:1\.1\b/.test(hint), '入口 hint 行高需 1.1');
+  const mechHeading = rule(base420, '.welcome-mech-heading');
+  const mech = rule(base420, '.welcome-mech');
+  assert.ok(mechHeading && /line-height:1\.1\b/.test(mechHeading), '机制标题行高需 1.1');
+  assert.ok(mech && /line-height:1\.1\b/.test(mech) && /font-size:12px/.test(mech), '机制条目需 12px/1.1');
+  const boundary = rule(base420, '.welcome-boundary');
+  assert.ok(boundary && /line-height:1\.1\b/.test(boundary) && /margin-top:0/.test(boundary) && /padding-top:(2|4)px/.test(boundary), '边界句需 12px/1.1、margin-top 0、小 padding-top');
+  assert.ok(css.includes('padding:12px 16px'), '≥421 基础双入口 12px 16px 保持');
 });
 
 test('T-26C 320 闸门前缀压缩：保留涉及主张前置、40px 动作/表单按钮与 aria 语义', () => {
-  const base420 = mediaBlock('@media (max-width:420px){', '@media (max-width:420px) and (max-height:680px)');
+  const base420 = mediaBlock('@media (max-width:420px){');
   const board = rule(base420, '.gate-board');
-  assert.ok(board && /gap:4px/.test(board) && /margin-top:4px/.test(board), '≤420 闸门列间距 token 保留 4px、顶距压缩到 4px');
+  assert.ok(board && /margin-top:4px/.test(board), '≤420 闸门列顶距需压缩到 4px');
   const colHead = rule(base420, '.gate-col-head');
-  assert.ok(colHead && /padding:4px 8px/.test(colHead), '≤420 列头 padding 保持 4px 8px');
+  assert.ok(colHead && /padding:4px 8px/.test(colHead), '≤420 列头 padding 保持 token 4px 8px');
   const h2 = rule(base420, '.gate-col-head h2');
   assert.ok(h2 && /font-size:13px/.test(h2) && /line-height:1\.25/.test(h2), '≤420 列标题需压缩');
   const p = rule(base420, '.gate-col-head p');
   assert.ok(p && /margin-top:0/.test(p) && /line-height:1\.25/.test(p), '≤420 列摘要需压缩');
-  const colBody = rule(base420, '.gate-col-body');
-  assert.ok(colBody && /padding:4px 8px/.test(colBody), '≤420 列体 padding 保持 4px 8px');
   const item = rule(base420, '.gate-decision-item');
-  assert.ok(item && /padding:4px 8px/.test(item) && /gap:4px/.test(item), '≤420 决定卡内边距压缩到 4px 8px');
+  assert.ok(item && /padding:4px 8px/.test(item) && /gap:4px/.test(item), '≤420 决定卡内边距需压缩');
   const claim = rule(base420, '.gd-claim');
   assert.ok(claim && /line-height:1\.35/.test(claim), '≤420 涉及主张摘要行高需压缩');
   assert.match(base420, /\.f-actions \.btn\{[^}]*min-height:40px/, '≤420 动作按钮保持 40px');
@@ -82,22 +94,70 @@ test('T-26C 320 闸门前缀压缩：保留涉及主张前置、40px 动作/表�
   assert.ok(decFn.includes('aria-describedby="gd-claim-${esc(f.id)}"'), '决定卡 aria-describedby 保持指向涉及主张');
 });
 
-test('T-26C 禁用主按钮「等待人工处理」对比度 ≥5.0:1，其余层级不变', () => {
-  assert.ok(/--muted:#5d6675/.test(css), '--muted 层级保持 #5d6675 不变');
-  assert.ok(/\.btn:disabled\{color:var\(--muted\);background:var\(--surface-3\);border-color:var\(--border\)\}/.test(css), '普通禁用按钮层级保持 var(--muted) 不变');
-  const m = css.match(/\.btn\.primary:disabled\{color:(#[0-9a-fA-F]{6});background:(#[0-9a-fA-F]{6});/);
-  assert.ok(m, '缺少 .btn.primary:disabled 前景/背景色定义');
-  const ratio = contrast(m[1], m[2]);
+test('T-26C/A 禁用主按钮对比度：tokens 1.6.0 disabledInk #586172 实测 ≥5.0:1，其余层级不变', () => {
+  const tokens = JSON.parse(read('design/tokens.json'));
+  assert.equal(tokens.meta.version, '1.6.0');
+  assert.equal(tokens.color.disabledInk, '#586172');
+  assert.ok(/--disabled-ink:#586172/.test(css), ':root 需定义 --disabled-ink:#586172');
+  assert.ok(/--muted:#5d6675/.test(css), '--muted 保持 #5d6675 不变');
+  assert.match(css, /\.btn:disabled\{color:var\(--disabled-ink\);background:var\(--surface-3\);border-color:var\(--border\)\}/, '.btn:disabled 使用 --disabled-ink');
+  const m = css.match(/\.btn\.primary:disabled\{color:var\(--disabled-ink\);background:(#[0-9a-fA-F]{6});/);
+  assert.ok(m, '.btn.primary:disabled 使用 --disabled-ink 且灰底不变');
+  const ratio = contrast('#586172', m[1]);
   assert.ok(ratio >= 5.0, `.btn.primary:disabled 对比度需 ≥5.0:1，实际 ${ratio.toFixed(2)}:1`);
-  assert.notEqual(m[1].toLowerCase(), '#5d6675', '禁用主按钮文字需从 4.93:1 的旧色提升');
+  assert.ok(ratio >= 5.25, `design 模拟目标约 5.31:1，实际 ${ratio.toFixed(2)}:1`);
 });
 
-test('T-26C 768 临时低风险收敛：仅单列平板决策列前置，DOM 顺序不动并标注待 T-26A 定稿', () => {
-  const idx = css.indexOf('@media (min-width:768px) and (max-width:1023px)');
-  assert.ok(idx >= 0, '缺少 768–1023 单列平板媒体查询');
-  const block = mediaBlock('@media (min-width:768px) and (max-width:1023px){', '/* T-26C');
-  assert.match(block, /\.gate-col-decision\{order:-1\}/, '768 单列需将决定列前置（CSS order）');
-  assert.ok(/T-26A/.test(css.slice(Math.max(0, idx - 220), idx + block.length + 80)), '768 临时收敛需注明待 T-26A 定稿');
+test('T-26C/A 768 定稿：421–1023 单列主张默认折叠一行摘要，移除临时决策列前置', () => {
+  assert.equal(/\.gate-col-decision\{order:-1\}/.test(css), false, '临时 768 决策列前置（order:-1）需移除');
+  const block = mediaBlock('@media (min-width:421px) and (max-width:1023px){');
+  const claim = rule(block, '.gate-claim');
+  assert.ok(claim && /padding:0/.test(claim), '单列平板主张卡 padding 0');
+  const summary = rule(block, '.gate-claim-summary');
+  assert.ok(summary && /display:flex/.test(summary) && /min-height:36px/.test(summary) && /cursor:pointer/.test(summary) && /font-size:12px/.test(summary), '单列摘要需 flex/36px/12px 一行可点');
+  const caret = rule(block, '.gate-claim-summary .gate-ev-caret');
+  assert.ok(caret && /position:absolute/.test(caret) && /right:8px/.test(caret), '摘要 caret 需绝对定位右侧');
+  const head = rule(block, '.gate-claim-summary-head');
+  assert.ok(head && /display:flex/.test(head) && /flex:none/.test(head), '摘要 head（flag+counts）需 flex:none 单行');
+  const text = rule(block, '.gate-claim-summary-text');
+  assert.ok(text && /white-space:nowrap/.test(text) && /text-overflow:ellipsis/.test(text) && /flex:1 1 auto/.test(text), '摘要文本需单行省略');
+  const collapse = rule(block, '.gate-claim-collapse');
+  assert.ok(collapse && /display:none/.test(collapse), '单列摘要不显示「收起主张」');
+  const narrowUses = (app.match(/window\.innerWidth <= 1023/g) || []).length;
+  assert.ok(narrowUses >= 3, 'narrowGate / syncGateClaimFolding / init 均需按 ≤1023 判定');
+  assert.equal(/window\.innerWidth <= 420/.test(app), false, '主张折叠不得再使用 ≤420 旧阈值');
   const boardHtml = app.slice(app.indexOf('const board = `<div class="gate-board"'), app.indexOf('`</div>`', app.indexOf('const board = `<div class="gate-board"')));
   assert.ok(boardHtml.indexOf('gate-col-claim') < boardHtml.indexOf('gate-col-review') && boardHtml.indexOf('gate-col-review') < boardHtml.indexOf('gate-col-decision'), 'DOM 列顺序保持 claim → review → decision');
+});
+
+test('T-26C/A F-T26-05 快速画像下载动作前移到摘要之前（320×640 无需滚动）', async () => {
+  const { renderQuickProfileExtrasHTML } = await import('../../src/ui/quick-profile.js');
+  const html = renderQuickProfileExtrasHTML({
+    summary: { rowCount: 3, columnCount: 2, numericColumnCount: 1, categoricalColumnCount: 1, missingTotal: 0, completeRows: 3 },
+    status: 'ok',
+    statusText: '画像正常',
+    charts: []
+  });
+  const actionsAt = html.indexOf('class="qp-actions"');
+  const gridAt = html.indexOf('class="dp-grid"');
+  const chartsAt = html.indexOf('class="quick-profile-charts"');
+  assert.ok(actionsAt > 0 && gridAt > 0 && chartsAt > 0, '增强区需含 qp-actions / dp-grid / quick-profile-charts');
+  assert.ok(actionsAt < gridAt, '.qp-actions 需位于 .dp-grid 之前（F-T26-05）');
+  assert.ok(actionsAt < chartsAt, '.qp-actions 需位于图表之前');
+  assert.ok(html.includes('data-profile-download="quick-profile-report.md"'), '下载按钮保持唯一入口');
+});
+
+test('T-26C/A F-T26-06 输入框焦点环统一 2px solid 主色（#questionInput / #gateText / #newCsv）', () => {
+  const rules = [
+    '.input-row textarea:focus',
+    '.f-form textarea:focus',
+    '.field textarea:focus'
+  ];
+  for (const sel of rules) {
+    const body = rule(css, sel);
+    assert.ok(body && /outline:2px solid var\(--primary\)/.test(body), `${sel} 需统一 2px solid var(--primary) 焦点环`);
+    assert.match(body, /border-color:var\(--primary\)/, `${sel} 保留主色边框`);
+  }
+  assert.equal(/\.input-row textarea:focus\{[^}]*outline:none/.test(css), false, '不得保留 outline:none 的低对比度焦点样式');
+  assert.equal(/outline:2px solid rgba\(29,78,216,\.18\)/.test(css), false, '不得保留 18% 低对比度 textarea 焦点环');
 });

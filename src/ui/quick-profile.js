@@ -490,16 +490,16 @@ export function renderQuickProfileExtrasHTML(profile) {
     : '<p class="dp-empty">本次画像未生成图表（未检测到可计算数值的数值列）。</p>';
   return `<div class="quick-profile-extras" aria-label="画像增强（确定性图表、摘要与可导出报告）">` +
     `<p class="qp-status" role="status"><strong>画像状态：</strong>${esc(p.statusText || '—')}</p>` +
+    `<div class="qp-actions">` +
+    `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
+    `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +
+    `</div>` +
     `<div class="dp-grid" role="group" aria-label="画像摘要">` +
     item('样本行数', rowCount) +
     item('字段数', summary.columnCount != null ? summary.columnCount : '—') +
     item('数值列 / 分类列', `${summary.numericColumnCount != null ? summary.numericColumnCount : '—'} / ${summary.categoricalColumnCount != null ? summary.categoricalColumnCount : '—'}`) +
     item('缺失合计', summary.missingTotal != null ? summary.missingTotal : '—') +
     item('完整行', `${summary.completeRows != null ? summary.completeRows : '—'}/${rowCount}`) +
-    `</div>` +
-    `<div class="qp-actions">` +
-    `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
-    `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +
     `</div>` +
     `<h4 class="dp-section-title">画像图表（确定性内联 SVG，${charts.length} 幅）</h4>` +
     `<div class="quick-profile-charts" role="group" aria-label="画像图表">${chartHtml}</div>` +
