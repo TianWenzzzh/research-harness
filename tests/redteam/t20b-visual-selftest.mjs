@@ -17,8 +17,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (process.argv[i] === '--report') args.report = resolve(process.argv[++i]);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const EXPECT_RELEASE_BYTES = 686024;
-const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
+const EXPECT_RELEASE_BYTES = 688457;
+const EXPECT_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
 
 function findBrowser() {
   const candidates = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
@@ -412,7 +412,9 @@ try {
         const focusEl = active ? { id: active.id || '', tag: active.tagName, outline: getComputedStyle(active).outlineStyle + ' ' + getComputedStyle(active).outlineWidth } : null;
         return {
           overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth,
-          modalOverflowX: m.scrollWidth - m.clientWidth, rows: r.querySelectorAll('.stat-table')[1]?.querySelectorAll('tbody tr').length || 0,
+          modalOverflowX: m.scrollWidth - m.clientWidth,
+          rows: r.querySelector('.stat-table[aria-label="描述统计表"]')?.querySelectorAll('tbody tr').length || 0,
+          overviewRows: r.querySelector('.stat-table[aria-label="字段概览表"]')?.querySelectorAll('tbody tr').length || 0,
           charts, wraps, grid: gr ? { fitsLocal: gr.right <= lr.right + 1, fitsModal: gr.right <= mr.right + 1, right: Math.round(gr.right), modalRight: Math.round(mr.right) } : null,
           heads, focusEl, links: extras.querySelectorAll('a').length, hrefs: extras.querySelectorAll('[href]').length
         };
@@ -426,7 +428,8 @@ try {
         await press('Tab', 'Tab', 9); await sleep(20);
         const info = await evaluate("(() => { const el = document.activeElement; const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null; const st = el ? getComputedStyle(el) : null; return { id: el?.id || '', cls: typeof el?.className === 'string' ? el.className : '', dl: el?.hasAttribute?.('data-profile-download') || false, inside: !!el?.closest?.('#newModal'), visible: !!r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth, focusVisible: el?.matches?.(':focus-visible') || false, outline: st ? st.outlineStyle + ' ' + st.outlineWidth : '' }; })()");
         quickFocusSeq.push(info);
-        if (info.dl) break;
+        // T-24B 下载区前移到图表之前：需继续 Tab 至等价数据表/图表滚动区后再结束
+        if (info.dl && quickFocusSeq.some((x) => /stat-table-wrap/.test(x.cls)) && quickFocusSeq.some((x) => /dossier-chart-scroll/.test(x.cls))) break;
       }
       // 表格横向滚动键盘可达（聚焦后 ArrowRight）
       const tableArrow = await evaluate(`(() => { const ws = Array.from(document.querySelectorAll('#localResult .stat-table-wrap')); const w = ws.find((x) => x.scrollWidth > x.clientWidth + 1) || ws[0]; if (!w) return { missing: true }; w.scrollLeft = 0; w.focus(); return { focused: document.activeElement === w, scrollable: w.scrollWidth > w.clientWidth + 1, aria: w.getAttribute('aria-label') || '' }; })()`);
@@ -504,9 +507,10 @@ try {
         quickMetrics.links === 0 && quickMetrics.hrefs === 0 &&
         quickMetrics.charts.length === 2 && quickMetrics.charts.every((ch) => ch.focusable && ch.role === 'region' && /可横向滚动查看/.test(ch.aria) && ch.scrollable && ch.fits && Math.abs(ch.scale - 1) <= 0.02) &&
         quickMetrics.wraps.length === 4 && quickMetrics.wraps.every((w) => w.tabindex === '0' && w.role === 'region' && /横向滚动/.test(w.aria) && w.focusable && w.overflowX === 'auto' && w.fits) &&
-        /字段均值等价数据表/.test(quickMetrics.wraps[2]?.aria || '') && /字段覆盖等价数据表/.test(quickMetrics.wraps[3]?.aria || '') &&
-        (c.w !== 320 || quickMetrics.wraps[1].scrollable) && quickMetrics.grid && quickMetrics.grid.fitsLocal && quickMetrics.grid.fitsModal &&
-        quickMetrics.rows === 16;
+        /字段均值等价数据表/.test(quickMetrics.wraps[0]?.aria || '') && /字段覆盖等价数据表/.test(quickMetrics.wraps[1]?.aria || '') &&
+        /字段概览表/.test(quickMetrics.wraps[2]?.aria || '') && /描述统计表/.test(quickMetrics.wraps[3]?.aria || '') &&
+        (c.w !== 320 || quickMetrics.wraps[3].scrollable) && quickMetrics.grid && quickMetrics.grid.fitsLocal && quickMetrics.grid.fitsModal &&
+        quickMetrics.rows === 16 && quickMetrics.overviewRows === 33;
       const quickTypoOk = quickTypo.offenders.length === 0 && quickMetrics.heads.modalH2 >= quickMetrics.heads.resultH3 && quickMetrics.heads.resultH3 >= quickMetrics.heads.extrasH4 &&
         quickMetrics.heads.modalH2 === 16 && quickMetrics.heads.resultH3 === 13 && quickMetrics.heads.extrasH4 === 13;
       const quickFocusOk = quickFocusSeq.length > 0 && quickFocusSeq.some((x) => x.dl) &&

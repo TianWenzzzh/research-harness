@@ -145,7 +145,7 @@ const T19_VISIBLE_ENUM_ZH = [
   ['needs_evidence', '需补证据'], ['accept_fix', '采纳修改'], ['request_more', '要求补充'], ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
   ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
-  ['supported', '有依据'], ['override', '带理由覆盖'], ['weak', '证据较弱']
+  ['supported', '有依据'], ['override', '写理由覆盖'], ['weak', '证据较弱']
 ];
 const localizeVisible = (value) => {
   let text = String(value == null ? '' : value);
@@ -307,7 +307,7 @@ try {
   const realCsvSha = sha256(realCsv);
   const relBuf = readFileSync(args.html);
   const relSha = createHash('sha256').update(relBuf).digest('hex');
-  const releaseExpected = { bytes: 686024, sha256: 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c' };
+  const releaseExpected = { bytes: 688457, sha256: 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31' };
   report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
@@ -322,7 +322,7 @@ try {
   const nodeFixed = {
     mdBytes: Buffer.byteLength(fixed1.markdown),
     mdSha256: mdSha,
-    mdHashUnchanged: mdSha === 'ae605b8ed0e3dd0f9dda4c4ea2b4638518e8f3c4abf92bf55878d7e80605cea6',
+    mdHashUnchanged: mdSha === 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a',
     bundleBytes: Buffer.byteLength(bundleText),
     bundleSha256: bundleSha,
     bundleHashUnchanged: bundleSha === '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be',
@@ -703,7 +703,7 @@ try {
       const T19_ZH = {
         cat: { real_public: '真实公开', demo_corpus: '演示语料', synthetic: '合成数据', model_generated: '模型生成', user_provided: '用户提供' },
         claim: { supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验' },
-        action: { accept_fix: '采纳修改', edit: '人工改写', override: '带理由覆盖', request_more: '要求补充' },
+        action: { accept_fix: '采纳修改', edit: '人工改写', override: '写理由覆盖', request_more: '要求补充' },
         check: { session: '运行日志', claims: '主张核验', provenance: '来源溯源', analysis: '分析复算' },
         status: { pass: '通过', fail: '失败', unknown: '未知' },
         sev: { blocker: '阻断项', major: '重要项', minor: '提示项' }
@@ -753,7 +753,7 @@ try {
       const visibleHits = T19_FORBIDDEN_VISIBLE.filter((tok) => modalPreview.visibleText.includes(tok));
       const rootTech = modalPreview.rootTech?.[0];
       const noVisibleEnums = visibleHits.length === 0 &&
-        ['真实公开', '演示语料', '采纳修改', '人工改写', '带理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
+        ['真实公开', '演示语料', '采纳修改', '人工改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
       const techPreservesRaw = rootTech && rootTech.open === false && /技术详情/.test(rootTech.summary) &&
         rootTech.text.includes('accept_fix') && rootTech.text.includes('needs_evidence') && rootTech.text.includes('real_public');
       const mdSections = {
@@ -900,7 +900,7 @@ try {
         const btn = extras.querySelector('[data-profile-download]');
         const br = btn ? btn.getBoundingClientRect() : null;
         const statWraps = Array.from(r.querySelectorAll('.stat-table-wrap')).map((w) => ({ tabindex: w.getAttribute('tabindex'), role: w.getAttribute('role') || '', aria: w.getAttribute('aria-label') || '', overflowX: getComputedStyle(w).overflowX, focusable: w.tabIndex === 0, fits: (() => { const q = w.getBoundingClientRect(); return q.width > 0 && q.left >= -1 && q.right <= innerWidth + 1; })(), scrollW: w.scrollWidth, clientW: w.clientWidth }));
-        const statTables = Array.from(r.querySelectorAll('.stat-table')).map((t) => ({ rows: t.querySelectorAll('tbody tr').length, headers: Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim()) }));
+        const statTables = Array.from(r.querySelectorAll('.stat-table')).map((t) => ({ aria: t.getAttribute('aria-label') || '', rows: t.querySelectorAll('tbody tr').length, headers: Array.from(t.querySelectorAll('thead th')).map((th) => th.textContent.trim()) }));
         return { missing: false, extrasAria: extras.getAttribute('aria-label'), status: extras.querySelector('.qp-status')?.textContent.trim() || '',
           statusRole: extras.querySelector('.qp-status')?.getAttribute('role') || '',
           items, charts, visibleText, localVisibleText, statWraps, statTables,
@@ -948,7 +948,10 @@ try {
         charts: await axFor('#localResult .quick-profile-charts'),
         chartGroup: await axFor('#localResult .dossier-chart'),
         chartSvg: await axFor('#localResult .dossier-chart svg'),
-        statWrap: await axFor('#localResult .stat-table-wrap'),
+        statWrapMean: await axFor('#localResult .stat-table-wrap[aria-label^="字段均值等价数据表"]'),
+        statWrapCov: await axFor('#localResult .stat-table-wrap[aria-label^="字段覆盖等价数据表"]'),
+        statWrapOverview: await axFor('#localResult .stat-table-wrap[aria-label^="字段概览表"]'),
+        statWrapDesc: await axFor('#localResult .stat-table-wrap[aria-label^="描述统计表"]'),
         download: await axFor('#localResult [data-profile-download]')
       };
       const quickContrast = await evaluate(`(${contrastScanFn.toString()})()`);
@@ -974,6 +977,12 @@ try {
       const t19bVisibleForbidden = ['user_provided', 'real_public', 'demo_corpus', 'dataCategory', 'numeric', 'categorical'].filter((tok) => (quick1.visibleText || '').includes(tok));
       const t19bLocalVisibleForbidden = ['user_provided', 'real_public', 'demo_corpus', 'dataCategory'].filter((tok) => (quick1.localVisibleText || '').includes(tok));
       const t19bSvgForbidden = quickCharts.filter((ch) => /user_provided|real_public|demo_corpus|dataCategory/i.test(ch.svgOuter));
+      // T-24B：快速画像下载区前移后，等价数据表（图表）先于字段概览表/描述统计表渲染；按 aria-label 定位，不弱化原有行数/表头断言。
+      const stTable = (name) => (quick1.statTables || []).find((t) => t.aria === name);
+      const meanTable = stTable('字段均值等价数据表');
+      const covTable = stTable('字段覆盖等价数据表');
+      const overviewTable = stTable('字段概览表');
+      const descTable = stTable('描述统计表');
       const nq = quick1.missing ? {} : {
         status: quick1.status,
         summaryOk: quick1.items?.length === 5 &&
@@ -994,8 +1003,9 @@ try {
           covChart.svgText.includes(`n = ${expReal.rowCount} · 列数 ${expReal.columnCount}`) &&
           expReal.coverageSorted.slice(0, 12).every((row) => covChart.svgText.includes(row.field) && covChart.svgText.includes(`${row.valid}/${row.total} · 缺失 ${row.missing}`)) &&
           quickCharts.every((ch) => ch.role === 'group' && /^图表：/.test(ch.aria || '') && ch.svgRole === 'img' && ch.svgAria.length > 0 && ch.scroll && ch.scroll.tabindex === '0' && ch.scroll.role === 'region' && /可横向滚动查看/.test(ch.scroll.aria || '') && ch.scroll.fits && ch.tech && ch.tech.open === false && !/<script|https?:\/\/|href=|@font-face|@import|Math\.random|user_provided|dataCategory/i.test(ch.svgOuter)),
-        f04Ok: expReal.stats.length === 16 && quick1.statTables?.[1]?.rows === 16 && quick1.statTables?.[0]?.rows === 33 &&
-          quick1.statTables?.[1]?.headers.join('|') === '数值列|n|缺失|均值|中位数|样本标准差' &&
+        f04Ok: expReal.stats.length === 16 && quick1.statTables?.length === 4 &&
+          descTable?.rows === 16 && overviewTable?.rows === 33 && !!meanTable && !!covTable &&
+          descTable?.headers.join('|') === '数值列|n|缺失|均值|中位数|样本标准差' &&
           meanChart?.svgText.includes('G3') && meanChart?.svgText.includes('absences') && meanChart?.svgText.includes('G1') &&
           expReal.stats.every((s) => quick1.localText.includes(s.variable)) &&
           report1.includes('| G3 | 395 | 0 | 10.42 |') && report1.includes('| absences | 395 | 0 |'),
@@ -1020,15 +1030,19 @@ try {
           quickCharts.every((ch) => ch.scroll && ch.scroll.fits) &&
           quick1.statWraps?.length === 4 &&
           quick1.statWraps.every((w) => w.tabindex === '0' && w.role === 'region' && /横向滚动/.test(w.aria) && w.overflowX === 'auto' && w.focusable && w.fits) &&
-          /字段均值等价数据表/.test(quick1.statWraps[2]?.aria || '') && /字段覆盖等价数据表/.test(quick1.statWraps[3]?.aria || '') &&
-          (c.baseW !== 320 || quick1.statWraps[1].scrollW > quick1.statWraps[1].clientW) &&
+          /字段均值等价数据表/.test(quick1.statWraps[0]?.aria || '') && /字段覆盖等价数据表/.test(quick1.statWraps[1]?.aria || '') &&
+          /字段概览表/.test(quick1.statWraps[2]?.aria || '') && /描述统计表/.test(quick1.statWraps[3]?.aria || '') &&
+          (c.baseW !== 320 || quick1.statWraps[3].scrollW > quick1.statWraps[3].clientW) &&
           quick1.btn && quick1.btn.visible && quick1.btn.file === 'quick-profile-report.md' && /导出画像报告/.test(quick1.btn.aria),
         axOk: quickAx.status && quickAx.status.role === 'status' && quick1.status.includes('画像状态') &&
           quickAx.summary && quickAx.summary.role === 'group' && quickAx.summary.name === '画像摘要' &&
           quickAx.charts && quickAx.charts.role === 'group' && quickAx.charts.name === '画像图表' &&
           quickAx.chartGroup && quickAx.chartGroup.role === 'group' && /^图表：/.test(quickAx.chartGroup.name) &&
           quickAx.chartSvg && ['img', 'image'].includes(quickAx.chartSvg.role) && quickAx.chartSvg.name.length > 0 &&
-          quickAx.statWrap && quickAx.statWrap.role === 'region' && /字段概览表/.test(quickAx.statWrap.name) &&
+          quickAx.statWrapMean && quickAx.statWrapMean.role === 'region' && /字段均值等价数据表/.test(quickAx.statWrapMean.name) &&
+          quickAx.statWrapCov && quickAx.statWrapCov.role === 'region' && /字段覆盖等价数据表/.test(quickAx.statWrapCov.name) &&
+          quickAx.statWrapOverview && quickAx.statWrapOverview.role === 'region' && /字段概览表/.test(quickAx.statWrapOverview.name) &&
+          quickAx.statWrapDesc && quickAx.statWrapDesc.role === 'region' && /描述统计表/.test(quickAx.statWrapDesc.name) &&
           quickAx.download && quickAx.download.role === 'button' && /导出画像报告/.test(quickAx.download.name)
       };
 
