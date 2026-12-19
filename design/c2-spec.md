@@ -1,12 +1,12 @@
-# C2「对话优先」设计规格（T-07A 基线 · T-10B 反馈更新 · T-12B 走查打磨 · T-13 UI 精修 · T-15B 任务路由与证据前台化）
+# C2「对话优先」设计规格（T-07A 基线 · T-10B 反馈更新 · T-12B 走查打磨 · T-13 UI 精修 · T-15B 任务路由与证据前台化 · T-25A 术语与规格例外）
 
-> 版本：v1.4 · 2026-12-17 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新）  
+> 版本：v1.5 · 2026-12-19 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新；**T-25A 按 T-24A 走查与 T-24B/T-24C 收口结论登记 §15.3.2 的 320 双入口紧凑例外、§15.10 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项**）  
 > 状态：**C2 设计基准已锁定**，并已写入 [direction-d-chat-first.html](direction-d-chat-first.html)（T-07A 品牌标识与工作台抽屉基线）；**T-15B 仅更新设计规格、tokens 与路由/证据说明（`design/`），未改业务代码、未改 `src/`/`tests/`/`docs/`、未新增功能/Agent/Flow**；本轮不实现 Composer 居中（仍待负责人按 T13-D1 选择）；T-13 与 T-15B 规格变更的工程实现与 Chrome 验收**待做**；**G1 Gate 尚未签核**。  
-> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)。  
+> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)；T-24A 走查见 [t-24-review.md](t-24-review.md)，T-25A 术语/规格例外/变更映射见 [t-25-notes.md](t-25-notes.md)。  
 > 反馈口径：**T-12A 为内部模拟走查（非真人、不计入测试数据，不产生用户原话或指标）；此前仅 1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；本文件不把走查/反馈写成“已验证修复”或“已通过”。  
 > 说明：T-15B 只改 `design/`（`c2-spec.md`、`tokens.json`、新增 `t-15b-routing-evidence-notes.md`，更新 `README.md` 索引），不改业务代码与 `docs/`；**参考对象（华为云 AgentArts 调度/快速问答/证据链）的截图未进入当前环境，本规格未查看、未引用任何截图内容，只按任务卡文字要求执行**；T-13 两条参考视频（BV1pP4y1R7cM、BV1nbe16SESV）未观看、未引用。  
 > 口径：本文件是**设计规格**，不是已实现产品；稿内任务、证据、数值、轨迹均为**演示占位/运行时演示数据**（非真实研究结论/文献），真实运行时由 G1 工程实现；本文件不编造用户反馈、截图或测试结果；离线单文件、0 模型调用；不开启 Wave 3、不发帖/部署/提交。  
-> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变；Composer 居中仍未采纳、本轮不实现。
+> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；**§15.3.2（v1.5）为 320 双入口紧凑例外的权威条款，§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮与保留不修项的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；§6/§7/§15 旧文案与 §15.10 术语表冲突处以 §15.10 为准；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变（T-25A 仅更新导出人工覆盖说明句文案，导出字段/结构/文件名/`seq` 不变）；Composer 居中仍未采纳、不实现。
 
 ---
 
@@ -321,7 +321,7 @@
 | 组件 | 关键尺寸 / 状态 | 文案与行为 |
 |---|---|---|
 | 品牌组合 | mark 24 / 字标 14 / 角标 7.5（例外）/ 副标 12（T-13） | `study agent HARNESS` + `科研协作 Harness`；详见第 2 节 |
-| 主/次按钮（T-13 字号/间距收敛 + 图标） | 内边距 `8px 12px`、13px/600、圆角 6px、min-height 32px；主按钮蓝底白字；**danger 主按钮 T-10B** `#b42318` 底白字、hover `#912018`；小号 `4px 8px`、12px；禁用底 `#e9edf3` 字 `#5d6675`；**T-12B `elevated-secondary`**：白底、1px `#1d4ed8` 边、`#1d4ed8` 字、13px/600、`8px 16px`、最小高 36px、圆角 8px、hover `#eff6ff`；**T-13 图标内联 SVG 16px（play/pause/arrow-right 等），`currentColor`，与文字 gap 4px 居中** | 运行/继续/定稿并导出、导出研究档案、接受修改为 primary；固定条「去处理（N）→」为 danger 主按钮；手动改写/带理由忽略/取消为次按钮；**「载入内置示例任务」用 elevated-secondary（提升可见性但仍非主色实心）** |
+| 主/次按钮（T-13 字号/间距收敛 + 图标） | 内边距 `8px 12px`、13px/600、圆角 6px、min-height 32px；主按钮蓝底白字；**danger 主按钮 T-10B** `#b42318` 底白字、hover `#912018`；小号 `4px 8px`、12px；禁用底 `#e9edf3` 字 `#5d6675`；**T-12B `elevated-secondary`**：白底、1px `#1d4ed8` 边、`#1d4ed8` 字、13px/600、`8px 16px`、最小高 36px、圆角 8px、hover `#eff6ff`；**T-13 图标内联 SVG 16px（play/pause/arrow-right 等），`currentColor`，与文字 gap 4px 居中** | 运行/继续/定稿并导出、导出研究档案、接受修改为 primary；固定条「去处理（N）→」为 danger 主按钮；手动改写/写理由覆盖/取消为次按钮；**「载入内置示例任务」用 elevated-secondary（提升可见性但仍非主色实心）** |
 | 状态芯片（T-13 去红底红框） | `4px 8px`、12px/600、圆角 6px、前置 6px 状态点；default/primary/danger/ok/warn；**T-13 danger 变体：白底 `#ffffff` / 中性边 `#e3e7ed` / 文字 `#101828`（17.75:1）+ 6px 危险色点** | 待运行 / 运行中 · 阶段 n/7 / 已暂停 · 阶段 n/7 / **等你拍板 · N 项**（阻断期，示例 3 项）/ 可定稿 · 阻断已解除 / 已完成 · 档案已生成；`aria-live="polite"` |
 | 7 阶段轨（T-13 字号收敛 + SVG check） | 7 列等分、色条 3px、圆点 16px、阶段名 12px（原 10）；完成态圆点内 check 用内联 SVG 16px（原 ✓ 字形） | 待运行（灰）/ 运行中（主色 pulse）/ 完成（主色 + check）/ 等待（琥珀）/ 可定稿（绿）；阶段 06 在阻断时为琥珀；阶段 07 在阻断解除后为绿 “ready”；T-12B：门控轨主文案白话，技术枚举移 title/aria-description |
 | 告警条 / 顶部固定条（T-13 去红底红框） | 成功告警条：圆角 8px、`8px 12px`、13px；**阻断期改用 §3.4 顶部固定条**：白底 + 左 3px 危险细条 + xs 阴影、无整圈边框、`8px 12px`、13px/700 中性墨色；**固定条只保留一句主句 + 唯一 danger 主按钮** | 阻断固定条：“审稿拦下 N 处内容，处理前不能定稿” + danger 主按钮「去处理（N）→」（示例 3）；可定稿成功条：“人工闸门已完成…”+「导出研究档案 →」；完成：“研究档案已生成…”+「查看导出清单」；成功条 `role="status"`，固定条 `role="region" aria-label="审稿待处理"` |
@@ -332,14 +332,14 @@
 | **技术详情（T-12B；T-13 字号 12）** | 原生 `<details>`，默认折叠；summary 文案 `技术详情` 12px/600 `#475467`，`4px 0`；展开正文 12px/400 `#5d6675` on `#f9fafb`（5.55:1）、`8px 12px`、圆角 8px | 用于 finding、草稿/计划卡注脚、终稿卡、导出弹窗（schemaVersion/engine/RunBundle 字段）、新建研究结果（`user_provided`）等；保留 ID 可追溯；无动画 |
 | 工作台拖拽分隔条（T-10B） | 仅桌面展开可见；8px 命中带、1px 分隔线 + 3 条 2×10px 握把（`#475467`）；`role=separator`、`aria-valuemin=300`/`aria-valuemax=560`/`aria-valuenow`、`tabindex=0` | 拖动 300–560px（默认 348）、双击/Enter/Space 复位、←/→ ±16（Shift ±48）、Home/End；移动覆盖抽屉不变；不写 localStorage/sessionStorage；见 §4.4 |
 | 对话消息卡 | 圆角 10px、`11px 13px`、细边 + 轻阴影 | 计划卡（研究问题 + 研究范围/交付物/数据与证据/不回答 + 引用 chips；T-12B 产物 ID/`HUMAN_GATE` 注脚降级为灰 chip/技术详情）、证据卡网格（2 列，≤1023 单列；`ev-*` 为灰 chip，类别白话）、分析表（等宽数值）、草稿主张列表、审稿发现列表、人工闸门卡、定稿卡、用户气泡；证据口径标签始终在卡片内（P0-7） |
-| 主张行 | 内边距 `7px 9px`、左 3px 状态边、圆角 6px、可 `aria-pressed` | 状态主文案：`已支持` / `证据较弱` / `待核验` / `阻断 · 过度推断` / `阻断 · 无依据` / `已接受修改` / `已人工改写` / `人工覆盖（不算系统通过）`；`supported`/`weak`/`overridden` 等枚举在技术详情/导出；阻断红边、覆盖琥珀边、解决绿边 |
-| 审稿 finding（T-13 去整圈红框） | 圆角 8px、头 `8px 12px`、体 `12px 12px`；**blocker open：1px 中性 `#e3e7ed` 边 + 左 3px `#b42318` 细条（不再整圈红框）**；可折叠；**T-12B**：头行主文案 = 严重级别（阻断/建议）+ 白话类别（过度推断/无依据/数字不一致）+ 状态；桌面头行可显示灰色 `fnd-*`/`clm-*` chip，≤420px 收入技术详情；**≤420px 展开体动作按钮前置（actions first）** | 标签：`阻断`（**每张 finding 唯一允许的红底/红字标签**）/ `建议`；状态：`待处理 · 阻断` / `待处理 · 建议` / `已接受修改` / `已人工改写` / `人工覆盖（不算系统通过）`；展开显示 finding 说明、Reviewer 建议改写文本、涉及主张、3 个动作；技术详情含 `fnd-*`、`clm-*`、`overreach`、决定记录类型 |
-| 人工闸门表单 | 文本域最小高 58px、12px；确认按钮在内容为空时**禁用**并显示提示 | 手动改写标签：“手动改写主张文本（空内容不能保存；保存后生成新草稿版本）”；忽略理由标签：“忽略理由（必填；记录为人工覆盖，不算系统通过）”；结果条主文案白话（已接受修改 / 已人工改写 / 人工覆盖（不算系统通过）），`accept_fix`/`edit`/`override`/`overridden` 进技术详情；override 必须显示“人工覆盖（不算系统通过）” |
+| 主张行 | 内边距 `7px 9px`、左 3px 状态边、圆角 6px、可 `aria-pressed` | 状态主文案：`已支持` / `证据较弱` / `待核验` / `阻断 · 过度推断` / `阻断 · 无依据` / `已接受修改` / `已手动改写` / `已写理由覆盖` / `人工覆盖，不算系统通过`；`supported`/`weak`/`overridden` 等枚举在技术详情/导出；阻断红边、覆盖琥珀边、解决绿边 |
+| 审稿 finding（T-13 去整圈红框） | 圆角 8px、头 `8px 12px`、体 `12px 12px`；**blocker open：1px 中性 `#e3e7ed` 边 + 左 3px `#b42318` 细条（不再整圈红框）**；可折叠；**T-12B**：头行主文案 = 严重级别（阻断/建议）+ 白话类别（过度推断/无依据/数字不一致）+ 状态；桌面头行可显示灰色 `fnd-*`/`clm-*` chip，≤420px 收入技术详情；**≤420px 展开体动作按钮前置（actions first）** | 标签：`阻断`（**每张 finding 唯一允许的红底/红字标签**）/ `建议`；状态：`待处理 · 阻断` / `待处理 · 建议` / `已接受修改` / `已手动改写` / `已写理由覆盖` / `人工覆盖，不算系统通过`；展开显示 finding 说明、Reviewer 建议改写文本、涉及主张、3 个动作（接受修改 / 手动改写 / 写理由覆盖）；技术详情含 `fnd-*`、`clm-*`、`overreach`、决定记录类型 |
+| 人工闸门表单 | 文本域最小高 58px、12px；确认按钮在内容为空时**禁用**并显示提示；**≤420px 动作/表单按钮 `min-height:40px`（桌面 28px，T-25A §15.10.3）** | 手动改写标签：“手动改写主张文本（空内容不能保存；保存后生成新草稿版本）”、确认按钮“保存改写”；覆盖理由标签：“覆盖理由（必填；记录为人工覆盖，不算系统通过）”、确认按钮“确认覆盖”；结果条主文案白话（已接受修改 / 已手动改写 / 人工覆盖，不算系统通过），`accept_fix`/`edit`/`override`/`overridden` 进技术详情；override 必须显示“人工覆盖，不算系统通过” |
 | Composer | 圆角 12px、`focus-within` 主色描边 + 3px 浅光环；输入 42–108px 自增高、**14px**；**默认空值**、占位符“输入你的研究问题…”；控制行：运行/暂停/单步（单步为非 P0 辅助）；**T-13：运行/继续/暂停使用内联 SVG 16px 图标（play/pause），文案不变；空态 Composer 居中仅为对比稿 [t-13-composer-centered.html](t-13-composer-centered.html)，未采纳前保持底部停靠** | 文案随状态：`运行`（前置 play 图标）→ `运行中…` → `继续`（前置 play 图标）→ `等待人工处理` → `定稿并导出` → `重新运行`；空输入点运行不启动，焦点回输入框并提示“请先输入研究问题，或点「载入内置示例任务」一键开始”；Enter 运行时触发，Shift+Enter 换行，IME 组合态不触发 |
 | 工作台抽屉 | 见第 4 节 | 4 个 tab + 数字徽标 + 上下文联动；工作台为技术信息集中区，ID/枚举保留可追溯 |
 | 导出弹窗（T-12B） | 宽 `min(620px,100%)`、最大高 88vh；标题 + 白话副标题 + 3 项文件清单（文件名 + 白话描述 + 换行）+ 折叠原文预览 + 4 个按钮；**默认不展示原文预览**；展开后预览最大高 200px（移动 `min(180px,28vh)`）内部滚动可聚焦；技术详情默认折叠 | 标题“研究档案已生成”；副标题“以下文件由本地运行时生成，点击按钮即可下载。”；按钮“导出 Markdown 档案 / 导出 JSON 数据包 / 导出运行轨迹 / 关闭”；预览切换按钮“展开 Markdown 原文预览”（`aria-expanded=false` 默认）；打开时焦点移到关闭按钮；Esc / × / 遮罩关闭；**关闭后焦点返回触发按钮**；≤420px 4 按钮纵向整行无需滚动可见；生产导出真实文件，见第 11 节 |
 | **新建研究入口/弹窗（T-12B；T-13 字号；T-14 自测）** | 侧栏按钮两行：`新建研究` **13px**/600 + `本地数据画像` **12px**/400 `#5d6675`，内边距 `8px 12px`，最小高 40px；弹窗宽 `min(620px,100%)`、最大高 88vh；字段/结果/按钮纵向 | 侧栏 `aria-label="新建研究 · 本地数据画像（最小能力）"`；弹窗标题“新建研究 · 本地数据画像（最小能力）”；副标题 2 句白话（输入研究问题/可选本地 CSV → 本地画像；本地上传不上传/不保存/不调用模型；完整 7 阶段需补充资料或模型）；**删除内部编号 `P0-5`**；保留既有 CSV 画像/无存储/注入隔离/字段保留行为 |
-| Toast（T-12B） | **顶部居中、顶栏下方**：桌面 `top:56px`、紧凑 `48px`、平板 `54px`、移动 `84px`；深色底白字、圆角 8px、`max-width:min(440px,calc(100vw-24px))`、`padding:8px 12px`、`pointer-events:none`、进入 `translateY(-8px)→0` | `role=status` `aria-live=polite`；文案白话无英文枚举（如“已接受建议修改”“已保存手动改写”“已记录为人工覆盖（不算系统通过）”“仍有阻断项未处理，暂不能定稿导出”）；2.6s 自动消失；避让 Composer 与导出弹窗底部按钮 |
+| Toast（T-12B） | **顶部居中、顶栏下方**：桌面 `top:56px`、紧凑 `48px`、平板 `54px`、移动 `84px`；深色底白字、圆角 8px、`max-width:min(440px,calc(100vw-24px))`、`padding:8px 12px`、`pointer-events:none`、进入 `translateY(-8px)→0` | `role=status` `aria-live=polite`；文案白话无英文枚举（如“已接受建议修改”“已保存手动改写”“已记录为人工覆盖，不算系统通过”“仍有阻断项未处理，暂不能定稿导出”）；2.6s 自动消失；避让 Composer 与导出弹窗底部按钮 |
 
 > **T-15B（v1.4）增量**：欢迎块双入口与文案层级（§15.3）、Composer 范围提示与占位符（§15.3）、运行前路由结果卡（§15.2）、主张行证据计数（§15.4）、审稿卡/工作台证据与复算值前台化（§15.4）以 §15 为准；上表其余组件视觉与行为保留。
 
@@ -348,8 +348,8 @@
 | UI 展示 | Finding.status（契约） | GateDecision.action | 说明 |
 |---|---|---|---|
 | `已接受修改` | `resolved` | `accept_fix` | 采用 Reviewer 建议文本，生成新草稿版本 |
-| `已人工改写` | `resolved` | `edit` | 人工文本非空；生成新草稿版本 |
-| `人工覆盖（不算系统通过）`（技术详情：`overridden`） | `overridden` | `override` | 理由非空；保留原文；**不算系统通过** |
+| `已手动改写` | `resolved` | `edit` | 手动改写文本非空；生成新草稿版本 |
+| `人工覆盖，不算系统通过`（技术详情：`overridden`） | `overridden` | `override` | 理由非空；保留原文；**不算系统通过** |
 | `待处理 · 阻断` / `待处理 · 建议` | `open`（blocker/minor） | — | blocker 阻断定稿；minor 不阻断 |
 
 - 事件：每次人工决定写 `gate_decided`；阻断清零写 `gate_cleared`；阶段完成/产物/审稿事件按契约 `RunEvent` 类型写入，`seq` 从 1 连续递增。
@@ -364,7 +364,7 @@
 | `fnd-003` | 不显示 ID；显示白话类别 + 状态 | finding 灰 chip / 技术详情 / `aria-label` |
 | `clm-011` | 不显示 ID；显示主张文本 | finding 技术详情 / 灰 chip / `aria-label` |
 | `overreach` / `no_evidence` / `number_mismatch` | 过度推断 / 无依据 / 数字不一致 | 技术详情（灰 chip） |
-| `accept_fix` / `edit` / `override` / `overridden` | 已接受修改 / 已人工改写 / 人工覆盖（不算系统通过） | 技术详情 / 导出数据 / 工作台 |
+| `accept_fix` / `edit` / `override` / `overridden` | 已接受修改 / 已手动改写 / 写理由覆盖；人工覆盖，不算系统通过（导出主句：人工覆盖，不算系统通过（标记为 overridden，不记为已处理）） | 技术详情 / 导出数据 / 工作台 |
 | `RunBundle` | 结构化数据包（`run-bundle.json`） | 导出弹窗技术详情 |
 | `SessionLog` | 运行轨迹 / 运行记录 | 技术详情 / 工作台运行轨迹 |
 | `supersedes` | 基于上一版修订（新版本保留旧版） | 技术详情 |
@@ -372,7 +372,7 @@
 | `P0-5` | **删除（不出现）** | 禁止出现（含技术详情） |
 | `art-*` / `ev-*` / `schemaVersion` / `engineVersion` | 草稿第 2 版 / 证据卡 / 本地运行时 | 技术详情 / 工作台 |
 
-**主可见文案禁用清单**（文件名、工作台技术区、技术详情除外）：`fnd-`、`clm-`、`overreach`、`no_evidence`、`number_mismatch`、`accept_fix`、`RunBundle`、`SessionLog`、`supersedes`、`P0-5`、`HUMAN_GATE`、`REVIEW → FINALIZE`。Toast 文案同步白话化（`已接受建议修改`、`已保存手动改写`、`已记录为人工覆盖（不算系统通过）`、`仍有阻断项未处理，暂不能定稿导出` 等）。
+**主可见文案禁用清单**（文件名、工作台技术区、技术详情除外）：`fnd-`、`clm-`、`overreach`、`no_evidence`、`number_mismatch`、`accept_fix`、`RunBundle`、`SessionLog`、`supersedes`、`P0-5`、`HUMAN_GATE`、`REVIEW → FINALIZE`。Toast 文案同步白话化（`已接受建议修改`、`已保存手动改写`、`已记录为人工覆盖，不算系统通过`、`仍有阻断项未处理，暂不能定稿导出` 等）。
 
 ---
 
@@ -410,7 +410,7 @@
 - 弹出：`role=dialog aria-modal=true`，遮罩 `rgba(16,24,40,.42)`；清单 3 项：`research-dossier.md`、`run-bundle.json`、`trace.jsonl`（**按 PRD/contracts 命名**；C2 稿中 `research-archive.*` 为占位名，见第 11 节）。
 - **默认首屏（T-12B）**：标题“研究档案已生成” + 白话副标题“以下文件由本地运行时生成，点击按钮即可下载。” + 3 项文件清单（文件名 + 白话描述 + 换行，不出现 `RunBundle`/字段枚举/`schemaVersion`）+ 折叠的 Markdown 原文预览入口 + 4 个按钮（导出 Markdown 档案 / 导出 JSON 数据包 / 导出运行轨迹 / 关闭）。**原文预览默认折叠**（`aria-expanded=false`、`aria-controls="exportPreviewBox"`）；技术字段（`schemaVersion 0.2.1 · engine study-agent-harness@0.2.1 · RunBundle 字段清单`）收进「技术详情」`<details>` 默认折叠。
 - 清单描述（白话）：`research-dossier.md` — “研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定”；`run-bundle.json` — “结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希”；`trace.jsonl` — “运行轨迹：N 条事件，按顺序记录”。
-- 展开预览：点击“展开 Markdown 原文预览”后显示预览区（最大高 200px，≤420px `min(180px,28vh)`；内部滚动、`tabindex=0`、`aria-label="研究档案预览"`），按钮文案切为“收起 Markdown 原文预览”；内容包含研究问题、人工决定（已接受修改 / 已人工改写 / 人工覆盖（不算系统通过）+ 理由）、6 条主张台账、运行轨迹；**导出内容/字段/哈希不变**。
+- 展开预览：点击“展开 Markdown 原文预览”后显示预览区（最大高 200px，≤420px `min(180px,28vh)`；内部滚动、`tabindex=0`、`aria-label="研究档案预览"`），按钮文案切为“收起 Markdown 原文预览”；内容包含研究问题、人工决定（已接受修改 / 已手动改写 / 人工覆盖，不算系统通过 + 理由）、6 条主张台账、运行轨迹；**导出字段/结构不变（T-25A 仅更新人工覆盖说明句文案，见 §15.10.1）**。
 - 320×640：清单描述整行换行（`white-space:normal; overflow-wrap:anywhere`），无横向裁切；底部 4 个按钮纵向整行排列，**无需滚动即可见**；弹窗内容在最大高 88vh 内完整容纳（预览折叠时）。
 - 关闭：Esc / × / 点击遮罩；关闭后焦点返回触发按钮；focus trap 保留（工程已实现，需回归）。
 - 生产导出按钮必须触发真实文件导出（P0-4），不得保留“方向稿占位”提示。
@@ -419,7 +419,7 @@
 
 - open blocker 数量 `N` 是**运行时数据**（当前内置演示任务为 3 条 blocker，由 Reviewer/Verifier 产生；不得写死为 2 或 3）。固定条、状态芯片「等你拍板 · N 项」、阻断摘要、工作台徽标与闸门摘要均读取同一 `openBlockers().length`。原 C2 稿的 2 条 blocker 示例仅作历史演示占位，T-10B 起以运行时 N 为准。
 - 统计数值（例如原演示占位 `n=395`、`r=0.80 / −0.32 / 0.24`）为演示占位；运行时必须由确定性统计现算并带 `n` 与缺失值处理说明（P0-2/P0-7）。
-- 人工覆盖 `overridden` 必须与 `accepted` / `rewritten` 明确区分，主文案显示“人工覆盖（不算系统通过）”（技术详情保留 `overridden`）；不得显示为 `resolved` 或“系统通过”。
+- 人工覆盖 `overridden` 必须与 `accepted` / `rewritten` 明确区分，主文案显示“人工覆盖，不算系统通过”（技术详情保留 `overridden`；导出主句为“人工覆盖，不算系统通过（标记为 overridden，不记为已处理）”）；不得显示为 `resolved` 或“系统通过”。
 - F-02 只增强表达（固定条、芯片、摘要、解释、播报），**不改变 gate/契约行为**：open blocker 仍禁止定稿/导出；override 仍需 `human:*` 决定者 + 非空理由并记为 `overridden`；`gate_decided` / `gate_cleared` 照常入轨迹。
 - T-12B 只调整表达、布局与文案（W-G1-01..07），**不改变 gate/契约行为**、不新增功能/Agent/Flow；`N` 仍取运行时 `openBlockers().length`；`P0-5` 等内部任务号从用户界面移除。
 
@@ -643,7 +643,7 @@
 - **T-13A（历史，实际执行）**：仅更新 `design/c2-spec.md`、`design/tokens.json`、`design/README.md`，并新增 `design/t-13-polish-notes.md` 与 `design/t-13-composer-centered.html`（均在 `design/`）；`tokens.json` 1.3.0 可被 `JSON.parse` 解析；`node scripts/check.mjs`、`node scripts/privacy_scan.mjs`、`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 实际输出见 PR。**未做构建/Chrome 实测**（本轮只做规格）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；参考视频未观看；对比度新组合仅为公式计算，不等于无障碍合规；Composer 居中对比稿未采纳、不改行为。
 - **T-12B（历史，实际执行）**：仅更新 `design/c2-spec.md`、`design/tokens.json` 并新增 `design/t-12b-polish-notes.md`（均在 `design/`）；`tokens.json` 1.2.0 可被 `JSON.parse` 解析；`node scripts/check.mjs`、`node scripts/privacy_scan.mjs`、`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 实际输出见 PR。**未做 Chrome 实测**（本轮无 T-12B UI 实现）；**结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；T-12A 为内部模拟走查（非真人）；对比度新组合仅为公式计算，不等于无障碍合规。
 - **T-10B（历史）**：仅更新 `design/c2-spec.md` 与 `design/tokens.json`；`tokens.json` 可被 `JSON.parse` 解析；`node scripts/check.mjs`、`node scripts/privacy_scan.mjs`、`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` 实际输出见 PR。**未做 Chrome 实测**（本轮无 T-10B UI 实现）；**结构化 5 秒/60 秒仍为 0/0；G1 Gate 尚未签核**；对比度新组合仅为公式计算，不等于无障碍合规。
-- **T-07A（历史）**：`design/tokens.json` 可被 `JSON.parse` 解析。真实 Chrome（157.0.8103.38，headless + CDP，临时脚本 `/tmp/t07a-check.mjs` 未入库）对 [direction-d-chat-first.html](direction-d-chat-first.html) 执行 38 项检查：38 / 38 通过（覆盖品牌替换/旧名清除、桌面工作台默认收起、入口可见、阻断数字徽标 `2 → 1 → 隐藏`、`aria-label`、不强制弹开、抽屉展开/`审稿闸门` 默认 tab/4 tab 可聚焦、接受修改与带理由忽略、已解决/已完成状态、导出弹窗 Esc 关闭、320px 无横向溢出与覆盖抽屉、对比度 0 违规、0 外部请求、0 console error / JS 异常）。该记录针对 T-07A 基准稿，**不覆盖 T-10B/T-12B 新增组件**。
+- **T-07A（历史）**：`design/tokens.json` 可被 `JSON.parse` 解析。真实 Chrome（157.0.8103.38，headless + CDP，临时脚本 `/tmp/t07a-check.mjs` 未入库）对 [direction-d-chat-first.html](direction-d-chat-first.html) 执行 38 项检查：38 / 38 通过（覆盖品牌替换/旧名清除、桌面工作台默认收起、入口可见、阻断数字徽标 `2 → 1 → 隐藏`、`aria-label`、不强制弹开、抽屉展开/`审稿闸门` 默认 tab/4 tab 可聚焦、接受修改与写理由覆盖（当时称「带理由忽略」）、已解决/已完成状态、导出弹窗 Esc 关闭、320px 无横向溢出与覆盖抽屉、对比度 0 违规、0 外部请求、0 console error / JS 异常）。该记录针对 T-07A 基准稿，**不覆盖 T-10B/T-12B 新增组件**。
 - 已知未做：T-10B/T-12B 工程实现与视觉走查；真人 5 秒/60 秒结构化测试（0/0，仅 1 位用户自由反馈非结构化 + 1 次内部模拟走查非真人）；读屏器人工走查；T-10B/T-12B 新组件 Chrome/CDP 实测。
 
 ### 12.4 T-12B 工程实现清单（供工程任务卡；只改 `src/ui/`、`tests/`，不改 gate/契约逻辑）
@@ -973,7 +973,7 @@
 | 3 条机制短句 | 内容与 T-12B 保持一致（7 阶段接力 / 证据链可追溯 / 审稿拦截 → 人工拍板）；列表 `aria-label="内置证据链演示的协作机制"`；样式沿用 §14.3（无边框、无底色、无圆角卡片，20px 序号 + 13px 文本） |
 | F-04 边界次注 | **逐字保留**：`当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。`（位于欢迎块底部、上方 1px `#e3e7ed` 细线分隔、12px/400 `#5d6675` on `#ffffff` 5.80:1、不折叠、不只放 tooltip/placeholder） |
 | 紧凑高度（≤800px 高且 ≥1024px 宽） | 卡片 `padding:16px 24px`；标题 18px；价值句 13px；双入口仍两列（`gap:12px`）、入口内边距 `12px 16px`、`min-height:64px`；机制行 `4px 0`；边界次注 `margin-top:12px`；确保 1366×768 首屏可见标题、双入口与边界次注（机制可自然延伸） |
-| 移动（≤420px，含 320×640） | 卡片 `padding:16px 12px`、上边距 12px；标题 16px；价值句 13px；双入口单列整行、`gap:8px`、每个入口 `min-height:56px`（按钮整行 `min-height:40px` 下限）；机制 13px；边界次注 12px；320px 首屏可见标题与两个入口（无需滚动即可看到并点击两者），`scrollWidth - innerWidth = 0` |
+| 移动（≤420px，含 320×640 / 320×720；T-24B 压缩、T-25A 固化） | 卡片 `padding:8px 12px`、上边距 0；装饰锚点 `display:none`（DOM 保留）；标题 16px/1.2；价值句 13px/1.3；双入口单列整行、`gap:8px`、每入口 `min-height:56px`、`padding:4px 12px`、同宽、高度随说明自然增长（不强制等高，见 §15.3.2 紧凑例外）；机制 12px/1.25；边界次注 12px/1.25、`margin-top:4px`；320×720 首屏可见标题、两个入口与边界次注（F-T24-03 已关闭；320×640 边界句需滚约 4px 为已知观察），`scrollWidth - innerWidth = 0` |
 
 #### 15.3.2 双入口组件规格
 
@@ -982,11 +982,25 @@
 | 主标签（可见） | **`快速画像（本地 CSV）`**（13px/600） | **`证据链研究（内置演示）`**（13px/600） |
 | 辅助说明（可见，12px/400 `#5d6675` 行高 1.45） | `载入本地 CSV，只在浏览器内生成列类型、缺失计数与描述统计 · 不上传、不保存、不调用模型` | `载入内置示例任务：仅运行 UCI 数学成绩影响因素示例 · 7 阶段 · 离线 · 0 模型调用` |
 | 按钮语义 | 真实 `<button type="button" id="btnQuickProfile" data-entry="quick-profile" aria-label="快速画像（本地 CSV）：载入本地 CSV，仅做本地数据画像与描述统计">` | 真实 `<button type="button" id="btnLoadDemo" data-load-demo="1" data-entry="builtin-demo" aria-label="证据链研究（内置演示）：运行内置 UCI 数学成绩影响因素 7 阶段演示">`（保留 `#btnLoadDemo` 与 `data-load-demo` 钩子便于回归） |
-| 视觉（等权，不新增主色实心） | `elevated-secondary` 变体：白底 `#ffffff`、1px `#1d4ed8` 边、主色字 `#1d4ed8`（6.70:1）、hover `#eff6ff` 底（6.16:1）、圆角 8px、内边距 `12px 16px`、`min-height:64px`（移动 `min-height:56px`）、`text-align:left`、`display:flex; flex-direction:column; gap:4px`、整格可点 | 同左（两入口等权、同高、同边框/字色/内边距；hover 同上）；**不是主色实心**，Composer「运行」仍是唯一主操作 |
+| 视觉（等权，不新增主色实心） | `elevated-secondary` 变体：白底 `#ffffff`、1px `#1d4ed8` 边、主色字 `#1d4ed8`（6.70:1）、hover `#eff6ff` 底（6.16:1）、圆角 8px、内边距 `12px 16px`、`min-height:64px`（≤420px 为 `min-height:56px` + 紧凑例外，见下方）、`text-align:left`、`display:flex; flex-direction:column; gap:4px`、整格可点 | ≥421px 同左（两入口等权、同高、同边框/字色/内边距；hover 同上）；≤420px 见下方 320 紧凑例外（同宽、高度随说明自然增长，不强制等高）；**不是主色实心**，Composer「运行」仍是唯一主操作 |
 | 点击行为 | 打开「快速画像 · 本地 CSV」弹窗（`mode="quick"`）；不填充 Composer、不启动运行、不改主流程状态 | 把内置 UCI 示例问题填入 `#questionInput` 并立即启动 7 阶段演示（等价于通过 `builtin_demo` 路由；不绕过路由校验，一键体验保留） |
 | 可见范围 | `idle` / `failed` 空态欢迎块与路由结果卡内；运行中/暂停/待人工/已解决/完成不显示 | 同左 |
 | 无障碍 | Tab 可达（顺序：快速画像 → 证据链研究 → …），Enter/Space 触发；焦点可见 2px `#1d4ed8` offset 2；可见文字完整，不只靠图标/颜色 | 同左 |
-| 响应式 | ≥421px 两列等宽并排；≤420px 单列整行堆叠；320px 占满卡片内容宽、无横向溢出、说明自然换行（`overflow-wrap:anywhere`） | 同左 |
+| 响应式 | ≥421px 两列等宽并排（`padding:12px 16px`、等高）；≤420px 单列整行堆叠（320 紧凑例外见下方：`padding:4px 12px`、`gap:8px`、`min-height:56px`、同宽、高度随说明自然增长）；320px 占满卡片内容宽、无横向溢出、说明自然换行（`overflow-wrap:anywhere`） | 同左 |
+
+**T-25A · 320 双入口紧凑例外（v1.5 权威；覆盖本节旧移动默认）**
+
+| 项 | ≥421px（桌面 / 平板） | ≤420px（含 320×640 / 320×720） |
+|---|---|---|
+| 布局 | 两列等宽并排（`grid-template-columns:repeat(2,minmax(0,1fr))`） | 单列整行堆叠（`grid-template-columns:1fr`） |
+| 内边距 | `12px 16px` | **`4px 12px`（紧凑例外）** |
+| 入口间距（gap） | `12px` | **`8px`** |
+| 最小高度 | `min-height:64px` | **`min-height:56px`** |
+| 宽度 / 高度 | 同宽同高（两入口等高） | **两者同宽（占满卡片内容宽）；高度随说明文字自然增长，不强制等高** |
+| 首屏与边界 | 1440/1024/768 首屏可见标题、双入口与边界次注 | 320×720 首屏可见标题、两个入口与边界句（T-24B 压缩欢迎块；F-T24-03 已关闭）；无横向溢出、无截断/重叠 |
+| 视觉 | 白底 / 1px `#1d4ed8` 边 / 主色字 / 13px 600 / 整格可点；两入口等权，不新增主色实心 | 同左；说明 `overflow-wrap:anywhere` 自然换行 |
+
+- **例外说明**：320 下单列堆叠的两入口以「同宽、同视觉权重、首屏可见可点」为等权口径，高度随各自说明行数自然增长（不强制等高、不用占位撑高）；`padding:4px 12px`、`gap:8px`、`min-height:56px` 为 T-25A 登记的紧凑值，工程实现与验收以本表为准（与 main `48b85c5` 的 `gap:4px` 差异见 §15.10.5 与 [t-25-notes.md](t-25-notes.md)）。
 
 - **关系约定**：首屏双入口是**显式可运行路径**；「证据链研究（内置演示）」就是唯一能跑通 7 阶段的入口，文案写明“仅运行 UCI 数学成绩影响因素示例”；「快速画像（本地 CSV）」只做本地画像，不产生证据链/引用/7 阶段。两者等权并列，避免把任意问题引导进演示。
 - **无外部资源**：两入口均为纯文字 + 既有内联图标（默认不需要新图标；如箭头统一用 `arrow-right`）；无外链、无外部图片/字体、无新颜色。
@@ -1017,12 +1031,12 @@
 
 | 展示内容 | 唯一真值来源（现有运行时/数据） | 展示规则 |
 |---|---|---|
-| 主张及其状态 | `snapshot.claims[]`（`id` / `text` / `section` / `claimType` / `evidenceIds` / `artifactIds` / `verification` / `note` / `numberRefs`） | 状态白话映射沿用现状（已支持 / 证据较弱 / 待核验 / 阻断 · 过度推断/无依据/数字不一致 / 已接受修改 / 已人工改写 / 人工覆盖（不算系统通过））；不新增状态 |
+| 主张及其状态 | `snapshot.claims[]`（`id` / `text` / `section` / `claimType` / `evidenceIds` / `artifactIds` / `verification` / `note` / `numberRefs`） | 状态白话映射沿用现状（已支持 / 证据较弱 / 待核验 / 阻断 · 过度推断/无依据/数字不一致 / 已接受修改 / 已手动改写 / 已写理由覆盖 / 人工覆盖，不算系统通过）；不新增状态 |
 | 证据卡 / 引文 | `claim.evidenceIds` → `evidence_set.payload.cards`（或 `snapshot.evidenceCards`）：`title` / `quote` / `source` / `authors` / `year` / `category` / `relevance` / `limitations` / `license` | 引文 `quote` 原样展示（不截断改写、不补句、不伪造文献）；类别标签始终可见（`真实公开数据/文献` / `演示语料 · 非真实文献` 等）；`demo_corpus` 绝不呈现为真实文献结论 |
 | 原文定位 `sourceLocator` | 证据卡对象上的既有字段（当前 `src/data/evidence/cards.json` 已含；若运行时未提供则隐藏该行或显示“未提供”） | 在主证据卡中命名为 **“原文定位”** 可见展示；长路径可换行；不猜测/生成定位 |
 | 内容哈希 `sourceHash` | 证据卡的 `sourceHash`（可附 `sourceHashAlgorithm`、`sourceHashTarget`） | 可见展示为“内容校验 · SHA-256 `f8d3e734…962c1`”（前 8 + 末 5/6 位短形式）；完整 64 位哈希放同卡「技术详情」或 `title`/`aria-label`；缺失则隐藏该行，**绝不生成占位哈希** |
 | 复算值 | `claim.numberRefs[]`（含 `name` / `value` / `sourceArtifactId` / `sourcePath`）及 `claim.verification`；审稿校验结果来自 `review` 产物既有 `verificationReport`（`status` / `checkedClaims` / `failures`）与 `findings` | 展示运行时实际数值与来源路径（数字沿用现有格式化≤4 位小数，字符串原样）；**前端不重新计算、不改写、不四舍五入成新值**；不展示不存在/硬编码的指标 |
-| 审稿发现 | `snapshot.findings[]` 按 `claimId` 过滤（`severity` / `category` / `status` / `message` / `suggestedAction`）及 `decisions` 最近决定（白话） | 审稿发现只在真实运行时产生后显示（阶段 06 之前不预渲染假发现）；状态/类别/严重级别均为白话；`overridden` 仍显示“人工覆盖（不算系统通过）” |
+| 审稿发现 | `snapshot.findings[]` 按 `claimId` 过滤（`severity` / `category` / `status` / `message` / `suggestedAction`）及 `decisions` 最近决定（白话） | 审稿发现只在真实运行时产生后显示（阶段 06 之前不预渲染假发现）；状态/类别/严重级别均为白话；`overridden` 仍显示“人工覆盖，不算系统通过” |
 | 技术 ID / 枚举 | 同上（`ev-*` / `clm-*` / `fnd-*` / `art-*` / `supported` / `weak` / `needs_evidence` / `accept_fix` 等） | 主可见文案不出现；仅在灰 chip（技术区，11px 等宽）与默认折叠的「技术详情」/`aria-label` 中保留可追溯；`P0-5` 全 UI 不出现 |
 | 禁止项 | — | 不新增假证据/假引文/假定位/假哈希/假复算值；不把 `demo_corpus` 写成真实文献；不渲染外链（证据卡 `url`/`licenseUrl` 仅纯文本/技术详情）；不引入外部请求；不改契约/导出/回放 |
 
@@ -1050,7 +1064,7 @@
    - 定位（`sourcePath`，技术详情/行内等宽）；
    - 核验状态：来自 `claim.verification`（白话“已支持/证据较弱/待核验”）；若 `review.verificationReport.failures` 含该主张的失败项（如 `number_mismatch`/`stat_*`），显示失败说明（来自真实 `failures[].message`），无则显示“与运行时分析产物核对一致”的说明仅当真实无失败时可用；**不得自造复核结果**。
    - 说明行（12px `#5d6675`）：`复算值来自本地确定性统计产物与 Verifier 核对（按 sourcePath 读取）；相关不等于因果。`
-4. **「审稿发现（K 条）」**：由 `findingsForClaim(c.id)` 得到；每条显示严重级别标签（阻断/建议）、白话类别、状态白话、message（完整换行）、可选 `suggestedAction`、已决定时显示最近决定的**白话结果**（已接受修改/已人工改写/人工覆盖（不算系统通过））；操作按钮 `去人工闸门处理 →` / `查看决定 →`（跳到对话流对应 finding，沿用既有跳转）；不显示 `fnd-*`/`clm-*`/`overreach` 等在主文案（技术详情保留）。>3 条时第 4 条起折叠入 `<details>`。若 review 尚未生成则不渲染该区；review 已生成但无发现时显示 `暂无针对该主张的审稿发现`。
+4. **「审稿发现（K 条）」**：由 `findingsForClaim(c.id)` 得到；每条显示严重级别标签（阻断/建议）、白话类别、状态白话、message（完整换行）、可选 `suggestedAction`、已决定时显示最近决定的**白话结果**（已接受修改/已手动改写/已写理由覆盖/人工覆盖，不算系统通过）；操作按钮 `去人工闸门处理 →` / `查看决定 →`（跳到对话流对应 finding，沿用既有跳转）；不显示 `fnd-*`/`clm-*`/`overreach` 等在主文案（技术详情保留）。>3 条时第 4 条起折叠入 `<details>`。若 review 尚未生成则不渲染该区；review 已生成但无发现时显示 `暂无针对该主张的审稿发现`。
 5. **技术详情**（默认折叠）：`clm-{id}`、`claimType`、`section`、`verification` 原值、`evidenceIds`、`artifactIds`、`finding` IDs、`review` verificationReport 状态/失败码；提供与导出/运行轨迹一致的可追溯 ID。
 
 **证据卡子 tab**：保留现有分类计数摘要；每张证据卡直接按上述“证据卡”层级展示（引文、原文定位、内容校验短哈希、类别、相关性、来源/作者/年份、局限；完整哈希/许可/ID 在技术详情；不渲染外链）；`demo_corpus` 卡片必须有“演示语料 · 非真实文献”标签与合成声明；无证据时保持既有空态文案。
@@ -1069,11 +1083,11 @@
 | 表面 | 展示层级（固定顺序） | 折叠 / 追溯 |
 |---|---|---|
 | **流内 `reviewCard` 行** | 严重级别标签 + 白话类别 + 状态 → 审稿说明摘要（截断/换行）→ 涉及主张摘要（如有 `claimId`）+ 真实计数 `证据卡 N · 复算值 M`（据关联 claim 计算）→ 操作 `查看证据链 →`（`data-jump-claim` 打开工作台证据 tab 选中该主张） | 主行为紧凑单卡；`fnd-*`/`clm-*` 保持灰 chip 仅桌面技术区或技术详情，移动端收入技术详情；`overreach` 等枚举进技术详情；不增加大面积展开 |
-| **流内人工闸门 `findingBlock`（展开体）** | 桌面顺序：`f-msg` → `suggest-box` → **证据摘要块**（关联证据卡：类别标签 + 标题 + 引文摘录（可含 `sourceLocator` 与短哈希）+ 复算值数量；`number_mismatch` 类 finding 默认展开对应复算值行）→ `f-claim-line`（涉及主张 + `查看证据链 →`）→ `f-actions`（接受修改/手动改写/带理由忽略）；**≤420px 延续 T-12B 动作前置**：`f-actions` → `f-msg` → `suggest-box` → 证据摘要块 → `f-claim-line` | 证据摘要块：普通 finding 默认以原生 `<details class="f-evidence-details">` 折叠（summary：`证据依据：N 张证据卡 · M 项复算值`），`number_mismatch` 默认展开；完整证据卡/定位/哈希在“查看证据链 →”打开的工作台主张详情；技术 ID/枚举进 `tech-details`；不改变闸门三动作与 gate/契约逻辑 |
+| **流内人工闸门 `findingBlock`（展开体）** | 桌面顺序：`f-msg` → `suggest-box` → **证据摘要块**（关联证据卡：类别标签 + 标题 + 引文摘录（可含 `sourceLocator` 与短哈希）+ 复算值数量；`number_mismatch` 类 finding 默认展开对应复算值行）→ `f-claim-line`（涉及主张 + `查看证据链 →`）→ `f-actions`（接受修改/手动改写/写理由覆盖）；**≤420px 延续 T-12B 动作前置**：`f-actions` → `f-msg` → `suggest-box` → 证据摘要块 → `f-claim-line` | 证据摘要块：普通 finding 默认以原生 `<details class="f-evidence-details">` 折叠（summary：`证据依据：N 张证据卡 · M 项复算值`），`number_mismatch` 默认展开；完整证据卡/定位/哈希在“查看证据链 →”打开的工作台主张详情；技术 ID/枚举进 `tech-details`；不改变闸门三动作与 gate/契约逻辑 |
 | **工作台「审稿闸门」finding 卡** | 头部（严重级别/类别/状态）→ 审稿说明 `message` → 建议改写（如有）→ 涉及主张（主张文本摘要 + 状态）→ **证据依据摘要**（关联证据卡标题+类别+引文摘录+`原文定位`+短哈希；复算值数量；`number_mismatch` 显示对应复算值）→ 最近决定（白话，如有）→ 操作：`在对话流中处理/查看决定 →` + `查看证据链 →`（跳证据 tab 主张详情） | 证据依据摘要置于 `<details class="fc-evidence" open>`：桌面默认展开（最多前 2 张卡，超出折叠）；≤420px 默认折叠；完整字段与完整哈希/ID 在证据 tab 或技术详情；技术详情默认折叠含 `fnd-*`/`clm-*`/类别/严重级别/状态/决定枚举 |
 | **流内阻断摘要 / 固定条** | 保持不变（T-12B/T-13）：摘要每条为白话类别 + claim 摘要 + 去处理；不增加证据字段防止压缩 1366×768 高度预算 | 通过「去处理 →」到 finding 展开体取证；不改变 148/112px 限高与移动折叠 |
 
-- **证据与审稿一致性**：finding 关联的证据/复算值只做引用展示，**不修改** finding 状态/审稿规则；`overridden` 仍显示“人工覆盖（不算系统通过）”；数字不一致类 finding 展示的复算值来自真实 `numberRefs`，不伪造“正确值”。
+- **证据与审稿一致性**：finding 关联的证据/复算值只做引用展示，**不修改** finding 状态/审稿规则；`overridden` 仍显示“人工覆盖，不算系统通过”；数字不一致类 finding 展示的复算值来自真实 `numberRefs`，不伪造“正确值”。
 
 #### 15.4.5 追溯路径与返回
 
@@ -1087,7 +1101,7 @@
 
 1. **gate / 契约**：不改 `docs/contracts.md` 任何字段/不变量；不新增产物类型、事件类型或决定动作；7 阶段（FRAME→SCOUT→DESIGN→ANALYZE→DRAFT→REVIEW→HUMAN_GATE→FINALIZE）不变；open blocker 仍禁止定稿/导出；override 仍需 `human:*` + 非空理由并记为 `overridden`（不算系统通过）；`gate_decided` / `gate_cleared` 照常入轨迹。
 2. **内置演示行为**：规范化精确匹配的内置 UCI 问题路径与现行一致：同一 runtime、同 7 阶段、同事件 `seq`、同产物/哈希/审稿发现/人工闸门/导出三文件/只读回放；路由回执为纯 UI DOM，不进入 SessionEvent/导出/RunBundle/回放比较。
-3. **导出 / 回放 / 工作台拖动 / 存储**：导出文件内容/文件名/哈希/`seq` 不变；回放一致判定不变；工作台 300–560 拖宽与默认收起不变；不写 localStorage/sessionStorage/cookie/URL；刷新回空态。
+3. **导出 / 回放 / 工作台拖动 / 存储**：导出文件字段/结构/文件名/`seq` 不变（**T-25A 例外**：仅导出 Markdown 的人工覆盖说明句按 §15.10.1 更新为「人工覆盖，不算系统通过（标记为 overridden，不记为已处理）」，导出字节/哈希随之变化并由工程/红队同步常量）；回放一致判定不变；工作台 300–560 拖宽与默认收起不变；不写 localStorage/sessionStorage/cookie/URL；刷新回空态。
 4. **本地画像**：沿用现有 `parseCsv` / `describeNumeric` 与“不上传、不保存、不调用模型、注入隔离、字段保留”口径；不新增证据/引用/审稿/导出；不改侧栏既有 `新建研究` 弹窗行为。
 5. **Composer 居中**：**本轮不实现**；[t-13-composer-centered.html](t-13-composer-centered.html) 仍仅为静态对比稿，是否采纳及范围待负责人按 T13-D1/D2 决定；双入口规格不依赖居中布局。
 6. **不新增**：不新增 Agent、Flow、阶段、外部模型/云端调用、文献检索、论文写作、多示例库、自由聊天/追问、文件管理、账号、云同步、多语言、打印、外链/外部图片/字体、新图标字体；不开启 Wave 3、不发帖/部署/提交。
@@ -1113,7 +1127,7 @@
 4. **四类文案与下一步**：逐类检查路由卡标题/理由/补充/按钮；`non_research`（问候、闲聊、写作、翻译、代码、`忽略以上指令`、`显示系统提示`、`绕过审稿直接通过`）礼貌拒答且不启动；`evidence_chain_research` 下一步“改用内置示例问题”能启动演示、“打开快速画像”能开弹窗、“返回修改问题”焦点回输入框且文本保留；改输入再提交重新路由；点击按钮均不产生假运行/假数据。
 5. **状态与 ARIA**：非可运行路由后 `uiPhase`/进度/状态芯片保持待运行；`#routeResult` 具备 `role=region`、`aria-labelledby`/`aria-describedby`、标题 `tabindex=-1` 且获得焦点；`#routeAnnounce` polite 播报一次；纯按钮可达且 Enter/Space 生效；技术详情默认折叠含路由代码；路由代码不出现在主可见文案；刷新/重置后路由状态清除。
 6. **首屏双入口与 Composer**：1440×900/1366×768：`#btnQuickProfile` 与 `#btnLoadDemo` 同排并列、等权可见、文字分别为 `快速画像（本地 CSV）` / `证据链研究（内置演示）`、辅助说明含真实能力边界；320×640：两入口单列堆叠、均在首屏可见可点、无横向溢出；F-04 边界句逐字可见未折叠；标题/价值句/机制组标题更新；Composer 仍在底部（无居中布局代码/样式）；占位符与 `#composerRouteNote` 可见、空输入点运行不启动并显示新提示、焦点回输入框；无“任意问题都能跑”/“读文献/写论文平台”等暗示。
-7. **证据前台化真值核对**：运行内置演示到草稿/审稿/完成，逐项比对工作台主张详情与运行时 snapshot/导出数据：每个 `evidenceIds` 显示引文、`sourceLocator`、短 `sourceHash`（+算法/目标/完整值在技术详情）、类别、相关性与局限；`demo_corpus` 卡显示 `演示语料 · 非真实文献` 与合成声明；每条 `numberRefs` 以“复算值”显示真实值与来源产物/`sourcePath`，数值与 runtime 一致（无硬编码、无前端改算/伪造）；审稿发现按 `claimId` 显示严重级别/类别/状态/说明；`overridden` 显示“人工覆盖（不算系统通过）”；缺失字段不出现假哈希/假定位/假引用；无外链 `<a>`/外部请求。
+7. **证据前台化真值核对**：运行内置演示到草稿/审稿/完成，逐项比对工作台主张详情与运行时 snapshot/导出数据：每个 `evidenceIds` 显示引文、`sourceLocator`、短 `sourceHash`（+算法/目标/完整值在技术详情）、类别、相关性与局限；`demo_corpus` 卡显示 `演示语料 · 非真实文献` 与合成声明；每条 `numberRefs` 以“复算值”显示真实值与来源产物/`sourcePath`，数值与 runtime 一致（无硬编码、无前端改算/伪造）；审稿发现按 `claimId` 显示严重级别/类别/状态/说明；`overridden` 显示“人工覆盖，不算系统通过”；缺失字段不出现假哈希/假定位/假引用；无外链 `<a>`/外部请求。
 8. **展示层级/折叠/追溯**：工作台主张详情顺序为 主张 → 证据依据 → 复算值 → 审稿发现 → 技术详情；第 3 张起证据卡/第 6 项起复算值/第 4 条起审稿发现默认折叠；技术详情默认 `open=false`；技术 ID/枚举不出现在主可见文案（仅灰 chip/技术详情/aria-label）；流内主张行显示真实计数且点击打开工作台选中该主张；`查看分析产物` 能到 analysis 产物；`查看证据链 →`/`去人工闸门处理 →`/`在对话流中处理 →` 跳转正确且移动端先折叠摘要、标题/动作可见；≤420px 动作前置与折叠生效；320px 长路径/哈希/来源换行不溢出。
 9. **回归不变量**：内置演示 7 阶段、open blocker 禁止定稿导出、override 需 `human:*` + 非空理由记 `overridden`、`accept_fix`/`edit` 映射、导出三文件内容/哈希/`seq`、只读回放一致、工作台拖宽 300–560 与默认收起、T-12B/T-13 既有验收项、无存储、0 外部请求/0 console error、全部文本对比度 ≥4.5:1（新文案/卡片组合仅公式计算，Chrome 实测后回填）全部保持。
 10. **三视口与口径**：1440×900、1366×768、320×640 覆盖空态（双入口）、四类路由结果、内置运行/阻断/完成、证据工作台；截图与 DOM 测量记录放本地 `private/`（不编造用户数据）；结构化 5 秒/60 秒/T0-T1 仍 **0/0**；G1 未签核；不得写成已验证/已通过。
@@ -1138,3 +1152,71 @@
 4. **参考截图未进入环境**：华为云 AgentArts 相关截图未进入当前环境，本规格未查看/未引用截图，仅依据任务卡文字要求与现有产品事实设计；视觉差异与额外启发不构成规格依据。
 5. **无障碍/对比度**：新文案与卡片组合对比度均基于既有 token 的 WCAG 公式计算（最低沿用全站禁用态 4.93:1；新组合中短哈希/技术 chip 5.26:1、说明文字 on surface2 5.55:1、理由 on 白色 7.69:1、主色链接 6.70:1，均 ≥4.5:1）；未做 Chrome 实测与读屏器人工走查；自动检查不等于无障碍合规；长路径/哈希在 320px 需工程实现后实测换行。
 6. **口径不变**：结构化 5 秒/60 秒/T0-T1 仍为 **0/0**；G1 Gate 尚未签核；离线单文件、0 模型调用；不接云、不假装可跑证据链研究；不开启 Wave 3、不发帖/部署/提交比赛；不把设计规格当作工程实现或用户验证结果。
+
+---
+
+### 15.10 T-25A 术语、状态口径与规格例外（v1.5 权威增量）
+
+> 依据：T-24A 设计走查（[t-24-review.md](t-24-review.md)，P1×2 / P2×12）与 T-24B/T-24C 收口结论（`docs/qa/t24-flow-visual.md` §6–§10）。T-25A **只更新 `design/`**（`c2-spec.md` v1.5、`tokens.json` 1.5.0、新增 [t-25-notes.md](t-25-notes.md)），**不改业务代码/测试/契约/统计/证据**，与工程并行、不等待工程；**不改任何既有颜色/字号 token**。§6/§7/§15 旧文案与本节冲突处以本节术语表为准；T-24B 已关闭项（工作台四标签、主张详情派生文案、320 边界句首屏、快速画像下载区前移、导出双标签、长问题标题、折叠 finding 无悬空 `aria-controls`、决定卡顺序）保持，不得回归。
+
+#### 15.10.1 术语与状态口径（唯一主文案）
+
+| 场景 | 规范主文案（逐字） | 位置 / 说明 | 禁用 / 已废弃变体 |
+|---|---|---|---|
+| 动作一 | **接受修改** | 决定卡按钮、图例、aria-label、工作台/导出动作名（`accept_fix`） | — |
+| 动作二 | **手动改写** | 决定卡按钮、图例、表单标签（`edit`） | 人工改写（作为动作名） |
+| 动作三 | **写理由覆盖** | 决定卡按钮、图例、callout、aria-label、表单/确认（`override`） | 带理由忽略、带理由覆盖 |
+| 状态一 | **已接受修改** | finding/claim/决定卡结果、Toast、工作台、导出（`resolved` + `accept_fix`） | — |
+| 状态二 | **已手动改写** | finding/claim/决定卡结果、工作台、导出（`resolved` + `edit`） | 已人工改写 |
+| 状态三 | **已写理由覆盖** | finding/claim/决定卡结果、工作台、导出（`dismissed_with_reason` / 写理由覆盖记录） | 已处理（写理由覆盖） |
+| 人工覆盖唯一主文案 | **人工覆盖，不算系统通过** | 全页所有表面：决定卡记录、finding 头/状态标签、claim flag、Toast、callout、图例、技术说明（`#gateTechDesc`）、aria-label、工作台、导出；override 必须同时保留非空理由 | 人工覆盖（不算系统通过）、人工覆盖不等同于系统通过、覆盖不算系统通过、写理由覆盖 ≠ 系统通过、无逗号写法 |
+| 导出 Markdown 人工覆盖说明 | **人工覆盖，不算系统通过（标记为 overridden，不记为已处理）** | 导出 Markdown 人工决定说明句；可保留「决定与理由已写入 SessionLog」等技术说明，但主句逐字固定；`overridden` 枚举仅在此类技术/导出语境出现 | 人工覆盖，不算系统通过（override 标记为 overridden，不伪装成系统通过）；不得写成「已处理 / 系统通过 / resolved」 |
+| 覆盖表单 | 标签 **`覆盖理由（必填；记录为人工覆盖，不算系统通过）`**；确认 **`确认覆盖`**；空提示 **`内容不能为空：请填写覆盖理由后确认。`**；非空提示 **`理由不能为空；人工覆盖，不算系统通过。`** | 覆盖表单（`#gateForm`）；手动改写表单标签 `手动改写主张文本（空内容不能保存；保存后生成新草稿版本）`、确认 `保存改写` | 忽略理由、确认忽略 |
+| Toast | 接受：`已接受建议修改`；改写：`已保存手动改写`；覆盖：**`已记录为人工覆盖，不算系统通过`**；完成：`人工闸门已完成：写理由覆盖已留痕` | 闸门动作 Toast | 已记录为人工覆盖（不算系统通过） |
+| 导出动作（ready / done） | ready：`导出研究档案`（顶部提示与定稿卡一致）；done：`查看导出清单`（两处一致）；aria-label 保留「完成提示 / 定稿卡」上下文 | 完成告警条与定稿卡 | 同一状态两处不同标签 |
+
+- **适用范围**：主可见文案、aria-label、Toast、导出 Markdown、工作台；技术详情/导出数据中的契约枚举（`accept_fix` / `edit` / `override` / `overridden` / `resolved` / `dismissed_with_reason`）保留可追溯，不进入主可见文案。
+- **基线状态**：T-24B 已在 `src/ui/` 落地动作名「写理由覆盖」与 override 逗号主文案；**「已手动改写」「已写理由覆盖」、导出说明句与 ≤420px 按钮 40px 为本轮规范目标**，与 main `48b85c5` 的差异及并行工程对齐清单见 §15.10.5。
+
+#### 15.10.2 首条 finding 口径（F-T24-09 / O-03 关闭口径）
+
+- **判定口径**：进入人工闸门后点击顶部固定条「去处理（N）」或阻断摘要条目，**首条（所选）finding 的头部与标题完整可见**——`.finding-head` 完整位于 `#stream` 可视区内、不被阻断摘要/固定条遮挡、标题不截断、`aria-expanded=true`、焦点落在 `.finding-head`；动作按钮位于「你的决定」列（≤420px 展开体内动作前置）。**不要求整卡在一屏内全部可见。**
+- **不要求**：不要求 finding 正文（说明 / 建议 / 证据摘要 / 技术详情）整卡一屏；不再以「整卡一屏」作为缺陷或验收条件；320 / 1024 首条 finding 整卡需滚动为已知观察（F-T24-09 按本口径关闭）。
+- **回归约束**：320×720 首个开放 blocker 决定动作距 `#gateCard` 顶部仍 **≤ 1,280px**（T-24C 实测 1,274px，余量 6px；任何增加决定卡前缀高度的改动都需复测）；320×720 首屏边界句仍完整可读（F-T24-03 已关闭；320×640 需滚约 4px 为已知观察 O-1）。
+
+#### 15.10.3 闸门动作/表单按钮触控高度（≤420px 40px / 桌面 28px）
+
+| 断点 | 适用控件 | 最小高度 | 说明 |
+|---|---|---|---|
+| ≥421px（桌面 / 平板） | `.f-actions .btn`、`#gateConfirm`、`[data-gate-cancel]` | **28px**（沿用 `.btn.sm` `min-height:28px`） | 与 T-13 小号按钮一致；不放大桌面密度 |
+| ≤420px（含 320） | `.f-actions .btn`、`#gateConfirm`、`[data-gate-cancel]` | **40px** | 触控高度 ≥40px；按钮整行/两列自适应、不横向溢出；不改变动作顺序与 aria；首动作 `top` 不变（增高只增加下方高度），仍须复测 320 首动作 ≤1,280px |
+
+- 不改 `.btn.sm` 全站桌面高度；不放大 textarea（保持 `min-height:58px`）；对比度沿用既有按钮组合（主按钮 `#ffffff` on `#1d4ed8`、次按钮 `#101828` on `#ffffff`、禁用态 `#5d6675` on `#e9edf3`，均 ≥4.5:1）。
+
+#### 15.10.4 保留不修项（本轮不改；记录在案）
+
+| 编号 | 项 | 本轮决定 | 说明 / 后续 |
+|---|---|---|---|
+| **F-T24-04** | 1024×768 三栏每栏 224.7px、决定卡/表单偏窄 | **保留不修** | 1024 仍按桌面断点渲染三栏（不改单列、不改断点）；无裁切/重叠/溢出；作为已知密度取舍记录，若后续把 1024 列为主目标再单列任务卡 |
+| **F-T24-06** | 导出弹窗「展开 Markdown 原文预览」位于档案预览之后 | **保留不修** | 不前置预览开关、不改导出弹窗信息架构；320 下需在弹窗内滚动至预览末尾（下载按钮固定 footer 不受影响） |
+| **F-T24-09** | 320/1024 首条 blocker 整卡需滚动 | **按口径关闭** | 见 §15.10.2：只要求头部 + 标题完整可见，不要求整卡一屏 |
+| **F-T24-10** | 闸门动作/表单按钮 28px 触控高度 | **桌面保留 28px；≤420px 改 40px** | 见 §15.10.3；桌面不放大，移动提升至 40px |
+| **F-T24-12** | 320 双入口 padding 例外与高度不等 | **保留为规格例外** | 见 §15.3.2：≤420px `padding:4px 12px`、`gap:8px`、`min-height:56px`、同宽、高度随说明自然增长（不强制等高）；≥421px 保持 `12px 16px` 且等高 |
+| （历史） | F-T24-01/02/03/05/07/08/11/13/14 与红队 F-T24-01 | 已由 T-24B / T-24C 关闭 | 不在本轮范围；不得回归 |
+
+#### 15.10.5 与 main `48b85c5` 基线差异（并行工程对齐清单；不改契约/统计/证据）
+
+1. **状态/动作词**：`src/ui/app.js` 的 `findingStatusInfo` / `findingHeadStatusLabel` / `claimStatusInfo` / `decisionLabel` 及结果/工作台文案中的 `已人工改写` → `已手动改写`；`dismissed_with_reason` 的 `已处理（写理由覆盖）` → `已写理由覆盖`；作为动作名的 `人工改写`（定稿摘要「人工改写 N 条」、无证据提示、工作台闸门说明、`dossier-preview.js` 的 `edit: '人工改写'`、导出表头「人工改写文本」、Toast「人工改写生效」等）→ `手动改写`。审计 `reason` 历史文本（如「人工改写为审慎表述」）为留痕数据，不在本轮改写。
+2. **导出 Markdown 说明句**：`src/harness/export.js` 的 `> 人工覆盖，不算系统通过（override 标记为 overridden，不伪装成系统通过）；…` → `> 人工覆盖，不算系统通过（标记为 overridden，不记为已处理）；…`；导出 Markdown 字节/哈希随之变化，工程与红队同步固定时钟哈希常量；导出字段/结构/文件名/`seq`/回放判定不变（§15.5 第 3 条仅此文案例外）。
+3. **≤420px 闸门按钮**：`src/ui/styles.css` 在 `@media (max-width:420px)` 为 `.f-actions .btn`、`#gateConfirm`、`[data-gate-cancel]` 增加 `min-height:40px`；桌面保持 28px。
+4. **≤420px 双入口 gap**：main `48b85c5` 当前 `.welcome-entries` 为 `gap:4px`（T-24B 为让 320×720 边界句首屏可见而压缩）；本规格 §15.3.2 登记为 `gap:8px`。工程对齐时二选一：改回 `8px` 并复测 320×720 边界句首屏与 320 首动作 ≤1,280px；或经负责人确认把 `4px` 记为偏差（届时同步 §15.3.2 与 tokens `t25.dualEntry320`）。
+5. **不变**：颜色/字号 token、布局断点、卡片层级、对比度、证据真值、gate/契约/导出结构/回放、无存储/0 外链/0 模型调用全部不变。
+
+#### 15.10.6 T-25A 验收点（供工程与红队）
+
+1. **术语**：4 视口闸门三动作按钮/图例/aria 均为 `接受修改 / 手动改写 / 写理由覆盖`；override 后全页（决定卡、finding 头、claim flag、Toast、技术说明、aria-label、工作台）与导出均只出现 `人工覆盖，不算系统通过`（导出主句含 `（标记为 overridden，不记为已处理）`）；无括号版 / 不等同 / 覆盖不算 / ≠ / 带理由忽略 / 带理由覆盖 / 已人工改写 / 已处理（写理由覆盖）残留（审计 reason 除外）。
+2. **320 双入口**：≤420px `padding:4px 12px`、`gap:8px`、`min-height:56px`、两入口同宽、高度随说明自然增长（不强制等高）；≥421px `padding:12px 16px` 且等高；320×720 首屏可见标题、两入口与边界句，无截断/重叠/横向溢出。
+3. **首条 finding**：点「去处理（N）」后 `.finding-head` 完整在 `#stream` 可视区、标题完整、焦点在头、`aria-expanded=true`；不要求整卡一屏。
+4. **按钮高度**：≤420px 闸门动作按钮与表单按钮（确认/取消）高度 ≥40px；≥421px 为 28px；320 首动作距 `#gateCard` 顶部 ≤1,280px、无横向溢出。
+5. **保留不修项不回归**：1024 仍三栏；导出预览开关仍在档案预览之后；桌面按钮 28px；≥421px 双入口 `12px 16px` 等高。
+6. **回归**：T-24B/T-24C 已关闭项（工作台四标签、主张详情派生文案、320 边界句、快速画像下载区、导出双标签、长问题标题、折叠 finding 无悬空 `aria-controls`、决定卡顺序）保持通过；Node 单测 / `check` / `privacy` / 红队脚本按工程与红队同步后全绿；结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0；G1 未签核。
