@@ -136,7 +136,7 @@ function chartHTML(chart, index) {
   ];
   return `<figure class="dossier-chart" role="group" aria-label="${esc(aria)}">` +
     `<div class="dossier-chart-scroll" tabindex="0" role="region" aria-label="${esc(`图表 ${title}（内联 SVG，可横向滚动查看）`)}">${svg}</div>` +
-    techDetailsHTML('图表技术详情', techLines) +
+    techDetailsHTML(`图表技术详情：${title}`, techLines) +
     `</figure>`;
 }
 
