@@ -131,10 +131,13 @@ function buildCorrelationChart({ analysis, prov }) {
   const height = plotBottom + 108;
   const title = `G3 与候选数值特征的 Pearson 相关（n = ${sampleSize}）`;
   const description = '横条长度表示 Pearson r（-1 到 1）；每条标注 r 与有效样本量 n；观察性关联，不代表因果。';
+  const topRow = rows[0];
+  const bottomRow = rows[rows.length - 1];
+  const descText = `${description} 关键数据：最高相关 ${topRow.feature} r = ${fmt(topRow.r, 3)}（n = ${topRow.n}）；最低相关 ${bottomRow.feature} r = ${fmt(bottomRow.r, 3)}（n = ${bottomRow.n}）；G3 均值 = ${fmt(summaryMean, 2)}，n = ${sampleSize}。`;
   const parts = [];
   parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
   parts.push(`<title>${escapeXml(title)}</title>`);
-  parts.push(`<desc>${escapeXml(description)}</desc>`);
+  parts.push(`<desc>${escapeXml(descText)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
   parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
 
@@ -224,10 +227,13 @@ function buildGroupChart({ analysis, prov }) {
   const height = plotBottom + 108;
   const title = `G3 分组均值比较（n = ${sampleSize}）`;
   const description = `按分组变量比较 G3 均值；条形长度按 0–${fmt(axisMax, 0)} 分制；标注组内 n；观察性描述，不代表因果。`;
+  const maxRow = rows.reduce((best, row) => (row.mean > best.mean ? row : best), rows[0]);
+  const minRow = rows.reduce((best, row) => (row.mean < best.mean ? row : best), rows[0]);
+  const descText = `${description} 关键数据：最高均值 = ${fmt(maxRow.mean, 2)}（${maxRow.variable}:${maxRow.group}，n = ${maxRow.n}）；最低均值 = ${fmt(minRow.mean, 2)}（${minRow.variable}:${minRow.group}，n = ${minRow.n}）；n = ${sampleSize}。`;
   const parts = [];
   parts.push(`<svg viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="img" aria-label="${escapeXml(title)}" font-family="sans-serif">`);
   parts.push(`<title>${escapeXml(title)}</title>`);
-  parts.push(`<desc>${escapeXml(description)}</desc>`);
+  parts.push(`<desc>${escapeXml(descText)}</desc>`);
   parts.push(`<text x="16" y="26" font-size="16" font-weight="600" fill="#0f172a">${escapeXml(title)}</text>`);
   parts.push(`<text x="16" y="46" font-size="12" fill="#475569">${escapeXml(description)}</text>`);
 

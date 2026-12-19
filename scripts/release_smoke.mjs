@@ -3349,13 +3349,21 @@ async function main() {
         const firstId = expectedBlockers[0].id;
         const secondId = expectedBlockers[1].id;
 
-        // 关闭的移动抽屉不得进入 Tab 顺序；首个 Tab 落点应为主界面入口
+        // 关闭的移动抽屉不得进入 Tab 顺序；首站 Tab 为 skip link，次站为主界面入口
         await evaluate('document.body.focus()');
+        await keyTap('Tab', 'Tab', 9);
+        const skipFirst = await evaluate(`(() => {
+          const el = document.activeElement;
+          const s = el ? getComputedStyle(el) : null;
+          const r = el ? el.getBoundingClientRect() : null;
+          return { id: el?.id || '', tag: el?.tagName || '', href: el?.getAttribute?.('href') || '', visible: !!r && r.width > 0 && r.height > 0, focusVisible: !!el?.matches?.(':focus-visible'), outline: s ? s.outlineStyle + ' ' + s.outlineWidth : '' };
+        })()`);
         await keyTap('Tab', 'Tab', 9);
         const firstTab = await evaluate(`(() => {
           const el = document.activeElement;
           return { id: el?.id || '', insideSidebar: !!el?.closest('#sidebar'), insideWorkbench: !!el?.closest('#workbench'), tag: el?.tagName || '' };
         })()`);
+        const skipFirstOk = skipFirst.href === '#stream' && skipFirst.visible && (skipFirst.focusVisible || skipFirst.outline !== 'none');
         const closedTabs = await evaluate(`({
           btnNewTabIndex: document.getElementById('btnNew').tabIndex,
           sideCloseTabIndex: document.getElementById('btnSideClose').tabIndex,
@@ -3518,7 +3526,7 @@ async function main() {
           };
         })()`);
 
-        const viewportOk = firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench &&
+        const viewportOk = skipFirstOk && firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench &&
           closedTabs.btnNewTabIndex === -1 && closedTabs.sideCloseTabIndex === -1 &&
           closedTabs.wbCloseTabIndex === -1 && closedTabs.wbTabTabIndex === -1 &&
           closedTabs.sidebarOpen === false && closedTabs.wbOpen === false && closedTabs.overflow <= 0;
@@ -3745,6 +3753,16 @@ async function main() {
         })()`);
         await evaluate('document.body.focus()');
         await keyTap('Tab', 'Tab', 9);
+        const skipFirst = await evaluate(`(() => {
+          const el = document.activeElement;
+          const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
+          return {
+            id: el?.id || '', tag: el?.tagName || '', href: el?.getAttribute?.('href') || '',
+            insideSidebar: !!el?.closest?.('#sidebar'), insideWorkbench: !!el?.closest?.('#workbench'),
+            visible: !!r && r.width > 0 && r.height > 0 && r.left >= -1 && r.right <= innerWidth + 1 && r.top >= -1 && r.bottom <= innerHeight + 1
+          };
+        })()`);
+        await keyTap('Tab', 'Tab', 9);
         const firstTab = await evaluate(`(() => {
           const el = document.activeElement;
           const r = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
@@ -3778,11 +3796,12 @@ async function main() {
         const ok = before.innerW === cssW && before.innerH === cssH && before.menuDisplay !== 'none' &&
           before.sidebarScrollH > before.sidebarClientH && before.sidebarOverflowY === 'auto' &&
           before.sidebarInert === true && before.sidebarTabIndex === -1 && before.btnNewTabIndex === -1 &&
+          skipFirst.href === '#stream' && skipFirst.visible && !skipFirst.insideSidebar && !skipFirst.insideWorkbench &&
           firstTab.id === 'btnMobileAgents' && !firstTab.insideSidebar && !firstTab.insideWorkbench && firstTab.visible &&
           opened.activeId === 'btnSideClose' && opened.insideSidebar && opened.sidebarInert === false && opened.btnNewTabIndex === 0 && opened.expanded === 'true' &&
           closed.activeId === 'btnMobileAgents' && closed.sidebarInert === true && closed.sidebarTabIndex === -1 && closed.btnNewTabIndex === -1 &&
           closed.expanded === 'false' && closed.overflow <= 0;
-        results[`${baseW}x${baseH}@150%`] = { cssW, cssH, before, firstTab, opened, closed, ok };
+        results[`${baseW}x${baseH}@150%`] = { cssW, cssH, before, skipFirst, firstTab, opened, closed, ok };
         if (!ok) okAll = false;
       }
       return { ok: okAll, detail: results };

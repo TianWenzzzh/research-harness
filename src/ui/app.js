@@ -212,6 +212,7 @@ const view = {
   quickModalSnapshot: null,
   newModalResult: null,
   newModalError: null,
+  newModalErrorField: null,
   routeResult: null,
   lastMobile: false,
   lastGateNarrow: false
@@ -335,6 +336,13 @@ function findingSeverityLabel(f) {
   return '建议';
 }
 
+function findingHeadStatusLabel(f) {
+  if (f.status === 'overridden') return '人工覆盖（不算系统通过）';
+  if (f.status === 'resolved') return decideActionForFinding(f.id) === 'edit' ? '已人工改写' : '已接受修改';
+  if (f.status === 'dismissed_with_reason') return '已处理（带理由忽略）';
+  return '待处理';
+}
+
 function findingSeverityTagClass(f) {
   if (f.severity === 'blocker') return 'danger';
   if (f.severity === 'major') return 'warn';
@@ -454,9 +462,15 @@ function claimCountsHTML(c, opts) {
   return parts.join('');
 }
 
+function claimSummaryText(c, maxLen) {
+  const plain = plainTechText(c.text).replace(/\s+/g, ' ').trim();
+  const limit = typeof maxLen === 'number' && maxLen > 0 ? maxLen : 64;
+  return plain.length > limit ? plain.slice(0, limit) : plain;
+}
+
 function claimAriaLabel(c, info) {
   const { ev, nr, fd } = claimCounts(c);
-  return `主张 ${c.id}：${plainTechText(c.text)}；${info.label}；证据卡 ${ev} 张；复算值 ${nr} 项；审稿发现 ${fd} 条`;
+  return `主张 ${c.id}：${claimSummaryText(c)}；${info.label}；证据卡 ${ev} 张；复算值 ${nr} 项；审稿发现 ${fd} 条`;
 }
 
 function verificationLabel(verification) {
@@ -751,7 +765,13 @@ function renderProgress() {
   else doneTotal = phaseDoneCount();
   let progressText = `${doneTotal} / 7 完成`;
   if (view.uiPhase === 'waiting_human') progressText += ' · 等待人工闸门';
-  document.getElementById('progressText').textContent = progressText;
+  const progressEl = document.getElementById('progressText');
+  if (progressEl && progressEl.textContent !== progressText) progressEl.textContent = progressText;
+
+  const announceEl = $('#gateAnnouncement');
+  if (announceEl && ['idle', 'ready', 'done', 'failed'].includes(view.uiPhase)) {
+    announceEl.textContent = '';
+  }
 
   const rail = $('#gateRail');
   let railCls = '';
@@ -1067,7 +1087,7 @@ function analysisCardHTML() {
     `<div class="msg-main">${msgHead(3, '04', chipHtml('已完成', 'ok'))}` +
     `<div class="msg-card">` +
     `<p class="card-lead">确定性统计结果来自本地运行时现算；样本量与缺失值处理说明来自产物本身，相关只作关联描述。</p>` +
-    `<table class="stat-table"><thead><tr><th>指标</th><th>数值</th><th>样本量 / 说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>` +
+    `<table class="stat-table" aria-label="分析结果与描述统计"><thead><tr><th scope="col">指标</th><th scope="col">数值</th><th scope="col">样本量 / 说明</th></tr></thead><tbody>${rows.join('')}</tbody></table>` +
     `<p class="mini-note">数据画像：${esc(profile?.payload?.rowCount ?? '—')} 行 × ${esc(profile?.payload?.columnCount ?? '—')} 列，缺失合计 ${esc(profile?.payload?.missingTotal ?? '—')}；数据来源：${esc(sourceLine)}。相关 ≠ 因果：观察性数据不能推断因果。</p>` +
     `<div style="margin-top:8px">${tagHtml('真实公开数据/文献', 'primary')}</div>` +
     techDetailsHTML([`analysis ${analysis.id}`, profile ? `dataset_profile ${profile.id}` : ''], `分析产物 ${analysis.id}`) +
@@ -1084,7 +1104,7 @@ function draftCardHTML() {
     const selected = view.selectedClaim === c.id && view.wbTab === 'evidence';
     const plain = plainTechText(c.text);
     return `<button type="button" class="claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(claimAriaLabel(c, info))}" aria-pressed="${selected ? 'true' : 'false'}">` +
-      `<span class="claim-text">${esc(plain)}</span>` +
+      `<span class="claim-text">${esc(claimSummaryText(c))}</span>` +
       `<span class="claim-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</span></button>`;
   }).join('');
   const draftTech = draft.supersedes ? `基于上一版修订（新版本保留旧版）` : '';
@@ -1140,7 +1160,7 @@ function findingBlockHTML(f) {
   const isOpenBlocker = f.severity === 'blocker' && f.status === 'open';
   const isOpenMajor = f.severity !== 'blocker' && f.status === 'open';
   const catLabel = CATEGORY_ZH[f.category] || '其他';
-  const headLabel = `${findingSeverityLabel(f)} · ${catLabel} · ${info.label}${f.claimId ? ` · ${f.claimId}` : ''} · ${f.id}`;
+  const headLabel = `${findingSeverityLabel(f)} · ${catLabel} · ${findingHeadStatusLabel(f)}${f.claimId ? ` · ${f.claimId}` : ''} · ${f.id}`;
   let h = `<div class="finding" data-finding="${esc(f.id)}" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}">` +
     `<button type="button" class="finding-head" data-toggle-finding="${esc(f.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="fb-${esc(f.id)}" aria-label="${esc(headLabel)}">` +
     tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
@@ -1364,7 +1384,7 @@ function gateCardHTML() {
     `</section>` +
     `</div>`;
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
-    `<div class="msg-main"><div class="msg-head"><b id="gateTitle" tabindex="-1">人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
+    `<div class="msg-main"><div class="msg-head"><b id="gateTitle" tabindex="-1">人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}" aria-describedby="gateTechDesc">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
     `<div class="msg-card gate-card">${introDetails}${intro ? `<p class="card-lead">${esc(intro)}</p>` : ''}${board}</div></div></article>`;
 }
 
@@ -1861,7 +1881,7 @@ function evidencePanelHTML() {
     const list = claims.map((c) => {
       const info = claimStatusInfo(c);
       return `<button type="button" class="wb-claim ${info.row}" data-claim="${esc(c.id)}" aria-label="${esc(claimAriaLabel(c, info))}" aria-pressed="${selectedId === c.id ? 'true' : 'false'}">` +
-        `<span class="wc-text">${esc(plainTechText(c.text))}</span>` +
+        `<span class="wc-text">${esc(claimSummaryText(c))}</span>` +
         `<span class="wc-foot"><span class="claim-flag ${info.cls}">${esc(info.label)}</span>${claimCountsHTML(c, { includeNoEvidence: true })}</span></button>`;
     }).join('');
     const c = claims.find((x) => x.id === selectedId) || claims[0];
@@ -2005,6 +2025,45 @@ function renderComposer() {
   step.disabled = !(phase === 'idle' || phase === 'running' || phase === 'paused');
   step.title = '单步推进（演示/调试辅助，非 P0 主流程）';
 
+  const pauseReason = $('#pauseReason');
+  const stepReason = $('#stepReason');
+  if (pause.disabled) {
+    const text = phase === 'idle'
+      ? '暂停不可用：当前待运行，尚未开始运行。'
+      : phase === 'paused'
+        ? '暂停不可用：当前已暂停，可点击继续或单步推进。'
+        : phase === 'waiting_human'
+          ? '暂停不可用：正在等待人工闸门处理。'
+          : phase === 'ready'
+            ? '暂停不可用：人工闸门已完成，等待定稿导出。'
+            : phase === 'done'
+              ? '暂停不可用：本次流程已完成。'
+              : phase === 'failed'
+                ? '暂停不可用：运行失败，等待重新运行。'
+                : '暂停不可用：当前状态不支持暂停。';
+    pause.setAttribute('aria-describedby', 'pauseReason');
+    if (pauseReason) pauseReason.textContent = text;
+  } else {
+    pause.removeAttribute('aria-describedby');
+    if (pauseReason) pauseReason.textContent = '';
+  }
+  if (step.disabled) {
+    const text = phase === 'waiting_human'
+      ? '单步不可用：等待人工处理时不支持单步推进。'
+      : phase === 'ready'
+        ? '单步不可用：已可定稿，等待定稿导出。'
+        : phase === 'done'
+          ? '单步不可用：本次流程已完成，可重新运行。'
+          : phase === 'failed'
+            ? '单步不可用：运行失败，请重新运行。'
+            : '单步不可用：当前状态不支持单步推进。';
+    step.setAttribute('aria-describedby', 'stepReason');
+    if (stepReason) stepReason.textContent = text;
+  } else {
+    step.removeAttribute('aria-describedby');
+    if (stepReason) stepReason.textContent = '';
+  }
+
   const editable = phase === 'idle' || phase === 'done' || phase === 'failed';
   input.disabled = !editable;
   if (editable && document.activeElement !== input) {
@@ -2029,7 +2088,10 @@ function applyWbWidth() {
   const app = $('#app');
   if (app) app.style.setProperty('--wb-width', `${view.wbWidth}px`);
   const resizer = $('#wbResizer');
-  if (resizer) resizer.setAttribute('aria-valuenow', String(view.wbWidth));
+  if (resizer) {
+    resizer.setAttribute('aria-valuenow', String(view.wbWidth));
+    resizer.setAttribute('aria-valuetext', `${view.wbWidth} 像素`);
+  }
 }
 
 function setWbWidth(w) {
@@ -2165,16 +2227,25 @@ function syncModalBackgroundIsolation() {
   const app = $('#app');
   if (!app) return;
   const shouldIsolate = !!(view.modalOpen || view.newModalOpen);
+  const skipLink = document.querySelector('.skip-link');
   if (shouldIsolate && !view.modalIsolation) {
     view.modalIsolationPriorAriaHidden = app.getAttribute('aria-hidden');
     view.modalIsolationPriorInert = app.hasAttribute('inert');
     app.setAttribute('inert', '');
     app.setAttribute('aria-hidden', 'true');
+    if (skipLink) {
+      skipLink.setAttribute('inert', '');
+      skipLink.setAttribute('aria-hidden', 'true');
+    }
     view.modalIsolation = true;
   } else if (!shouldIsolate && view.modalIsolation) {
     if (!view.modalIsolationPriorInert) app.removeAttribute('inert');
     if (view.modalIsolationPriorAriaHidden == null) app.removeAttribute('aria-hidden');
     else app.setAttribute('aria-hidden', view.modalIsolationPriorAriaHidden);
+    if (skipLink) {
+      skipLink.removeAttribute('inert');
+      skipLink.removeAttribute('aria-hidden');
+    }
     view.modalIsolation = false;
     view.modalIsolationPriorAriaHidden = null;
     view.modalIsolationPriorInert = false;
@@ -2410,6 +2481,7 @@ function focusGateEntry() {
 
 function enterBlocked() {
   const s = snap();
+  hideToast();
   view.uiPhase = 'waiting_human';
   view.currentStepId = null;
   view.wbTab = 'gate';
@@ -2633,6 +2705,7 @@ function loadBuiltInDemo() {
 function startOrResumeRun() {
   if (view.uiPhase === 'running') return;
   if (view.uiPhase === 'paused') {
+    hideToast();
     view.uiPhase = 'running';
     view.currentStepId = nextPendingPhaseId() || view.currentStepId;
     view.keepScroll = false;
@@ -3011,6 +3084,7 @@ function openNewModal(triggerEl) {
   view.newModalTrigger = triggerEl || document.getElementById('btnNew');
   view.newModalOpen = true;
   view.newModalError = null;
+  view.newModalErrorField = null;
   view.newModalResult = null;
   renderNewModal();
   const q = $('#newQuestion');
@@ -3031,6 +3105,7 @@ function openQuickProfileModal(triggerEl) {
   view.newModalTrigger = triggerEl || document.getElementById('btnQuickProfile');
   view.newModalOpen = true;
   view.newModalError = null;
+  view.newModalErrorField = null;
   view.newModalResult = null;
   renderNewModal();
   const csv = $('#newCsv');
@@ -3099,10 +3174,10 @@ function renderNewModal() {
     if (r.hasCsv) {
       const rows = r.columns.map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.type)}</td><td class="num">${esc(c.missingCount)}</td><td class="num">${esc(c.uniqueCount)}</td></tr>`).join('');
       const columnsTable = `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段概览表（可横向滚动）">` +
-        `<table class="stat-table"><thead><tr><th>列名</th><th>类型</th><th>缺失数</th><th>唯一值数</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+        `<table class="stat-table" aria-label="字段概览表"><thead><tr><th scope="col">列名</th><th scope="col">类型</th><th scope="col">缺失数</th><th scope="col">唯一值数</th></tr></thead><tbody>${rows}</tbody></table></div>`;
       const stats = r.stats.length
         ? `<div class="stat-table-wrap" tabindex="0" role="region" aria-label="描述统计表（可横向滚动）">` +
-          `<table class="stat-table"><thead><tr><th>数值列</th><th>n</th><th>缺失</th><th>均值</th><th>中位数</th><th>样本标准差</th></tr></thead><tbody>` +
+          `<table class="stat-table" aria-label="描述统计表"><thead><tr><th scope="col">数值列</th><th scope="col">n</th><th scope="col">缺失</th><th scope="col">均值</th><th scope="col">中位数</th><th scope="col">样本标准差</th></tr></thead><tbody>` +
           r.stats.map((s) => `<tr><td>${esc(s.variable)}</td><td class="num">${esc(s.n)}</td><td class="num">${esc(s.missing)}</td><td class="num">${fmt(s.mean)}</td><td class="num">${fmt(s.median)}</td><td class="num">${fmt(s.stdev)}</td></tr>`).join('') +
           `</tbody></table></div>` : '<p>没有可计算描述统计的数值列（已报告列类型与缺失计数）。</p>';
       const note = quick || r.quick
@@ -3132,12 +3207,15 @@ function renderNewModal() {
   const subtitle = quick
     ? '只在本机浏览器内解析 CSV，生成列类型、缺失计数与描述统计；不上传、不保存、不调用模型，也不进入 7 阶段，不生成证据卡或引用。'
     : '输入研究问题，可选粘贴本地 CSV 生成数据画像与描述统计；全部在浏览器本地处理，不上传、不保存，也不调用模型。完整 7 阶段需要补充资料或模型，无法完成处会明确标注。';
+  const errAttrs = (id) => (view.newModalError && view.newModalErrorField === id
+    ? ' aria-invalid="true" aria-describedby="newFormError"'
+    : '');
   const fields = quick
-    ? `<div class="field"><label for="newCsv">本地 CSV（必填；第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="4" spellcheck="false" placeholder="粘贴本地 CSV（第一行表头，逗号或分号分隔）"></textarea></div>` +
-      `<div class="field"><label for="newQuestion">这组数据想了解什么（可选）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="可选：例如这组数据的学习时间与成绩分布"></textarea></div>`
-    : `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false" placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
-      `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false" placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
-      `<div class="field"><label for="newNotes">粘贴资料 / 笔记（可选）</label><textarea id="newNotes" rows="2" spellcheck="false" placeholder="可选：粘贴本地资料（仅在页面内存中，不上传）"></textarea></div>`;
+    ? `<div class="field"><label for="newCsv">本地 CSV（必填；第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="4" spellcheck="false"${errAttrs('newCsv')} placeholder="粘贴本地 CSV（第一行表头，逗号或分号分隔）"></textarea></div>` +
+      `<div class="field"><label for="newQuestion">这组数据想了解什么（可选）</label><textarea id="newQuestion" rows="2" spellcheck="false"${errAttrs('newQuestion')} placeholder="可选：例如这组数据的学习时间与成绩分布"></textarea></div>`
+    : `<div class="field"><label for="newQuestion">研究问题（必填）</label><textarea id="newQuestion" rows="2" spellcheck="false"${errAttrs('newQuestion')} placeholder="例如：影响高中生数学成绩的关键因素是什么？"></textarea></div>` +
+      `<div class="field"><label for="newCsv">粘贴 CSV（可选，第一行表头，逗号/分号分隔）</label><textarea id="newCsv" rows="3" spellcheck="false"${errAttrs('newCsv')} placeholder="可选：粘贴 CSV 做本地数据画像与描述统计"></textarea></div>` +
+      `<div class="field"><label for="newNotes">粘贴资料 / 笔记（可选）</label><textarea id="newNotes" rows="2" spellcheck="false"${errAttrs('newNotes')} placeholder="可选：粘贴本地资料（仅在页面内存中，不上传）"></textarea></div>`;
   const submitLabel = quick ? '生成基础画像（本地）' : '生成基础产物（本地）';
   const closeBtn = quick
     ? `<button type="button" class="modal-close" id="btnCloseNew" aria-label="关闭快速画像">${icon('close')}</button>`
@@ -3146,7 +3224,7 @@ function renderNewModal() {
     `<div class="modal-head"><h2 id="newTitle">${esc(title)}</h2>` +
     closeBtn + `</div>` +
     `<p class="modal-sub">${esc(subtitle)}</p>` +
-    (view.newModalError ? `<p class="form-error" role="alert">${esc(view.newModalError)}</p>` : '') +
+    (view.newModalError ? `<p class="form-error" id="newFormError" role="alert">${esc(view.newModalError)}</p>` : '') +
     fields + resultHTML +
     `<div class="modal-foot"><button type="button" class="btn primary" id="newSubmit">${esc(submitLabel)}</button><span class="spacer"></span><button type="button" class="btn ghost" id="newCancel">取消</button></div>` +
     `</div>`;
@@ -3193,6 +3271,7 @@ function submitNewResearch() {
   if (quick) {
     if (!csv) {
       view.newModalError = '请先粘贴本地 CSV（第一行表头，逗号或分号分隔）。';
+      view.newModalErrorField = 'newCsv';
       view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
@@ -3202,6 +3281,7 @@ function submitNewResearch() {
     const profile = profileFromCsv(csv, q || '本地 CSV 数据');
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalErrorField = 'newCsv';
       view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
@@ -3209,6 +3289,7 @@ function submitNewResearch() {
       return;
     }
     view.newModalError = null;
+    view.newModalErrorField = null;
     view.newModalResult = {
       question: q || '本地 CSV 数据',
       hasCsv: true,
@@ -3231,6 +3312,7 @@ function submitNewResearch() {
   }
   if (!q) {
     view.newModalError = '请输入研究问题（必填）。';
+    view.newModalErrorField = 'newQuestion';
     renderNewModal();
     restoreNewFields(rawQ, rawCsv, rawNotes);
     const el = $('#newQuestion');
@@ -3238,13 +3320,16 @@ function submitNewResearch() {
     return;
   }
   view.newModalError = null;
+  view.newModalErrorField = null;
   if (csv) {
     const profile = profileFromCsv(csv);
     if (!profile.ok) {
       view.newModalError = profile.error;
+      view.newModalErrorField = 'newCsv';
       view.newModalResult = null;
       renderNewModal();
       restoreNewFields(rawQ, rawCsv, rawNotes);
+      focusCsv();
       return;
     }
     view.newModalResult = {
@@ -3612,8 +3697,16 @@ function bindEvents() {
     if (e.target.id === 'newQuestion' || e.target.id === 'newCsv' || e.target.id === 'newNotes') {
       if (view.newModalError) {
         view.newModalError = null;
+        view.newModalErrorField = null;
         const errEl = $('#newModal .form-error');
         if (errEl) errEl.remove();
+        ['newQuestion', 'newCsv', 'newNotes'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.removeAttribute('aria-invalid');
+            el.removeAttribute('aria-describedby');
+          }
+        });
       }
     }
   });
@@ -3705,6 +3798,16 @@ function bindEvents() {
   });
   $('#btnSideClose').addEventListener('click', closeMobileDrawers);
   $('#scrim').addEventListener('click', closeMobileDrawers);
+  const skipLink = document.querySelector('.skip-link');
+  if (skipLink) {
+    skipLink.addEventListener('click', (e) => {
+      e.preventDefault();
+      const main = $('#stream');
+      if (main) {
+        try { main.focus({ preventScroll: true }); } catch { main.focus(); }
+      }
+    });
+  }
 
   window.addEventListener('resize', () => {
     const nowMobile = isMobile();

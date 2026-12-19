@@ -47,6 +47,8 @@
   button:disabled{cursor:not-allowed}
   :focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
   #gateTitle:focus{outline:2px solid var(--primary);outline-offset:2px;border-radius:4px}
+  .skip-link{position:fixed;left:8px;top:8px;z-index:300;transform:translateY(-200%);background:#fff;color:var(--primary);border:2px solid var(--primary);border-radius:8px;padding:8px 12px;font-size:12px;font-weight:700}
+  .skip-link:focus{transform:none;outline:2px solid var(--primary);outline-offset:2px}
   h1,h2,h3,h4,h5,p,ul,ol,dl,dd,dt{margin:0}
   ul,ol{padding:0;list-style:none}
   textarea{font-family:inherit}
