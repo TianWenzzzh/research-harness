@@ -18,6 +18,9 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+// T-26B 门控复验：工程 PR #80 head 2cb47aa 的 release 常量（后续按真实新值同步）
+const EXPECT_RELEASE_BYTES = 689761;
+const EXPECT_RELEASE_SHA = '965983ffba7980e7d29af21908fe82f8f9f7e9ad7a9cca6c74b348389c23ba8a';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
@@ -490,6 +493,7 @@ function evaluateAll(chromeRep) {
   const obs768 = { id: 'O-T26-01', name: '768-first-action-distance', provisionalThreshold: 1400, measured: v768?.states.gate?.gate?.firstActionDistance ?? null, status: 'provisional', note: '设计 T-26A 定稿口径未回前仅观察记录，不计入 checks/findings 门控' };
 
   const details = {
+    release: chromeRep.release || null,
     vps: vps.map((v) => ({ id: v.id, error: v.error })),
     welcome: vps.map((v) => ({ id: v.id, streamRect: v.states.initial?.welcome?.streamRect, streamScrollTop: v.states.initial?.welcome?.streamScrollTop, title: v.states.initial?.welcome?.title, entriesInStream: v.states.initial?.welcome?.entriesInStream, entriesGap: v.states.initial?.welcome?.entriesGap, entries: (v.states.initial?.welcome?.info || []).map((x) => ({ id: x.id, rect: x.rect, style: x.style })), boundary: v.states.initial?.welcome?.boundary, overlaps: v.states.initial?.welcome?.overlaps })),
     gate: vps.map((v) => ({ id: v.id, firstActionDistance: v.states.gate?.gate?.firstActionDistance ?? null, bar: v.states.gate?.gate?.bar || null, actionButtons: (v.states.gate?.gate?.actionButtons || []).slice(0, 3), formButtons: v.states.gate?.form?.start?.buttons || null, jump: v.states.gate?.jump || null, expand: v.states.gate?.expandState || null, gateToast: v.states.gate?.gateToast || null, exp: v.states.gate?.exp || null, expToast: v.states.gate?.expToast || null, expClose: v.states.gate?.expClose || null, wb: v.states.gate?.wb || null, wbSeq: v.states.gate?.wbSeq || null, wbClose: v.states.gate?.wbClose || null })),
@@ -504,6 +508,7 @@ function evaluateAll(chromeRep) {
 
 function buildFindings(checks, details) {
   const F = []; const add = (id, severity, title, files, repro, expected, actual, fix, test) => F.push({ id, severity, title, files, repro, expected, actual, suggestedFix: fix, suggestedTest: test });
+  if (!checks.releaseConstantMatches) add('F-T26-00', 'P1', 'release 常量与产物字节/SHA-256 不一致', ['tests/redteam/t26a-experience-selftest.mjs'], '读取 release/study-agent.html 与 EXPECT_RELEASE_BYTES/SHA 比较。', 'release 字节与 SHA-256 与门控 head 一致。', JSON.stringify(details.release || {}), '同步真实新 release 常量后复验。', 'T26.release-constant');
   if (!checks.welcome320x640InStreamOk) add('F-T26-01', 'P1', '320×640 首屏标题/双入口/边界句未完整进入 #stream 或需滚动', ['src/ui/styles.css (@media max-width:420px welcome 规则)', 'src/ui/app.js:905-925 (welcomeHTML)'], '320×640 初始页读取 #welcomeTitle/#welcomeEntries/#welcomeBoundary 相对 #stream 的 rect 与 scrollTop。', '标题、双入口、边界句完整在 #stream 可视区内且 scrollTop=0、不重叠、无横向溢出。', JSON.stringify((details.welcome || []).filter((x) => x.id === '320x640')), '为 320×640 增加高度媒体查询/紧凑间距，确保边界句在首屏 stream 内。', 'T26.welcome-320x640-in-stream');
   if (!checks.welcomeOtherViewportsOk) add('F-T26-02', 'P1', '320×720 或 ≥421 首屏标题/双入口/边界句回归', ['src/ui/styles.css (welcome 规则)'], '各视口读取标题/双入口/边界句 inStream 与 scrollTop。', '320×720 与 1440/1024/768 保持完整在 #stream 内、scrollTop=0、不重叠。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, title: x.title?.inStream, entries: x.entriesInStream, boundary: x.boundary?.inStream, scrollTop: x.streamScrollTop }))), '保持 T-25 规则不回退。', 'T26.welcome-other-viewports');
   if (!checks.welcomeT25EntriesSpecOk) add('F-T26-03', 'P1', 'T-25 双入口规格（padding 4px 12px / gap 8 / min-height 56 / 同宽 / 自然高度）回归', ['src/ui/styles.css (welcome-entries / welcome-entry-btn)'], '各视口读取 #welcomeEntries gap 与双入口 computed padding/min-height/inline-height/clientHeight/scrollHeight/宽度。', 'padding 4px 12px、gap 8px、min-height 56px、同宽、自然高度无裁切；320 宽 ≥260px。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, gap: x.entriesGap, entries: x.entries }))), '恢复 T-25 规格。', 'T26.welcome-t25-spec');
@@ -532,10 +537,11 @@ function buildFindings(checks, details) {
 const report = { ok: false, policy: 'P0/P1 failures exit 1; P2 recorded as findings and exit 0; 768 first-action is provisional observation only (not gating)', auditComplete: false, startedAt: new Date().toISOString(), release: null, browser: null, viewports: {}, checks: {}, failedChecks: [], findings: [], observations: [], details: {} };
 try {
   const relBuf = readFileSync(args.html); const relSha = sha256(relBuf);
-  report.release = { bytes: relBuf.length, sha256: relSha };
-  const chromeRep = await auditChrome();
+  const releaseOk = relBuf.length === EXPECT_RELEASE_BYTES && relSha === EXPECT_RELEASE_SHA;
+  report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: EXPECT_RELEASE_BYTES, expectSha: EXPECT_RELEASE_SHA, ok: releaseOk };
+  const chromeRep = await auditChrome(); chromeRep.release = report.release;
   report.browser = chromeRep.browser; report.viewports = chromeRep.viewports;
-  const ev = evaluateAll(chromeRep); const allChecks = ev.checks;
+  const ev = evaluateAll(chromeRep); const allChecks = { releaseConstantMatches: releaseOk, ...ev.checks };
   report.checks = allChecks; report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k); report.details = ev.details; report.observations = ev.observations;
   const raw = buildFindings(allChecks, ev.details); const rank = { P0: 0, P1: 1, P2: 2 };
   raw.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.id.localeCompare(b.id)); raw.forEach((f, i) => { f.id = `F-T26-${String(i + 1).padStart(2, '0')}`; });

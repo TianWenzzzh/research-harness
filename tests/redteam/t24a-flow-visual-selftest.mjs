@@ -18,8 +18,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 688768;
-const EXPECT_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
+const EXPECT_RELEASE_BYTES = 689761;
+const EXPECT_RELEASE_SHA = '965983ffba7980e7d29af21908fe82f8f9f7e9ad7a9cca6c74b348389c23ba8a';
 const EXPECT_MD_BYTES = 48791;
 const EXPECT_MD_SHA = '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254';
 // T-25C：T-25 文案规格（旧文案零残留；导出统一为「人工覆盖，不算系统通过（标记为 overridden，不记为已处理）」）

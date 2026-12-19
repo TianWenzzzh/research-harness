@@ -711,8 +711,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
 const T18B_BASELINE_SECTIONS1_9_SHA = '67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 688768;
-const T18B_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
+const T18B_RELEASE_BYTES = 689761;
+const T18B_RELEASE_SHA = '965983ffba7980e7d29af21908fe82f8f9f7e9ad7a9cca6c74b348389c23ba8a';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -2551,7 +2551,8 @@ try {
   check('C.wg104-320-welcome-first-screen-order-and-entry-visible', idle320.stream.scrollTop === 0 &&
     idle320.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
     // T-25 文案/规格：≤420 双入口 padding 4px 12px、gap 8px、min-height 56px、同宽、自然高度（无固定 height/无裁切）
-    idle320.cardPadding === '8px 12px' && idle320.titleSize === '16px' && idle320.leadSize === '13px' && idle320.boundarySize === '12px' &&
+    // T-26C：320×640 短视口（max-height:680）welcome 紧凑压缩为 padding 4px 12px / 标题 14px / 引导 12px / 边界 12px；320×720 与 ≥421 保持 T-25 值（由 t26a 覆盖）
+    idle320.cardPadding === '4px 12px' && idle320.titleSize === '14px' && idle320.leadSize === '12px' && idle320.boundarySize === '12px' &&
     idle320.cardTopInStream && idle320.titleInStream && idle320.leadInStream && idle320.quickBtn.inStream && idle320.loadBtn.inStream &&
     idle320.entries.columns.split(' ').length === 1 && idle320.entries.gap === '8px' &&
     idle320.quickBtn.minHeight === '56px' && idle320.loadBtn.minHeight === '56px' &&
@@ -2586,14 +2587,14 @@ try {
     const get = (sel, props) => { const el = document.querySelector(sel); const st = getComputedStyle(el); const o = {}; for (const p of props) o[p] = st[p]; return o; };
     return { rail: get('#gateRail', ['marginTop']), welcome: get('#welcomeCard', ['padding', 'marginTop']), lead: get('#welcomeLead', ['fontSize', 'lineHeight', 'marginBottom']), title: get('#welcomeTitle', ['fontSize', 'lineHeight', 'marginBottom']), boundary: get('#welcomeBoundary', ['fontSize', 'lineHeight']), mech: get('.welcome-mech', ['padding', 'fontSize', 'lineHeight']), mechHeading: get('#welcomeMechHeading', ['marginBottom']), entries: get('#welcomeEntries', ['gap', 'marginBottom']), streamInner: get('#streamInner', ['padding', 'gap']), anchor: get('.welcome-anchor', ['display', 'width', 'height', 'marginBottom']) };
   })()`);
-  // T-24B F-T24-03：≤420 紧凑间距（保留 rail 4px / streamInner gap 12px / 锚点 DOM 88×22 但 display:none）
-  check('T13.spacing-computed:320-idle-and-welcome-mech-dedup', spacing320Idle.rail.marginTop === '4px' && spacing320Idle.welcome.padding === '8px 12px' && spacing320Idle.welcome.marginTop === '0px' &&
-    spacing320Idle.title.marginBottom === '0px' && spacing320Idle.title.fontSize === '16px' && spacing320Idle.title.lineHeight === '19.2px' &&
-    spacing320Idle.lead.fontSize === '13px' && spacing320Idle.lead.lineHeight === '16.9px' && spacing320Idle.lead.marginBottom === '4px' &&
-    spacing320Idle.boundary.fontSize === '12px' && spacing320Idle.boundary.lineHeight === '15px' &&
-    spacing320Idle.mech.padding === '0px' && spacing320Idle.mech.fontSize === '12px' && spacing320Idle.mech.lineHeight === '15px' &&
-    spacing320Idle.mechHeading.marginBottom === '0px' && spacing320Idle.entries.gap === '8px' && spacing320Idle.entries.marginBottom === '4px' &&
-    spacing320Idle.streamInner.padding === '8px 12px 16px' && spacing320Idle.streamInner.gap === '12px' &&
+  // T-24B F-T24-03 + T-26C 320×640 短视口压缩：welcome padding 4px 12px / 标题 14px·15.4 / 引导 12px·13.8·marginBottom 0 / 边界 12px·13.2 / mech 12px·13.8 / entries marginBottom 0 / streamInner 0px 12px 16px（保留 rail 4px / streamInner gap 12px / 锚点 DOM 88×22 但 display:none）
+  check('T13.spacing-computed:320-idle-and-welcome-mech-dedup', spacing320Idle.rail.marginTop === '4px' && spacing320Idle.welcome.padding === '4px 12px' && spacing320Idle.welcome.marginTop === '0px' &&
+    spacing320Idle.title.marginBottom === '0px' && spacing320Idle.title.fontSize === '14px' && spacing320Idle.title.lineHeight === '15.4px' &&
+    spacing320Idle.lead.fontSize === '12px' && spacing320Idle.lead.lineHeight === '13.8px' && spacing320Idle.lead.marginBottom === '0px' &&
+    spacing320Idle.boundary.fontSize === '12px' && spacing320Idle.boundary.lineHeight === '13.2px' &&
+    spacing320Idle.mech.padding === '0px' && spacing320Idle.mech.fontSize === '12px' && spacing320Idle.mech.lineHeight === '13.8px' &&
+    spacing320Idle.mechHeading.marginBottom === '0px' && spacing320Idle.entries.gap === '8px' && spacing320Idle.entries.marginBottom === '0px' &&
+    spacing320Idle.streamInner.padding === '0px 12px 16px' && spacing320Idle.streamInner.gap === '12px' &&
     spacing320Idle.anchor.display === 'none' && spacing320Idle.anchor.width === '88px' && spacing320Idle.anchor.height === '22px' && spacing320Idle.anchor.marginBottom === '0px',
     spacing320Idle);
   const composer320 = await evaluate(`(${composerScanFn.toString()})()`);

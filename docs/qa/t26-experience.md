@@ -4,7 +4,8 @@
 > 口径：**内部自动化走查（非真人测试；非真实读屏器 NVDA/VoiceOver/JAWS/TalkBack 人工走查；非真实语音播报实测）**；不构成「读屏器验收通过」「无障碍合规」或「用户可用」证明。  
 > 基线：main **`74ca1d1`**（T-25B/T-25C 已并入）；release `release/study-agent.html` **688,768 B / SHA-256 `fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b`**。  
 > 分支：`test/t-26b-experience-baseline`（基于 `74ca1d1`）；本轮仅新增 `tests/redteam/t26a-experience-selftest.mjs` 与本文档；**未改产品代码、`scripts/`、`release/`、`design/`、`tests/unit/`、既有红队脚本**。  
-> 状态：**基线完成（预期红）**；P0/P1 失败退出码 1；P2 记为 findings 可退出 0；768 首动作在设计 T-26A 定稿前仅作 **≤1,400px 观察记录**，不写成硬门控。  
+> 状态：**基线完成（预期红）→ 门控复验完成（PR #80 head `2cb47aa`，中间态）**；P0/P1 失败退出码 1；P2 记为 findings 可退出 0；768 首动作在设计 T-26A 定稿前仅作 **≤1,400px 观察记录**，不写成硬门控。  
+> 门控复验摘要：**P0/P1 关闭**（t26a 22/23、exit 0）；P2×2 开放（`:active` 无独立反馈；320×640 边界句 `scrollHeight 59 > clientHeight 57` 导致 g1 385/386）；详见 §7。  
 > 口径：**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；Edge 仅负责人本机记录，团队环境未运行 Edge。
 
 ## 1. 环境
@@ -136,7 +137,69 @@ observations [ { id: "O-T26-01", name: "768-first-action-distance", provisionalT
 - `.mjs` 不参与 `npm test`（`node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"`）；CI 仍为 Node 全绿 + `scripts/check.mjs` + `scripts/privacy_scan.mjs`（基线 153 文件 + 新增 `t26a-experience-selftest.mjs` 与本文档 = **155 文件、0 命中**）。
 - 基线预期红（P1×3、P2×1、观察 1）为设计内结果；工程 T-26B head 出来后做**增量门控复验**：只重跑 `t26a` 及受影响脚本，不同全量重复无关脚本；新 release 哈希在复验时同步真实新值。
 
-## 7. 限制
+## 7. T-26B 门控复验（PR #80 head `2cb47aa`，设计 T-26A 追加前的中间态）
+
+> **阶段说明**：本段是**设计 P0/P1 定稿追加前的中间态**门控复验；工程 PR #80（`fix/t-26c-visual-refine`）先收敛了 3 个 P1 与 768 临时低风险项，768 首动作 260px 仅为 **provisional 观察值**，不写成最终设计口径；之后仍需等工程按设计定稿追加后再做最终复验。
+
+- 被测：PR #80 head **`2cb47aaa2668158acae772252a21aa8ae711d251`**；release **689,761 B / `965983ffba7980e7d29af21908fe82f8f9f7e9ad7a9cca6c74b348389c23ba8a`**；`node scripts/build.mjs` 重建逐字节一致（`BUILD_IDENTICAL`）。
+- 红队分支：`test/t-26b-experience-gate`（基于 `2cb47aa`，携带基线提交 + 本次同步）；仅改 `tests/redteam/`、`docs/qa/`；未改产品代码。
+- 同步内容：`t26a` 增加 release 常量（689761 / `965983…ba8a`）；`t24a/g1/t19c/t20b/t21a/t22a` 同步 release 常量到真实新值；`g1` 同步 320×640 短视口新真实值（welcome padding `4px 12px`、标题 14px、引导 12px、边界 12px、streamInner `0px 12px 16px` 等）；`t21a` 同步 ≤420 闸门列标题 h2 为 13px（≥421 保持 14px）。**未删改/弱化任何断言。**
+
+### 7.1 门控结果（增量）
+
+```text
+$ node tests/redteam/t26a-experience-selftest.mjs --report private/t26a/report.json
+EXIT:0
+checksPassed 22/23
+failedChecks ["activeFeedbackOk"]
+gating { openP0: 0, openP1: 0, openP2: 1, openP0P1: 0 }
+observations [ { id: "O-T26-01", name: "768-first-action-distance", provisionalThreshold: 1400, measured: 260, status: "provisional" } ]
+findings [ { id: "F-T26-01", severity: "P2", title: "active 按下态无独立反馈" } ]
+```
+
+| 项 | 基线 `74ca1d1` | 门控 `2cb47aa` | 结论 |
+|---|---|---|---|
+| 320×640 边界句 | `477.7–542.7`，超出 stream 底 47.9px，`inStream=false` | `432.64–490.39`，stream 底 `494.81`，**余量 4.42px**，`inStream=true`，`scrollTop=0` | **P1 关闭**（F-T26-01） |
+| 320 首动作 | 1274px（320×720/640） | **1232px**（320×720/640），≤1,240 | **P1 关闭**（F-T26-02） |
+| 对比度 ≥5.0 | 4.93:1「等待人工处理」，5 视口各 1 违规 | **0 违规**；全局最低 **5.19:1**（「审稿」）；禁用主按钮 **5.23:1**（`#596272` on `#e9edf3`） | **P1 关闭**（F-T26-03） |
+| 768 首动作 | 1959px | **260px**（provisional，不门控） | 观察记录 O-T26-01；**非最终口径** |
+| 320 按钮 | 40/40px；桌面/768 28/28px | 40/40px；桌面/768 28/28px | 保持 |
+| 四/五视口溢出·裁切·重叠·字号·错误·外链 | 0 / 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 0 / 0 | 0 回归 |
+| `:active` 独立反馈 | 无（active=hover） | 仍无（active=hover `rgb(239,246,255)`） | **P2 仍开放** |
+
+- 其余 `t26a` 检查全部通过：320×720 与 ≥421 首屏 inStream/scrollTop0；T-25 双入口规格（≤420 与 ≥421）；focus-visible 环（6 目标）；hover；reduced-motion（每视口 286 元素 0 transition/animation、0 运行动画）；Toast 避让（快速画像/闸门/导出重叠 0）；错误 aria 恢复；弹窗焦点返回（`#btnQuickProfile`/`#btnRun`/`#btnWbToggle`）；工作台方向键/roving；去处理定位（`stickyH+8`）；长问题/长主张/宽表/折叠；标题层级；CTA。
+
+### 7.2 回归结果
+
+| 脚本/检查 | 结果 |
+|---|---|
+| `t24a-flow-visual-selftest.mjs` | **37/37、findings 0、exit 0** |
+| `t19c-internal-selftest.mjs` | **12/12、exit 0** |
+| `t20b-visual-selftest.mjs` | **4/4、exit 0** |
+| `t21a-a11y-export-selftest.mjs` | **52/52（23 node + 28 chrome + release）、exit 0** |
+| `t22a-screenreader-semantics-selftest.mjs` | **48/48、exit 0** |
+| `g1-ui-chrome.redteam.mjs` | **385/386、exit 1**（唯一失败 `C.wg104-320-welcome-first-screen-order-and-entry-visible`：`boundaryTruncated`，见 F-T26-02；**未改/弱化该断言**） |
+| Node | **255/255** |
+| smoke | **69/69** |
+| check / privacy | 本红队分支 **156 文件 0 命中**（工程 head 2cb47aa 单独 **154 文件 0 命中**；+ `t26a` 与本文档 = 156） |
+| build | 重建一致：689,761 B / `965983…ba8a` |
+
+### 7.3 门控 findings（P0/P1 与 P2 分开）
+
+- **P0：0；P1：0 开放**（基线 3 个 P1 均已关闭并有上表实测证据）。
+- **P2-1（沿用基线 F-T26-04 → 现 F-T26-01）· `:active` 按下态无独立反馈**
+  - 位置：`src/ui/styles.css:88-101`（`.btn` 仍只有 `:hover`，无 `:active` 规则）。
+  - 实际：5 视口 base `rgb(255,255,255)` → hover `rgb(239,246,255)` → active 仍 `rgb(239,246,255)`。
+  - 建议：增加独立 `:active` 视觉反馈（并遵守 reduced-motion）；建议测试 `T26.active-feedback`。
+- **P2-2（新发现）· 320×640 边界句内部 `scrollHeight 59 > clientHeight 57`（+2px），导致 g1 严格裁切代理失败**
+  - 位置：`src/ui/styles.css:1053`（`@media (max-width:420px) and (max-height:680px)` 的 `.welcome-boundary{line-height:1.1;margin-top:0;padding-top:4px}`）。
+  - 复现：320×640 加载页面，读取 `#welcomeBoundary` 的 `scrollWidth/scrollHeight/clientHeight` 与 rect。
+  - 期望：边界句在 `#stream` 内且无内部溢出/裁切代理失败（g1 386/386）。
+  - 实际：边界句 rect `432.64–490.39`、在 stream `148.38–494.81` 内（余量 4.42px）、`scrollWidth=270=clientWidth`，但 **`scrollHeight=59`、`clientHeight=57`（+2px，行高 1.1 取整）**；`overflow` 为 `visible`，文字未被实际裁切、视觉可读；g1 `C.wg104` 的 `boundaryTruncated` 代理判定为 true → g1 **385/386**。另在未隐藏滚动条（宽度 -15px 换行增加）下边界句底部会到 ~515，超出 stream 底 ~20px（真机桌面窄窗需注意；移动端 overlay scrollbar 影响较小）。
+  - 建议：短视口边界句 `line-height` 调至 ≥1.15（或增加 `padding-bottom`/减少上方间距 2–4px）以消除内部 scrollHeight 溢出并给滚动条留余量；建议测试 `T26.welcome-320x640-boundary-no-internal-overflow`。
+  - 说明：本项按 P2 记录（视觉未裁切、边界句仍 inStream 余量 4.42px），但 g1 严格断言未弱化、保持红；需工程修复后最终复验转绿。
+
+## 8. 限制
 
 - 内部自动化断言与真实 Chrome 检查；非真人、非真实读屏器（NVDA/VoiceOver/JAWS/TalkBack）人工走查，不构成无障碍合规或用户可用证明。
 - 仅 Chrome 157.0.8103.38（Linux 容器）；未覆盖 Edge/Firefox/Safari、真实移动设备/触屏手势、高对比度/强制色、屏幕放大、语音控制；团队环境未运行 Edge（仅负责人本机记录）。
