@@ -99,3 +99,91 @@ $ node scripts/privacy_scan.mjs
 - **T-23B 需同步的相邻断言**：(a) 添加 skip link 后初始 Tab 序列首站变为 skip link，需同步 `t21a`/`t22a` 初始焦点断言（不弱化，保留原控件可达）；(b) 草稿标题降级会改变导出 Markdown 字节/哈希，需同步 `g1`/`t19c`/`t21a`/`t22a` 的导出哈希与 release 常量；(c) `aria-valuetext`/`aria-describedby` 变更后确认 `g1` 的 386 项与 `t20b` 4 视口断言不回归。
 - **数据与口径**：图表数据要点校验基于固定时钟内置演示的真实分析产物（correlations/group means/n，UCI 395 行）；不编造数值；快速画像 CSV 仅用真实 UCI `student-mat.csv`；结构化 5 秒/60 秒/T0-T1 保持 0/0；**G1 Gate 仍未签核**。
 - **Edge**：负责人本机 Windows Edge 158 当前 main 实测 smoke 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非团队环境；团队环境未运行 Edge。
+
+## 6. T-23C 独立复验（PR #69 head `b3d1ec1` · 12 项 P2 + 暂停 toast 观察项全部关闭 verified；`t22a` 48/48）
+
+> 日期：2026-12-19  
+> 对象：PR #69 `fix/t-23b-p2-cleanup` head **`b3d1ec146ec4082c64f54f5a90f29063bfda62b0`**（父 `9a9eaf7`，即 T-23A 已合并 main）；release **686,024 bytes / SHA-256 `e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c`**（`node scripts/build.mjs --out /tmp/t23c-rebuild.html` 重建一致）。  
+> 红队分支：`test/t-23c-p2-reverify`（基于 `b3d1ec1`；相对 `b3d1ec1` 仅改 `tests/redteam/` 与 `docs/qa/`，产品代码 0 改动；最终 head 见共享目录 `expected-head.txt`）。  
+> 口径：**内部自动化语义走查（非真人测试；非 NVDA/VoiceOver/JAWS 人工走查；非真实语音播报实测）**；不是「读屏器验收通过」/「无障碍合规」/「用户可用」；**G1 Gate 仍未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+### 6.1 T-23B 修复只读核对（`git diff 9a9eaf7..b3d1ec1`）
+
+- `src/ui/template.html`：body 开头新增 `<a class="skip-link" href="#stream">跳到主内容</a>`；`#progressText` 加 `aria-live="polite" aria-atomic="true"`；`#gateRail` 与 `#gateTitle + .role` 加 `aria-describedby="gateTechDesc"` 并新增 sr-only `#gateTechDesc`；`<main id="stream" tabindex="-1">`；新增 sr-only `#pauseReason`/`#stepReason`；`#wbResizer` 初始 `aria-valuetext="348 像素"`。
+- `src/ui/styles.css`：`.skip-link` 聚焦可见（`:focus{transform:none;outline:2px solid}`）。
+- `src/ui/app.js`：skip link 点击 preventDefault 并 focus `#stream`；`renderProgress` 清空 ready/done/failed/idle 的 `#gateAnnouncement`；分析卡/快速画像两表加 `aria-label` + `th scope="col"`；`claimAriaLabel`/可见摘要 `claimSummaryText` 截断至 64 字；finding-head 状态标签去重（`findingHeadStatusLabel`）；`renderComposer` 为禁用暂停/单步设置 `aria-describedby` 与 sr-only 原因；`applyWbWidth` 同步 `aria-valuetext="${width} 像素"`；`focusGateEntry`/`loadBuiltInDemo` 调用 `hideToast()` 清理暂停 toast 与定时器；快速画像错误节点 `id="newFormError"`、输入框 `aria-invalid="true"` + `aria-describedby="newFormError"`、`newModalErrorField` 定位并聚焦、输入修正/成功后清除。
+- `src/harness/dossier-content.js`：两幅 SVG `<desc>` 补真实关键数据（最高/最低 r、最高/最低组均值、G3 均值、n）。
+- `src/harness/export.js`：`demoteDraftMarkdown` 将草稿标题整体 +2 级并加「草稿 · 」前缀；`chartDataTableLines` 在 Markdown 图表章节插入真实数据表（相关/分组均值）。
+- `src/ui/quick-profile.js`：快速画像增强区新增两幅等价数据表（字段均值/字段覆盖，含 caption + aria-label + th scope）。
+- `tests/unit/t23b-p2-cleanup.test.js` 新增 111 行；`scripts/release_smoke.mjs` 新增 2 项（61→63）；release 676,635→686,024 B。
+
+### 6.2 13 项关闭证据（T-23C 独立实测，Chrome 157.0.8103.38 / Node v22.23.4，4 视口）
+
+| # | 项 | 状态 | 独立实测证据（`b3d1ec1`） |
+|---|---|---|---|
+| 1 | F-T22-01（原 08）`#gateAnnouncement` 残留 | **关闭 verified** | `liveGateAnnouncementNotStale` PASS；可定稿与 afterExport `#gateAnnouncement` 均为 `""`（不再残留「审稿拦下 3 处…」）。 |
+| 2 | F-T22-02（原 09）`#progressText` live | **关闭 verified** | `liveProgressTextIsLive` PASS；`#progressText` `aria-live="polite" aria-atomic="true"`，初始「0 / 7 完成」→ 闸门「6 / 7 完成 · 等待人工闸门」→ 可定稿「6 / 7 完成」，三段文本变化且不与 `#statusChip` 同句。 |
+| 3 | F-T22-03（原 10）表格语义 | **关闭 verified** | `tablesCaptionAndScope` PASS；`tableBad=[]`、`tableStructureOk=true`：快速画像两表/等价数据表、gate 分析卡表均有 aria-label/caption 且 th `scope="col"`；导出证据来源表 `aria-label="证据来源表"` + `scope="col"` 保持。 |
+| 4 | F-T22-04（原 11）图表数据要点/表 | **关闭 verified** | `chartAltHasDataPointsOrTable`、`mdChartsHaveDataTable` PASS；SVG desc 含真实数据（最高 G2 r = 0.905、最低 age r = -0.162、G3 均值 = 10.42、n = 395；分组均值最高/最低），`chartBad=[]`；Markdown 两图表章节均 `hasTable=true`、`hasDataPoints=true`、`statBad=[]`、`tableHasReal=true`；快速画像新增字段均值/字段覆盖等价数据表；真实值校验通过（无编造）。 |
+| 5 | F-T22-05（原 12）skip link | **关闭 verified** | `skipLinkPresent` PASS；`.skip-link`「跳到主内容」`href="#stream"`；4 视口首站 Tab 聚焦可见（outline solid 2px），Enter 后 `activeElement=<main id="stream">`（`inMain=true`）；第二站仍为 `#btnNew`（桌面）/`#btnMobileAgents`（窄屏）。 |
+| 6 | F-T22-06（原 13）表单错误关联 | **关闭 verified** | `formErrorsLinked` PASS；空提交与无数据行 CSV 提交均：`#newFormError` `role=alert`、`#newCsv aria-invalid="true" aria-describedby="newFormError"`、`activeElement=#newCsv`；填真实 CSV 成功后错误节点与 aria-invalid/describedby 清除（`cleared.errorExists=false`、`resultExists=true`）。 |
+| 7 | F-T22-07（原 14）`aria-description` 兼容 | **关闭 verified** | `ariaDescriptionNotReliedOn` PASS；`#gateRail` 与 `#gateTitle + .role` 均 `aria-describedby="gateTechDesc"` 指向 sr-only 节点（`descSrOnly=true`，文本含 HUMAN_GATE/人工闸门/审稿/定稿/阻断）；`aria-description` 保留作渐进增强。 |
+| 8 | F-T22-08（原 15）resizer `aria-valuetext` | **关闭 verified** | `resizerSemanticsAndKeys` PASS；`aria-valuetext` 随 `aria-valuenow`/宽度同步：base「348 像素」、ArrowLeft「332 像素」、Home「300 像素」、End「560 像素」、Enter「348 像素」、拖动 -40px「388 像素」、双击重置「348 像素」，宽度与 valuenow 一致。 |
+| 9 | F-T22-09（原 16）禁用原因 | **关闭 verified** | `disabledControlsExposeReason` PASS；4 视口 × 初始暂停/可定稿暂停/可定稿单步共 12 个 must 控件均 `aria-describedby` 指向 sr-only `#pauseReason`/`#stepReason`（`descSrOnly=true`、原因文本非空），不只靠 title/disabled。 |
+| 10 | F-T22-10（原 17）Markdown 草稿标题 | **关闭 verified** | `mdSingleH1`、`mdNoDuplicateHeadings`、`mdDraftEmbeddedAsH1`、`mdHeadingNoDownwardSkip` PASS；h1=1；草稿标题降级为 h3（`draftHeadingLevels=[3]`、前缀「草稿 · 」），无重复标题、无向下跳级；草稿内容保留（「研究备忘…」「主张台账」、`draftClaimIds=12`）。导出哈希已同步：dossier 48,792 B / `ae605b8e…5cea6`、bundle 317,644 B / `05571bf1…fd3be`、`art-dossier-v1` `fnv1a64:fbab2020f58f1630`、§1–9 归一化 `6ff7ada8…438d`。 |
+| 11 | F-T22-11（原 18）主张名称过长 | **关闭 verified** | `a11yClaimNamesConcise` PASS；`claimBad=[]`；最长 aria-label 105 字（≤160），含 claim ID、简短摘要、状态与三类计数；选中主张详情 `.dc-text` 保留完整文本；重名控件 0（`a11ySameNameControlsDistinguishable` 保持 PASS）。 |
+| 12 | F-T22-12（原 19）finding-head 重复「阻断」 | **关闭 verified** | `a11yFindingHeadNameNoDuplicateSeverity` PASS；`findingHeadBad=[]`；5 条标签例「阻断 · 过度推断 · 待处理 · clm-011 · fnd-003」（「阻断」仅 1 次，保留严重级别/状态/claimId/findingId）。 |
+| 13 | 观察项：暂停 toast 残留 | **关闭 verified** | `liveStatusChipAccurate` PASS；`staleToasts=[]`；暂停后继续运行时 resumeToast 已隐藏/清理，进入闸门后 gateToast 不再显示「已暂停…」；`hideToast()` 已在继续/进入闸门/加载演示时调用。 |
+
+### 6.3 红队脚本同步（不删改/不弱化断言）
+
+- `tests/redteam/t22a-screenreader-semantics-selftest.mjs`：仅更新 release 常量 `686024 / e6fee7ae…5a8c`；48 项断言不变；**48/48、findings 0、gating `{openP0:0,openP1:0,openP2:0,openP0P1:0}`、退出码 0**。
+- `tests/redteam/g1-ui-chrome.redteam.mjs`：release 常量、固定时钟导出哈希/`art-dossier-v1` 哈希/§1–9 归一化哈希同步为新值；5 个初始 Tab 序列检查（1440 桌面、640/320 移动、1023 断点、1024 断点）同步为「首站 skip link（`A.skip-link[href="#stream"]`、可见、outline solid 2px）→ 第二站原首屏控件（`#btnNew` / `#btnMobileAgents`）」，原控件断言保留并前移一位；**386 项保持、386/386**。
+- `tests/redteam/t19c-internal-selftest.mjs`：release/导出哈希同步；快速画像 `.stat-table-wrap` 断言 2→4（两原表 + 两新增等价数据表），要求 4 个均 `tabindex=0`/`role=region`/含「横向滚动」/可聚焦/`overflow-x:auto`/fits，且新增两个 aria-label 分别含「字段均值等价数据表」「字段覆盖等价数据表」；**12/12**。
+- `tests/redteam/t20b-visual-selftest.mjs`：release 常量同步；快速画像 wraps 断言 2→4 并校验两新增等价数据表 aria-label；**4/4**。
+- `tests/redteam/t21a-a11y-export-selftest.mjs`：release/导出哈希同步；初始焦点序列断言加强为「首站 skip link 可见有焦点环 → 第二站 `#btnNew`（桌面）/`#btnMobileAgents`（窄屏）」，并保留原 `btnQuickProfile`/`btnLoadDemo`/`questionInput`/`btnRun` 可达断言；**52/52（23/23 + 28/28）**。
+
+### 6.4 复跑实际输出（`b3d1ec1`）
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c  release/study-agent.html
+686024 release/study-agent.html
+
+$ node scripts/build.mjs --out /tmp/t23c-rebuild.html
+{ "ok": true, "bytes": 686024, "sha256": "e6fee7ae…5a8c", ... }
+
+$ node tests/redteam/t22a-screenreader-semantics-selftest.mjs --report private/t22a/report.json
+T22A_EXIT:0
+{ "ok": true, "auditComplete": true, "checksPassed": "48/48", "failedChecks": [],
+  "gating": { "policy": "only P0/P1 failures exit 1; P2 recorded as findings", "openP0": 0, "openP1": 0, "openP2": 0, "openP0P1": 0 },
+  "findings": [] }
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }
+
+$ node tests/redteam/t19c-internal-selftest.mjs
+{ "ok": true, "nodeOk": true, "total": 12, "failed": 0 }
+
+$ node tests/redteam/t20b-visual-selftest.mjs
+{ "ok": true, "release": { "bytes": 686024, "ok": true }, "total": 4, "failed": 0 }
+
+$ node tests/redteam/t21a-a11y-export-selftest.mjs
+{ "ok": true, "nodeChecksPassed": "23/23", "chromeChecksPassed": "28/28", "failedChecks": [], "findings": [] }
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 239  # pass 239  # fail 0
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 63, "passed": 63, "failed": 0 } }
+
+$ node scripts/check.mjs        # ok true, filesScanned 146, privacyFindings 0
+$ node scripts/privacy_scan.mjs # ok true, filesScanned 146, findings []
+```
+
+### 6.5 最终结论与边界
+
+- **Findings：P0 = 0 / P1 = 0 / P2 开放 = 0**；T-22 剩余 12 项 P2 + 暂停 toast 观察项全部关闭（verified）；`t22a` 由 T-23A 基线 32/48 提升为 **48/48、failedChecks=[]、findings=[]、退出码 0**。
+- **无回归**：g1 386/386、t19c 12/12、t20b 4/4、t21a 52/52、Node 239/239、smoke 63/63、check/privacy 146 文件 0 命中；skip link 聚焦/跳转、导出单一 h1、图表真实数据表、resizer `aria-valuetext`、快速画像错误关联、toast 清理均独立实测；4 视口焦点/视觉（溢出/裁切/字号/对比度/焦点环/焦点陷阱/Esc/F1/320 抽屉/reduced-motion）无回归。
+- **Edge**：**负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge**（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
+- **口径**：本报告为**内部自动化语义走查（非真人测试）**；未做读屏器/真人验收；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。

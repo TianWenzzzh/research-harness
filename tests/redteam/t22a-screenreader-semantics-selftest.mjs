@@ -19,8 +19,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 676635;
-const EXPECT_RELEASE_SHA = '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8';
+const EXPECT_RELEASE_BYTES = 686024;
+const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
