@@ -20,8 +20,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 688768;
-const EXPECT_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
+const EXPECT_RELEASE_BYTES = 690692;
+const EXPECT_RELEASE_SHA = 'acc39e9a82fc5f826b4c77c0773a3c950a2b5c59d9524d924d9144d4ac3a6b40';
 const EXPECT_DOSSIER_BYTES = 48791;
 const EXPECT_DOSSIER_SHA = '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254';
 const EXPECT_BUNDLE_BYTES = 317644;
@@ -1031,7 +1031,9 @@ function evaluateChrome(rep) {
   checks.a11yRegionNamesConcise = deepVps.length === 2 && deepVps.every((v) => (v.states.gate?.ax?.longRegions || []).length === 0);
   checks.a11yHeadingFontSizesUnchanged = four && vps.every((v) => {
     const d = v.states.gate?.a11yDetails; if (!d) return false;
-    return d.fonts.routeTitle === 16 && d.fonts.planQ === 16 && d.fonts.evMiniH3 === 13 && d.fonts.gateColH2 === 14 && d.fonts.legendH3 === 13 &&
+    // T-26C：≤420 闸门列标题 h2 压缩为 13px（1440/1366/640 保持 14px）；其余标题字号与标签不变
+    const expectedGateColH2 = parseInt(v.id, 10) <= 420 ? 13 : 14;
+    return d.fonts.routeTitle === 16 && d.fonts.planQ === 16 && d.fonts.evMiniH3 === 13 && d.fonts.gateColH2 === expectedGateColH2 && d.fonts.legendH3 === 13 &&
       d.tags.routeTitle === 'H2' && d.tags.planQ === 'H2' && d.tags.evMini === 'H3';
   });
   checks.a11yGateRegionDescribedBy = four && vps.every((v) => {
