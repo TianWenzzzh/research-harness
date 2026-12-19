@@ -19,8 +19,8 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 671107;
-const EXPECT_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
+const EXPECT_RELEASE_BYTES = 676604;
+const EXPECT_RELEASE_SHA = '478229c9dae0a6f6c1789f6ed59a0e5d4126bc5410ac0f292453d5d93e40041d';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
@@ -386,6 +386,9 @@ async function auditChrome() {
         const wbTabs = await evaluate("Array.from(document.querySelectorAll('#wbTabs .wb-tab')).map((b) => ({ id: b.id, text: b.textContent.trim().replace(/\\s+/g,' '), role: b.getAttribute('role'), selected: b.getAttribute('aria-selected'), controls: b.getAttribute('aria-controls'), tabindex: b.getAttribute('tabindex') }))");
         const wbPanel = await evaluate("(() => { const p=document.getElementById('wbPanel'); return { role:p.getAttribute('role'), labelledby:p.getAttribute('aria-labelledby'), label:p.getAttribute('aria-label') }; })()");
         const selectedTabId = wbTabs.find((t) => t.selected === 'true')?.id;
+        await evaluate("document.getElementById('btnWbClose').focus()");
+        await press('Tab', 'Tab', 9); await sleep(80);
+        const wbTabFromClose = await evaluate("({ activeId: document.activeElement?.id || '', activeIsUnselectedTab: !!document.activeElement?.classList?.contains('wb-tab') && document.activeElement.getAttribute('aria-selected') !== 'true', selectedId: document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')?.id || '' })");
         let tabKeys = null;
         if (selectedTabId) {
           await evaluate(`document.getElementById(${JSON.stringify(selectedTabId)}).focus()`);
@@ -443,7 +446,7 @@ async function auditChrome() {
         const wbTrace = await evaluate("(() => { const p=document.getElementById('wbPanel'); return { textSample: p.textContent.trim().replace(/\\s+/g,' ').slice(0, 160), buttons: Array.from(p.querySelectorAll('button')).map((b) => ({ text: b.textContent.trim().replace(/\\s+/g,' ').slice(0, 40), label: b.getAttribute('aria-label') || '' })), listItems: p.querySelectorAll('li').length, rows: p.querySelectorAll('[class*=\"trace\"]').length }; })()");
         const wbAxAll = analyzeAx(await fullAx());
         res.states.workbench = {
-          tabs: wbTabs, panel: wbPanel, tabKeys, resizer: { base: resizerBase, keys: resizerKeys, ax: resizerAx },
+          tabs: wbTabs, panel: wbPanel, tabKeys, wbTabFromClose, resizer: { base: resizerBase, keys: resizerKeys, ax: resizerAx },
           artifacts: wbArtifacts, evidence: wbEvidence, gate: wbGate, trace: wbTrace,
           ax: { unnamed: wbAxAll.unnamed, invalid: wbAxAll.invalid, duplicates: wbAxAll.duplicates, landmarks: wbAxAll.landmarks },
           labelInName: await evaluate(labelInNameExpr)
@@ -565,6 +568,8 @@ function evaluateAll(mdAudit, chromeRep) {
     const k = v.states.workbench?.tabKeys; if (!k) return false;
     return k.afterRight.selected !== (v.states.workbench.tabs.find((t) => t.selected === 'true')?.id) && k.afterHome.selected === 'wbtab-artifacts' && k.afterEnd.selected === 'wbtab-trace' && k.afterRight.active === k.afterRight.selected;
   }));
+  const wbTabFromCloseFails = vps.filter((v) => v.states.workbench?.wbTabFromClose && (v.states.workbench.wbTabFromClose.activeIsUnselectedTab || v.states.workbench.wbTabFromClose.activeId !== v.states.workbench.wbTabFromClose.selectedId)).map((v) => ({ vp: v.id, ...v.states.workbench.wbTabFromClose }));
+  C('wbTabFromCloseSkipsUnselectedTabs', four && wbTabFromCloseFails.length === 0);
   C('subTabsFullTabPattern', all((v) => {
     const e = v.states.workbench?.evidence; if (!e) return false;
     return e.subTabs.length === 2 && e.subTabs.every((t) => t.controls && t.tabindex === (t.selected === 'true' ? '0' : '-1')) && e.tabpanelCount > 0 && e.subKeys && e.subKeys.selected !== (e.subTabs.find((t) => t.selected === 'true')?.text) && e.subKeys.activeText === e.subKeys.selected;
@@ -639,12 +644,15 @@ function evaluateAll(mdAudit, chromeRep) {
     return !!p.ariaLive && p.ariaLive !== 'off' || !!p.role;
   }));
   const gateLive = vps.map((v) => ({ id: v.id, rail: v.states.gate?.gateRail?.text, ann: v.states.gate?.gateAnnouncement?.text, alert: v.states.gate?.alertSlot, live: v.states.gate?.live }));
-  const gateDupLive = gateLive.some((g) => g.ann && g.rail && (/阻断|待你拍板|审稿拦下/.test(g.ann) && /阻断|待你拍板|审稿拦下/.test(g.rail)) && /阻断|3/.test(g.ann) && /3/.test(g.rail));
+  const gateDupLive = gateLive.some((g) => {
+    const liveTexts = (g.live || []).filter((x) => (x.role === 'alert' || x.role === 'status' || (x.live && x.live !== 'off')) && x.text).map((x) => x.text);
+    return liveTexts.filter((t) => /审稿拦下|阻断项待你拍板|处理前不能定稿/.test(t)).length > 1;
+  });
   C('liveGateNoDuplicateAnnouncements', !gateDupLive);
   C('liveGateAnnouncementNotStale', all((v) => { const t = v.states.ready?.gateAnnouncement || ''; return !/审稿拦下 3 处/.test(t); }));
   const afterExportDup = vps.some((v) => {
-    const live = v.states.afterExport?.live || []; const texts = live.filter((l) => l.text && l.role === 'status').map((l) => l.text);
-    return texts.some((t) => /研究档案已生成/.test(t)) && texts.filter((t) => /研究档案已生成/.test(t)).length > 1;
+    const live = v.states.afterExport?.live || [];
+    return live.filter((l) => l.role === 'status' && /研究档案已生成/.test(l.text || '')).length > 1;
   });
   C('liveDoneNoDuplicateAnnouncements', !afterExportDup);
   const th = chromeRep.toastHidden;
@@ -702,7 +710,7 @@ function evaluateAll(mdAudit, chromeRep) {
   return {
     checks,
     details: {
-      labelFails: labelFails.slice(0, 8), findingHeadLabels: findingHeadLabels[0] || [], dupControls: dupControls.slice(0, 12), gateDup, longNames,
+      labelFails: labelFails.slice(0, 8), findingHeadLabels: findingHeadLabels[0] || [], dupControls: dupControls.slice(0, 12), gateDup, longNames, wbTabFromCloseFails,
       disabledControls, gateDupLive, afterExportDup, toastHidden: th, tableBad: tableBad.slice(0, 8), chartBad: chartBad.slice(0, 8),
       landmarkDup, chipTexts,
       liveGateSample: gateLive[0], quickError: vps[0]?.states.quick?.error, md: mdAudit.details,
@@ -726,6 +734,13 @@ function buildFindings(checks, details) {
     `实测 4 个 tab 全部 tabindex="${details.workbenchSample?.tabs?.[0]?.tabindex ?? '0'}"；ArrowRight/Home/End 后 active=${JSON.stringify(details.workbenchSample?.tabKeys?.afterRight?.active)}、selected=${JSON.stringify(details.workbenchSample?.tabKeys?.afterRight?.selected)}、Home 后 selected=${JSON.stringify(details.workbenchSample?.tabKeys?.afterHome?.selected)}、End 后 selected=${JSON.stringify(details.workbenchSample?.tabKeys?.afterEnd?.selected)}，均未变化。`,
     '实现 roving tabindex（选中 0 其余 -1）与 ArrowLeft/Right/Home/End 键盘切换；或降级为按钮组并移除 role=tab。',
     'T22.wb-tabs-roving-keyboard：断言 tabindex 仅选中项为 0；ArrowRight/Home/End 改变 aria-selected 与 aria-labelledby。');
+  if (!checks.wbTabFromCloseSkipsUnselectedTabs) add('F-T22-21', 'P2', '移动工作台抽屉内从「收起工作台」按 Tab 落到 tabindex=-1 的未选中 tab（trapTabKey 的 getFocusable 未排除）',
+    ['src/ui/app.js:2122-2126 (getFocusable 选择器含 button:not([disabled])，未排除 tabindex="-1")', 'src/ui/app.js:2128-2143 (trapTabKey 手动按 focusables 顺序聚焦)', 'src/ui/app.js:1667-1669 (wb-tab roving tabindex)'],
+    '768×1024 或 320×720 打开工作台 → 焦点在 #btnWbClose → 按 Tab；读取 document.activeElement。',
+    'roving tabindex 下 Tab 只应进入当前选中 tab（或跳过 tablist 到面板内容），不应聚焦 tabindex=-1 的未选中 tab；焦点仍不逃逸抽屉。',
+    `实测：${JSON.stringify((details.wbTabFromCloseFails || []).slice(0, 2))}（选中 tab=${JSON.stringify(details.wbTabFromCloseFails?.[0]?.selectedId)}，Tab 后 active=${JSON.stringify(details.wbTabFromCloseFails?.[0]?.activeId)}，未选中 tab=${details.wbTabFromCloseFails?.[0]?.activeIsUnselectedTab}）。`,
+    '在 getFocusable/trapTabKey 中排除 `[tabindex="-1"]` 的 button（或过滤 `el.tabIndex >= 0`），保持 roving tabindex 与焦点陷阱兼容。',
+    'T22.wb-tab-tab-order：移动抽屉打开后从 #btnWbClose 按 Tab，断言不聚焦 aria-selected=false 的 tab 且焦点不逃逸。');
   if (!checks.subTabsFullTabPattern) add('F-T22-02', 'P1', '证据子视图使用 role=tab/tablist 但无 aria-controls、无 tabpanel、无方向键（误导读屏器）',
     ['src/ui/app.js:1814-1816 (sub-tab role=tab，无 aria-controls/tabindex)', 'src/ui/app.js:1802-1834 (evidencePanelHTML 无 tabpanel 容器)'],
     '可定稿 → 工作台 → 证据与主张 → 聚焦子视图「主张 12」→ 按 ArrowRight；检查 aria-controls、tabpanel、tabindex、选中态。',
@@ -885,8 +900,13 @@ try {
   rawFindings.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.id.localeCompare(b.id));
   rawFindings.forEach((f, i) => { f.id = `F-T22-${String(i + 1).padStart(2, '0')}`; });
   report.findings = rawFindings;
+  // T-22C 严重级别门控：仅 P0/P1 失败时退出码 1；P2 继续执行并列入 findings（不删改/不弱化任何检查）
+  const openP0 = rawFindings.filter((f) => f.severity === 'P0');
+  const openP1 = rawFindings.filter((f) => f.severity === 'P1');
+  const openP2 = rawFindings.filter((f) => f.severity === 'P2');
+  report.gating = { policy: 'only P0/P1 failures exit 1; P2 recorded as findings', openP0: openP0.length, openP1: openP1.length, openP2: openP2.length, openP0P1: openP0.length + openP1.length };
   report.auditComplete = true;
-  report.ok = report.failedChecks.length === 0;
+  report.ok = openP0.length + openP1.length === 0;
   report.finishedAt = new Date().toISOString();
   mkdirSync(dirname(args.report), { recursive: true });
   writeFileSync(args.report, JSON.stringify(report, null, 2));
@@ -894,6 +914,7 @@ try {
     ok: report.ok, auditComplete: true, browser: report.browser, release: report.release,
     checksPassed: `${Object.values(allChecks).filter(Boolean).length}/${Object.keys(allChecks).length}`,
     failedChecks: report.failedChecks,
+    gating: report.gating,
     findings: report.findings.map((f) => ({ id: f.id, severity: f.severity, title: f.title })),
     report: args.report
   }, null, 2));

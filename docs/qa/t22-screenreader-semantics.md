@@ -1,5 +1,7 @@
 # T-22A 读屏器语义走查 · 自动化 AX 树与播报口径基线
 
+> **T-22C 独立复验（PR #66 head `f28cff0`）见 §8**：7 项 P1（T-22A F-T22-01~07）全部关闭 verified；`t22a` 改为严重级别门控（仅 P0/P1 失败退出码 1），本轮 **48 项检查 32 通过 / 16 失败、0 开放 P0/P1、13 项 P2 开放、退出码 0**。§1–7 为 T-22A 首轮基线记录，保留作历史。
+>
 > 日期：2026-12-19  
 > 性质：**内部自动化语义走查（非真人测试；非 NVDA/VoiceOver/JAWS 人工走查；非真实语音播报实测）**。本文不是「读屏器验收通过」，不是「无障碍合规」结论，也不是「用户可用」证明。  
 > 基线：main **`c5ff137`**（T-21 已收口）；release `release/study-agent.html` **671,107 B / SHA-256 `835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f`**（`node scripts/build.mjs --out /tmp/t22a-rebuild.html` 重建一致）。  
@@ -298,3 +300,113 @@ $ node scripts/privacy_scan.mjs
 - **未覆盖状态**：非可运行路由结果页、失败态、人工改写/覆盖提交后的完整闸门态、证据卡子视图（`evidences`）展开细节、回放结果详情、导出下载文件落盘内容（T-21A/T-19C 已覆盖导出哈希与下载）；Markdown 内嵌 HTML 解析器差异未测（仅文本/属性解析）。
 - **数据与口径**：快速画像 CSV 仅用真实 UCI `student-mat.csv` 验证表格/图表语义，不验证统计正确性（T-19C/T-21A 已覆盖）；结构化 5 秒/60 秒/T0-T1 保持 0/0；**G1 Gate 尚未签核**；本任务非 Gate 签核。
 - **建议下一步**：按 P1（F-T22-01~07）拆 T-22B 修复与 T-22C 复验；P2 可随批次处理；修复前请先补各 finding 所列失败测试。
+
+## 8. T-22C 独立复验（PR #66 head `f28cff0` · 7 项 P1 全部关闭 verified；0 开放 P0/P1；13 项 P2 开放）
+
+> 日期：2026-12-19  
+> 对象：PR #66 `fix/t-22b-screenreader-p1` head **`f28cff0c0d61427890e1a22813daf480234184c2`**（父 `b6eedbd04c589bb5f6b6c1a4432baf1e26ca971b`，即 T-22A 已合并 main）；release **676,604 B / SHA-256 `478229c9dae0a6f6c1789f6ed59a0e5d4126bc5410ac0f292453d5d93e40041d`**（`node scripts/build.mjs --out /tmp/t22c-rebuild.html` 重建一致）。  
+> 红队分支：`test/t-22c-screenreader-reverify`（已 rebase 到 `f28cff0`；相对 `f28cff0` 仅改 `tests/redteam/` 与 `docs/qa/`，产品代码 0 改动；最终 head 见共享目录 `expected-head.txt`）。  
+> 口径：**内部自动化语义走查（非真人、非真实 NVDA/VoiceOver/JAWS 人工走查、非真实语音实测）**；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**。
+
+### 8.1 T-22B 只读核对（`git diff b6eedbd..f28cff0`）
+
+- `src/ui/app.js`：工作台 `wb-tab` 改 roving tabindex（选中 0 其余 -1）+ `activateWbTab` 与 ArrowLeft/Right/Home/End；证据子视图加 `id="evtab-*"`/`aria-controls="evPanel"`/roving tabindex + `activateEvidenceSub` 与方向键 + `#evPanel role=tabpanel aria-labelledby`；阶段 `li` 加 `aria-label="阶段：状态"`、当前/等待 `aria-current="step"`、`title` 含状态；决策按钮 `actionCtx` 加入严重级别/类别/claim/finding id/状态，忽略按钮追加「人工覆盖，不算系统通过」；技术详情/证据依据/查看决定/查看证据链/查看导出清单/查看分析产物加对象上下文；`#gateRail` 移除 `aria-live`（`src/ui/template.html`），ready/done 的 `#alertSlot` 移除 `role="status"`；`showToast` 显示时恢复 role/live，隐藏后先 `aria-hidden="true"` 再 `hidden=true`、移除 role/live、清空文本。
+- `src/ui/dossier-preview.js`、`src/ui/quick-profile.js`：图表技术详情 summary 加图表标题上下文；`tests/unit/t22b-screenreader-p1.test.js`（新增 125 行）；`scripts/release_smoke.mjs` 61→63；release 671,107→676,604 B。
+- 导出数据/哈希未变：固定时钟 dossier 47,311 B / `95bf4486…60ee`、bundle 317,138 B / `8c8f8457…c8c1`、`art-dossier-v1` `fnv1a64:da8e67f3cbc78dde`、§1–9 归一化 `ee356546…4f85`。
+
+### 8.2 7 项 P1 关闭证据（T-22C 独立实测，Chrome 157.0.8103.38，4 视口）
+
+| T-22A Finding | 状态 | 独立实测证据（`f28cff0`） |
+|---|---|---|
+| **F-T22-01** 工作台 tab roving + Arrow/Home/End | **关闭 verified** | 可定稿态选中 `wbtab-gate`：`tabindex` 为 `[-1,-1,0,-1]`（仅选中 0）；聚焦选中 tab 按 `ArrowRight` → active/selected 均 `wbtab-trace`（tabindex `[-1,-1,-1,0]`）；`Home` → `wbtab-artifacts`；`End` → `wbtab-trace`；`aria-controls="wbPanel"`、panel `role=tabpanel`/`aria-labelledby` 同步。 |
+| **F-T22-02** 证据子视图 tab/tabpanel 关联与方向键 | **关闭 verified** | 子视图 `主张 12`/`证据卡 5`：`role=tab`、`aria-controls="evPanel"`、`tabindex=[0,-1]`；`#evPanel role=tabpanel aria-labelledby="evtab-claims"`（tabpanel 计数 1）；聚焦首个子 tab 按 `ArrowRight` → active/selected 均 `证据卡 5`、tabindex `[-1,0]`。 |
+| **F-T22-03** 阶段 `aria-current="step"` 与状态文本 | **关闭 verified** | 闸门态 7 个 `li`：`aria-label` 依次为「01 界定问题：已完成」…「06 审稿：等待人工闸门」「07 定稿与导出：待运行」；阶段 06 `aria-current="step"`、`class="stage waiting"`、`title` 含「等待人工闸门」；初始态全部 `title`/`aria-label` 含「待运行」；AX listitem 名称含状态词。 |
+| **F-T22-04** 决策按钮名称 + override 可读 | **关闭 verified** | 9 个决策按钮名称例：`接受修改：阻断 · 过度推断（clm-011） · fnd-003 · 待处理`、`手动改写：…`、`带理由忽略：阻断 · 过度推断（clm-011） · fnd-003 · 待处理 · 人工覆盖，不算系统通过`；均含 claimId、严重级别（阻断/建议）、finding id、状态；忽略按钮含「人工覆盖，不算系统通过」。 |
+| **F-T22-05** 同类控件重名 0 | **关闭 verified** | 4 视口 × 5 状态 AX 交互控件名称重复组数 **0**（`dupControls=[]`）；工作台闸门 tab 重复组 **0**（`gateDups=[]`）；技术详情/图表技术详情/证据依据/查看决定/查看证据链/查看导出清单/查看分析产物均已带对象上下文。 |
+| **F-T22-06** 闸门/完成态单一播报源 | **关闭 verified** | `#gateRail` 已移除 `aria-live`（仅静态文本）；闸门态 live 区域中含阻断播报的仅 `#gateAnnouncement`（alert/assertive）1 处；完成态 role=status 含「研究档案已生成」的仅 `#toast` 1 处（`#alertSlot` ready/done 无 role=status）；`liveGateNoDuplicateAnnouncements` / `liveDoneNoDuplicateAnnouncements` 均 PASS。 |
+| **F-T22-07** toast 隐藏后移出 AX 树 | **关闭 verified** | 3s 后 toast：`text=""`、`opacity=0`、`display=none`、`aria-hidden`/`hidden` 生效；AX 子树仅剩 `ignored=true` 的 `role=none` 节点，无 `status`/`StaticText`；`liveToastHiddenNotExposedToAx` PASS。 |
+
+### 8.3 T-22C 脚本与断言更新（不删改/不弱化）
+
+- `tests/redteam/t22a-screenreader-semantics-selftest.mjs`：
+  - **严重级别门控**：新增 `report.gating = { policy: 'only P0/P1 failures exit 1; P2 recorded as findings', openP0, openP1, openP2, openP0P1 }`；`report.ok = openP0+openP1===0`，退出码按此返回；**P2 仍完整执行并列入 findings/failedChecks**（未删除/未跳过任何检查）。
+  - release 常量更新为 676,604 / `478229c9…041d`；`liveGateNoDuplicateAnnouncements` / `liveDoneNoDuplicateAnnouncements` 改为按实际 live 区域（role/live 属性）判定重复播报，不再把已移除 `aria-live` 的 `#gateRail` 计为播报源；新增 `wbTabFromCloseSkipsUnselectedTabs`（移动抽屉内从 `#btnWbClose` 按 Tab 的 roving 检查，48 项检查）。
+  - 结果：**48 项检查 32 通过 / 16 失败；findings 13 条全部 P2；openP0=0 / openP1=0 / openP2=13；退出码 0**。
+- `tests/redteam/g1-ui-chrome.redteam.mjs`：release 常量更新 676,604 / `478229c9…041d`；`t18ExpectedActions` 同步新决策按钮名称（含严重级别/finding id/状态/忽略覆盖语义）；移动抽屉焦点陷阱 `allTabIndexOk` 同步 roving 语义（`wb-tab` 选中 0、未选中 -1，其余焦点元素 `tabIndex>=0`）；**386 项总数与既有断言保持**。
+- `tests/redteam/t19c-internal-selftest.mjs`：release 常量更新 676,604 / `478229c9…041d`；12 案例保持。
+- `tests/redteam/t20b-visual-selftest.mjs`：release 常量更新 676,604 / `478229c9…041d`；4 视口断言保持。
+- `tests/redteam/t21a-a11y-export-selftest.mjs`：仅更新 release 常量（676,604 / `478229c9…041d`）以复跑 52/52；其余断言未改。
+- 说明：移动抽屉 `trapTabKey` 的 `getFocusable`（`src/ui/app.js:2122-2126`）未排除 `tabindex="-1"` 的 button，导致 roving 后在 768/320 抽屉内从 `#btnWbClose` 按 Tab 会落到未选中 `wbtab-artifacts`（T-22A 无此断言；T-22C 新增检查并以 **P2** 记录，不阻断本轮 P1 关闭；g1 焦点陷阱仍验证不逃逸且已按 roving 同步）。
+
+### 8.4 复跑实际输出（`f28cff0`，Chrome 157.0.8103.38 / Node v22.23.4）
+
+```text
+$ sha256sum release/study-agent.html && wc -c release/study-agent.html
+478229c9dae0a6f6c1789f6ed59a0e5d4126bc5410ac0f292453d5d93e40041d  release/study-agent.html
+676604 release/study-agent.html
+
+$ node scripts/build.mjs --out /tmp/t22c-rebuild.html
+{ "ok": true, "bytes": 676604, "sha256": "478229c9dae0a6f6c1789f6ed59a0e5d4126bc5410ac0f292453d5d93e40041d", ... }
+
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+# tests 233  # pass 233  # fail 0   （退出码 0）
+
+$ node tests/redteam/g1-ui-chrome.redteam.mjs
+{ "ok": true, "chrome": "Chrome/157.0.8103.38",
+  "summary": { "total": 386, "passed": 386, "failed": 0, "failedIds": [] } }   （退出码 0）
+
+$ node tests/redteam/t19c-internal-selftest.mjs
+{ "ok": true, "nodeOk": true, "browser": "Chrome/157.0.8103.38",
+  "edge": { "available": false }, "total": 12, "failed": 0 }   （退出码 0）
+
+$ node tests/redteam/t20b-visual-selftest.mjs
+{ "ok": true, "browser": "Chrome/157.0.8103.38",
+  "release": { "bytes": 676604, "sha256": "478229c9…041d", "ok": true },
+  "total": 4, "failed": 0 }   （退出码 0）
+
+$ node tests/redteam/t21a-a11y-export-selftest.mjs
+{ "ok": true, "nodeChecksPassed": "23/23", "chromeChecksPassed": "28/28",
+  "failedChecks": [], "findings": [] }   （退出码 0）
+
+$ node tests/redteam/t22a-screenreader-semantics-selftest.mjs
+{ "ok": true, "auditComplete": true, "browser": "Chrome/157.0.8103.38",
+  "checksPassed": "32/48",
+  "gating": { "policy": "only P0/P1 failures exit 1; P2 recorded as findings", "openP0": 0, "openP1": 0, "openP2": 13, "openP0P1": 0 },
+  "findings": 13 }   （退出码 0；无开放 P0/P1）
+
+$ node scripts/release_smoke.mjs
+{ "ok": true, "summary": { "total": 63, "passed": 63, "failed": 0 } }   （退出码 0）
+
+$ node scripts/check.mjs
+{ "ok": true, "filesScanned": 143, "privacyFindings": 0, "dataSource": { "ok": true, "filesVerified": 3, "problems": [] } }
+$ node scripts/privacy_scan.mjs
+{ "ok": true, "filesScanned": 143, "findings": [] }
+```
+
+- 回归确认：焦点陷阱（导出/快速画像/新建研究/320 抽屉）、Esc 焦点返回（`#btnRun`/`#btnQuickProfile`）、F1 返回（`#btnNew`/`#btnMobileAgents`）、320 抽屉、`prefers-reduced-motion`、4 视口视觉均在 `t21a` 52/52 / `t20b` 4/4 / `g1` 386/386 中保持通过。
+
+### 8.5 剩余 P2 清单（13 项，全部由 t22a 继续执行并列入 findings，不阻断退出码）
+
+> 编号为 T-22C `t22a` 报告当前编号；括号内为 T-22A 原编号（首轮基线）。
+
+1. **F-T22-01（原 F-T22-08）** `#gateAnnouncement` 在闸门完成后未清除/更新，残留「审稿拦下 3 处内容…」（`src/ui/app.js:2427,762-810`）。
+2. **F-T22-02（原 F-T22-09）** `#progressText` 不在 live region，`x / 7 完成` 变化不播报（`src/ui/template.html:55`、`src/ui/app.js:738-740`）。
+3. **F-T22-03（原 F-T22-10）** 数据表缺 caption/aria-label 与 th scope（快速画像两表、分析卡表；`src/ui/app.js:3031-3036,1056`）。
+4. **F-T22-04（原 F-T22-11）** SVG 图表 `role=img` 仅标题、desc 通用，无数据要点/等价数据表（`src/harness/dossier-content.js:135-139,228-232`、`src/ui/quick-profile.js:145-147,214-216`）。
+5. **F-T22-05（原 F-T22-12）** 无 skip link（`src/ui/template.html:13-70`）。
+6. **F-T22-06（原 F-T22-13）** 快速画像错误仅 `role=alert`，输入框无 `aria-invalid`/`aria-describedby`（`src/ui/app.js:3079,3065-3070`）。
+7. **F-T22-07（原 F-T22-14）** 依赖 `aria-description`（ARIA 1.3）表达闸门技术说明（`src/ui/app.js:758,1352`）。
+8. **F-T22-08（原 F-T22-15）** 工作台 resizer 缺 `aria-valuetext`（valuenow/宽度同步与键盘正常；`src/ui/template.html:97`、`src/ui/app.js:1986-1991`）。
+9. **F-T22-09（原 F-T22-16）** 初始/可定稿态「暂停」与可定稿态「单步」禁用无原因说明（`src/ui/app.js:1952-1964`）。
+10. **F-T22-10（原 F-T22-17）** 导出 Markdown 将草稿以 `#` 一级标题嵌入：h1=2、重复标题「1. 研究问题与范围」「3. 研究设计」各 2 次（`src/harness/export.js`/`agents.js`）。
+11. **F-T22-11（原 F-T22-18）** 主张按钮 aria-label 最长 210 字（`src/ui/app.js:456-459,1821`）。
+12. **F-T22-12（原 F-T22-19）** finding-head aria-label 重复「阻断」（`src/ui/app.js:1129-1131`）。
+13. **F-T22-13（T-22C 新增 P2）** 移动工作台抽屉内从 `#btnWbClose` 按 Tab 落到 `tabindex="-1"` 的未选中 tab（768/320 实测 active=`wbtab-artifacts`，选中=`wbtab-gate`；`src/ui/app.js:2122-2143` 的 `getFocusable` 未排除 `[tabindex="-1"]`）。
+
+### 8.6 T-22C 结论与边界
+
+- **P0 开放 = 0；P1 开放 = 0**（T-22A F-T22-01~07 全部关闭 verified）；**P2 开放 = 13**（含 1 项 T-22C 新增 roving 抽屉 Tab 顺序 P2）。
+- **回归全绿**：`g1` 386/386、`t19c` 12/12、`t20b` 4/4、`t21a` 52/52、Node 233/233、`release_smoke` 63/63、`check`/`privacy` 143 文件 0 命中、`build.mjs` 重建一致。
+- **观察**：暂停 toast 定时 2.6s；若用户在 2.6s 内点击继续并到达闸门，闸门态 `#toast` 仍可能短暂显示「已暂停 · 点击「继续」…」（本轮实测 timing 命中）；未列入 P2 findings，建议后续统一状态切换时清理 toast。
+- **Edge**：负责人本机 Windows Edge 158 当前 main 实测 `release_smoke` 59/59、红队 386/386（首次 EBUSY 竞态重试通过），来源为负责人本地补测、非 Agent Team 沙箱环境；团队环境未运行 Edge（本环境仍为 Linux Chrome 157.0.8103.38，`t19c` `edge.available=false`）。
+- **口径**：内部自动化语义走查（非真人、非真实读屏器人工走查、非真实语音实测）；不是「读屏器验收通过」/「无障碍合规」/「用户可用」；**G1 Gate 尚未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；未修改产品代码、未合并；未新增 Agent/Flow；未接云/模型；未发帖/部署/提交。
