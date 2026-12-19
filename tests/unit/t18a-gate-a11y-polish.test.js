@@ -72,11 +72,11 @@ test('T-18A 可访问名称补测：闸门动作按钮含上下文、表单描�
   const app = read('src/ui/app.js');
   assert.ok(app.includes('aria-label="${esc(`接受修改：${actionCtx}`)}"'), '接受修改按钮需带类别/主张/严重级别/状态上下文可访问名称');
   assert.ok(app.includes('aria-label="${esc(`手动改写：${actionCtx}`)}"'), '手动改写按钮需带上下文可访问名称');
-  assert.ok(app.includes('aria-label="${esc(`带理由忽略：${actionCtx} · 人工覆盖，不算系统通过`)}"'), '带理由忽略按钮需带上下文与人工覆盖语义');
+  assert.ok(app.includes('aria-label="${esc(`写理由覆盖：${actionCtx} · 人工覆盖，不算系统通过`)}"'), '写理由覆盖按钮需带上下文与人工覆盖语义');
   assert.ok(app.includes('id="gateText" spellcheck="false" aria-describedby="gateHint"'), '忽略/改写输入框需关联提示说明');
   assert.ok(app.includes("const actionCtx = `${findingSeverityLabel(f)} · ${cat}${f.claimId ? `（${f.claimId}）` : ''} · ${f.id} · ${actionStatus}`;"), '动作上下文需含严重级别、类别、主张 ID、finding ID 与状态');
   const { html, summary } = buildToTemp(t);
-  for (const needle of ['id="btnSideClose"', 'aria-controls="sidebar"', '关闭 Agent 列表与导航', 'aria-describedby="gateHint"', '接受修改：', '手动改写：', '带理由忽略：']) {
+  for (const needle of ['id="btnSideClose"', 'aria-controls="sidebar"', '关闭 Agent 列表与导航', 'aria-describedby="gateHint"', '接受修改：', '手动改写：', '写理由覆盖：']) {
     assert.ok(html.includes(needle), `单文件产物缺少 T-18A 结构/名称：${needle}`);
   }
   assert.equal(/localStorage|sessionStorage/.test(html), false, '不得引入浏览器存储');

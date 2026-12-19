@@ -101,7 +101,7 @@ test('设计走查 M-03 可见文案去内部字段名/英文枚举，技术细�
   ]) {
     assert.equal(visible.includes(bad), false, `可见文案不得暴露内部字段/英文枚举：${bad}`);
   }
-  for (const good of ['真实公开', '采纳修改', '人工改写', '带理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致']) {
+  for (const good of ['真实公开', '采纳修改', '人工改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致']) {
     assert.ok(visible.includes(good), `可见文案应改为中文人话：${good}`);
   }
   assert.ok(/<details class="tech-details">[\s\S]*?<summary[^>]*>[^<]*技术详情/.test(html), '内部字段/枚举需收进折叠技术详情');

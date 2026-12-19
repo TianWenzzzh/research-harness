@@ -1349,12 +1349,12 @@ async function main() {
         stillBlocked.includes('等你拍板') && before.badge === String(expectedBlockers.length) &&
         afterType.disabled === false &&
         afterOverride.findingStatus === 'overridden' && afterOverride.gateResult.includes('不算系统通过') &&
-        afterOverride.gateResult.includes('人工覆盖（不算系统通过）') && !afterOverride.gateResult.includes('overridden') &&
+        afterOverride.gateResult.includes('保留原文；人工覆盖，不算系统通过') && !afterOverride.gateResult.includes('人工覆盖（不算系统通过）') && !afterOverride.gateResult.includes('overridden') &&
         afterOverride.gateTech.includes('overridden') &&
         afterOverride.decisionRecord.includes('理由：仅作课程示例保留原文，并在局限中说明（人工覆盖）') &&
         afterOverride.decisionOverride.includes('人工覆盖，不算系统通过') &&
         overrideDecisionOk &&
-        afterOverride.headText.includes('人工覆盖（不算系统通过）') &&
+        afterOverride.headText.includes('人工覆盖，不算系统通过') &&
         afterOverride.badge === String(expectedBlockers.length - 1) &&
         afterOverride.statusChip === `等你拍板 · ${expectedBlockers.length - 1} 项` &&
         afterOverride.fixedBarText === `审稿拦下 ${expectedBlockers.length - 1} 处内容，处理前不能定稿` &&
@@ -1406,12 +1406,12 @@ async function main() {
       })`);
       const draftRow = artInfo.rows.find((r) => r.name === '证据链草稿');
       const ok = gateInfo.summary.includes(`阻断项已处理 ${expectedBlockers.length} / ${expectedBlockers.length}`) &&
-        gateInfo.summary.includes('闸门已完成') && gateInfo.overriddenText.includes('人工覆盖（不算系统通过）') &&
+        gateInfo.summary.includes('闸门已完成') && gateInfo.overriddenText.includes('人工覆盖，不算系统通过') &&
         gateInfo.overriddenTech.includes('overridden') &&
         gateInfo.cards === expectedFindingsCount &&
         artInfo.cnt === '6/7' && draftRow && draftRow.meta.includes('art-draft-v2') &&
         evInfo.claims === expectedClaimsCount &&
-        evInfo.text.includes('已人工改写') && evInfo.text.includes('人工覆盖（不算系统通过）');
+        evInfo.text.includes('已人工改写') && evInfo.text.includes('人工覆盖，不算系统通过');
       await click('#btnWbClose');
       return { ok, detail: { gateSummary: gateInfo.summary, artCnt: artInfo.cnt, draftMeta: draftRow?.meta, claims: evInfo.claims } };
     });
@@ -2270,7 +2270,7 @@ async function main() {
         entriesStacked: (() => { const a = document.getElementById('btnQuickProfile').getBoundingClientRect(); const b = document.getElementById('btnLoadDemo').getBoundingClientRect(); return b.top >= a.bottom - 1 && Math.abs(a.left - b.left) <= 1; })(),
         routeNoteVisible: (() => { const el = document.getElementById('composerRouteNote'); if (!el) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; })(),
         mechCount: document.querySelectorAll('#welcomeCard .welcome-mech').length,
-        anchor: (() => { const el = document.querySelector('#welcomeCard .welcome-anchor'); if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), circles: el.querySelectorAll('circle').length }; })(),
+        anchor: (() => { const el = document.querySelector('#welcomeCard .welcome-anchor'); if (!el) return null; const r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), circles: el.querySelectorAll('circle').length, display: getComputedStyle(el).display }; })(),
         mechOverflow: Array.from(document.querySelectorAll('#welcomeCard .welcome-mech')).some((e) => e.getBoundingClientRect().right > innerWidth + 1),
         loadDemoPresent: !!document.getElementById('btnLoadDemo'),
         quickPresent: !!document.getElementById('btnQuickProfile'),
@@ -2474,14 +2474,14 @@ async function main() {
       const ok = idle.overflow <= 0 && idle.bodyOverflow <= 0 && idle.runVisible && idle.toggleVisible && idle.toggleText.includes('工作台') &&
         idle.inputVisible && idle.menuVisible && idle.welcomeVisible && idle.loadDemoPresent && idle.quickPresent &&
         idleKeysInStream &&
-        idle.welcomePadding === '16px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
+        idle.welcomePadding === '8px 12px' && idle.welcomeTitleSize === '16px' && idle.welcomeLeadSize === '13px' &&
         idle.boundarySize === '12px' && idle.boundaryVisible &&
         idle.loadBtnInViewport && idle.quickBtnInViewport &&
         idle.loadBtnWidth >= 260 && idle.quickBtnWidth >= 260 &&
         idle.loadBtnMinHeight === '56px' && idle.quickBtnMinHeight === '56px' &&
         idle.entriesStacked && idle.entriesColumns.split(' ').length === 1 &&
         idle.routeNoteVisible &&
-        idle.mechCount === 3 && idle.anchor && idle.anchor.w === 88 && idle.anchor.h === 22 && idle.anchor.circles === 7 &&
+        idle.mechCount === 3 && idle.anchor && idle.anchor.display === 'none' && idle.anchor.circles === 7 &&
         idle.mechOverflow === false && idle.resizerDisplay === 'none' &&
         toast320.top === '84px' && toast320.shown && toast320.overlap === 0 &&
         blocked.overflow <= 0 && blocked.bodyOverflow <= 0 && blocked.badge === String(expectedBlockers.length) && blocked.badgeHidden === false &&
@@ -3508,7 +3508,7 @@ async function main() {
             empty,
             gateActionNames,
             gateActionUnique: gateActionNames.length === 6 && new Set(gateActionNames).size === gateActionNames.length &&
-              gateActionNames.every((n) => /^(接受修改|手动改写|带理由忽略)：/.test(n) && /clm-\\d+/.test(n) && /fnd-\\d+/.test(n) &&
+              gateActionNames.every((n) => /^(接受修改|手动改写|写理由覆盖)：/.test(n) && /clm-\\d+/.test(n) && /fnd-\\d+/.test(n) &&
                 /(阻断|建议|提示)/.test(n) && /(待处理|已处理)/.test(n) && n.length <= 80) &&
               Array.from(document.querySelectorAll('#gateCard [data-gate-action="ignore"]')).every((b) =>
                 /人工覆盖，不算系统通过/.test(b.getAttribute('aria-label') || '')),
@@ -4489,7 +4489,7 @@ async function main() {
       await sleep(100);
       const cols14 = await evaluate(`(() => {
         const tables = Array.from(document.querySelectorAll('#localResult table.stat-table'));
-        const statsTable = tables.length >= 2 ? tables[1] : null;
+        const statsTable = tables.find((t) => t.getAttribute('aria-label') === '描述统计表') || null;
         const statsRows = statsTable ? statsTable.querySelectorAll('tbody tr').length : 0;
         const firstChart = document.querySelector('#localResult .dossier-chart svg');
         const labels = firstChart ? Array.from(firstChart.querySelectorAll('text[text-anchor="end"]')).map((t) => t.textContent || '') : [];
@@ -4594,7 +4594,7 @@ async function main() {
       await sleep(300);
       const info = await evaluate(`(() => {
         const tables = Array.from(document.querySelectorAll('#localResult table.stat-table'));
-        const statsTable = tables.length >= 2 ? tables[1] : null;
+        const statsTable = tables.find((t) => t.getAttribute('aria-label') === '描述统计表') || null;
         const statsRows = statsTable ? Array.from(statsTable.querySelectorAll('tbody tr')).map((tr) => tr.querySelector('td')?.textContent.trim() || '') : [];
         const meansSvg = document.querySelector('#localResult .dossier-chart svg');
         const labels = meansSvg ? Array.from(meansSvg.querySelectorAll('text[text-anchor="end"]')).map((t) => t.textContent || '') : [];
@@ -4913,6 +4913,8 @@ async function main() {
       const ok06 = c06.counts === '核验：已支持 · 证据卡 0 张 · 复算值 5 项 · 审稿发现 0 条' &&
         c06.orderOk && c06.techOpen === false && c06.techText.includes('claim clm-006') &&
         c06.techText.includes('numberRefs 5') && c06.evidenceText.includes('未挂接可引用证据卡') &&
+        c06.evidenceText.includes('该主张由5 项复算值与1 个分析产物支持（见下方）') &&
+        !c06.evidenceText.includes('未被证据卡或分析产物支持') &&
         nrOk && c06.artifactBtns === 5 && c06.note.includes('复算值来自本地确定性统计产物与 Verifier 核对（按 sourcePath 读取）；相关不等于因果。') &&
         c06.findingsText.includes('暂无针对该主张的审稿发现') && c06.mainForbidden.length === 0 &&
         c06.rowCounts.join('|') === '复算值 5';
@@ -4943,7 +4945,8 @@ async function main() {
         };
       })()`);
       const ok12 = c12.counts === '核验：阻断 · 过度推断 · 证据卡 0 张 · 复算值 0 项 · 审稿发现 2 条' &&
-        c12.evidenceText.includes('未挂接可引用证据卡') && c12.findingsCount === 2 && c12.findingsAction.includes('去人工闸门处理');
+        c12.evidenceText.includes('未挂接可引用证据卡') && c12.evidenceText.includes('该主张未被证据卡或分析产物支持') &&
+        c12.evidenceText.includes('Reviewer 已生成 2 条阻断发现') && c12.findingsCount === 2 && c12.findingsAction.includes('去人工闸门处理');
 
       // 证据卡子 tab：原文定位/短哈希/演示标签/被引用数/无外链
       await click('[data-evidence-sub="evidences"]');
@@ -5380,6 +5383,202 @@ async function main() {
         detail: {
           gateOk, stagesOk, decisionOk, gateLiveOk, gateDuplicates, wbOk, wbTabsOk, subOk, wbGateDup, tabs0, selId, afterRight, afterHome, afterEnd, sub0, subPanel0, subAfter,
           exportOk, exportDetailsUnique, exportAxDup, doneLive, toastOk, toastHidden
+        }
+      };
+    });
+
+    // ---------- 9h. T-24B 关键流程视觉/文案修复（工作台标签 / 主张派生文案 / 动作与导出统一 / 320 首屏 / 快速画像） ----------
+    await test('t24b-flow-visual-fixes', async () => {
+      const tabFitExpr = `(() => {
+        const w = document.getElementById('workbench');
+        const wr = w.getBoundingClientRect();
+        const tabs = document.getElementById('wbTabs');
+        const tr = tabs.getBoundingClientRect();
+        const items = Array.from(tabs.querySelectorAll('.wb-tab')).map((b) => {
+          const r = b.getBoundingClientRect();
+          return { id: b.id, text: b.textContent.trim(), left: r.left, right: r.right, w: r.width, visible: r.width > 0 && r.height > 0, fits: r.right <= wr.right - 10 + 1 };
+        });
+        return { wb: { left: wr.left, right: wr.right, width: wr.width }, tabs: { scrollW: tabs.scrollWidth, clientW: tabs.clientWidth, left: tr.left, right: tr.right }, items, ok: items.length === 4 && items.every((x) => x.visible && x.fits) && tabs.scrollWidth <= tabs.clientWidth + 1 };
+      })()`;
+      const openGate = async () => {
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-24B 闸门态', 15000);
+        await sleep(180);
+      };
+      const waitWbOpen = async (label) => {
+        await waitFor(`(() => { const w = document.getElementById('workbench'); const r = w.getBoundingClientRect(); return getComputedStyle(w).display !== 'none' && r.width > 0 && r.left >= -1 && r.right <= innerWidth + 1; })()`, label);
+        await sleep(160);
+      };
+      // A) 1440 闸门：三动作/override 口径、决定卡顺序、aria-controls 目标存在
+      await loadPage(1440, 900);
+      await openGate();
+      const gateCopy = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const actions = Array.from(card.querySelectorAll('[data-gate-action]'));
+        const actionTexts = [...new Set(actions.map((b) => b.textContent.trim()))];
+        const legend = Array.from(card.querySelectorAll('.gd-legend-item h3')).map((h) => h.textContent.trim());
+        const callout = card.querySelector('.override-callout')?.textContent.trim().replace(/\\s+/g, ' ') || '';
+        const ignore = card.querySelector('[data-gate-action="ignore"]');
+        const item = card.querySelector('.gate-decision-item');
+        const order = item ? Array.from(item.children).map((c) => c.className) : [];
+        const badControls = Array.from(document.querySelectorAll('[aria-controls]'))
+          .filter((el) => !document.getElementById(el.getAttribute('aria-controls')))
+          .map((el) => el.id || String(el.className));
+        const text = card.innerText || '';
+        return {
+          actionTexts, legend, callout, ignoreText: ignore?.textContent.trim() || '', ignoreLabel: ignore?.getAttribute('aria-label') || '',
+          order, badControls,
+          hasBracket: text.includes('人工覆盖（不算系统通过）'), hasOldIgnore: text.includes('带理由忽略'),
+          findingHeads: Array.from(card.querySelectorAll('.finding-head')).map((h) => ({ expanded: h.getAttribute('aria-expanded'), controls: h.getAttribute('aria-controls') }))
+        };
+      })()`);
+      const gateCopyOk = gateCopy.actionTexts.join('|') === '接受修改|手动改写|写理由覆盖' &&
+        gateCopy.legend.join('|') === '接受修改|手动改写|写理由覆盖' &&
+        gateCopy.ignoreText === '写理由覆盖' && /^写理由覆盖：.*人工覆盖，不算系统通过$/.test(gateCopy.ignoreLabel) &&
+        gateCopy.callout.includes('写理由覆盖：人工覆盖，不算系统通过') &&
+        !gateCopy.hasBracket && !gateCopy.hasOldIgnore &&
+        gateCopy.order.join('|') === 'gd-head|gd-claim|f-actions' &&
+        gateCopy.badControls.length === 0 &&
+        gateCopy.findingHeads.every((h) => (h.expanded === 'true') === (h.controls !== null));
+
+      // B) 1440 工作台四标签完整可见 + 主张派生文案（clm-006 已支持）
+      await click('#btnWbToggle');
+      await waitWbOpen('T-24B 1440 工作台');
+      const fit1440 = await evaluate(tabFitExpr);
+      await click('#wbtab-evidence');
+      await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'evidence'`, 'T-24B 证据 tab');
+      await evaluate(`document.querySelector('#wbPanel .wb-claim[data-claim="clm-006"]')?.click()`);
+      await waitFor(`document.querySelector('#wbPanel .detail-card')?.getAttribute('data-claim-detail') === 'clm-006'`, 'T-24B 选中 clm-006');
+      const c6 = await evaluate(`document.querySelector('#wbPanel .detail-card .no-evidence')?.innerText || ''`);
+      const badControlsWb = await evaluate(`Array.from(document.querySelectorAll('[aria-controls]')).filter((el) => !document.getElementById(el.getAttribute('aria-controls'))).map((el) => el.id || String(el.className))`);
+      await click('#btnWbClose');
+      await waitFor(`document.getElementById('app').classList.contains('wb-closed')`, 'T-24B 1440 收起工作台');
+      const c6Ok = c6.includes('未挂接可引用证据卡') && c6.includes('该主张由5 项复算值与1 个分析产物支持（见下方）') && !c6.includes('未被证据卡或分析产物支持');
+
+      // C) 接受全部 blocker → ready 标签统一 → done 标签统一 + 焦点返回
+      for (const b of expectedBlockers) {
+        const hasBody = await evaluate(`Boolean(document.querySelector('.finding[data-finding="${b.id}"] .finding-body'))`);
+        if (!hasBody) { await click(`#gateCard .finding-head[data-toggle-finding="${b.id}"]`); await sleep(70); }
+        await click(`#gateCard [data-gate-action="accept"][data-finding="${b.id}"]`);
+        await waitFor(`document.querySelector('.finding[data-finding="${b.id}"]')?.getAttribute('data-status') === 'resolved'`, `T-24B accept ${b.id}`, 10000);
+        await sleep(80);
+      }
+      await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, 'T-24B 可定稿', 15000);
+      await sleep(180);
+      const labelsReady = await evaluate(`({
+        alertText: document.querySelector('#alertSlot [data-export="alert"]')?.textContent.trim() || '',
+        alertAria: document.querySelector('#alertSlot [data-export="alert"]')?.getAttribute('aria-label') || '',
+        finText: document.querySelector('#finalizeCard [data-export="finalize"]')?.textContent.trim() || '',
+        finAria: document.querySelector('#finalizeCard [data-export="finalize"]')?.getAttribute('aria-label') || ''
+      })`);
+      const labelsReadyOk = labelsReady.alertText === '导出研究档案' && labelsReady.finText === '导出研究档案' &&
+        labelsReady.alertAria === '导出研究档案：完成提示' && labelsReady.finAria === '导出研究档案：定稿卡' && labelsReady.alertAria !== labelsReady.finAria;
+      // ready 后 clm-012：有复算值/分析产物但未达门槛，不得写「未被支持」或「已支持」
+      await click('#btnWbToggle');
+      await waitWbOpen('T-24B ready 工作台');
+      await click('#wbtab-evidence');
+      await waitFor(`document.querySelector('.wb-tab[aria-selected="true"]')?.getAttribute('data-wb-tab') === 'evidence'`, 'T-24B ready 证据 tab');
+      await click('#wbPanel .wb-claim[data-claim="clm-012"]');
+      await waitFor(`document.querySelector('#wbPanel .detail-card')?.getAttribute('data-claim-detail') === 'clm-012'`, 'T-24B ready 选中 clm-012');
+      const c12 = await evaluate(`document.querySelector('#wbPanel .detail-card .no-evidence')?.innerText || ''`);
+      const c12Ok = c12.includes('未挂接可引用证据卡') && c12.includes('2 项复算值') && c12.includes('尚未达到证据支持门槛') && !c12.includes('未被证据卡或分析产物支持') && !c12.includes('支持（见下方）');
+      await click('#btnWbClose');
+      await waitFor(`document.getElementById('app').classList.contains('wb-closed')`, 'T-24B ready 收起工作台');
+      // 点击定稿卡导出 → 弹窗打开（进入 done）→ Esc 焦点返回定稿卡按钮；done 两处统一为「查看导出清单」
+      await click('#finalizeCard [data-export="finalize"]');
+      await waitFor(`!document.getElementById('exportModal').hidden`, 'T-24B 导出弹窗');
+      await sleep(140);
+      const exportTitle = await evaluate(`document.getElementById('exportTitle')?.textContent || ''`);
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor(`document.getElementById('exportModal').hidden`, 'T-24B 关闭导出弹窗');
+      await sleep(120);
+      const focusBack = await evaluate(`({ dataExport: document.activeElement?.getAttribute?.('data-export') || '', inFinalize: !!document.activeElement?.closest?.('#finalizeCard'), text: (document.activeElement?.textContent || '').trim(), aria: document.activeElement?.getAttribute?.('aria-label') || '' })`);
+      const labelsDone = await evaluate(`({
+        alertText: document.querySelector('#alertSlot [data-export="alert"]')?.textContent.trim() || '',
+        alertAria: document.querySelector('#alertSlot [data-export="alert"]')?.getAttribute('aria-label') || '',
+        finText: document.querySelector('#finalizeCard [data-export="finalize"]')?.textContent.trim() || '',
+        finAria: document.querySelector('#finalizeCard [data-export="finalize"]')?.getAttribute('aria-label') || ''
+      })`);
+      const labelsDoneOk = labelsDone.alertText === '查看导出清单' && labelsDone.finText === '查看导出清单' &&
+        labelsDone.alertAria === '查看导出清单：完成提示' && labelsDone.finAria === '查看导出清单：定稿卡' && labelsDone.alertAria !== labelsDone.finAria &&
+        exportTitle === '研究档案已生成' && focusBack.dataExport === 'finalize' && focusBack.inFinalize && focusBack.text === '查看导出清单' && focusBack.aria === '查看导出清单：定稿卡';
+
+      // D) 1024 / 768 默认工作台四标签完整可见（768 为抽屉 370px）
+      const fitOthers = {};
+      for (const [w, h] of [[1024, 768], [768, 1024]]) {
+        await loadPage(w, h);
+        await openGate();
+        await click('#btnWbToggle');
+        await waitWbOpen(`T-24B ${w} 工作台`);
+        fitOthers[`${w}x${h}`] = await evaluate(tabFitExpr);
+        await click('#btnWbClose');
+        await sleep(140);
+      }
+      const fitOthersOk = Object.values(fitOthers).every((x) => x.ok);
+
+      // E) 320×720 首屏边界句可读 + 快速画像长问题标题截断/完整问题详情/下载按钮在摘要附近 + 320 四标签保持
+      await loadPage(320, 720);
+      const idle320 = await evaluate(`(() => {
+        const sr = document.getElementById('stream').getBoundingClientRect();
+        const b = document.getElementById('welcomeBoundary');
+        const br = b.getBoundingClientRect();
+        const mechs = Array.from(document.querySelectorAll('.welcome-mech')).map((m) => m.getBoundingClientRect());
+        const overlap = (a, c) => Math.max(0, Math.min(a.right, c.right) - Math.max(a.left, c.left)) * Math.max(0, Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top));
+        return {
+          stream: { top: sr.top, bottom: sr.bottom }, boundary: { top: br.top, bottom: br.bottom, left: br.left, right: br.right, scrollW: b.scrollWidth, clientW: b.clientWidth },
+          overlapMechs: mechs.reduce((a, r) => a + overlap(br, r), 0),
+          anchorDisplay: getComputedStyle(document.querySelector('.welcome-anchor')).display,
+          overflowDoc: document.documentElement.scrollWidth - innerWidth,
+          firstScreen: br.top >= sr.top && br.bottom <= sr.bottom + 1 && br.bottom <= innerHeight + 1 && br.left >= -1 && br.right <= innerWidth + 1 && b.scrollWidth <= b.clientWidth + 1
+        };
+      })()`);
+      const uciCsv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
+      const longQ = '请分析本地 CSV 中学习时间、缺勤、家庭支持与数学成绩 G3 的观察性关系与分组差异（长问题标题截断测试）'.repeat(3);
+      await click('#btnQuickProfile');
+      await waitFor(`!document.getElementById('newModal').hidden`, 'T-24B 320 快速画像弹窗');
+      await setTextArea('#newCsv', uciCsv);
+      await setTextArea('#newQuestion', longQ);
+      await click('#newSubmit');
+      await waitFor(`document.querySelector('#localResult .quick-profile-extras') !== null`, 'T-24B 320 真实 UCI 画像结果', 15000);
+      await sleep(260);
+      const quick320 = await evaluate(`(() => {
+        const modal = document.querySelector('#newModal .modal');
+        const mr = modal.getBoundingClientRect();
+        const rt = document.getElementById('localResultTitle');
+        const rr = rt.getBoundingClientRect();
+        const lh = parseFloat(getComputedStyle(rt).lineHeight) || 20;
+        const btn = document.querySelector('#localResult [data-profile-download]');
+        const br = btn.getBoundingClientRect();
+        const details = document.querySelector('#localResult .lr-question-full');
+        const body = document.getElementById('localResult');
+        btn.focus();
+        return {
+          titleText: rt.textContent, titleHeight: rr.height, lineHeight: lh,
+          titleFits: rr.height <= lh * 2 + 1.5 && rt.scrollWidth <= rt.clientWidth + 1 && (rt.getAttribute('title') || '').includes(${JSON.stringify(longQ)}),
+          detailsExists: !!details, detailsHasFull: !!details && details.textContent.includes(${JSON.stringify(longQ)}),
+          btn: { top: br.top, bottom: br.bottom, left: br.left, right: br.right, inModal: br.top >= mr.top && br.bottom <= mr.bottom && br.left >= mr.left - 1 && br.right <= mr.right + 1, inViewport: br.top >= 0 && br.bottom <= innerHeight + 1, focused: document.activeElement === btn, tabIndex: btn.tabIndex, file: btn.getAttribute('data-profile-download') },
+          modal: { top: mr.top, bottom: mr.bottom }, extrasFirst: body.innerHTML.indexOf('quick-profile-extras') < body.innerHTML.indexOf('字段概览表'),
+          overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const quick320Ok = quick320.titleFits && quick320.detailsExists && quick320.detailsHasFull &&
+        quick320.btn.inModal && quick320.btn.inViewport && quick320.btn.focused && quick320.btn.tabIndex >= 0 && quick320.btn.file === 'quick-profile-report.md' &&
+        quick320.extrasFirst && quick320.overflowDoc <= 0 && quick320.overflowBody <= 0;
+      await keyTap('Escape', 'Escape', 27);
+      await waitFor(`document.getElementById('newModal').hidden`, 'T-24B 关闭快速画像');
+      await sleep(120);
+      await click('#btnWbToggle');
+      await waitWbOpen('T-24B 320 工作台抽屉');
+      const fit320 = await evaluate(tabFitExpr);
+      await click('#btnWbClose');
+      await sleep(120);
+      const idle320Ok = idle320.firstScreen && idle320.overlapMechs <= 1 && idle320.anchorDisplay === 'none' && idle320.overflowDoc <= 0;
+
+      return {
+        ok: gateCopyOk && fit1440.ok && badControlsWb.length === 0 && c6Ok && labelsReadyOk && c12Ok && labelsDoneOk && fitOthersOk && idle320Ok && quick320Ok && fit320.ok,
+        detail: {
+          flags: { gateCopyOk, fit1440: fit1440.ok, badControlsWb: badControlsWb.length === 0, c6Ok, labelsReadyOk, c12Ok, labelsDoneOk, fitOthersOk, idle320Ok, quick320Ok, fit320: fit320.ok },
+          gateCopy, fit1440, c6, c12, labelsReady, labelsDone, focusBack, exportTitle, fitOthers, idle320, quick320, fit320
         }
       };
     });

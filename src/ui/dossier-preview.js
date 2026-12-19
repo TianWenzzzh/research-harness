@@ -22,7 +22,7 @@ const CLAIM_VERIFY_ZH = {
 const ACTION_ZH = {
   accept_fix: '采纳修改',
   edit: '人工改写',
-  override: '带理由覆盖',
+  override: '写理由覆盖',
   request_more: '要求补充'
 };
 const CHECK_ZH = {
@@ -50,7 +50,7 @@ const VISIBLE_ENUM_ZH = [
   ['synthetic', '合成数据'],
   ['overridden', '已人工覆盖'],
   ['supported', '有依据'],
-  ['override', '带理由覆盖'],
+  ['override', '写理由覆盖'],
   ['weak', '证据较弱']
 ];
 

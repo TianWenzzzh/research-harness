@@ -157,7 +157,7 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.match(css, /@media \(max-width:420px\)\{[\s\S]*?\.gate-claim-details\[open\][^{]*\.gate-claim-collapse\{display:\s*inline-flex\}/, '展开主张后保留可访问的收起标签');
 
   const { html } = buildToTemp(t);
-  for (const needle of ['人工覆盖（不算系统通过）', '写理由覆盖', '接受修改', '手动改写', '带理由忽略', '查看证据链', 'gate-ev-details', '条主张引用']) {
+  for (const needle of ['人工覆盖，不算系统通过', '写理由覆盖', '接受修改', '手动改写', '查看证据链', 'gate-ev-details', '条主张引用']) {
     assert.ok(html.includes(needle), `单文件产物缺少必要互动/语义文案：${needle}`);
   }
   assert.equal(/localStorage|sessionStorage/.test(html), false);

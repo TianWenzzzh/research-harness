@@ -568,10 +568,10 @@
   .wb-title-row .wb-sub{font-size:12px;color:var(--muted);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wb-close{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border);background:var(--surface);border-radius:6px;color:var(--text-2);flex:none}
   .wb-close:hover{background:var(--surface-3)}
-  .wb-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+  .wb-tabs{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
   .wb-tabs::-webkit-scrollbar{display:none}
   .wb-tab{
-    flex:none;display:inline-flex;align-items:center;gap:4px;padding:8px 8px 8px;font-size:13px;font-weight:600;
+    flex:none;display:inline-flex;align-items:center;gap:0;padding:8px 4px 8px;font-size:12px;font-weight:600;
     color:var(--muted);border-bottom:2px solid transparent;margin-bottom:0;white-space:nowrap;
   }
   .wb-tab:hover{color:var(--text)}
@@ -720,6 +720,9 @@
   .form-error{margin:0 0 8px;padding:8px 12px;border:1px solid var(--danger-line);border-radius:var(--radius-xs);background:var(--danger-bg);color:var(--danger);font-size:12px;line-height:1.5}
   .local-result{border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2);padding:12px 12px;margin-bottom:8px}
   .local-result h3{font-size:13px;font-weight:700;margin-bottom:4px}
+  #localResultTitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:break-word}
+  .lr-question-full{margin-top:4px}
+  .lr-question-full .tech-details-body{overflow-wrap:anywhere}
   .local-result p{font-size:12px;color:var(--text-2);line-height:1.55;margin-bottom:4px;word-break:break-word}
   .local-result .warn-note{border:0;background:var(--warn-bg);color:var(--warn);border-radius:var(--radius-xs);padding:8px 12px;font-size:12px;line-height:1.5}
   /* T-19A 应用内研究档案预览（工作台 / 导出弹窗共用） */
@@ -911,10 +914,11 @@
     .toast{top:54px}
   }
   @media (max-width:420px){
+    .stream-inner{padding-top:8px}
     .gate-board{gap:4px;margin-top:8px}
     .gate-col-head{padding:4px 8px}
     .gate-col-k{display:none}
-    .gate-col-body{padding:4px 8px;gap:4px}
+    .gate-col-body{padding:4px 8px;gap:0}
     .gate-rule{padding:4px 8px}
     .gate-claim{padding:0}
     .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 24px 4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
@@ -970,14 +974,18 @@
     .alert{flex-wrap:wrap}
     .gate-claim-text{font-size:12px;line-height:1.5}
     .gate-ev-title{font-size:12px;line-height:1.45}
-    .welcome{padding:16px 12px;margin-top:12px}
-    .welcome-anchor{width:88px;height:22px;margin-bottom:4px}
-    .welcome-title{font-size:16px;margin-bottom:4px}
-    .welcome-lead{font-size:13px;margin-bottom:12px}
-    .welcome-entries{grid-template-columns:1fr;gap:8px}
-    .welcome-entry-btn{width:100%;min-height:56px;padding:4px 12px}
-    .welcome-mech{font-size:13px;padding:4px 0}
-    .welcome-boundary{font-size:12px}
+    .welcome{padding:8px 12px;margin-top:0}
+    .welcome-anchor{display:none;width:88px;height:22px;margin-bottom:0}
+    .welcome-title{font-size:16px;line-height:1.2;margin-bottom:0}
+    .welcome-lead{font-size:13px;line-height:1.3;margin-bottom:4px}
+    .welcome-entries{grid-template-columns:1fr;gap:4px;margin-bottom:4px}
+    .welcome-entry-btn{width:100%;min-height:56px;padding:4px 12px;gap:0}
+    .welcome-entry-btn .we-label{line-height:1.25}
+    .welcome-entry-btn .we-hint{line-height:1.25}
+    .welcome-mech-heading{line-height:1.25;margin-bottom:0}
+    .welcome-mechs{gap:0}
+    .welcome-mech{font-size:12px;line-height:1.25;padding:0;gap:4px}
+    .welcome-boundary{font-size:12px;line-height:1.25;margin-top:4px;padding-top:4px}
     .route-actions{flex-direction:column;align-items:stretch}
     .route-btn{width:100%;min-height:40px}
     .route-btn.btn{min-height:40px}

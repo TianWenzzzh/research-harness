@@ -319,13 +319,13 @@ function lastDecisionForFinding(findingId) {
 }
 
 function findingStatusInfo(f) {
-  if (f.status === 'overridden') return { cls: 'warn', label: '人工覆盖（不算系统通过）', kind: 'overridden', note: '不算系统通过' };
+  if (f.status === 'overridden') return { cls: 'warn', label: '人工覆盖，不算系统通过', kind: 'overridden', note: '不算系统通过' };
   if (f.status === 'resolved') {
     const action = decideActionForFinding(f.id);
     if (action === 'edit') return { cls: 'ok', label: '已人工改写', kind: 'rewritten' };
     return { cls: 'ok', label: '已接受修改', kind: 'accepted' };
   }
-  if (f.status === 'dismissed_with_reason') return { cls: 'warn', label: '已带理由忽略', kind: 'overridden' };
+  if (f.status === 'dismissed_with_reason') return { cls: 'warn', label: '已写理由覆盖', kind: 'overridden' };
   if (f.severity === 'blocker') return { cls: 'danger', label: '待处理 · 阻断', kind: 'open' };
   if (f.severity === 'major') return { cls: 'warn', label: '待处理 · 建议', kind: 'open' };
   return { cls: 'warn', label: '待处理 · 建议', kind: 'open' };
@@ -337,9 +337,9 @@ function findingSeverityLabel(f) {
 }
 
 function findingHeadStatusLabel(f) {
-  if (f.status === 'overridden') return '人工覆盖（不算系统通过）';
+  if (f.status === 'overridden') return '人工覆盖，不算系统通过';
   if (f.status === 'resolved') return decideActionForFinding(f.id) === 'edit' ? '已人工改写' : '已接受修改';
-  if (f.status === 'dismissed_with_reason') return '已处理（带理由忽略）';
+  if (f.status === 'dismissed_with_reason') return '已处理（写理由覆盖）';
   return '待处理';
 }
 
@@ -363,7 +363,7 @@ function claimStatusInfo(c) {
     return { cls: 'danger', label: `阻断 · ${openBlocker.category}`, row: 'is-blocked' };
   }
   const overridden = findings.find((f) => f.status === 'overridden');
-  if (overridden) return { cls: 'override', label: '人工覆盖（不算系统通过）', row: 'is-overridden' };
+  if (overridden) return { cls: 'override', label: '人工覆盖，不算系统通过', row: 'is-overridden' };
   const resolved = findings.find((f) => f.status === 'resolved');
   if (resolved) {
     const action = decideActionForFinding(resolved.id);
@@ -587,7 +587,7 @@ function gateEvidenceDetailsHTML(f) {
 function decisionLabel(action) {
   if (action === 'accept_fix') return '已接受修改';
   if (action === 'edit') return '已人工改写';
-  if (action === 'override') return '人工覆盖（不算系统通过）';
+  if (action === 'override') return '人工覆盖，不算系统通过';
   return action ? String(action) : '—';
 }
 
@@ -652,10 +652,10 @@ function findingResultHTML(f) {
     }
     if (decision?.reason) text += ` · 理由：${esc(decision.reason)}`;
   } else if (f.status === 'overridden') {
-    text += '保留原文，人工覆盖（不算系统通过）';
+    text += '保留原文；人工覆盖，不算系统通过';
     if (decision?.reason) text += ` · 理由：${esc(decision.reason)}`;
   } else {
-    text += '已带理由忽略';
+    text += '已写理由覆盖';
   }
   return `<div class="f-result${cls}">${text}</div>`;
 }
@@ -810,7 +810,7 @@ function renderAlert() {
     }
   } else if (view.uiPhase === 'ready') {
     slot.innerHTML = `<div class="alert success"><div class="alert-text"><b>人工闸门已完成：</b>阻断项已全部处理，可以定稿并导出研究档案。</div>` +
-      `<button type="button" class="btn primary sm" data-export="alert">导出研究档案 ${icon('arrow-right')}</button></div>`;
+      `<button type="button" class="btn primary sm" data-export="alert" aria-label="导出研究档案：完成提示">导出研究档案 ${icon('arrow-right')}</button></div>`;
   } else if (view.uiPhase === 'done') {
     const claims = (snap()?.claims || []).length;
     const decisions = (snap()?.decisions || []).length;
@@ -1162,7 +1162,7 @@ function findingBlockHTML(f) {
   const catLabel = CATEGORY_ZH[f.category] || '其他';
   const headLabel = `${findingSeverityLabel(f)} · ${catLabel} · ${findingHeadStatusLabel(f)}${f.claimId ? ` · ${f.claimId}` : ''} · ${f.id}`;
   let h = `<div class="finding" data-finding="${esc(f.id)}" data-severity="${esc(f.severity)}" data-status="${esc(f.status)}">` +
-    `<button type="button" class="finding-head" data-toggle-finding="${esc(f.id)}" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="fb-${esc(f.id)}" aria-label="${esc(headLabel)}">` +
+    `<button type="button" class="finding-head" data-toggle-finding="${esc(f.id)}" aria-expanded="${expanded ? 'true' : 'false'}"${expanded ? ` aria-controls="fb-${esc(f.id)}"` : ''} aria-label="${esc(headLabel)}">` +
     tagHtml(findingSeverityLabel(f), findingSeverityTagClass(f)) +
     techChip(f.id) + (f.claimId ? techChip(f.claimId) : '') +
     `<span class="f-title">${esc(catLabel)}</span>` +
@@ -1318,17 +1318,17 @@ function gateDecisionColumnHTML() {
       body += `<div class="f-actions">` +
         `<button type="button" class="btn primary sm" data-gate-action="accept" data-finding="${esc(f.id)}" aria-label="${esc(`接受修改：${actionCtx}`)}">接受修改</button>` +
         `<button type="button" class="btn sm" data-gate-action="rewrite" data-finding="${esc(f.id)}" aria-label="${esc(`手动改写：${actionCtx}`)}">手动改写</button>` +
-        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}" aria-label="${esc(`带理由忽略：${actionCtx} · 人工覆盖，不算系统通过`)}">带理由忽略</button>` +
+        `<button type="button" class="btn sm" data-gate-action="ignore" data-finding="${esc(f.id)}" aria-label="${esc(`写理由覆盖：${actionCtx} · 人工覆盖，不算系统通过`)}">写理由覆盖</button>` +
         `</div>`;
       if (view.gateForm && view.gateForm.findingId === f.id) {
         const mode = view.gateForm.mode;
         const isRewrite = mode === 'rewrite';
         body += `<div class="f-form" id="gateForm">` +
-          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '忽略理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
+          `<label for="gateText">${isRewrite ? '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）' : '覆盖理由（必填；记录为人工覆盖，不算系统通过）'}</label>` +
           `<textarea id="gateText" spellcheck="false" aria-describedby="gateHint" placeholder="${isRewrite ? '输入你认可的表述…' : '写明为什么保留原文，例如：仅作课程示例，会在局限中说明…'}"></textarea>` +
-          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖不等同于系统通过。'}</span>` +
+          `<div class="f-form-foot"><span class="f-form-hint" id="gateHint">${isRewrite ? '保存后将按人工文本修订草稿并写入运行轨迹。' : '理由不能为空；人工覆盖，不算系统通过。'}</span>` +
           `<span class="f-form-btns"><button type="button" class="btn sm" data-gate-cancel="1">取消</button>` +
-          `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认忽略'}</button></span></div>` +
+          `<button type="button" class="btn primary sm" id="gateConfirm" data-gate-confirm="${mode}" data-finding="${esc(f.id)}" disabled>${isRewrite ? '保存改写' : '确认覆盖'}</button></span></div>` +
           `</div>`;
       }
     } else if (isOpenMajor) {
@@ -1344,10 +1344,10 @@ function gateDecisionColumnHTML() {
     const stateCls = isOverride ? ' is-override' : (f.status === 'resolved' ? ' is-done' : '');
     return `<section class="gate-decision-item${stateCls}" data-decision-for="${esc(f.id)}" data-decision-severity="${esc(f.severity)}" data-decision-status="${esc(f.status)}" aria-label="${esc(`处理 ${cat}${f.claimId ? `（${f.claimId}）` : ''}：${statusLabel}`)}" aria-describedby="gd-claim-${esc(f.id)}">` +
       `<div class="gd-head"><span class="gd-cat">${esc(cat)}</span>${headStatus}</div>` +
-      body + claimLine + `</section>`;
+      claimLine + body + `</section>`;
   }).join('');
   const callout = `<div class="override-callout" role="note" aria-label="人工覆盖说明">` +
-    `<strong>写理由覆盖 ≠ 系统通过</strong>` +
+    `<strong>写理由覆盖：人工覆盖，不算系统通过</strong>` +
     `<p>写理由覆盖仅记为「人工覆盖，不算系统通过」：保留原文并留下你的理由，不伪装为已修正；导出档案与运行轨迹都会保留覆盖标记与理由。</p></div>`;
   const legend = `<div class="gate-decision-legend" aria-label="三种人工决定说明">` +
     `<div class="gd-legend-item"><h3>接受修改</h3><p>按 Reviewer 建议改写；生成新草稿版本，审稿发现记为已处理。</p></div>` +
@@ -1379,7 +1379,7 @@ function gateCardHTML() {
       `<div class="gate-col-body" id="gateColReview">${findings.map((f) => findingBlockHTML(f)).join('')}${gateRule}</div>` +
     `</section>` +
     `<section class="gate-col gate-col-decision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">` +
-      `<div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；覆盖不算系统通过</p></div>` +
+      `<div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>` +
       `<div class="gate-col-body" id="gateColDecision">${gateDecisionColumnHTML()}</div>` +
     `</section>` +
     `</div>`;
@@ -1399,18 +1399,20 @@ function finalizeCardHTML() {
   const parts = [];
   if (accepted) parts.push(`接受建议 ${accepted} 条`);
   if (edited) parts.push(`人工改写 ${edited} 条`);
-  if (overridden) parts.push(`带理由覆盖 ${overridden} 条（人工覆盖，不算系统通过）`);
+  if (overridden) parts.push(`写理由覆盖 ${overridden} 条（人工覆盖，不算系统通过）`);
   const summary = parts.join(' · ') || '无需阻断处理';
   const draft = latestDraft();
   const dossier = latestArtifact('dossier');
   const isDone = view.uiPhase === 'done' && view.finalizedUi;
+  const exportLabel = isDone ? '查看导出清单' : '导出研究档案';
+  const exportAria = isDone ? '查看导出清单：定稿卡' : '导出研究档案：定稿卡';
   const doneChip = isDone ? chipHtml('已完成', 'ok') : chipHtml('待导出', 'primary');
   return `<article class="msg" data-card="finalize" id="finalizeCard">${roleAvatar(0, isDone ? 'ok' : '')}` +
     `<div class="msg-main">${msgHead(0, '07', doneChip)}` +
     `<div class="msg-card final-card">` +
     `<p class="card-lead">人工闸门已完成：${esc(summary)}${openNonBlockers ? `；提示项保持公开披露 ${openNonBlockers} 条（不阻断定稿）` : ''}。</p>` +
     `<div class="gate-summary"><span class="ref-chip">${draft ? `第 ${esc(draft.version)} 版草稿` : '—'}</span><span class="ref-chip">Markdown</span><span class="ref-chip">JSON 数据包</span><span class="ref-chip">运行轨迹 ${(snap()?.session || []).length} 条</span></div>` +
-    `<p class="mini-note">人工覆盖不等同于系统通过，研究档案中会与接受修改 / 人工改写明确区分标注；全部决定与理由写入运行轨迹。</p>` +
+    `<p class="mini-note">人工覆盖，不算系统通过，研究档案中会与接受修改 / 人工改写明确区分标注；全部决定与理由写入运行轨迹。</p>` +
     techDetailsHTML([
       `draft ${draft ? draft.id : '—'}`,
       dossier ? `dossier ${dossier.id}` : '',
@@ -1419,7 +1421,7 @@ function finalizeCardHTML() {
       'SessionLog 记录全部决定与理由'
     ], '定稿卡') +
     `<div class="final-actions">` +
-    `<button type="button" class="btn" data-export="finalize" aria-label="查看导出清单：定稿卡">查看导出清单</button>` +
+    `<button type="button" class="btn" data-export="finalize" aria-label="${exportAria}">${exportLabel}</button>` +
     `<span class="hint">${isDone ? '已生成：research-dossier.md + run-bundle.json + trace.jsonl' : '打开导出清单并下载真实文件（Markdown + JSON 数据包 + 运行轨迹）'}</span>` +
     `</div></div></div></article>`;
 }
@@ -1816,7 +1818,23 @@ function claimDetailHTML(c, cardMap) {
     }
   } else {
     const blockerCount = findings.filter((f) => f.severity === 'blocker').length;
-    html += `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张未被证据卡或分析产物支持${blockerCount ? `，Reviewer 已生成 ${blockerCount} 条阻断发现` : ''}；需补充可核对证据、人工改写或带理由覆盖。</div>`;
+    const nrCount = counts.nr;
+    const artCount = (c.artifactIds || []).length;
+    const blockerSuffix = blockerCount ? `，Reviewer 已生成 ${blockerCount} 条阻断发现` : '';
+    if (nrCount > 0 || artCount > 0) {
+      const supportParts = [];
+      if (nrCount > 0) supportParts.push(`${nrCount} 项复算值`);
+      if (artCount > 0) supportParts.push(`${artCount} 个分析产物`);
+      const supportText = supportParts.join('与');
+      if (c.verification === 'supported') {
+        html += `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张由${supportText}支持（见下方）${blockerSuffix}；需补充可核对证据卡、人工改写或写理由覆盖。</div>`;
+      } else {
+        const verifyText = verificationLabel(c.verification);
+        html += `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张有${supportText}可核对，但尚未达到证据支持门槛（核验：${verifyText}）${blockerSuffix}；需补充可核对证据卡、人工改写或写理由覆盖。</div>`;
+      }
+    } else {
+      html += `<div class="no-evidence"><strong>未挂接可引用证据卡。</strong>该主张未被证据卡或分析产物支持${blockerSuffix}；需补充可核对证据、人工改写或写理由覆盖。</div>`;
+    }
   }
   html += `</section>`;
 
@@ -1939,7 +1957,7 @@ function gatePanelHTML() {
       `</div>${tech}</div>`;
   }).join('');
   return summary + `<div class="wb-list">${rows}</div>` +
-    '<p class="mini-note">人工忽略会记录为人工覆盖，与接受修改 / 人工改写区分，不算系统通过；只有未处理的阻断项阻止定稿。</p>' +
+    '<p class="mini-note">写理由覆盖会记录为人工覆盖，不算系统通过，与接受修改 / 人工改写区分；只有未处理的阻断项阻止定稿。</p>' +
     techDetailsHTML(['finding/clm 技术 ID 保留可追溯', 'accept_fix / edit / override / overridden 为契约动作枚举'], '闸门汇总');
 }
 
@@ -3187,8 +3205,8 @@ function renderNewModal() {
           techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'], '本地基础画像');
       const extras = (quick || r.quick) && Array.isArray(r.charts) ? renderQuickProfileExtrasHTML(r) : '';
       body = `<p>${tagHtml('用户材料', 'demo')} 已在本地解析 CSV：${esc(r.rowCount)} 行 × ${esc(r.columnCount)} 列，缺失策略：空值/非数值按缺失计数、不填补。</p>` +
-        columnsTable +
-        `<div style="margin-top:8px">${stats}</div>` + extras + note;
+        extras + columnsTable +
+        `<div style="margin-top:8px">${stats}</div>` + note;
     } else if (r.hasNotes) {
       body = `<p>${tagHtml('用户材料', 'demo')} 已接收研究问题与本地资料（仅在当前页面内存中，未上传、未保存）。</p>` +
         `<p class="warn-note">离线确定性模式无法仅凭自由文本生成可核对证据卡或带引用草稿：需要补充资料（可核对资料/数据，如 CSV），或需要模型（模型适配器为 P1）。未生成任何证据卡、引用或统计值。</p>` +
@@ -3198,10 +3216,15 @@ function renderNewModal() {
         `<p class="warn-note">需要补充资料或数据（可粘贴 CSV 进行本地数据画像），完整检索/审稿/定稿需要模型（模型适配器为 P1）；当前不会编造证据或引用。可关闭后使用内置演示任务运行完整 7 阶段。</p>` +
         techDetailsHTML(['材料类别 user_provided（用户材料）', '仅本地内存处理，不持久化'], '最小研究记录');
     }
-    const resultTitle = quick || r.quick
-      ? `本地数据画像（仅本地）：${esc(r.question)}`
-      : `本地基础产物（最小能力）：${esc(r.question)}`;
-    resultHTML = `<div class="local-result" id="localResult"><h3 id="localResultTitle" tabindex="-1">${resultTitle}</h3>${body}</div>`;
+    const fullQuestion = String(r.question == null ? '' : r.question).replace(/\s+/g, ' ').trim();
+    const shortQuestion = fullQuestion.length > 20 ? `${fullQuestion.slice(0, 20)}…` : fullQuestion;
+    const resultLabel = quick || r.quick ? '本地数据画像（仅本地）' : '本地基础产物（最小能力）';
+    const fullTitle = `${resultLabel}：${fullQuestion}`;
+    const resultTitle = `${esc(resultLabel)}：${esc(shortQuestion)}`;
+    const fullQuestionHTML = fullQuestion.length > 20
+      ? `<details class="tech-details lr-question-full"><summary>完整研究问题</summary><div class="tech-details-body"><span>${esc(fullQuestion)}</span></div></details>`
+      : '';
+    resultHTML = `<div class="local-result" id="localResult"><h3 id="localResultTitle" tabindex="-1" title="${esc(fullTitle)}">${resultTitle}</h3>${fullQuestionHTML}${body}</div>`;
   }
   const title = quick ? '快速画像 · 本地 CSV' : '新建研究 · 本地数据画像（最小能力）';
   const subtitle = quick
@@ -3584,7 +3607,7 @@ function bindEvents() {
           if (remaining[0]?.claimId) view.selectedClaim = remaining[0].claimId;
           view.keepScroll = true;
           renderAll();
-          showToast(mode === 'rewrite' ? '已保存手动改写' : '已记录为人工覆盖（不算系统通过）');
+          showToast(mode === 'rewrite' ? '已保存手动改写' : '已记录为人工覆盖，不算系统通过');
           focusGateNext();
         } else if (next.status === 'done') {
           view.uiPhase = 'ready';
@@ -3592,7 +3615,7 @@ function bindEvents() {
           view.expandedFinding = fid;
           view.keepScroll = false;
           renderAll();
-          showToast(mode === 'rewrite' ? '人工闸门已完成：人工改写生效' : '人工闸门已完成：带理由覆盖已留痕');
+          showToast(mode === 'rewrite' ? '人工闸门已完成：人工改写生效' : '人工闸门已完成：写理由覆盖已留痕');
           focusGateNext();
         } else if (next.status === 'failed') {
           view.uiPhase = 'failed';
@@ -3845,11 +3868,11 @@ function updateGateConfirmState() {
   const hint = document.getElementById('gateHint');
   if (hint && !ok) {
     hint.textContent = view.gateForm && view.gateForm.mode === 'ignore'
-      ? '内容不能为空：请填写忽略理由后确认。'
+      ? '内容不能为空：请填写覆盖理由后确认。'
       : '内容不能为空：请输入改写后的主张文本。';
   } else if (hint) {
     hint.textContent = view.gateForm && view.gateForm.mode === 'ignore'
-      ? '理由不能为空；人工覆盖不等同于系统通过。'
+      ? '理由不能为空；人工覆盖，不算系统通过。'
       : '保存后将按人工文本修订草稿并写入运行轨迹。';
   }
 }

@@ -378,7 +378,7 @@ export function renderDossierMarkdown(bundle) {
       lines.push(`| ${escapeCell(d.gateId)} | ${escapeCell(d.findingId ?? '—')} | ${escapeCell(d.action)} | ${escapeCell(d.actor)} | ${escapeCell(d.at)} | ${escapeCell(d.reason)} | ${escapeCell(d.editedText ?? '—')} |`);
     }
     lines.push('');
-    lines.push('> 人工覆盖（override）明确标记为 `overridden`，不伪装成系统通过；决定与理由已写入 SessionLog。');
+    lines.push('> 人工覆盖，不算系统通过（override 标记为 `overridden`，不伪装成系统通过）；决定与理由已写入 SessionLog。');
   }
   lines.push('');
 
