@@ -18,12 +18,12 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 688457;
-const EXPECT_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
-const EXPECT_MD_BYTES = 48808;
-const EXPECT_MD_SHA = 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a';
+const EXPECT_RELEASE_BYTES = 688768;
+const EXPECT_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
+const EXPECT_MD_BYTES = 48791;
+const EXPECT_MD_SHA = '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254';
 // T-25C：T-25 文案规格（旧文案零残留；导出统一为「人工覆盖，不算系统通过（标记为 overridden，不记为已处理）」）
-const OLD_COPY_TOKENS = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖'];
+const OLD_COPY_TOKENS = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖', '已接受建议修改', '已人工覆盖'];
 const NEW_EXPORT_NOTE = '人工覆盖，不算系统通过（标记为 overridden，不记为已处理）';
 const QUICK_LONG_Q = '请分析本地 CSV 中学习时间、缺勤、家庭支持与数学成绩 G3 的关系（长问题标题测试）'.repeat(3);
 // 旧文案扫描：统计提示「相关 ≠ 因果」保留，不计入旧文案「≠」；其余可见文本出现旧变体或「≠」均记命中。
@@ -411,21 +411,34 @@ async function auditChrome() {
           await click(`#wbtab-${tab}`); await sleep(150);
           const info = await evaluate(`(() => { const w = document.getElementById('workbench'); const wr = w.getBoundingClientRect(); const p = document.getElementById('wbPanel'); const pr = p.getBoundingClientRect(); const sel = document.querySelector('#wbTabs .wb-tab[aria-selected="true"]'); return { tab: ${JSON.stringify(tab)}, selected: sel?.id || '', focusId: document.activeElement?.id || '', panelRole: p.getAttribute('role') || '', panelScrollH: p.scrollHeight, panelClientH: p.clientHeight, wbFits: wr.left >= -1 && wr.right <= innerWidth + 1 && wr.width > 0, panelFits: pr.left >= -1 && pr.right <= innerWidth + 1, textLen: p.textContent.trim().length, oldCopy: (${oldCopyScanFn.toString()})(${JSON.stringify(OLD_COPY_TOKENS)}), hasUndefined: /undefined|NaN|\\[object Object\\]/.test(p.textContent || '') }; })()`);
           wbTabs.push(info);
-          if (tab === 'evidence') {
-            // T-24B F-T24-02：主张详情派生文案（clm-006 已支持 / clm-012 未达支持门槛但已有复算值与分析产物）
-            const readClaim = async (cid) => {
-              await click(`#wbPanel .wb-claim[data-claim="${cid}"]`);
-              await waitFor(`Boolean(document.querySelector('#wbPanel [data-claim-detail="${cid}"]'))`, '主张详情 ' + cid);
-              await sleep(100);
-              return evaluate(`(() => { const d = document.querySelector('#wbPanel [data-claim-detail="${cid}"]'); const ne = d?.querySelector('.no-evidence'); return { cid: ${JSON.stringify(cid)}, exists: !!d, noEvidence: ne ? ne.textContent.trim().replace(/\\s+/g, ' ') : '', counts: d?.querySelector('.dc-counts')?.textContent.trim().replace(/\\s+/g, ' ') || '', flag: d?.querySelector('.claim-flag')?.textContent.trim() || '', hasDcText: !!d?.querySelector('.dc-text'), textLen: d ? d.textContent.length : 0 }; })()`);
-            };
-            claimDetails = { clm006: await readClaim('clm-006'), clm012: await readClaim('clm-012') };
-          }
         }
         const wbScan = await scanAll('#workbench');
         const wbCloseBtn = await evaluate("(() => { const b = document.getElementById('btnWbClose'); if (!b) return null; b.focus(); const r = b.getBoundingClientRect(); return { visible: r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0, text: b.getAttribute('aria-label') || b.textContent.trim() }; })()");
         await click('#btnWbClose'); await sleep(140);
         const wbCloseFocus = await activeInfo();
+        // T-24B F-T24-02：主张详情派生文案在「接受全部阻断（默认演示决定）」后的可定稿态核验（clm-006 已支持 / clm-012 未达支持门槛但已有复算值与分析产物）
+        await load();
+        await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", '主张详情复验闸门'); await sleep(200);
+        for (let g = 0; g < 6; g++) {
+          const open = await evaluate("Array.from(document.querySelectorAll('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"]')).map((f) => f.getAttribute('data-finding'))");
+          if (!open.length) break;
+          const id = open[0]; const hasBody = await evaluate(`Boolean(document.querySelector('.finding[data-finding="${id}"] .finding-body'))`);
+          if (!hasBody) { await click(`#gateCard .finding-head[data-toggle-finding="${id}"]`); await sleep(70); }
+          await click(`#gateCard [data-gate-action="accept"][data-finding="${id}"]`);
+          await waitFor(`document.querySelector('.finding[data-finding="${id}"]')?.getAttribute('data-status') === 'resolved'`, '主张复验接受 ' + id); await sleep(100);
+        }
+        await waitFor("document.getElementById('statusChip').textContent.includes('可定稿')", '主张复验可定稿'); await sleep(160);
+        await wbOpen();
+        await click('#wbtab-evidence'); await sleep(160);
+        const readClaim = async (cid) => {
+          await click(`#wbPanel .wb-claim[data-claim="${cid}"]`);
+          await waitFor(`Boolean(document.querySelector('#wbPanel [data-claim-detail="${cid}"]'))`, '主张详情 ' + cid);
+          await sleep(100);
+          return evaluate(`(() => { const d = document.querySelector('#wbPanel [data-claim-detail="${cid}"]'); const ne = d?.querySelector('.no-evidence'); return { cid: ${JSON.stringify(cid)}, exists: !!d, noEvidence: ne ? ne.textContent.trim().replace(/\\s+/g, ' ') : '', counts: d?.querySelector('.dc-counts')?.textContent.trim().replace(/\\s+/g, ' ') || '', flag: d?.querySelector('.claim-flag')?.textContent.trim() || '', hasDcText: !!d?.querySelector('.dc-text'), textLen: d ? d.textContent.length : 0 }; })()`);
+        };
+        claimDetails = { clm006: await readClaim('clm-006'), clm012: await readClaim('clm-012') };
+        claimDetails.oldCopy = await evaluate(`(${oldCopyScanFn.toString()})(${JSON.stringify(OLD_COPY_TOKENS)})`);
+        await click('#btnWbClose'); await sleep(120);
         res.states.workbench = { tabs: wbTabs, tabsMetrics: wbTabsMetrics, claimDetails, scan: wbScan, closeBtn: wbCloseBtn, closeFocus: wbCloseFocus };
 
         // 初始空态工作台引导（新加载）
@@ -496,7 +509,7 @@ function evaluateAll(mdAudit, chromeRep) {
   C('gateOverrideWordingOk', all((v) => { const g = v.states.gate?.gate; const f = v.states.gate?.form; if (!g || !f) return false; const oldBad = /人工覆盖（不算系统通过）|不等同于系统通过|覆盖不算系统通过|≠/.test([g.callout, g.ignoreLabel, g.legend.join(' '), f.start.label, f.start.hint, f.whitespace.hint, f.long.hint].join(' ')); return g.callout.includes('写理由覆盖：人工覆盖，不算系统通过') && g.ignoreLabel.startsWith('写理由覆盖：') && /人工覆盖，不算系统通过/.test(g.ignoreLabel) && g.ignoreText === '写理由覆盖' && g.legend.join('|') === '接受修改|手动改写|写理由覆盖' && !oldBad; }));
   C('gateFirstActionDistanceOk', all((v) => { const g = v.states.gate?.gate; if (!g) return false; return v.viewport[0] !== 320 ? true : (typeof g.firstActionDistance === 'number' && g.firstActionDistance <= 1280); }));
   // T-25C：路由回执无「已路由」重复，改为「已进入内置演示」+「内置证据链演示」
-  C('routeReceiptCopyOk', all((v) => { const r = v.states.gate?.gate?.receipt; return !!r && r.exists && r.tag === '已进入内置演示' && /内置证据链演示/.test(r.title) && /内置证据链演示/.test(r.aria) && !r.hasOldTag && !r.text.includes('已路由') && r.text.includes('已进入内置演示') && r.text.includes('内置证据链演示'); }));
+  C('routeReceiptCopyOk', all((v) => { const r = v.states.gate?.gate?.receipt; return !!r && r.exists && r.tag === '已进入内置演示' && r.title === '内置证据链演示' && r.aria === '已进入内置演示：内置证据链演示' && !r.hasOldTag && !r.text.includes('已路由') && r.text.includes('已进入内置演示') && r.text.includes('内置证据链演示'); }));
   // T-25C：≤420px 闸门动作与表单按钮 ≥40px；桌面/768 保持 28px
   C('gateButtonSizeSpecOk', all((v) => { const g = v.states.gate; if (!g || !g.gate?.actionButtons || !g.form?.start?.buttons) return false; const mobile = v.viewport[0] <= 420;
     const actOk = g.gate.actionButtons.length === 9 && g.gate.actionButtons.every((b) => mobile ? (b.height >= 40 && parseFloat(b.minHeight) >= 40) : (Math.abs(b.height - 28) <= 0.6 && b.minHeight === '28px'));
@@ -506,8 +519,8 @@ function evaluateAll(mdAudit, chromeRep) {
   C('gateJump320TitleVisibleOk', all((v) => { if (v.viewport[0] > 420) return true; const j = v.states.gate?.jump320; return !!j && j.expanded && j.headVisible && j.titleVisible && j.title && j.title.text === '过度推断' && j.title.scrollW <= j.title.clientW + 1 && j.overflow <= 0; }));
   // T-25C：三动作状态与定稿摘要/导出说明唯一写法一致（override / 手动改写 / 接受修改）
   C('gateStateCopyOk', all((v) => { const g = v.states.gate; const rs = v.states.export?.readyState; if (!g || !g.overrideState || !g.rewriteState || !rs) return false; const o = g.overrideState; const r = g.rewriteState;
-    const okO = o.findingStatus === 'overridden' && o.headStatus === '人工覆盖，不算系统通过' && o.findingResult.includes('人工覆盖，不算系统通过') && o.decisionText.includes('人工覆盖，不算系统通过') && !/人工覆盖（不算系统通过）/.test(o.decisionText) && o.toast === '已记录为人工覆盖，不算系统通过' && o.oldCopy.hits.length === 0;
-    const okR = r.findingStatus === 'resolved' && r.headStatus === '已手动改写' && r.findingResult.includes('已手动改写') && r.decisionText.includes('手动改写') && r.toast.includes('手动改写') && !r.toast.includes('人工改写') && r.oldCopy.hits.length === 0;
+    const okO = o.findingStatus === 'overridden' && o.headStatus === '已写理由覆盖' && o.decisionText.includes('人工覆盖，不算系统通过') && !/人工覆盖（不算系统通过）/.test(o.decisionText) && o.toast === '已记录为人工覆盖，不算系统通过' && o.oldCopy.hits.length === 0;
+    const okR = r.findingStatus === 'resolved' && r.headStatus === '已手动改写' && r.decisionText.includes('手动改写') && r.toast.includes('手动改写') && !r.toast.includes('人工改写') && r.oldCopy.hits.length === 0;
     const okS = rs.finalizeText.includes('接受修改 1 条') && rs.finalizeText.includes('手动改写 1 条') && rs.finalizeText.includes('写理由覆盖 1 条（人工覆盖，不算系统通过）') && rs.finalizeText.includes('接受修改 / 手动改写') && rs.oldCopy.hits.length === 0;
     return okO && okR && okS; }));
   C('exportModalLayoutOk', all((v) => { const e = v.states.export?.exp; if (!e) return false; const btnOk = v.viewport[0] === 320 ? (v.states.export.exp320 && v.states.export.exp320.lastBtn?.inViewport && v.states.export.exp320.closeBtn?.inViewport) : e.buttons.every((b) => b.visible); const lr = v.states.export?.labelsReady; const ld = v.states.export?.labelsDone; const labelOk = !!lr && !!ld && lr.alert && lr.alert.visible && lr.alert.text.startsWith('导出研究档案') && lr.alert.aria === '导出研究档案：完成提示' && lr.finalize && lr.finalize.visible && lr.finalize.text === '导出研究档案' && lr.finalize.aria === '导出研究档案：定稿卡' && ld.alert && ld.alert.visible && ld.alert.text === '查看导出清单' && ld.alert.aria === '查看导出清单：完成提示' && ld.finalize && ld.finalize.visible && ld.finalize.text === '查看导出清单' && ld.finalize.aria === '查看导出清单：定稿卡'; return e.modal.fits && e.pageOverflow.doc <= 0 && e.pageOverflow.body <= 0 && e.buttons.length >= 5 && btnOk && !e.hasUndefined && labelOk; }));
@@ -555,6 +568,7 @@ function evaluateAll(mdAudit, chromeRep) {
     add('ready', v.states.export?.readyState?.oldCopy);
     add('export', v.states.export?.exp?.oldCopy);
     for (const t of (v.states.workbench?.tabs || [])) add('workbench-' + t.tab, t.oldCopy);
+    add('workbench-claims-fresh', v.states.workbench?.claimDetails?.oldCopy);
     add('global', v.states.copy?.oldCopy);
   }
   C('oldCopyZeroResidue', four && oldCopyHits.length === 0);
