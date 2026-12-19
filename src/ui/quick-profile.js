@@ -497,11 +497,12 @@ export function renderQuickProfileExtrasHTML(profile) {
     item('缺失合计', summary.missingTotal != null ? summary.missingTotal : '—') +
     item('完整行', `${summary.completeRows != null ? summary.completeRows : '—'}/${rowCount}`) +
     `</div>` +
-    `<h4 class="dp-section-title">画像图表（确定性内联 SVG，${charts.length} 幅）</h4>` +
-    `<div class="quick-profile-charts" role="group" aria-label="画像图表">${chartHtml}</div>` +
-    quickExtrasDataTablesHTML(charts, rowCount) +
     `<div class="qp-actions">` +
     `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
     `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +
-    `</div></div>`;
+    `</div>` +
+    `<h4 class="dp-section-title">画像图表（确定性内联 SVG，${charts.length} 幅）</h4>` +
+    `<div class="quick-profile-charts" role="group" aria-label="画像图表">${chartHtml}</div>` +
+    quickExtrasDataTablesHTML(charts, rowCount) +
+    `</div>`;
 }

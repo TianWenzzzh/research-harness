@@ -74,7 +74,7 @@ test('T-22B F-T22-04 闸门决策按钮：名称含 claim/严重级别/状态/fi
   assert.ok(actionLine, '缺少 actionCtx');
   assert.ok(/阻断|建议|findingSeverityLabel/.test(actionLine[0]), 'actionCtx 需含严重级别');
   assert.ok(/待处理|已处理|人工覆盖/.test(fn), '决策按钮名称需含状态');
-  assert.ok(/带理由忽略：[\s\S]{0,180}人工覆盖，不算系统通过/.test(fn), '忽略按钮需读出「人工覆盖，不算系统通过」');
+  assert.ok(/写理由覆盖：[\s\S]{0,180}人工覆盖，不算系统通过/.test(fn), '覆盖按钮需读出「人工覆盖，不算系统通过」');
 });
 
 test('T-22B F-T22-05 同名控件补对象上下文；技术详情/图表技术详情可区分', () => {
