@@ -702,7 +702,7 @@ function evaluateAll(mdAudit, chromeRep) {
     if (labels.length !== 5) { findingHeadBad.push({ vp: vps[vi].id, issue: 'count', count: labels.length }); continue; }
     for (const l of labels) {
       const dup = (l.match(/阻断/g) || []).length > 1;
-      const fields = /(阻断|建议|提示)/.test(l) && /(待处理|已处理|已解决|已接受|已改写|人工覆盖)/.test(l) && /clm-\d+/.test(l) && /fnd-\d+/.test(l);
+      const fields = /(阻断|建议|提示)/.test(l) && /(待处理|已处理|已解决|已接受|已改写|已手动改写|人工覆盖)/.test(l) && /clm-\d+/.test(l) && /fnd-\d+/.test(l);
       if (dup || !fields) findingHeadBad.push({ vp: vps[vi].id, label: l, dup, fields });
     }
   }
@@ -710,7 +710,7 @@ function evaluateAll(mdAudit, chromeRep) {
   C('gateDecisionButtonNames', all((v) => {
     const btns = v.states.gate?.decisionButtons || [];
     if (btns.length !== 9) return false;
-    return btns.every((b) => /clm-\d+/.test(b.label) && /(阻断|建议|提示)/.test(b.label) && /(待处理|已处理|已解决|人工覆盖)/.test(b.label)) &&
+    return btns.every((b) => /clm-\d+/.test(b.label) && /(阻断|建议|提示)/.test(b.label) && /(待处理|已处理|已解决|已手动改写|人工覆盖)/.test(b.label)) &&
       btns.filter((b) => b.action === 'ignore').every((b) => /人工覆盖|不算系统通过/.test(b.label));
   }));
   C('gateOverrideWordingInFormAndCallout', all((v) => {

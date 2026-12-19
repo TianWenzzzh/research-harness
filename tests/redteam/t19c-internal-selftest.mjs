@@ -142,7 +142,7 @@ function expectedQuickProfile(csvText) {
 }
 const fmt2 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(2) : '—');
 const T19_VISIBLE_ENUM_ZH = [
-  ['needs_evidence', '需补证据'], ['accept_fix', '采纳修改'], ['request_more', '要求补充'], ['not_checked', '未核验'],
+  ['needs_evidence', '需补证据'], ['accept_fix', '接受修改'], ['edit', '手动改写'], ['request_more', '要求补充'], ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
   ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
   ['supported', '有依据'], ['override', '写理由覆盖'], ['weak', '证据较弱']
@@ -420,7 +420,8 @@ try {
     ['ev-syn9', 'sha256:' + 'a'.repeat(64), '第 9 页', '合成图表', '7', '9', 'L0–L2', '回放一致'].every((x) => evilPreview.includes(x)) &&
     !['395', 'ev-001', 'ev-004', 'clm-'].some((x) => evilPreview.includes(x)) &&
     ['accept_fix', 'needs_evidence', 'real_public', 'synthetic', 'not_done', 'same_environment'].every((tok) => !evilVisible.includes(tok)) &&
-    ['合成数据', '演示语料', '采纳修改', '需补证据', '运行日志', '通过', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => evilVisible.includes(lbl)) &&
+    ['合成数据', '演示语料', '接受修改', '手动改写', '写理由覆盖', '需补证据', '运行日志', '通过', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => evilVisible.includes(lbl)) &&
+    !/人工改写|采纳修改|人工覆盖（不算系统通过）|不伪装成系统通过|带理由忽略|带理由覆盖/.test(evilVisible) &&
     evilPreview.includes('accept_fix') && evilPreview.includes('needs_evidence') && evilPreview.includes('synthetic') &&
     emptyPreview.includes('未生成图表') && emptyPreview.includes('未提供验证摘要') && emptyPreview.includes('未提供证据来源') &&
     !/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest|https?:\/\//.test(previewSrc) &&
@@ -703,7 +704,7 @@ try {
       const T19_ZH = {
         cat: { real_public: '真实公开', demo_corpus: '演示语料', synthetic: '合成数据', model_generated: '模型生成', user_provided: '用户提供' },
         claim: { supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验' },
-        action: { accept_fix: '采纳修改', edit: '人工改写', override: '写理由覆盖', request_more: '要求补充' },
+        action: { accept_fix: '接受修改', edit: '手动改写', override: '写理由覆盖', request_more: '要求补充' },
         check: { session: '运行日志', claims: '主张核验', provenance: '来源溯源', analysis: '分析复算' },
         status: { pass: '通过', fail: '失败', unknown: '未知' },
         sev: { blocker: '阻断项', major: '重要项', minor: '提示项' }
@@ -753,7 +754,7 @@ try {
       const visibleHits = T19_FORBIDDEN_VISIBLE.filter((tok) => modalPreview.visibleText.includes(tok));
       const rootTech = modalPreview.rootTech?.[0];
       const noVisibleEnums = visibleHits.length === 0 &&
-        ['真实公开', '演示语料', '采纳修改', '人工改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
+        ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
       const techPreservesRaw = rootTech && rootTech.open === false && /技术详情/.test(rootTech.summary) &&
         rootTech.text.includes('accept_fix') && rootTech.text.includes('needs_evidence') && rootTech.text.includes('real_public');
       const mdSections = {
@@ -761,6 +762,8 @@ try {
         sec11: dlMdText.slice(dlMdText.indexOf('## 11. 验证摘要'), dlMdText.indexOf('## 12. 证据来源表')),
         sec12: dlMdText.slice(dlMdText.indexOf('## 12. 证据来源表'))
       };
+      const exportOldHits = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖'].filter((t) => dlMdText.includes(t));
+      if (dlMdText.includes('≠')) exportOldHits.push('≠');
       const exportConsistentOk = expectedCharts.every((ch) => mdSections.sec10.includes(ch.svg) && mdSections.sec10.includes('### ' + ch.title)) &&
         dlMdText.includes('样本量 n = 395') && dlMdText.includes('CC-BY-4.0') &&
         mdSections.sec11.includes(`证据数：${vs.evidenceCount}`) && mdSections.sec11.includes(`主张数：${vs.claimCount}`) &&
@@ -768,7 +771,9 @@ try {
         mdSections.sec11.includes(`人工决定：${vs.decisionsCount} 条`) &&
         mdSections.sec11.includes('L0–L2') && mdSections.sec11.includes('consistent') &&
         (bundle.evidenceSources || []).every((s) => mdSections.sec12.includes(s.id) && mdSections.sec12.includes(s.sourceLocator) && mdSections.sec12.includes(s.sourceHash) && mdSections.sec12.includes(s.quote.slice(0, 24))) &&
-        !/<script|https?:\/\/[^\s]*(?:\.js|\.css)/i.test(dlMdText);
+        !/<script|https?:\/\/[^\s]*(?:\.js|\.css)/i.test(dlMdText) &&
+        dlMdText.includes('人工覆盖，不算系统通过（标记为 overridden，不记为已处理）') && dlMdText.includes('overridden') &&
+        dlMdText.includes('手动改写文本') && !dlMdText.includes('人工改写文本') && exportOldHits.length === 0;
       const previewAxOk = previewAx.section && previewAx.section.role === 'region' && previewAx.section.name === '研究档案预览' && !previewAx.section.ignored &&
         previewAx.chartGroup && previewAx.chartGroup.role === 'group' && /^图表：/.test(previewAx.chartGroup.name) &&
         previewAx.chartSvg && ['img', 'image'].includes(previewAx.chartSvg.role) && previewAx.chartSvg.name.length > 0 &&
