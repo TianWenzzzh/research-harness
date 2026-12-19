@@ -32,7 +32,7 @@ const WELCOME_MECHANISMS = [
   '证据链可追溯：数字与主张点开就能看到依据',
   '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'
 ];
-const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；采纳修改、自己改写还是写理由保留，由你拍板。';
+const BLOCKER_INTRO_TEXT = '审稿助手（Reviewer）把缺少依据、过度推断或数字对不上的主张先拦下，处理前不能定稿；接受修改、手动改写还是写理由覆盖，由你拍板。';
 
 test('T-10C F-01/F-04 + T-15B 首屏双入口欢迎块与文案边界进入单文件产物', (t) => {
   const { html } = buildToTemp(t);
@@ -145,7 +145,7 @@ test('T-12D RT-T12D-02 no_evidence accept_fix：运行时/导出保留 clm- 追�
   const ne = atGate.findings.find((f) => f.severity === 'blocker' && f.category === 'no_evidence' && f.status === 'open');
   assert.ok(ne, '内置演示任务应含 no_evidence blocker');
   for (const b of atGate.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
-    built.runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '采纳修改' }]);
+    built.runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', actor: 'human:owner', reason: '接受修改' }]);
   }
   const done = built.runtime.snapshot();
   assert.equal(done.status, 'done');

@@ -73,7 +73,7 @@ test('T-24B F-T24-07 三动作统一「写理由覆盖」与「人工覆盖，�
   }
   assert.ok(tpl.includes('人工覆盖，不算系统通过'), 'template 技术说明需用统一标点');
   assert.equal(tpl.includes('人工覆盖不算系统通过'), false, 'template 不得残留无逗号写法');
-  assert.ok(exportJs.includes('人工覆盖，不算系统通过') && exportJs.includes('overridden') && exportJs.includes('不伪装成系统通过'), '导出说明需统一主文案并保留 overridden/不伪装成系统通过');
+  assert.ok(exportJs.includes('人工覆盖，不算系统通过（标记为 overridden，不记为已处理）') && exportJs.includes('overridden') && !exportJs.includes('不伪装成系统通过'), '导出说明需按 T-25B 定稿口径并保留 overridden 语义');
   assert.ok(dossierPreview.includes("override: '写理由覆盖'") && dossierPreview.includes("['override', '写理由覆盖']"), '工作台/导出预览中文动作名需统一为「写理由覆盖」');
   assert.equal(dossierPreview.includes('带理由覆盖'), false, 'dossier-preview 不得残留「带理由覆盖」');
 });

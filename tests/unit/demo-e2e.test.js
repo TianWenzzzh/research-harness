@@ -318,7 +318,7 @@ test('内置演示 override：无理由/非人类被拒；带理由人类 overri
   assert.equal(dossier.sourceIds.includes('art-draft-v2'), false);
 });
 
-test('内置演示 edit：人工改写生成新版本草稿并解决 blocker，决定留痕', () => {
+test('内置演示 edit：手动改写生成新版本草稿并解决 blocker，决定留痕', () => {
   const { runtime, atGate } = runBuiltInDemo({ root, autoDecide: false });
   const blockers = blockersOf(atGate);
   const editedOverreach = '学习时间与数学成绩的关联为观察性相关，不能据此推断因果。';
@@ -327,7 +327,7 @@ test('内置演示 edit：人工改写生成新版本草稿并解决 blocker，�
     gateId: 'gate-01',
     findingId: b.id,
     action: 'edit',
-    reason: '人工改写为审慎表述',
+    reason: '手动改写为审慎表述',
     editedText: b.category === 'overreach' ? editedOverreach : editedNoEvidence,
     actor: 'human:owner'
   }));

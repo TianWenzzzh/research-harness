@@ -22,7 +22,7 @@ function runBuiltIn(extra = {}) {
 
 function acceptAllBlockers(runtime) {
   for (const b of runtime.findings.filter((f) => f.severity === 'blocker' && f.status === 'open')) {
-    runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', reason: '采纳修改', actor: 'human:owner' }]);
+    runtime.applyGateDecisions([{ gateId: 'gate-01', findingId: b.id, action: 'accept_fix', reason: '接受修改', actor: 'human:owner' }]);
   }
   return runtime.snapshot();
 }

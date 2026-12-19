@@ -372,13 +372,13 @@ export function renderDossierMarkdown(bundle) {
   if (decisions.length === 0) {
     lines.push('（无人工决定）');
   } else {
-    lines.push('| 闸门 | finding | 动作 | actor | 时间 | 理由 | 人工改写文本 |');
+    lines.push('| 闸门 | finding | 动作 | actor | 时间 | 理由 | 手动改写文本 |');
     lines.push('|---|---|---|---|---|---|---|');
     for (const d of decisions) {
       lines.push(`| ${escapeCell(d.gateId)} | ${escapeCell(d.findingId ?? '—')} | ${escapeCell(d.action)} | ${escapeCell(d.actor)} | ${escapeCell(d.at)} | ${escapeCell(d.reason)} | ${escapeCell(d.editedText ?? '—')} |`);
     }
     lines.push('');
-    lines.push('> 人工覆盖，不算系统通过（override 标记为 `overridden`，不伪装成系统通过）；决定与理由已写入 SessionLog。');
+    lines.push('> 人工覆盖，不算系统通过（标记为 overridden，不记为已处理）；决定与理由已写入 SessionLog。');
   }
   lines.push('');
 

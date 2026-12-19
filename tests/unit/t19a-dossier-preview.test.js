@@ -151,8 +151,8 @@ test('T-19A 导出文件内容与哈希不回归、回放一致', () => {
   const result = runBuiltInDemo({ root, clock: fixedClock });
   const mdHash = createHash('sha256').update(result.markdown, 'utf8').digest('hex');
   const bundleHash = createHash('sha256').update(`${JSON.stringify(result.bundle, null, 2)}\n`, 'utf8').digest('hex');
-  // T-24B：override 说明行统一为「人工覆盖，不算系统通过（override 标记为 `overridden`，不伪装成系统通过）」后，确定性导出内容哈希同步更新（仍锁定精确哈希）；bundle 未变。
-  assert.equal(mdHash, 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a', 'research-dossier.md 内容哈希不得变化');
+  // T-25B：override 说明行改为「人工覆盖，不算系统通过（标记为 overridden，不记为已处理）」且表头改为「手动改写文本」后，确定性导出内容哈希同步更新（仍锁定精确哈希）；bundle 未变。
+  assert.equal(mdHash, '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254', 'research-dossier.md 内容哈希不得变化');
   assert.equal(bundleHash, '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be', 'run-bundle.json 内容哈希不得变化');
   assert.deepEqual(Object.keys(result.files).sort(), ['research-dossier.md', 'run-bundle.json']);
   const replayed = replayBuiltInDemo({ root, original: result.snapshot, clock: fixedClock });
