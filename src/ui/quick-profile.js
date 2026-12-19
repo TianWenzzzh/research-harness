@@ -455,6 +455,26 @@ function textOf(value) {
   return value == null || value === '' ? '—' : String(value);
 }
 
+function quickExtrasDataTablesHTML(charts, rowCount) {
+  const parts = [];
+  for (const chart of Array.isArray(charts) ? charts : []) {
+    const rows = chart && chart.data && Array.isArray(chart.data.rows) ? chart.data.rows : [];
+    if (rows.length === 0) continue;
+    if (chart.id === 'chart-profile-means') {
+      const body = rows.map((r) => `<tr><td>${esc(textOf(r.feature))}</td><td class="num">${fmt(r.mean)}</td><td class="num">${esc(textOf(r.n))}</td><td class="num">${esc(textOf(r.missing))}</td></tr>`).join('');
+      parts.push(`<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段均值等价数据表（可横向滚动）">` +
+        `<table class="stat-table" aria-label="字段均值等价数据表"><caption>字段均值等价数据表（样本量 ${esc(textOf(rowCount))}）</caption>` +
+        `<thead><tr><th scope="col">字段</th><th scope="col">数值</th><th scope="col">样本量</th><th scope="col">缺失</th></tr></thead><tbody>${body}</tbody></table></div>`);
+    } else if (chart.id === 'chart-profile-coverage') {
+      const body = rows.map((r) => `<tr><td>${esc(textOf(r.field))}</td><td class="num">${esc(textOf(r.valid))}</td><td class="num">${esc(textOf(r.missing))}</td><td class="num">${esc(textOf(r.total))}</td></tr>`).join('');
+      parts.push(`<div class="stat-table-wrap" tabindex="0" role="region" aria-label="字段覆盖等价数据表（可横向滚动）">` +
+        `<table class="stat-table" aria-label="字段覆盖等价数据表"><caption>字段覆盖等价数据表（样本量 ${esc(textOf(rowCount))}）</caption>` +
+        `<thead><tr><th scope="col">字段</th><th scope="col">有效数</th><th scope="col">缺失数</th><th scope="col">总行数</th></tr></thead><tbody>${body}</tbody></table></div>`);
+    }
+  }
+  return parts.length ? `<div class="quick-data-tables">${parts.join('')}</div>` : '';
+}
+
 /**
  * 渲染快速画像增强区 HTML（摘要 + 确定性图表 + 导出画像报告按钮）。
  * @param {{summary?: object, status?: string, statusText?: string, charts?: unknown[]}} profile
@@ -479,6 +499,7 @@ export function renderQuickProfileExtrasHTML(profile) {
     `</div>` +
     `<h4 class="dp-section-title">画像图表（确定性内联 SVG，${charts.length} 幅）</h4>` +
     `<div class="quick-profile-charts" role="group" aria-label="画像图表">${chartHtml}</div>` +
+    quickExtrasDataTablesHTML(charts, rowCount) +
     `<div class="qp-actions">` +
     `<button type="button" class="btn sm" data-profile-download="quick-profile-report.md" aria-label="导出画像报告（Markdown，浏览器内生成）">导出画像报告（Markdown）</button>` +
     `<span class="hint">报告在浏览器内生成，不写入浏览器存储、不联网；仅本地数据画像，不进入 7 阶段。</span>` +

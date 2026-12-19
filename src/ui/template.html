@@ -11,6 +11,7 @@
 </style>
 </head>
 <body tabindex="-1">
+<a class="skip-link" href="#stream">跳到主内容</a>
 <div class="app wb-closed" id="app">
 
   <aside class="sidebar" id="sidebar" aria-label="导航与科研 Agent 列表">
@@ -52,19 +53,20 @@
     <div class="progress-wrap">
       <div class="progress-head">
         <span class="pt">研究流程 · 7 阶段</span>
-        <span class="ps" id="progressText">0 / 7 完成</span>
+        <span class="ps" id="progressText" aria-live="polite" aria-atomic="true">0 / 7 完成</span>
       </div>
       <div class="progress-scroll">
         <ol class="stages" id="stages" aria-label="7 阶段进度"></ol>
       </div>
-      <div class="gate-rail" id="gateRail"></div>
+      <div class="gate-rail" id="gateRail" aria-describedby="gateTechDesc"></div>
+      <span class="sr-only" id="gateTechDesc">人工闸门技术说明：HUMAN_GATE · 审稿与定稿之间；有阻断项时需人工拍板，处理前不能定稿，人工覆盖不算系统通过。</span>
     </div>
 
     <div class="alert-slot" id="alertSlot"></div>
     <div class="sr-only" id="gateAnnouncement" role="alert" aria-live="assertive" aria-atomic="true"></div>
     <div class="sr-only" id="routeAnnounce" role="status" aria-live="polite" aria-atomic="true"></div>
 
-    <main class="stream" id="stream" aria-label="对话与任务流">
+    <main class="stream" id="stream" aria-label="对话与任务流" tabindex="-1">
       <div class="stream-inner" id="streamInner"></div>
     </main>
 
@@ -78,6 +80,8 @@
           <div class="control-left">
             <button type="button" class="btn primary" id="btnRun"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M5 3.5l7 4.5-7 4.5z"/></svg><span>运行</span></button>
             <button type="button" class="btn" id="btnPause"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 3.5v9M10.5 3.5v9"/></svg><span>暂停</span></button>
+            <span class="sr-only" id="pauseReason"></span>
+            <span class="sr-only" id="stepReason"></span>
           </div>
           <div class="control-right">
             <span class="composer-hint">Enter 运行 · Shift+Enter 换行</span>
@@ -94,7 +98,7 @@
   </div>
 
   <aside class="workbench" id="workbench" aria-label="工作台抽屉">
-    <div class="wb-resizer" id="wbResizer" role="separator" aria-orientation="vertical" aria-label="调整工作台宽度" aria-controls="workbench" aria-valuemin="300" aria-valuemax="560" aria-valuenow="348" tabindex="0">
+    <div class="wb-resizer" id="wbResizer" role="separator" aria-orientation="vertical" aria-label="调整工作台宽度" aria-controls="workbench" aria-valuemin="300" aria-valuemax="560" aria-valuenow="348" aria-valuetext="348 像素" tabindex="0">
       <span class="wb-resizer-line" aria-hidden="true"></span>
       <span class="wb-resizer-grip" aria-hidden="true"><i></i><i></i><i></i></span>
     </div>

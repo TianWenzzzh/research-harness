@@ -158,6 +158,35 @@ export function buildRunBundle({
 }
 
 /** 将 RunBundle 渲染为人读研究档案 Markdown（确定性，无外链）。 */
+function demoteDraftMarkdown(markdown) {
+  return String(markdown ?? '').split('\n').map((line) => {
+    const m = line.match(/^(#{1,6})\s+(.*)$/);
+    if (!m) return line;
+    const level = Math.min(6, m[1].length + 2);
+    return `${'#'.repeat(level)} 草稿 · ${m[2].trim()}`;
+  }).join('\n');
+}
+
+function chartDataTableLines(chart) {
+  const rows = chart && chart.data && Array.isArray(chart.data.rows) ? chart.data.rows : [];
+  if (rows.length === 0) return [];
+  if (chart.id === 'chart-correlations') {
+    return [
+      '| 特征 | Pearson r | n | p 值 |',
+      '|---|---|---|---|',
+      ...rows.map((r) => `| ${escapeCell(r.feature ?? '—')} | ${fmtNum(r.r, 3)} | ${escapeCell(r.n ?? '—')} | ${r.pValue != null ? escapeCell(fmtP(r.pValue)) : '—'} |`)
+    ];
+  }
+  if (chart.id === 'chart-group-means') {
+    return [
+      '| 分组变量 | 组 | n | 均值 | 中位数 |',
+      '|---|---|---|---|---|',
+      ...rows.map((r) => `| ${escapeCell(r.variable ?? '—')} | ${escapeCell(r.group ?? '—')} | ${escapeCell(r.n ?? '—')} | ${fmtNum(r.mean, 2)} | ${fmtNum(r.median, 2)} |`)
+    ];
+  }
+  return [];
+}
+
 export function renderDossierMarkdown(bundle) {
   if (!bundle || typeof bundle !== 'object') throw new ExportError('INVALID_BUNDLE', 'renderDossierMarkdown 需要 RunBundle');
   const mission = bundle.mission ?? {};
@@ -308,7 +337,7 @@ export function renderDossierMarkdown(bundle) {
   if (draft) {
     lines.push(`- 最终草稿：${draft.id}（version ${draft.version}${draft.supersedes ? `，supersedes ${draft.supersedes}` : ''}）`);
     lines.push('');
-    lines.push(draft.payload?.markdown ?? '');
+    lines.push(demoteDraftMarkdown(draft.payload?.markdown ?? ''));
   } else {
     lines.push('（无 draft 产物）');
   }
@@ -401,6 +430,11 @@ export function renderDossierMarkdown(bundle) {
         lines.push(`- 数据文件：${chart.datasetPath}（SHA-256：${chart.datasetSha256 ?? '—'}）`);
       }
       lines.push('');
+      const tableLines = chartDataTableLines(chart);
+      if (tableLines.length > 0) {
+        lines.push(...tableLines);
+        lines.push('');
+      }
       lines.push(chart.svg ?? '');
       lines.push('');
     }
