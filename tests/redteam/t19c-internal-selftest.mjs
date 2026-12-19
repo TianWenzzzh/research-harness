@@ -144,7 +144,7 @@ const fmt2 = (v) => (typeof v === 'number' && Number.isFinite(v) ? v.toFixed(2) 
 const T19_VISIBLE_ENUM_ZH = [
   ['needs_evidence', '需补证据'], ['accept_fix', '接受修改'], ['edit', '手动改写'], ['request_more', '要求补充'], ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
-  ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
+  ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已写理由覆盖'],
   ['supported', '有依据'], ['override', '写理由覆盖'], ['weak', '证据较弱']
 ];
 const localizeVisible = (value) => {
@@ -307,7 +307,7 @@ try {
   const realCsvSha = sha256(realCsv);
   const relBuf = readFileSync(args.html);
   const relSha = createHash('sha256').update(relBuf).digest('hex');
-  const releaseExpected = { bytes: 688457, sha256: 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31' };
+  const releaseExpected = { bytes: 688768, sha256: 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b' };
   report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
@@ -322,7 +322,7 @@ try {
   const nodeFixed = {
     mdBytes: Buffer.byteLength(fixed1.markdown),
     mdSha256: mdSha,
-    mdHashUnchanged: mdSha === 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a',
+    mdHashUnchanged: mdSha === '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254',
     bundleBytes: Buffer.byteLength(bundleText),
     bundleSha256: bundleSha,
     bundleHashUnchanged: bundleSha === '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be',
@@ -420,8 +420,8 @@ try {
     ['ev-syn9', 'sha256:' + 'a'.repeat(64), '第 9 页', '合成图表', '7', '9', 'L0–L2', '回放一致'].every((x) => evilPreview.includes(x)) &&
     !['395', 'ev-001', 'ev-004', 'clm-'].some((x) => evilPreview.includes(x)) &&
     ['accept_fix', 'needs_evidence', 'real_public', 'synthetic', 'not_done', 'same_environment'].every((tok) => !evilVisible.includes(tok)) &&
-    ['合成数据', '演示语料', '接受修改', '手动改写', '写理由覆盖', '需补证据', '运行日志', '通过', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => evilVisible.includes(lbl)) &&
-    !/人工改写|采纳修改|人工覆盖（不算系统通过）|不伪装成系统通过|带理由忽略|带理由覆盖/.test(evilVisible) &&
+    ['合成数据', '演示语料', '接受修改', '手动改写', '写理由覆盖', '需补证据', '运行日志', '通过', '回放一致', '待处理', '已解决', '已写理由覆盖'].every((lbl) => evilVisible.includes(lbl)) &&
+    !/人工改写|采纳修改|人工覆盖（不算系统通过）|不伪装成系统通过|带理由忽略|带理由覆盖|已接受建议修改|已人工覆盖/.test(evilVisible) &&
     evilPreview.includes('accept_fix') && evilPreview.includes('needs_evidence') && evilPreview.includes('synthetic') &&
     emptyPreview.includes('未生成图表') && emptyPreview.includes('未提供验证摘要') && emptyPreview.includes('未提供证据来源') &&
     !/localStorage|sessionStorage|indexedDB|document\.cookie|fetch\(|XMLHttpRequest|https?:\/\//.test(previewSrc) &&
@@ -714,7 +714,7 @@ try {
       const summaryPreviewOk = modalPreview.items?.length === 6 &&
         sumItem('证据数').v === String(vs.evidenceCount) && sumItem('证据数').sub === countsZh(vs.evidenceByCategory, T19_ZH.cat) &&
         sumItem('主张数').v === String(vs.claimCount) && sumItem('主张数').sub === countsZh(vs.claimVerification, T19_ZH.claim) &&
-        sumItem('审稿发现').v === `共 ${vs.findings?.total} 条（待处理 ${vs.findings?.open} · 已解决 ${vs.findings?.resolved} · 已人工覆盖 ${vs.findings?.overridden}）` &&
+        sumItem('审稿发现').v === `共 ${vs.findings?.total} 条（待处理 ${vs.findings?.open} · 已解决 ${vs.findings?.resolved} · 已写理由覆盖 ${vs.findings?.overridden}）` &&
         sumItem('审稿发现').sub === countsZh(vs.findings?.bySeverity, T19_ZH.sev) &&
         sumItem('人工决定').v === String(vs.decisionsCount) && sumItem('人工决定').sub === countsZh(vs.decisionsByAction, T19_ZH.action) &&
         sumItem('校验状态').v === '见下方明细' &&
@@ -754,7 +754,7 @@ try {
       const visibleHits = T19_FORBIDDEN_VISIBLE.filter((tok) => modalPreview.visibleText.includes(tok));
       const rootTech = modalPreview.rootTech?.[0];
       const noVisibleEnums = visibleHits.length === 0 &&
-        ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
+        ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已写理由覆盖'].every((lbl) => modalPreview.visibleText.includes(lbl));
       const techPreservesRaw = rootTech && rootTech.open === false && /技术详情/.test(rootTech.summary) &&
         rootTech.text.includes('accept_fix') && rootTech.text.includes('needs_evidence') && rootTech.text.includes('real_public');
       const mdSections = {
@@ -762,7 +762,7 @@ try {
         sec11: dlMdText.slice(dlMdText.indexOf('## 11. 验证摘要'), dlMdText.indexOf('## 12. 证据来源表')),
         sec12: dlMdText.slice(dlMdText.indexOf('## 12. 证据来源表'))
       };
-      const exportOldHits = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖'].filter((t) => dlMdText.includes(t));
+      const exportOldHits = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖', '已接受建议修改', '已人工覆盖'].filter((t) => dlMdText.includes(t));
       if (dlMdText.includes('≠')) exportOldHits.push('≠');
       const exportConsistentOk = expectedCharts.every((ch) => mdSections.sec10.includes(ch.svg) && mdSections.sec10.includes('### ' + ch.title)) &&
         dlMdText.includes('样本量 n = 395') && dlMdText.includes('CC-BY-4.0') &&

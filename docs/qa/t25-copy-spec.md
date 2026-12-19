@@ -5,7 +5,7 @@
 > 基线：main **`48b85c5`**（T-24C 已并入）；release `release/study-agent.html` **688,457 B / SHA-256 `e78e8b2b…cc31`**（未改动）。  
 > 分支：`test/t-25c-copy-spec`（从 `48b85c5` 新建）；本轮第一段仅改 `tests/redteam/*.mjs` 与本文档；**未改产品代码、`scripts/`、`release/`、`design/`、`tests/unit/`、`tests/redteam/*.test.js`**。  
 > 口径：**G1 Gate 仍未签核**；**结构化 5 秒/60 秒/T0-T1 保持 0/0**；团队环境未运行 Edge。  
-> 状态：**第一段完成（预期红基线）**；等待 T-25B 工程 head 后进入第二段（`g1-runtime.redteam.test.js` 导出断言）与第三段（最终复验）。
+> 状态：**第三段最终复验完成（final main `f2257aa6f1bb0d09fcf339ae02a5673eb565a2e8`；`t24a` 37/37、findings 0；全部回归通过；0 开放 P0/P1/P2）**；第一/二段历史记录保留在 §1–§6，最终结论见 §7。
 
 ## 1. 断言同步矩阵（不删改、不弱化）
 
@@ -125,3 +125,73 @@ EXIT:1
 - 统计提示「相关 ≠ 因果」按 T-25 口径保留，不作为旧文案「≠」命中；如负责人要求全页零「≠」需另行确认规格。
 - 第一段预期红为设计内结果，不代表产品回归；在 T-25B 合入前不应将 `.mjs` 全绿作为合并门槛。
 - 口径：**G1 Gate 尚未签核**；结构化 5 秒/60 秒/T0-T1 保持 0/0。
+
+---
+
+## 7. 第三段最终复验（final main `f2257aa`）
+
+> 日期：2026-12-19  
+> 最终 main：**`f2257aa6f1bb0d09fcf339ae02a5673eb565a2e8`**（PR #75 T-25B 已合并；含 T-25C 第一段 #77 与设计 #76）。  
+> 最终 release：`release/study-agent.html` **688,768 B / SHA-256 `fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b`**；`node scripts/build.mjs` 重建逐字节一致。  
+> 复验分支：`test/t-25c-copy-spec-final`（基于 `f2257aa`）；仅改 `tests/redteam/` 6 个 `.mjs` 与本文档；**未改产品代码、`scripts/`、`release/`、`design/`、`tests/unit/`、`tests/redteam/*.test.js`**。  
+> 结论：**0 开放 P0 / P1 / P2；findings 0；全部检查通过**。口径仍为内部自动化复验（非真人、非真实读屏器/语音实测）；**G1 Gate 尚未签核**；结构化 5 秒/60 秒/T0-T1 保持 0/0。
+
+### 7.1 哈希常量同步（final main）
+
+| 项 | 旧值（main `48b85c5`） | 新值（final main `f2257aa`） |
+|---|---|---|
+| release | 688,457 B / `e78e8b2b…cc31` | **688,768 B / `fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b`** |
+| 固定时钟 research-dossier.md | 48,808 B / `f55c107f…48a` | **48,791 B / `230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254`** |
+| run-bundle.json | 317,644 B / `05571bf1…d3be` | 不变（317,644 B / `05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be`） |
+| art-dossier-v1 产物哈希 | `fnv1a64:fbab2020f58f1630` | 不变 |
+| §1–9 归一化 SHA | `c9a3fad2…1167` | **`67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350`** |
+| quick-profile-report.md | 15,293 B / `340f7e77…784b` | 不变 |
+| docs/contracts.md SHA | `cb251ad7…4f6c` | 不变 |
+
+### 7.2 与 T-25B 最终文案/规格的断言对齐（不删改、不弱化）
+
+- **旧文案零残留扩展**：在既有 9 类外，增补 `已接受建议修改`、`已人工覆盖`（并继续覆盖 `人工改写`、`采纳修改`、`人工覆盖（不算系统通过）`、`人工覆盖不等同于系统通过`、`覆盖不算系统通过`、`≠`、`不伪装成系统通过`、`带理由忽略`、`带理由覆盖`）；统计提示「相关 ≠ 因果」保留不计。
+- **状态写法（T-25B 定稿）**：动作 `接受修改 / 手动改写 / 写理由覆盖`；状态/标签 `已接受修改 / 已手动改写 / 已写理由覆盖`；语义说明 `人工覆盖，不算系统通过` 保留在决定记录/finding 结果/callout/Toast/导出；Toast `已接受修改`、`已手动改写`、`已记录为人工覆盖，不算系统通过`；定稿摘要 `接受修改 1 条 · 手动改写 1 条 · 写理由覆盖 1 条（人工覆盖，不算系统通过）`。
+- **路由回执（T-25B 定稿）**：无「已路由」；tag `已进入内置演示`、title `内置证据链演示`、aria `已进入内置演示：内置证据链演示`；可见文本含两者且无「已路由」。
+- **导出 Markdown**：说明行 `> 人工覆盖，不算系统通过（标记为 overridden，不记为已处理）；决定与理由已写入 SessionLog。`；决定表头 `手动改写文本`；保留 `overridden` 与「不算系统通过」；旧写法零残留。
+- **主张详情派生文案**：在「接受全部阻断（默认演示决定）」后的可定稿态复核（避免编辑决定改变 clm-012 状态造成假失败）：clm-006 `supported` 0 证据卡/5 复算值/1 分析产物 →「该主张由5 项复算值与1 个分析产物支持（见下方）」；clm-012 `needs_evidence` 0 证据卡/2 复算值/1 分析产物 →「该主张有2 项复算值与1 个分析产物可核对，但尚未达到证据支持门槛（核验：待核验），Reviewer 已生成 2 条阻断发现」；无「未被证据卡或分析产物支持」。
+
+### 7.3 最终复验结果
+
+| 检查 | 命令 | 结果 |
+|---|---|---|
+| `t24a` | `node tests/redteam/t24a-flow-visual-selftest.mjs --report private/t24a/report.json` | **37/37、findings 0、exit 0**；gating `openP0=0/openP1=0/openP2=0` |
+| `g1` | `node tests/redteam/g1-ui-chrome.redteam.mjs` | **386/386、failed 0** |
+| `t19c` | `node tests/redteam/t19c-internal-selftest.mjs` | **12/12、failedCases []** |
+| `t20b` | `node tests/redteam/t20b-visual-selftest.mjs` | **4/4、failed 0** |
+| `t21a` | `node tests/redteam/t21a-a11y-export-selftest.mjs` | **52/52**（23 node + 28 chrome + release） |
+| `t22a` | `node tests/redteam/t22a-screenreader-semantics-selftest.mjs` | **48/48、findings []** |
+| Node | `node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` | **251/251、fail 0** |
+| smoke | `node scripts/release_smoke.mjs` | **66/66、failed 0** |
+| check | `node scripts/check.mjs` | `ok true`、`filesScanned 153`、`privacyFindings 0`、dataSource ok |
+| privacy | `node scripts/privacy_scan.mjs` | `ok true`、`filesScanned 153`、`findings []` |
+| build | `node scripts/build.mjs` + sha256sum/wc | 688,768 B / `fc781df1…ab4b`，与 final main 逐字节一致 |
+
+> 文件数说明：main `48b85c5` 基线为 150 文件；最终 main 新增 `design/t-25-notes.md`、`docs/qa/t25-copy-spec.md`、`tests/unit/t25b-copy-spec.test.js` 共 3 个文本文件 → **153**（任务口径写 151 为未计入设计/单测新增文件；实际 153 文件、0 命中，无隐私问题）。
+
+### 7.4 关闭证据（final main 实测）
+
+- **旧文案零残留**：`t24a` `oldCopyHits=[]`、`mdOldHits=[]`；`g1` 旧文案 forbidden 命中 0；`t19c` 预览/导出旧文案 0；`oldCopyZeroResidue`、`exportCopySpec` 通过。
+- **三动作/状态/导出唯一**：4 视口动作/图例 `接受修改|手动改写|写理由覆盖`；override 头 `已写理由覆盖` + 决定记录含 `人工覆盖，不算系统通过` + Toast `已记录为人工覆盖，不算系统通过`；rewrite 头 `已手动改写` + Toast `已手动改写`；accept Toast `已接受修改`；定稿摘要 `接受修改 1 条 · 手动改写 1 条 · 写理由覆盖 1 条（人工覆盖，不算系统通过）`；导出预览 `接受修改 1 · 手动改写 1 · 写理由覆盖 1`。
+- **路由回执**：4 视口 `tag=已进入内置演示`、`title=内置证据链演示`、`aria=已进入内置演示：内置证据链演示`，无「已路由」。
+- **320 双入口**：gap **8px**、padding **4px 12px**、min-height **56px**、宽 **270/270**、自然高度 **71.25/56.25**（`inlineHeight=''`、`scrollH<=clientH+1` 无裁切）。
+- **闸门按钮**：1440/1024/768 动作与表单按钮 **28px / min-height 28px**；320×720 **40px / min-height 40px**。
+- **320 首动作距离**：**1274px ≤ 1,280px**（1440=278、1024=307、768=1959 非阈值口径）。
+- **320 去处理后首条 finding**：头部与 `.f-title`（`过度推断`，scrollW=clientW=226）完整在 stream 可视区。
+- **四视口回归**（1440×900 / 1024×768 / 768×1024 / 320×720）：document/body 横向溢出 **0**、真实裁切 **0**、字号越界 **0**、console/page/log 错误 **0**、外部请求 **0**；文本对比度最低 **4.93:1**（0 违规）；`t20b` 4 视口最低 5.20:1、裁切 0。
+- **导出 research-dossier.md 抽查**（固定时钟 `2026-12-18T00:00:00.000Z`）：单一 `h1`（1 个）、无跳级/重复标题、2 图表章节均含数据表/SVG/desc/来源；表头 `| 闸门 | finding | 动作 | actor | 时间 | 理由 | 手动改写文本 |`；说明行 `> 人工覆盖，不算系统通过（标记为 overridden，不记为已处理）；决定与理由已写入 SessionLog。`；保留 `overridden`；`undefined/NaN/[object Object]/占位/人工改写/采纳修改/不伪装成系统通过` 命中 **0**。
+
+### 7.5 Findings 与观察项
+
+- **Findings：0**（P0=0 / P1=0 / P2=0）；`t24a` findings 0；`g1`/`t19c`/`t20b`/`t21a`/`t22a` findings 0。
+- 观察项（非 findings，不阻断）：
+  - 320 首动作距离 1274px，距 1,280px 阈值余量 6px（T-24A 记录 1248px，因「涉及主张」前置 +26px；T-25B 按钮增高不影响 top）。
+  - 768 首动作距离 1959px（非阈值口径；任务仅约束 320）。
+  - 四视口最低对比度 4.93:1（闸门「等待人工处理」，≥4.5 且 0 违规；与 T-24C 记录一致）。
+  - 320×640 旧 g1 视口下边界句仍需轻微滚动（T-24C 已记录；320×720 首屏通过）。
+- **限制**：沿用 §6；内部自动化复验，非真人/非真实读屏器人工走查，不构成无障碍合规或用户可用证明；仅 Chrome 157.0.8103.38；团队环境未运行 Edge；**G1 Gate 尚未签核**；结构化 5 秒/60 秒/T0-T1 保持 0/0。

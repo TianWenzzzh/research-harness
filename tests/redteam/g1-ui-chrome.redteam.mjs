@@ -185,7 +185,7 @@ function mainCopyScanFn(opt) {
 }
 const FORBIDDEN_MAIN_COPY = ['fnd-', 'clm-', 'overreach', 'no_evidence', 'number_mismatch', 'accept_fix', 'RunBundle', 'SessionLog', 'supersedes', 'P0-5', 'HUMAN_GATE', 'REVIEW → FINALIZE',
   // T-25C：旧文案零残留（T-25 文案规格）
-  '人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖'];
+  '人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖', '已接受建议修改', '已人工覆盖'];
 
 // ---------------- T-13D（v1.3）独立扫描器 ----------------
 const T13_ICON_PATH_LIST = {
@@ -704,15 +704,15 @@ function rtNormalizedSections1to9(md) {
   return md.slice(start, end).trimEnd().replace(/^- 产物 art-dossier-v1：fnv1a64:[0-9a-f]+$/m, '- 产物 art-dossier-v1：<HASH>');
 }
 const T18B_FIXED_CLOCK = () => '2026-12-18T00:00:00.000Z';
-const T18B_EXPECT_DOSSIER_SHA = 'f55c107f8fc2c2b4a4b4da83c3a68ff2fe6e25fe15b241798e34a89027d9248a';
-const T18B_EXPECT_DOSSIER_BYTES = 48808;
+const T18B_EXPECT_DOSSIER_SHA = '230aca6b53a9783fe80c47e167937185affdc214e07e84c4be649ccef1827254';
+const T18B_EXPECT_DOSSIER_BYTES = 48791;
 const T18B_EXPECT_BUNDLE_SHA = '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be';
 const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
-const T18B_BASELINE_SECTIONS1_9_SHA = 'c9a3fad2438e867cc727008d1df33b19e733e99d259f5b7dbd5d0aa4a9d81167';
+const T18B_BASELINE_SECTIONS1_9_SHA = '67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 688457;
-const T18B_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
+const T18B_RELEASE_BYTES = 688768;
+const T18B_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -763,7 +763,7 @@ function t19aPreviewCaptureExpr(rootSel) {
 const T19_VISIBLE_ENUM_ZH = [
   ['needs_evidence', '需补证据'], ['accept_fix', '接受修改'], ['edit', '手动改写'], ['request_more', '要求补充'], ['not_checked', '未核验'],
   ['contradicted', '与证据矛盾'], ['unsupported', '无依据'], ['real_public', '真实公开'], ['demo_corpus', '演示语料'],
-  ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已人工覆盖'],
+  ['model_generated', '模型生成'], ['user_provided', '用户提供'], ['synthetic', '合成数据'], ['overridden', '已写理由覆盖'],
   ['supported', '有依据'], ['override', '写理由覆盖'], ['weak', '证据较弱']
 ];
 const t19Localize = (value) => {
@@ -1733,7 +1733,7 @@ try {
   const remainingAfterOverride = N - 1;
   const overrideMainCopy = await mainCopy(null, { forbidden: [...FORBIDDEN_MAIN_COPY, '≠'] });
   check('A.override-empty-disabled-and-overridden-recorded', overrideDisabled === true && overrideEnabled && afterOverride.status === 'overridden' &&
-    afterOverride.headStatus === '人工覆盖，不算系统通过' &&
+    afterOverride.headStatus === '已写理由覆盖' &&
     afterOverride.result.includes('不算系统通过') && afterOverride.result.includes('人工覆盖，不算系统通过') && !afterOverride.result.includes('overridden') &&
     afterOverride.techDetails.includes('status overridden') && afterOverride.techDetails.includes('decision override') &&
     afterOverride.headAria.includes(b0.id) &&
@@ -1772,7 +1772,7 @@ try {
   check('A.wg103-accept-copy-white-and-tech-traceable', afterAccept.headStatus === '已接受修改' &&
     afterAccept.result.includes('已接受修改') && !afterAccept.result.includes('accept_fix') &&
     afterAccept.techDetails.includes('decision accept_fix') && afterAccept.techDetails.includes('status resolved') &&
-    toastAccept.shown && toastAccept.text === '已接受建议修改' &&
+    toastAccept.shown && toastAccept.text === '已接受修改' &&
     acceptMainCopy.hits.length === 0,
     { afterAccept, toastAccept, acceptMainCopyHits: acceptMainCopy.hits });
   await expandFinding(b2.id);
@@ -1931,7 +1931,7 @@ try {
   const t19aSummaryOk =
     t19SumItem('证据数').v === String(t19aVs.evidenceCount) && t19SumItem('证据数').sub === t19Counts(t19aVs.evidenceByCategory, T19_CAT_ZH) &&
     t19SumItem('主张数').v === String(t19aVs.claimCount) && t19SumItem('主张数').sub === t19Counts(t19aVs.claimVerification, T19_CLAIM_ZH) &&
-    t19SumItem('审稿发现').v === `共 ${t19aVs.findings?.total} 条（待处理 ${t19aVs.findings?.open} · 已解决 ${t19aVs.findings?.resolved} · 已人工覆盖 ${t19aVs.findings?.overridden}）` &&
+    t19SumItem('审稿发现').v === `共 ${t19aVs.findings?.total} 条（待处理 ${t19aVs.findings?.open} · 已解决 ${t19aVs.findings?.resolved} · 已写理由覆盖 ${t19aVs.findings?.overridden}）` &&
     t19SumItem('审稿发现').sub === t19Counts(t19aVs.findings?.bySeverity, T19_SEV_ZH) &&
     t19SumItem('人工决定').v === String(t19aVs.decisionsCount) && t19SumItem('人工决定').sub === t19Counts(t19aVs.decisionsByAction, T19_ACTION_ZH) &&
     t19SumItem('校验状态').v === '见下方明细' &&
@@ -1975,13 +1975,13 @@ try {
   const t19aVisibleForbidden = T19_FORBIDDEN_VISIBLE.filter((tok) => t19aModalPreview.visibleText.includes(tok));
   const t19aRootTech = t19aModalPreview.rootTech?.[0];
   const t19aNoVisibleInternalEnums = t19aVisibleForbidden.length === 0 &&
-    ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已人工覆盖'].every((lbl) => t19aModalPreview.visibleText.includes(lbl));
+    ['真实公开', '演示语料', '接受修改', '手动改写', '写理由覆盖', '运行日志', '主张核验', '来源溯源', '分析复算', '通过', '未做', '回放一致', '待处理', '已解决', '已写理由覆盖'].every((lbl) => t19aModalPreview.visibleText.includes(lbl));
   const t19aTechPreservesRaw = t19aRootTech && t19aRootTech.open === false && /技术详情/.test(t19aRootTech.summary) &&
     t19aRootTech.text.includes('accept_fix') && t19aRootTech.text.includes('needs_evidence') && t19aRootTech.text.includes('real_public');
   const t19aMd10 = md.slice(md.indexOf('## 10. 数据图表'), md.indexOf('## 11. 验证摘要'));
   const t19aMd11 = md.slice(md.indexOf('## 11. 验证摘要'), md.indexOf('## 12. 证据来源表'));
   const t19aMd12 = md.slice(md.indexOf('## 12. 证据来源表'));
-  const t19aMdOldHits = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖'].filter((t) => md.includes(t));
+  const t19aMdOldHits = ['人工改写', '采纳修改', '人工覆盖（不算系统通过）', '人工覆盖不等同于系统通过', '覆盖不算系统通过', '不伪装成系统通过', '带理由忽略', '带理由覆盖', '已接受建议修改', '已人工覆盖'].filter((t) => md.includes(t));
   if (md.includes('≠')) t19aMdOldHits.push('≠');
   const t19aExportConsistent = t19aExpectedCharts.every((c) => t19aMd10.includes(c.svg) && t19aMd10.includes('### ' + c.title)) &&
     t19aMd11.includes(`证据数：${t19aVs.evidenceCount}`) && t19aMd11.includes(`主张数：${t19aVs.claimCount}`) &&
@@ -3281,8 +3281,8 @@ try {
       overflow: document.documentElement.scrollWidth - innerWidth
     };
   })()`);
-  const receiptOk = !receipt.missing && receipt.role === 'status' && receipt.live === 'polite' && receipt.aria === '路由结果：内置证据链演示' &&
-    receipt.tag === '已进入内置演示' && receipt.title.includes('内置证据链演示') && !receipt.text.includes('已路由') && receipt.text.includes('已进入内置演示') && receipt.text.includes('内置证据链演示') &&
+  const receiptOk = !receipt.missing && receipt.role === 'status' && receipt.live === 'polite' && receipt.aria === '已进入内置演示：内置证据链演示' &&
+    receipt.tag === '已进入内置演示' && receipt.title === '内置证据链演示' && !receipt.text.includes('已路由') && receipt.text.includes('已进入内置演示') && receipt.text.includes('内置证据链演示') &&
     receipt.reason === '你的问题与内置 UCI 示例问题一致，将运行完整 7 阶段演示（数据来自 UCI 数学课程学生数据；离线 · 0 模型调用）。' &&
     receipt.btn === '查看演示范围' && receipt.action === 'scroll-plan' &&
     receipt.tech && receipt.tech.open === false && receipt.tech.text.includes('route builtin_demo') &&
@@ -4771,7 +4771,7 @@ try {
     t18RewriteOpen.placeholder === '输入你认可的表述…' && t18RewriteOpen.confirmDisabled === true &&
     t18RewriteOpen.confirmText === '保存改写' && t18RewriteOpen.confirmAttr === 'rewrite' &&
     t18RewriteTaAx && !t18RewriteTaAx.ignored && t18RewriteTaAx.role === 'textbox' && (t18RewriteTaAx.name || '').includes('手动改写主张文本') && (t18RewriteTaAx.description || '') === t18RewriteOpen.hintText &&
-    t18RewriteAfterText.enabled && t18RewriteAfterText.activeId === 'gateText' && t18RewriteAfterText.hint === '保存后将按人工文本修订草稿并写入运行轨迹。' &&
+    t18RewriteAfterText.enabled && t18RewriteAfterText.activeId === 'gateText' && t18RewriteAfterText.hint === '保存后将按手动改写文本修订草稿并写入运行轨迹。' &&
     t18RewriteTab1.cancel && t18AfterRewriteCancel.form === false && t18AfterRewriteCancel.activeAction === 'rewrite' && t18AfterRewriteCancel.activeFinding === t18First &&
     t18AfterRewriteCancel.status === 'open' && t18AfterRewriteCancel.decisionStatus === 'open' && t18AfterRewriteCancel.recordCount === 0;
   check('T18.desktop-1440-rewrite-form-aria-cancel-returns-trigger', t18RewriteOk, { t18RewriteOpen, t18RewriteTaAx, t18RewriteAfterText, t18RewriteTab1, t18AfterRewriteCancel });
@@ -4787,7 +4787,7 @@ try {
       statusFirst: document.querySelector('.finding[data-finding="${t18First}"]')?.getAttribute('data-status'), decFirst: document.querySelector('#gateCard [data-decision-for="${t18First}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Second}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
   })()`);
   check('T18.desktop-1440-accept-first-focus-next-open-blocker', t18Accept1.activeAction === 'accept' && t18Accept1.activeFinding === t18Second && t18Accept1.inGate && t18Accept1.rectOk && t18Accept1.inView &&
-    t18Accept1.statusFirst === 'resolved' && t18Accept1.decFirst === 'resolved' && t18Accept1.statusNext === 'open' && t18Accept1.nextExpanded && t18Accept1.toast === '已接受建议修改', t18Accept1);
+    t18Accept1.statusFirst === 'resolved' && t18Accept1.decFirst === 'resolved' && t18Accept1.statusNext === 'open' && t18Accept1.nextExpanded && t18Accept1.toast === '已接受修改', t18Accept1);
 
   await pressKey('Enter', 'Enter', 13, { text: '\r' });
   await waitFor(`document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status') === 'resolved'`, 'T-18A 1440 接受 2');
@@ -4798,7 +4798,7 @@ try {
       statusSecond: document.querySelector('.finding[data-finding="${t18Second}"]')?.getAttribute('data-status'), decSecond: document.querySelector('#gateCard [data-decision-for="${t18Second}"]')?.getAttribute('data-decision-status'), statusNext: document.querySelector('.finding[data-finding="${t18Third}"]')?.getAttribute('data-status'), nextExpanded: !!document.querySelector('.finding[data-finding="${t18Third}"] .finding-body'), toast: document.getElementById('toast').textContent.trim() };
   })()`);
   check('T18.desktop-1440-accept-second-focus-third-open-blocker', t18Accept2.activeAction === 'accept' && t18Accept2.activeFinding === t18Third && t18Accept2.inGate && t18Accept2.rectOk && t18Accept2.inView &&
-    t18Accept2.statusSecond === 'resolved' && t18Accept2.decSecond === 'resolved' && t18Accept2.statusNext === 'open' && t18Accept2.nextExpanded && t18Accept2.toast === '已接受建议修改', t18Accept2);
+    t18Accept2.statusSecond === 'resolved' && t18Accept2.decSecond === 'resolved' && t18Accept2.statusNext === 'open' && t18Accept2.nextExpanded && t18Accept2.toast === '已接受修改', t18Accept2);
 
   await pressKey('Enter', 'Enter', 13, { text: '\r' });
   await waitFor("Boolean(document.getElementById('finalizeCard'))", 'T-18A 1440 定稿卡');

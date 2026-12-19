@@ -17,8 +17,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (process.argv[i] === '--report') args.report = resolve(process.argv[++i]);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const EXPECT_RELEASE_BYTES = 688457;
-const EXPECT_RELEASE_SHA = 'e78e8b2bf27c9c7adb6b6806329c92baf4496b2006988859ccc6f7d11c58cc31';
+const EXPECT_RELEASE_BYTES = 688768;
+const EXPECT_RELEASE_SHA = 'fc781df19480cd06c71060e89cf877196bde82fb5e0016bad95cb11f43b5ab4b';
 
 function findBrowser() {
   const candidates = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
