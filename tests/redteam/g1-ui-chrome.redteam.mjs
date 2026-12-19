@@ -707,8 +707,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317138;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:da8e67f3cbc78dde';
 const T18B_BASELINE_SECTIONS1_9_SHA = 'ee3565461f4c7f5dc3b61a86071e2aaf8700974ae0fe1df1a860c184f0864f85';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 671107;
-const T18B_RELEASE_SHA = '835c1456a812849dbe3e45678af3d32435bccdb06af244c1b4d45165d5d1b53f';
+const T18B_RELEASE_BYTES = 676635;
+const T18B_RELEASE_SHA = '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -4509,7 +4509,9 @@ try {
   const t18OpenBlockers = t18Sorted.filter((f) => f.severity === 'blocker' && f.status === 'open');
   const t18ExpectedActions = [];
   for (const f of t18OpenBlockers) for (const a of ['accept', 'rewrite', 'ignore']) {
-    t18ExpectedActions.push({ action: a, finding: f.id, label: `${T18_ACT_ZH[a]}：${T18_CAT_ZH[f.category] || '其他'}${f.claimId ? `（${f.claimId}）` : ''}` });
+    const sevZh = f.severity === 'blocker' ? '阻断' : '建议';
+    const base = `${T18_ACT_ZH[a]}：${sevZh} · ${T18_CAT_ZH[f.category] || '其他'}${f.claimId ? `（${f.claimId}）` : ''} · ${f.id} · 待处理`;
+    t18ExpectedActions.push({ action: a, finding: f.id, label: a === 'ignore' ? `${base} · 人工覆盖，不算系统通过` : base });
   }
   const t18First = t18OpenBlockers[0]?.id;
   const t18Second = t18OpenBlockers[1]?.id;
@@ -4859,11 +4861,12 @@ try {
     const t18mWbFocus = await evaluate(`(() => {
       const c = document.getElementById('workbench');
       window.__t18WbFocus = Array.from(c.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex]:not([tabindex="-1"])')).filter((el) => {
+        if (el.getAttribute('tabindex') === '-1') return false;
         if (el.closest('[hidden]') || el.disabled || el.getClientRects().length === 0) return false;
         const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden';
       });
       const active = document.activeElement;
-      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.tabIndex >= 0) };
+      return { count: window.__t18WbFocus.length, activeIdx: window.__t18WbFocus.indexOf(active), ids: window.__t18WbFocus.map((el) => el.id || el.getAttribute('data-wb-tab') || el.tagName), selectedTabId: document.querySelector('#wbTabs .wb-tab[aria-selected="true"]')?.id || '', activeId: active?.id || '', allTabIndexOk: window.__t18WbFocus.every((el) => el.classList.contains('wb-tab') ? (el.getAttribute('aria-selected') === 'true' ? el.tabIndex === 0 : el.tabIndex === -1) : el.tabIndex >= 0) };
     })()`);
     await pressKey('Tab', 'Tab', 9, { modifiers: 8 });
     const t18mWbShift = await evaluate("({ idx: window.__t18WbFocus.indexOf(document.activeElement), inside: !!document.activeElement?.closest?.('#workbench'), id: document.activeElement?.id || '' })");
@@ -4876,7 +4879,8 @@ try {
     const t18mWbTrapOk = Lwb >= 4 && kwb >= 0 &&
       t18mWbShift.inside && t18mWbShift.idx === (kwb - 1 + Lwb) % Lwb &&
       t18mWbSeq.length === Lwb + 1 && t18mWbSeq.every((x, i) => x.inside && x.idx === (kwb + i) % Lwb) &&
-      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.ids.includes('wbtab-evidence') && t18mWbFocus.allTabIndexOk;
+      t18mWbFocus.ids.includes('btnWbClose') && t18mWbFocus.selectedTabId && t18mWbFocus.ids.includes(t18mWbFocus.selectedTabId) &&
+      t18mWbFocus.ids.filter((x) => x.startsWith('wbtab-')).length === 1 && t18mWbFocus.allTabIndexOk;
     const t18mWbOpenOk = t18mWbOpen.wbOpen && t18mWbOpen.active.id === 'btnWbClose' && t18mWbOpen.active.inWorkbench && t18mWbOpen.active.label === '收起工作台' &&
       t18mWbOpen.toggleExpanded === 'true' && t18mWbOpen.toggleControls === 'workbench' &&
       t18mWbOpen.scrimShow && t18mWbOpen.scrimVisible && t18mWbOpen.scrimCovers &&
