@@ -5710,7 +5710,9 @@ async function main() {
         const entries = document.getElementById('welcomeEntries');
         const q = rect(document.getElementById('btnQuickProfile'));
         const d = rect(document.getElementById('btnLoadDemo'));
-        const boundary = rect(document.getElementById('welcomeBoundary'));
+        const boundaryEl = document.getElementById('welcomeBoundary');
+        const boundary = rect(boundaryEl);
+        const boundaryMetrics = { clientH: boundaryEl.clientHeight, scrollH: boundaryEl.scrollHeight, clientW: boundaryEl.clientWidth, scrollW: boundaryEl.scrollWidth };
         const inStream = (r) => r.top >= sr.top - 1 && r.bottom <= sr.bottom + 1 && r.left >= -1 && r.right <= innerWidth + 1;
         const er = entries.getBoundingClientRect();
         const es = getComputedStyle(entries);
@@ -5718,7 +5720,7 @@ async function main() {
           scrollTop: stream.scrollTop, streamTop: sr.top, streamBottom: sr.bottom,
           streamInnerPadding: getComputedStyle(document.getElementById('streamInner')).padding,
           welcome: rect(document.getElementById('welcomeCard')),
-          title, lead, q, d, boundary,
+          title, lead, q, d, boundary, boundaryMetrics,
           titleIn: inStream(title), entriesIn: inStream({ top: er.top, bottom: er.bottom, left: er.left, right: er.right }),
           qIn: inStream(q), dIn: inStream(d), boundaryIn: inStream(boundary),
           boundaryGap: Number((sr.bottom - boundary.bottom).toFixed(1)),
@@ -5733,6 +5735,8 @@ async function main() {
         idle320.title.fontSize === '16px' && idle320.title.lineHeight === '17.6px' &&
         idle320.lead.fontSize === '13px' && idle320.lead.lineHeight === '14.3px' && idle320.lead.marginBottom === '0px' &&
         idle320.boundary.fontSize === '12px' && idle320.boundary.lineHeight === '13.2px' && idle320.boundary.marginTop === '0px' &&
+        idle320.boundaryMetrics.scrollH <= idle320.boundaryMetrics.clientH + 1 && idle320.boundaryMetrics.scrollW <= idle320.boundaryMetrics.clientW + 1 &&
+        idle320.boundary.padding.split(' ')[0] === '0px' &&
         idle320.entriesGap === '8px' && idle320.entriesMarginBottom === '0px' && idle320.entriesCols.split(' ').length === 1 &&
         idle320.q.padding === '4px 12px' && idle320.d.padding === '4px 12px' &&
         idle320.q.minHeight === '56px' && idle320.d.minHeight === '56px' &&

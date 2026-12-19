@@ -1062,6 +1062,10 @@
     .preview-toggle-row{margin-bottom:8px}
     .toast{top:84px}
   }
+  /* T-26D P2-2：短视口（如 320×640）边界句内部 scrollHeight 溢出修复；保持 1.1 行高 / 盒高 / 首屏余量不变，仅将 4px 上内边距移至下内边距 */
+  @media (max-width:420px) and (max-height:680px){
+    .welcome-boundary{padding-top:0;padding-bottom:4px}
+  }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
   }

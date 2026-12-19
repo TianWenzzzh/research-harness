@@ -45,7 +45,9 @@ function contrast(a, b) {
 }
 
 test('T-26C/A 320×640 欢迎块二次压缩：≤420 设计参数对齐并保持双入口规格与 ≥421 不变', () => {
-  assert.equal(css.includes('max-height:680px'), false, '不得保留旧短视口专用媒体查询；设计二次压缩适用于全部 ≤420');
+  const shortBlock = mediaBlock('@media (max-width:420px) and (max-height:680px){');
+  assert.match(shortBlock, /\.welcome-boundary\{padding-top:0;padding-bottom:4px\}/, 'T-26D P2-2：短视口边界句仅将 4px 上内边距移至下内边距，消除内部 scrollHeight 溢出');
+  assert.equal(/line-height|font-size/.test(shortBlock), false, '短视口不得改动已锁定的边界句行高/字号（保持 13.2px / 12px）');
   const base420 = mediaBlock('@media (max-width:420px){');
   const stream = rule(base420, '.stream-inner');
   assert.ok(stream && /padding-top:4px/.test(stream), '≤420 流顶部内边距需为 4px（§15.11.1）');
