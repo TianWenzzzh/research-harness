@@ -711,8 +711,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
 const T18B_BASELINE_SECTIONS1_9_SHA = '67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 690397;
-const T18B_RELEASE_SHA = 'efa20456cf193412a41ea5fd527dad0cfb5197e9aa08cd7c953b51e831f4e582';
+const T18B_RELEASE_BYTES = 690692;
+const T18B_RELEASE_SHA = 'acc39e9a82fc5f826b4c77c0773a3c950a2b5c59d9524d924d9144d4ac3a6b40';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});

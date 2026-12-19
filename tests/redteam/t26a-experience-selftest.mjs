@@ -19,8 +19,8 @@ for (let i = 2; i < process.argv.length; i++) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 // T-26B 门控复验：工程 PR #80 head 2cb47aa 的 release 常量（后续按真实新值同步）
-const EXPECT_RELEASE_BYTES = 690397;
-const EXPECT_RELEASE_SHA = 'efa20456cf193412a41ea5fd527dad0cfb5197e9aa08cd7c953b51e831f4e582';
+const EXPECT_RELEASE_BYTES = 690692;
+const EXPECT_RELEASE_SHA = 'acc39e9a82fc5f826b4c77c0773a3c950a2b5c59d9524d924d9144d4ac3a6b40';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
