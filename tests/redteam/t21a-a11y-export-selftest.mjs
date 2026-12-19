@@ -679,6 +679,9 @@ async function auditChrome() {
             }
             return { match: matchMedia('(prefers-reduced-motion: reduce)').matches, transitions, animations, scrollBehaviors, htmlScroll: getComputedStyle(document.documentElement).scrollBehavior, bodyScroll: getComputedStyle(document.body).scrollBehavior };
           })()`;
+          // 显式模拟 no-preference 再采集 before，避免宿主系统关闭动画时默认即为 reduce 造成误报。
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+          await sleep(60);
           const before = await evaluate(motionExpr);
           await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
           await sleep(80);
@@ -734,6 +737,8 @@ async function auditChrome() {
             const dot = document.querySelector('.dot.waiting,.dot.running'); const bar = document.querySelector('.stage.active .stage-bar');
             return { match: matchMedia('(prefers-reduced-motion: reduce)').matches, transitions, animations, scrollBehaviors, dotAnim: dot ? getComputedStyle(dot).animationName : null, barAnim: bar ? getComputedStyle(bar).animationName : null };
           })()`;
+          await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+          await sleep(60);
           const before = await evaluate(motionExpr);
           await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
           await sleep(80);
