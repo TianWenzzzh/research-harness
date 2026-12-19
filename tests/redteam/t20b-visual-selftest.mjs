@@ -17,8 +17,8 @@ for (let i = 2; i < process.argv.length; i++) {
   else if (process.argv[i] === '--report') args.report = resolve(process.argv[++i]);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const EXPECT_RELEASE_BYTES = 676635;
-const EXPECT_RELEASE_SHA = '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8';
+const EXPECT_RELEASE_BYTES = 686024;
+const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
 
 function findBrowser() {
   const candidates = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
@@ -503,7 +503,8 @@ try {
       const quickLayoutOk = quickMetrics.overflowDoc <= 0 && quickMetrics.overflowBody <= 0 && quickMetrics.modalOverflowX <= 0 && quickClip.items.length === 0 &&
         quickMetrics.links === 0 && quickMetrics.hrefs === 0 &&
         quickMetrics.charts.length === 2 && quickMetrics.charts.every((ch) => ch.focusable && ch.role === 'region' && /可横向滚动查看/.test(ch.aria) && ch.scrollable && ch.fits && Math.abs(ch.scale - 1) <= 0.02) &&
-        quickMetrics.wraps.length === 2 && quickMetrics.wraps.every((w) => w.tabindex === '0' && w.role === 'region' && /横向滚动/.test(w.aria) && w.focusable && w.overflowX === 'auto' && w.fits) &&
+        quickMetrics.wraps.length === 4 && quickMetrics.wraps.every((w) => w.tabindex === '0' && w.role === 'region' && /横向滚动/.test(w.aria) && w.focusable && w.overflowX === 'auto' && w.fits) &&
+        /字段均值等价数据表/.test(quickMetrics.wraps[2]?.aria || '') && /字段覆盖等价数据表/.test(quickMetrics.wraps[3]?.aria || '') &&
         (c.w !== 320 || quickMetrics.wraps[1].scrollable) && quickMetrics.grid && quickMetrics.grid.fitsLocal && quickMetrics.grid.fitsModal &&
         quickMetrics.rows === 16;
       const quickTypoOk = quickTypo.offenders.length === 0 && quickMetrics.heads.modalH2 >= quickMetrics.heads.resultH3 && quickMetrics.heads.resultH3 >= quickMetrics.heads.extrasH4 &&

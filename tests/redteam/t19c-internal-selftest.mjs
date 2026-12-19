@@ -307,7 +307,7 @@ try {
   const realCsvSha = sha256(realCsv);
   const relBuf = readFileSync(args.html);
   const relSha = createHash('sha256').update(relBuf).digest('hex');
-  const releaseExpected = { bytes: 676635, sha256: '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8' };
+  const releaseExpected = { bytes: 686024, sha256: 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c' };
   report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
@@ -322,12 +322,12 @@ try {
   const nodeFixed = {
     mdBytes: Buffer.byteLength(fixed1.markdown),
     mdSha256: mdSha,
-    mdHashUnchanged: mdSha === '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee',
+    mdHashUnchanged: mdSha === 'ae605b8ed0e3dd0f9dda4c4ea2b4638518e8f3c4abf92bf55878d7e80605cea6',
     bundleBytes: Buffer.byteLength(bundleText),
     bundleSha256: bundleSha,
-    bundleHashUnchanged: bundleSha === '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1',
+    bundleHashUnchanged: bundleSha === '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be',
     dossierHash: dossier?.hash,
-    dossierHashUnchanged: dossier?.hash === 'fnv1a64:da8e67f3cbc78dde',
+    dossierHashUnchanged: dossier?.hash === 'fnv1a64:fbab2020f58f1630',
     artifactHashesOk,
     deterministic: fixed1.markdown === fixed2.markdown && bundleText === JSON.stringify(fixed2.bundle, null, 2) + '\n',
     replayConsistent: replay.comparison?.consistent === true,
@@ -1018,8 +1018,9 @@ try {
           quick1.overflowDoc <= 0 && quick1.overflowBody <= 0 && quick1.modalOverflowX <= 0 &&
           (quick1.clippedOverflow?.length || 0) === 0 &&
           quickCharts.every((ch) => ch.scroll && ch.scroll.fits) &&
-          quick1.statWraps?.length === 2 &&
+          quick1.statWraps?.length === 4 &&
           quick1.statWraps.every((w) => w.tabindex === '0' && w.role === 'region' && /横向滚动/.test(w.aria) && w.overflowX === 'auto' && w.focusable && w.fits) &&
+          /字段均值等价数据表/.test(quick1.statWraps[2]?.aria || '') && /字段覆盖等价数据表/.test(quick1.statWraps[3]?.aria || '') &&
           (c.baseW !== 320 || quick1.statWraps[1].scrollW > quick1.statWraps[1].clientW) &&
           quick1.btn && quick1.btn.visible && quick1.btn.file === 'quick-profile-report.md' && /导出画像报告/.test(quick1.btn.aria),
         axOk: quickAx.status && quickAx.status.role === 'status' && quick1.status.includes('画像状态') &&

@@ -20,15 +20,15 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-const EXPECT_RELEASE_BYTES = 676635;
-const EXPECT_RELEASE_SHA = '886d7a42d7ba916b633e885f96092bf2124739f612aa6a05853cd84ecda685e8';
-const EXPECT_DOSSIER_BYTES = 47311;
-const EXPECT_DOSSIER_SHA = '95bf4486270f797b398a9e19118ae3d83c41bf69fe1ae48618a629cb7fa360ee';
-const EXPECT_BUNDLE_BYTES = 317138;
-const EXPECT_BUNDLE_SHA = '8c8f8457fa87e0f0e4ac85bfd4ed9a6247293f8f749770bda925cf9dce02c8c1';
+const EXPECT_RELEASE_BYTES = 686024;
+const EXPECT_RELEASE_SHA = 'e6fee7ae6f873eec8c41f31da93f4a1d14e22a326b0a3fe093ddfe55d7145a8c';
+const EXPECT_DOSSIER_BYTES = 48792;
+const EXPECT_DOSSIER_SHA = 'ae605b8ed0e3dd0f9dda4c4ea2b4638518e8f3c4abf92bf55878d7e80605cea6';
+const EXPECT_BUNDLE_BYTES = 317644;
+const EXPECT_BUNDLE_SHA = '05571bf1d6d2e9c0fec83bdc700db15fd099aad62daafa1ac1461bb633bfd3be';
 const EXPECT_QUICK_REPORT_BYTES = 15293;
 const EXPECT_QUICK_REPORT_SHA = '340f7e77948df7dedd2912cfe133e3f3eda7cf7498b1094d5ac162a25cda784b';
-const EXPECT_DOSSIER_HASH = 'fnv1a64:da8e67f3cbc78dde';
+const EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
 
 // ======================= Node 侧：独立 CSV/统计与导出审计 =======================
 
@@ -978,7 +978,13 @@ function evaluateChrome(rep) {
 
   const seqOk = (seq) => Array.isArray(seq) && seq.length > 0 && seq.every((x) => x.visible && x.focusVisible && x.focusIndicator);
   const four = vps.length === 4;
-  checks.a11yFocusVisibleInitial = four && vps.every((v) => seqOk(v.focus.initialSeq) && v.focus.initialSeq.some((x) => x.id === 'btnQuickProfile') && v.focus.initialSeq.some((x) => x.id === 'btnLoadDemo') && v.focus.initialSeq.some((x) => x.id === 'questionInput') && v.focus.initialSeq.some((x) => x.id === 'btnRun'));
+  checks.a11yFocusVisibleInitial = four && vps.every((v) => {
+    const seq = v.focus.initialSeq || [];
+    const first = seq[0] || {}; const second = seq[1] || {};
+    const skipFirst = (first.id === '跳到主内容' || String(first.name || '').includes('跳到主内容')) && first.visible && first.focusVisible && first.focusIndicator;
+    const secondOk = (v.id === '1440x900' || v.id === '1366x768') ? second.id === 'btnNew' : second.id === 'btnMobileAgents';
+    return seqOk(seq) && skipFirst && secondOk && seq.some((x) => x.id === 'btnQuickProfile') && seq.some((x) => x.id === 'btnLoadDemo') && seq.some((x) => x.id === 'questionInput') && seq.some((x) => x.id === 'btnRun');
+  });
   checks.a11yInitialTabExcludesHidden = four && vps.every((v) => {
     const ids = v.focus.initialSeq.map((x) => x.id);
     if (v.id === '320x640') return !ids.includes('btnNew') && !ids.includes('btnSideClose') && v.states.initial.dom.sidebarInert && v.states.initial.dom.workbenchInert;
