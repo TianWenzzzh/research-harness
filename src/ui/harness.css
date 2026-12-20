@@ -962,3 +962,13 @@ body::before{
   #newModal .modal{width:min(880px,100%)}
   #exportModal .modal{width:min(880px,100%)}
 }
+
+/* ==========================================================================
+   T-51 wave-14 · sticky blocker summary width matches full-width gate board
+   闸门板（#gateCard）在宽屏为全宽三栏，而阻断摘要受 .stream-inner > * 限制为 800/820px；
+   滚动时粘性摘要会悬浮在三栏中间、两侧露出被裁切的主张列。≥1024px 让摘要与闸门板同宽，
+   粘性吸顶时整齐覆盖整块闸门板，未滚动时左右边缘也与闸门板对齐。
+   ========================================================================== */
+@media (min-width:1024px){
+  .stream-inner > #blockerSummary{max-width:none}
+}

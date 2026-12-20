@@ -25,7 +25,7 @@
 - 实测宽度（`private/t47-measure.mjs`）：快速画像 `.modal` 880 / 图表卡 810 / `.dossier-chart-scroll` 810 vs SVG 760；导出 `.modal` 880 / 图表卡 836 / 滚动容器 810 vs SVG 760。
 - 线上部署后 curl 核对 `/`、`/harness`、`/study-agent.html`、`/cloud` 状态/字节/哈希与本地一致。
 
-## 4. 产物指纹
+## 4. 产物指纹（本波合并时；T-51 wave-14 后的最终指纹见 `design/t-51-harness-wave14.md`）
 
 - Harness **778,426 B / `1e19d82c…ebbd`**；落地页 **39,089 B / `f6026158…7f51`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 

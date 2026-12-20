@@ -162,7 +162,11 @@ async function runViewport(cdp, base, viewport, opts = {}) {
         if (sum) { const r = sum.getBoundingClientRect(); summaryVisible = r.width > 0 && r.height > 0 && r.bottom > sr.top && r.top < sr.bottom; }
         return { exists: true, away: bar.classList.contains('gfb-away'), barVisible: st.visibility !== 'hidden' && Number(st.opacity) > 0.05 && br.width > 0, summaryExists: Boolean(sum), summaryVisible };
       })();
-      return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, contrast: (${CONTRAST_FN})() };
+      const sumEl = document.getElementById('blockerSummary');
+      const bdEl = document.getElementById('gateBoard');
+      const sumW = sumEl ? Math.round(sumEl.getBoundingClientRect().width) : 0;
+      const bdW = bdEl ? Math.round(bdEl.getBoundingClientRect().width) : 0;
+      return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, summaryW: sumW, boardW: bdW, contrast: (${CONTRAST_FN})() };
     })()`);
     metrics.gate = gateInfo;
     if (opts.fullFlow) {
@@ -249,6 +253,7 @@ async function main() {
     check('1440-gate-palette-command', Boolean(v1440.gateCmd?.hasGate && v1440.gateCmd?.count >= 4 && v1440.gateCmd?.filtered?.some((l) => l.includes('处理人工闸门')) && v1440.gateCmd?.closed), v1440.gateCmd);
     check('1440-artifact-icons-single-line', Boolean(v1440.artIcons?.count >= 7 && v1440.artIcons?.bad === 0), v1440.artIcons && { count: v1440.artIcons.count, bad: v1440.artIcons.bad, sample: v1440.artIcons.items.slice(0, 3) });
     check('1440-dossier-charts-fit', Boolean(v1440.quick?.charts >= 2 && v1440.quick?.chartScrollers >= 2 && v1440.quick?.chartOverflow === 0 && v1440.quick?.chartMarginLeft === '0px' && v1440.export?.chartScrollers >= 2 && v1440.export?.chartOverflow === 0), { quick: { charts: v1440.quick?.charts, scrollers: v1440.quick?.chartScrollers, overflow: v1440.quick?.chartOverflow, marginLeft: v1440.quick?.chartMarginLeft, modalWidth: v1440.quick?.modalWidth }, export: { scrollers: v1440.export?.chartScrollers, overflow: v1440.export?.chartOverflow, modalWidth: v1440.export?.modalWidth } });
+    check('1440-gate-summary-covers-board', Boolean(v1440.gate?.boardW > 0 && v1440.gate?.summaryW >= v1440.gate?.boardW), { summaryW: v1440.gate?.summaryW, boardW: v1440.gate?.boardW });
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
