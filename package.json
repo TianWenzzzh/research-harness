@@ -6,6 +6,10 @@
   "scripts": {
     "test": "node --test \"tests/unit/*.test.js\" \"tests/redteam/*.test.js\"",
     "check": "node scripts/check.mjs",
-    "privacy": "node scripts/privacy_scan.mjs"
+    "privacy": "node scripts/privacy_scan.mjs",
+    "build:cloud": "node scripts/build_cloud.mjs",
+    "smoke:cloud": "node scripts/cloud_smoke.mjs",
+    "smoke:cloud:ui": "node scripts/cloud_ui_smoke.mjs",
+    "backup:cloud": "node scripts/cloud_backup.mjs --verify"
   }
 }

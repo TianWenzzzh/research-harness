@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'">
+<title>Study Agent · 云端增强版（研枢 Research Harness）</title>
+<style>
+/*__CLOUD_STYLES__*/
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主内容</a>
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
+    <div class="brand-text">
+      <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">CLOUD P1</span></div>
+      <div class="brand-sub">研枢 Research Harness · 云端增强（独立于离线单文件）</div>
+    </div>
+  </div>
+  <div class="top-status">
+    <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
+    <span class="quota" id="quotaText">匿名额度加载中…</span>
+  </div>
+</header>
+
+<div id="degradeBanner" class="banner" role="status" aria-live="polite" hidden></div>
+
+<main id="main" class="layout">
+  <section class="card entry" aria-labelledby="entryTitle">
+    <h1 id="entryTitle">云端研究：真实检索 + 证据门控 + 人工闸门</h1>
+    <p class="lead">输入研究问题：系统检索 OpenAlex / Crossref / arXiv 公开元数据，并复用确定性 7 阶段 Harness 与人工闸门。模型输出只作草稿/审稿建议（untrusted，不进入证据链）；无 Key、检索失败或超预算会明确降级，不伪装成功。</p>
+    <form id="runForm" novalidate>
+      <label for="cloudQuestion">研究问题（1–1200 字符）</label>
+      <textarea id="cloudQuestion" name="question" rows="3" maxlength="1200" required placeholder="例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
+      <details class="context-details">
+        <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>
+        <label for="cloudContext">补充上下文（≤4000 字符）</label>
+        <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
+      </details>
+      <div class="actions">
+        <button type="submit" class="btn primary" id="btnCloudRun">开始云端运行</button>
+        <button type="button" class="btn" id="btnNewRun" hidden>新建运行</button>
+        <span id="runMeta" class="meta"></span>
+      </div>
+    </form>
+    <p class="boundary">边界：仅公开文献元数据与摘要片段，不获取全文；不做因果推断；模型建议仅供参考；离线主站仍是独立单文件（零外部请求、CSP 禁连接）。真实外网检索/模型/ECS 部署需负责人配置网络、Key 与 SSH 后验收。</p>
+  </section>
+
+  <section class="card" id="progressSection" aria-labelledby="progressTitle">
+    <div class="section-head">
+      <h2 id="progressTitle">运行进度</h2>
+      <span class="chip" id="phaseChip">未开始</span>
+    </div>
+    <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
+    <p id="progressMessage" class="meta" role="status" aria-live="polite">尚未开始运行。</p>
+    <details class="stream-details" open>
+      <summary>实时事件流（SSE）</summary>
+      <div id="streamLog" class="stream-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+    </details>
+  </section>
+
+  <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
+    <div class="section-head">
+      <h2 id="sourcesTitle">真实来源与证据卡</h2>
+      <span class="chip" id="sourcesSummary">0 张</span>
+    </div>
+    <p id="sourcesNote" class="meta">检索结果的标题、作者、年份、来源、DOI/URL、摘要与来源哈希都会展示；演示语料会明确标注，不冒充真实文献。</p>
+    <div id="sourcesList" class="sources"></div>
+  </section>
+
+  <section class="card" id="llmSection" aria-labelledby="llmTitle">
+    <div class="section-head">
+      <h2 id="llmTitle">模型建议（untrusted，仅供参考）</h2>
+      <span class="chip" id="llmChip">未调用</span>
+    </div>
+    <div id="llmAdvisory" class="advisory"><p class="meta">尚无模型建议。模型未配置或失败时会在此明确标注降级原因。</p></div>
+  </section>
+
+  <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
+    <div class="section-head">
+      <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
+      <span class="chip" id="gateSummary">等待运行</span>
+    </div>
+    <p class="meta" id="gateHint">审稿与定稿之间：存在 open blocker 时不得定稿/导出；接受修改、手动改写或写理由覆盖由你拍板；override 记为 overridden，不算系统通过。</p>
+    <div class="gate-grid">
+      <div class="gate-col" id="gateDecision" aria-labelledby="gateDecisionTitle">
+        <h3 id="gateDecisionTitle">决定</h3>
+        <div id="decisionForm"></div>
+      </div>
+      <div class="gate-col" id="gateClaims" aria-labelledby="gateClaimsTitle">
+        <h3 id="gateClaimsTitle">主张</h3>
+        <div id="claimsList"></div>
+      </div>
+      <div class="gate-col" id="gateReview" aria-labelledby="gateReviewTitle">
+        <h3 id="gateReviewTitle">审稿发现</h3>
+        <div id="reviewList"></div>
+      </div>
+    </div>
+    <div class="gate-actions">
+      <button type="button" class="btn primary" id="btnSubmitDecisions" disabled>提交人工决定</button>
+      <span id="decisionMessage" class="meta" role="status" aria-live="polite"></span>
+    </div>
+  </section>
+
+  <section class="card" id="exportSection" aria-labelledby="exportTitle">
+    <div class="section-head">
+      <h2 id="exportTitle">导出与回放</h2>
+      <span class="chip" id="replayChip">未校验</span>
+    </div>
+    <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、缺口与降级说明。</p>
+    <div class="actions">
+      <button type="button" class="btn" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
+      <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
+    </div>
+    <div id="exportFiles" class="export-files"></div>
+  </section>
+</main>
+
+<div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
+<script>
+/*__CLOUD_APP__*/
+</script>
+</body>
+</html>

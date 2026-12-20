@@ -1,0 +1,31 @@
+[Unit]
+Description=Study Agent Cloud P1 (Node API + SQLite)
+Documentation=https://github.com/TianWenzzzh/research-harness
+After=network.target
+
+[Service]
+Type=simple
+User=studyagent
+Group=studyagent
+WorkingDirectory=/opt/study-agent
+EnvironmentFile=/etc/study-agent/cloud.env
+ExecStart=/usr/bin/node server/index.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+KillSignal=SIGTERM
+
+# 加固：不写仓库/系统目录，仅允许写数据目录与临时目录
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/study-agent
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

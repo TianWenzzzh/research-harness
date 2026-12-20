@@ -7,6 +7,7 @@ private/
 *.log
 *.local
 release/*.tmp
+var/
 screenshots-local/
 *访谈*原件*
 *聊天原话*
