@@ -78,17 +78,27 @@
       return true;
     }
 
-    function filtered(query) {
-      var q = String(query || '').trim().toLowerCase();
-      return COMMANDS.filter(function (cmd) {
-        if (!q) return true;
-        return (cmd.label + ' ' + cmd.hint + ' ' + cmd.keys).toLowerCase().indexOf(q) >= 0;
-      });
+    function rankOf(cmd, q) {
+      if (String(cmd.label || '').toLowerCase().indexOf(q) >= 0) return 0;
+      if (String(cmd.keys || '').toLowerCase().indexOf(q) >= 0) return 1;
+      return 2;
     }
 
-    function makeLabel(text, q) {
+    function filtered(query) {
+      var q = String(query || '').trim().toLowerCase();
+      if (!q) return COMMANDS.slice();
+      var scored = [];
+      COMMANDS.forEach(function (cmd, i) {
+        if ((cmd.label + ' ' + cmd.hint + ' ' + cmd.keys).toLowerCase().indexOf(q) < 0) return;
+        scored.push({ cmd: cmd, rank: rankOf(cmd, q), i: i });
+      });
+      scored.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+      return scored.map(function (x) { return x.cmd; });
+    }
+
+    function makeLabel(text, q, cls) {
       var lab = document.createElement('span');
-      lab.className = 'hp-item-label';
+      lab.className = cls || 'hp-item-label';
       if (!q) { lab.textContent = text; return lab; }
       var lower = text.toLowerCase();
       var ql = q.toLowerCase();
@@ -142,9 +152,7 @@
         var left = document.createElement('span');
         left.className = 'hp-item-main';
         var lab = makeLabel(cmd.label, rawQ);
-        var hint = document.createElement('span');
-        hint.className = 'hp-item-hint';
-        hint.textContent = cmd.hint;
+        var hint = makeLabel(cmd.hint, rawQ, 'hp-item-hint');
         left.appendChild(lab); left.appendChild(hint);
         var kbd = document.createElement('span');
         kbd.className = 'hp-kbd';
