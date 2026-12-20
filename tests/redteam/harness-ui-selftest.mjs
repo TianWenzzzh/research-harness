@@ -175,6 +175,12 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, summaryW: sumW, boardW: bdW, contrast: (${CONTRAST_FN})() };
     })()`);
     metrics.gate = gateInfo;
+    if (opts.wbAtGate) {
+      await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(360);
+      await evalVal("(document.querySelector('[data-wb-tab=\"evidence\"]')||{click(){}}).click(); true"); await sleep(320);
+      metrics.gateWb = await evalVal(`(() => { const tb = document.querySelector('.topbar'); const tr = document.querySelector('.topbar .title-wrap'); const sum = document.getElementById('blockerSummary'); const w = document.getElementById('workbench'); const snt = document.querySelector('#stageNow .sn-text'); const names = Array.from(document.querySelectorAll('#stages .stage-name')).filter((el) => { const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && r.width > 0; }).length; return { topbarCw: tb.clientWidth, topbarSw: tb.scrollWidth, titleW: tr ? Math.round(tr.getBoundingClientRect().width) : 0, sumSH: sum ? sum.scrollHeight : 0, sumCH: sum ? sum.clientHeight : 0, snTextClip: snt ? snt.scrollWidth > snt.clientWidth + 1 : null, namesVisible: names, wbVisible: w ? getComputedStyle(w).display !== 'none' : false, overflowDoc: document.documentElement.scrollWidth - innerWidth }; })()`);
+      await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(320);
+    }
     if (opts.fullFlow) {
       metrics.gateCmd = await evalVal(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.getElementById('btnHarnessCmd').click(); await sleep(110); const labels = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent); const hasGate = labels.some((l) => l.includes('处理人工闸门')); const input = document.getElementById('hpInput'); input.value = '闸门'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(90); const filtered = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(90); return { hasGate, count: labels.length, filtered, closed: document.getElementById('harnessPalette').hidden }; })()`);
     }
@@ -228,7 +234,7 @@ async function main() {
     results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
     results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1366x768', w: 1366, h: 768 }, { flow: true }));
-    results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true, wbAtGate: true }));
     results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '320x720', w: 320, h: 720 }, { flow: true }));
     details.results = results;
@@ -261,6 +267,7 @@ async function main() {
     check('1440-dossier-charts-fit', Boolean(v1440.quick?.charts >= 2 && v1440.quick?.chartScrollers >= 2 && v1440.quick?.chartOverflow === 0 && v1440.quick?.chartMarginLeft === '0px' && v1440.export?.chartScrollers >= 2 && v1440.export?.chartOverflow === 0), { quick: { charts: v1440.quick?.charts, scrollers: v1440.quick?.chartScrollers, overflow: v1440.quick?.chartOverflow, marginLeft: v1440.quick?.chartMarginLeft, modalWidth: v1440.quick?.modalWidth }, export: { scrollers: v1440.export?.chartScrollers, overflow: v1440.export?.chartOverflow, modalWidth: v1440.export?.modalWidth } });
     check('1440-gate-summary-covers-board', Boolean(v1440.gate?.boardW > 0 && v1440.gate?.summaryW >= v1440.gate?.boardW), { summaryW: v1440.gate?.summaryW, boardW: v1440.gate?.boardW });
     check('stage-rail-responsive', Boolean(v1440.stageRail?.count === 7 && v1440.stageRail?.namesVisible === 7 && v320.stageRail?.count === 7 && v320.stageRail?.namesVisible === 0 && v320.stageRail?.scrollW <= v320.stageRail?.clientW + 2 && v320.stageRail?.dotsMinW >= 24), { v1440: v1440.stageRail, v320: v320.stageRail });
+    check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 0 && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
