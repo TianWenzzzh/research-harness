@@ -2065,6 +2065,18 @@ body::before{
   background:linear-gradient(135deg,#1E40AF,#1D4ED8);border-color:#93C5FD;color:#fff;
 }
 
+/* ==========================================================================
+   T-47 wave-13 · dossier chart fit
+   <figure class="dossier-chart"> 未重置 UA 默认左右 40px 外边距，导致图表卡比容器窄 80px；
+   同时 760px 内联 SVG 在 640/720px 弹窗中会被横向裁切。这里去掉默认外边距，
+   并在 ≥1024px 视口把两个弹窗放宽到 880px，让 760px 图表完整显示、无需横向滚动。
+   ========================================================================== */
+.dossier-chart{margin-left:0;margin-right:0;margin-top:0}
+@media (min-width:1024px){
+  #newModal .modal{width:min(880px,100%)}
+  #exportModal .modal{width:min(880px,100%)}
+}
+
 </style>
 </head>
 <body tabindex="-1">
