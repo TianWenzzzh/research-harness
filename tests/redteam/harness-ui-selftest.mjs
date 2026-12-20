@@ -73,6 +73,26 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     externalRequests: 0
   }))()`);
   metrics.externalRequests = external.length; metrics.requestCount = requests.length;
+  if (opts.fullFlow) {
+    metrics.palette = await evalVal(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('btnHarnessCmd');
+      btn.click(); await sleep(90);
+      const p = document.getElementById('harnessPalette'); const input = document.getElementById('hpInput');
+      const opened = Boolean(p && !p.hidden && document.activeElement === input && document.getElementById('app').hasAttribute('inert'));
+      const optionsBefore = document.querySelectorAll('#hpList .hp-item').length;
+      input.value = '聚焦'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70);
+      const filtered = document.querySelectorAll('#hpList .hp-item');
+      const label = filtered[0] ? filtered[0].querySelector('.hp-item-label').textContent : '';
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(90);
+      const afterRun = Boolean(p.hidden && btn.getAttribute('aria-expanded') === 'false' && document.activeElement && document.activeElement.id === 'questionInput' && !document.getElementById('app').hasAttribute('inert'));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); await sleep(90);
+      const reopened = !p.hidden;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
+      const closedByEsc = p.hidden;
+      return { opened, optionsBefore, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
+    })()`);
+  }
   if (opts.flow) {
     await evalVal("document.getElementById('btnLoadDemo').click(); true");
     let gate = false;
@@ -147,6 +167,7 @@ async function main() {
     }
     const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
+    check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
     const c1024 = v1024.gate?.cols || [];
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });

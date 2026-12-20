@@ -189,8 +189,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 ## 8. T-31 暗色 Harness UI 部署（2026-12-20，负责人执行）
 
-- G3 落地页暗色重设计：`site/index.html` → `/opt/caddy/config/study-agent/index.html`（**36,511 B / `9e8145c0…e9d2`**）；根路径 `/` 返回暗色落地页，主 CTA 指向 `/harness`（经典离线入口 `/study-agent.html` 仍保留）。
-- 新 Harness 离线工作台：`release/study-agent-harness.html` → `/opt/caddy/config/study-agent/study-agent-harness.html`（**735,705 B / `b7995161…6ffa`**）；Caddy 新增 `/harness` 与 `/study-agent-harness.html` 路由；复用同一 Harness 运行时与 `src/ui/app.js`，暗色主题在 `src/ui/harness.css`，构建脚本 `scripts/build_harness.mjs`；29/29 新 Chrome 自检 + build-harness 单测通过。
+- G3 落地页暗色重设计：`site/index.html` → `/opt/caddy/config/study-agent/index.html`（**36,360 B / `1a5f337d…3db7`**）；根路径 `/` 返回暗色落地页，主 CTA 指向 `/harness`（经典离线入口 `/study-agent.html` 仍保留）。
+- 新 Harness 离线工作台：`release/study-agent-harness.html` → `/opt/caddy/config/study-agent/study-agent-harness.html`（**752,107 B / `c0258be8…21b5`**）；Caddy 新增 `/harness` 与 `/study-agent-harness.html` 路由；复用同一 Harness 运行时与 `src/ui/app.js`，暗色主题在 `src/ui/harness.css`，构建脚本 `scripts/build_harness.mjs`；29/29 新 Chrome 自检 + build-harness 单测通过。
 - 云端暗色主题：`release/study-agent-cloud.html`（**162,885 B / `0c81a91e…c894`**）→ `/opt/study-agent/release/study-agent-cloud.html`，重启 `study-agent-cloud`；云端 UI smoke 42/42、Node 测试通过。
-- 线上验收（2026-12-20）：`/` 36,511 B / `9e8145c0…e9d2`；`/harness` 与 `/study-agent-harness.html` 735,705 B / `b7995161…6ffa`；`/study-agent.html` 699,675 B / `39c4d3fc…13ba`；`/cloud` 162,885 B / `0c81a91e…c894`；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404；Caddy 已备份（`/opt/caddy/Caddyfile.bak-before-t31-*`）。
+- 线上验收（2026-12-20）：`/` 36,360 B / `1a5f337d…3db7`；`/harness` 与 `/study-agent-harness.html` 752,107 B / `c0258be8…21b5`；`/study-agent.html` 699,675 B / `39c4d3fc…13ba`；`/cloud` 162,885 B / `0c81a91e…c894`；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404；Caddy 已备份（`/opt/caddy/Caddyfile.bak-before-t31-*`）。
 - 说明：legacy `release/study-agent.html` 保持逐字节不变以维持既有 386 项红队/291 项 Node 回归；比赛离线附件建议使用新 `release/study-agent-harness.html`（0 外部请求、双击可用）。

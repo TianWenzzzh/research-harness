@@ -53,7 +53,7 @@ test('T-31 Harness 构建：确定性、单文件零外链、暗色主题与功�
   assert.ok(html.includes('--bg:#090D13') || html.includes('--bg: #090D13'), '应包含 Harness 暗色变量');
   assert.ok(html.includes('harness-env'), '应包含 Harness 环境徽标');
   assert.ok(html.includes('side-section-label'), '应包含工作区标签');
-  for (const id of ['btnLoadDemo', 'btnQuickProfile', 'welcomeCard', 'gateCard', 'workbench', 'wbTabs', 'exportModal', 'questionInput', 'btnRun', 'btnWbToggle', 'statusChip']) {
+  for (const id of ['btnLoadDemo', 'btnQuickProfile', 'welcomeCard', 'gateCard', 'workbench', 'wbTabs', 'exportModal', 'questionInput', 'btnRun', 'btnWbToggle', 'statusChip', 'btnHarnessCmd']) {
     assert.ok(html.includes(`id="${id}"`), `缺少功能钩子 #${id}`);
   }
   assert.equal(html.includes('研枢'), false, '不得残留旧名');
