@@ -907,3 +907,8 @@ body::before{
   .progress-head .ps{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .progress-head .stage-now{justify-content:flex-start;flex:1 1 auto;font-size:10.5px;color:#C9D6E8}
 }
+
+/* ==========================================================================
+   T-40 wave-8 · press feedback
+   ========================================================================== */
+.btn:not(:disabled):active,.wb-toggle:active,.icon-btn:active,.harness-cmd-btn:active,.welcome-entry-btn:active:not(:disabled){transform:translateY(1px)}

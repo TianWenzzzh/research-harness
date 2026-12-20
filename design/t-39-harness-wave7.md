@@ -22,7 +22,7 @@
 - `harness-ui-selftest` → **44/44**；Node 292/292；`check.mjs` / `privacy_scan.mjs` 通过；`g3_material_check --strict` 25/25；`cloud_ui_smoke` 42/42；`t30b-site-chrome` exit 0。
 - 截图：`r-07-wb-gate-1440.png`、`r-08-wb-trace-1440.png`、`r-10-export-dossier-chart-1440.png`、`c2-entry-320.png`、`c2-gate-320.png`、`c2-gate-768.png`、`c2-sources-320.png`、`c2-export-320.png`、`c2-done-top-320.png`。
 - 真实云端运行（2026-12-21，缓存问题 + 真实检索）：6 张真实证据卡、3 条 open blocker、接受后 `done`、导出三件套；`TITLE_ONLY_EVIDENCE` 降级如实展示。
-- 产物指纹：Harness **774,569 B / `f85a29d9…fef6`**；云端 **168,806 B / `9f009a5d…bf11`**；落地页 **38,607 B / `d1bbdf3d…655d`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **774,569 B / `f85a29d9…fef6`**；云端 **168,806 B / `9f009a5d…bf11`**；落地页 **38,607 B / `d1bbdf3d…655d`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-40 后最终值见 `design/t-40-harness-wave8.md`。
 
 ## 4. 边界
 

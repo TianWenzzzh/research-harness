@@ -112,9 +112,10 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const darkText = svgTexts.filter((el) => { const f = getComputedStyle(el).fill; const m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(f); if (!m) return false; return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) < 120; }).length;
       const charts = document.querySelectorAll('#newModal .dossier-chart').length;
       const modalWidth = modal ? Math.round(modal.getBoundingClientRect().width) : 0;
+      const contrast = (${CONTRAST_FN})();
       const closeBtn = document.querySelector('#newModal .modal-close'); if (closeBtn) closeBtn.click();
       await sleep(260);
-      return { hasResult: Boolean(res), charts, svgTextCount: svgTexts.length, darkText, modalWidth, closed: document.getElementById('newModal').hidden };
+      return { hasResult: Boolean(res), charts, svgTextCount: svgTexts.length, darkText, modalWidth, contrast, closed: document.getElementById('newModal').hidden };
     })()`);
   }
   if (opts.fullFlow) {
@@ -179,7 +180,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       let ready = false;
       for (let i = 0; i < 120; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('可定稿')"); if (ok) { ready = true; break; } await sleep(100); }
       await evalVal("(document.querySelector('[data-export=\"finalize\"]')||{click(){}}).click(); true"); await sleep(500);
-      const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; const er = Array.from(document.querySelectorAll('#exportModal .er-list li')).map((li) => li.textContent.trim()); const man = document.querySelector('#exportModal .manifest'); const modalEl = m ? m.querySelector('.modal') : null; return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length, erCount: er.length, erDirty: er.filter((t) => /·$/.test(t)).length, manifestCols: man ? getComputedStyle(man).gridTemplateColumns.split(' ').filter(Boolean).length : 0, modalWidth: modalEl ? Math.round(modalEl.getBoundingClientRect().width) : 0, stageNowDone: (document.getElementById('stageNow') || {}).textContent ? document.getElementById('stageNow').textContent.trim() : '' }; })()`);
+      const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; const er = Array.from(document.querySelectorAll('#exportModal .er-list li')).map((li) => li.textContent.trim()); const man = document.querySelector('#exportModal .manifest'); const modalEl = m ? m.querySelector('.modal') : null; return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length, erCount: er.length, erDirty: er.filter((t) => /·$/.test(t)).length, manifestCols: man ? getComputedStyle(man).gridTemplateColumns.split(' ').filter(Boolean).length : 0, modalWidth: modalEl ? Math.round(modalEl.getBoundingClientRect().width) : 0, stageNowDone: (document.getElementById('stageNow') || {}).textContent ? document.getElementById('stageNow').textContent.trim() : '', contrast: (${CONTRAST_FN})() }; })()`);
       exp.ready = ready; metrics.export = exp;
     }
   }
@@ -206,6 +207,8 @@ async function main() {
     await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
     const results = [];
     results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
+    results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '1366x768', w: 1366, h: 768 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '320x720', w: 320, h: 720 }, { flow: true }));
@@ -218,12 +221,19 @@ async function main() {
       check(`welcome-visible:${r.id}`, r.metrics.welcomeVisible && r.metrics.entries.length === 2 && r.metrics.entries.every((e) => e.visible), r.metrics.entries);
       check(`welcome-command-deck:${r.id}`, r.metrics.welcomeEyebrow && /^01 \/ 07 · .+ · 待开始$/.test(r.metrics.stageNow), { eyebrow: r.metrics.welcomeEyebrow, stageNow: r.metrics.stageNow });
       check(`stage-readout-not-clipped:${r.id}`, r.metrics.stageNowClipped === false, { clipped: r.metrics.stageNowClipped, stageNow: r.metrics.stageNow });
+      if (r.metrics.gate) check(`gate-contrast:${r.id}`, r.metrics.gate.contrast.violationCount === 0, { violations: r.metrics.gate.contrast.violations, minRatio: r.metrics.gate.contrast.minRatio });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
     }
-    const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
+    const metricsById = (id) => results.find((r) => r.id === id).metrics;
+    const v1440 = metricsById('1440x900'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
+    const v1024 = metricsById('1024x768'); const v768 = metricsById('768x1024'); const v320 = metricsById('320x720');
+    check('1280-gate-board', Boolean(v1280.gate?.gateBoardVisible && v1280.gate.cols.length === 3 && v1280.gate.contrast.violationCount === 0), { cols: v1280.gate?.cols?.length, first: v1280.gate?.firstActionDistance });
+    check('1366-gate-board', Boolean(v1366.gate?.gateBoardVisible && v1366.gate.cols.length === 3 && v1366.gate.contrast.violationCount === 0), { cols: v1366.gate?.cols?.length, first: v1366.gate?.firstActionDistance });
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
     check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
     check('1440-quick-profile-dark-charts', Boolean(v1440.quick?.hasResult && v1440.quick?.charts >= 2 && v1440.quick?.svgTextCount > 0 && v1440.quick?.darkText === 0 && v1440.quick?.modalWidth >= 600 && v1440.quick?.closed), v1440.quick);
+    check('1440-quick-profile-contrast', Boolean(v1440.quick?.contrast?.violationCount === 0), v1440.quick?.contrast);
+    check('1440-export-modal-contrast', Boolean(v1440.export?.contrast?.violationCount === 0), v1440.export?.contrast);
     check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
     check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);

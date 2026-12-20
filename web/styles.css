@@ -697,3 +697,6 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
 /* ---------- T-39 wave-7: scroll margin under sticky topbar ---------- */
 .workspace > .card { scroll-margin-top: 96px; }
 @media (max-width: 480px) { .workspace > .card { scroll-margin-top: 16px; } }
+
+/* ---------- T-40 wave-8: press feedback ---------- */
+.btn:not(:disabled):active { transform: translateY(1px); }
