@@ -26,7 +26,7 @@
 
 - `harness-ui-selftest` → **70/70**；Node 292/292；`check.mjs` / `privacy_scan.mjs` 通过；`g3_material_check --strict` 25/25；`cloud_ui_smoke` 42/42；`t30b-site-chrome` exit 0。
 - 截图：`landing-highlights/real-data/submission-1440.png`、`landing-real-data-320.png`、`h2-idle-1280.png`、`h2-gate-wb-1280.png`、`h2-gate-wb-1366.png`。
-- 产物指纹：Harness **774,916 B / `b020b50c…7e5d`**；云端 **169,406 B / `bc4967c3…b0ce`**；落地页 **39,089 B / `b211ebcd…052e`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **774,916 B / `b020b50c…7e5d`**；云端 **169,406 B / `bc4967c3…b0ce`**；落地页 **39,089 B / `b211ebcd…052e`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-41 后最终值见 `design/t-41-harness-wave9.md`。
 
 ## 4. 边界
 
