@@ -69,6 +69,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     welcomeVisible: (() => { const el = document.getElementById('welcomeCard'); if (!el) return false; const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; })(),
     entries: Array.from(document.querySelectorAll('.welcome-entry-btn')).map((el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return { text: el.textContent.trim().slice(0, 40), visible: st.display !== 'none' && r.width > 0 && r.height > 0, bottom: Math.round(r.bottom), height: Math.round(r.height) }; }),
     stageNow: (() => { const el = document.getElementById('stageNow'); return el ? el.textContent.trim() : ''; })(),
+    stageNowClipped: (() => { const el = document.getElementById('stageNow'); return el ? el.scrollWidth > el.clientWidth + 1 : true; })(),
     welcomeEyebrow: Boolean(document.querySelector('#welcomeCard .welcome-eyebrow')),
     contrast: (${CONTRAST_FN})(),
     oldName: document.documentElement.outerHTML.includes('研枢'),
@@ -216,6 +217,7 @@ async function main() {
       check(`contrast:${r.id}`, r.metrics.contrast.violationCount === 0, { minRatio: r.metrics.contrast.minRatio, minText: r.metrics.contrast.minText, violations: r.metrics.contrast.violations });
       check(`welcome-visible:${r.id}`, r.metrics.welcomeVisible && r.metrics.entries.length === 2 && r.metrics.entries.every((e) => e.visible), r.metrics.entries);
       check(`welcome-command-deck:${r.id}`, r.metrics.welcomeEyebrow && /^01 \/ 07 · .+ · 待开始$/.test(r.metrics.stageNow), { eyebrow: r.metrics.welcomeEyebrow, stageNow: r.metrics.stageNow });
+      check(`stage-readout-not-clipped:${r.id}`, r.metrics.stageNowClipped === false, { clipped: r.metrics.stageNowClipped, stageNow: r.metrics.stageNow });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
     }
     const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
