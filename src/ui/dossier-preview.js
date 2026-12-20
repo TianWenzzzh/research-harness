@@ -4,14 +4,14 @@
 // 内联 SVG 字符串来自确定性运行时产物，仅接受以 <svg 开头的内联标记；无效图表不渲染、不进入 Tab 停靠点。
 // T-19 设计走查修复：可见文案中文化（内部字段/英文枚举收进折叠技术详情）、可访问标题层级、来源表响应式卡片重排。
 
-const CATEGORY_ZH = {
+export const CATEGORY_ZH = {
   real_public: '真实公开',
   demo_corpus: '演示语料',
   synthetic: '合成数据',
   model_generated: '模型生成',
   user_provided: '用户提供'
 };
-const CLAIM_VERIFY_ZH = {
+export const CLAIM_VERIFY_ZH = {
   supported: '有依据',
   weak: '证据较弱',
   needs_evidence: '需补证据',
@@ -19,7 +19,7 @@ const CLAIM_VERIFY_ZH = {
   contradicted: '与证据矛盾',
   not_checked: '未核验'
 };
-const ACTION_ZH = {
+export const ACTION_ZH = {
   accept_fix: '接受修改',
   edit: '手动改写',
   override: '写理由覆盖',
@@ -32,8 +32,8 @@ const CHECK_ZH = {
   analysis: '分析复算'
 };
 const CHECK_STATUS_ZH = { pass: '通过', fail: '失败', unknown: '未知' };
-const SEVERITY_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
-const REPLAY_STATUS_ZH = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
+export const SEVERITY_ZH = { blocker: '阻断项', major: '重要项', minor: '提示项' };
+export const REPLAY_STATUS_ZH = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
 const REPLAY_MODE_ZH = { same_environment: '同环境', not_executed: '未执行' };
 // 可见文本中即便来自证据卡原文的英文枚举词也本地化显示；原始文本仍保留在导出文件与折叠技术详情中。
 const VISIBLE_ENUM_ZH = [

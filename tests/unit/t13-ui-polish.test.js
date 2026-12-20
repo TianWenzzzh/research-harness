@@ -38,9 +38,15 @@ test('T-13 字阶收敛：仅 11/12/13/14/16/18/27 + 品牌角标例外，清理
   assert.ok(seen.has(11) && seen.has(12) && seen.has(13) && seen.has(14) && seen.has(16) && seen.has(18), '字阶应覆盖 11/12/13/14/16/18');
 });
 
-test('T-13 间距收敛：padding/margin/gap 只用 0/4/8/12/16/24/32，gate-rail 6/5 为唯一锁定例外', () => {
+test('T-13 间距收敛：padding/margin/gap 只用 0/4/8/12/16/24/32，gate-rail 6/5 与 T-28A ≤420 闸门 2/3 为锁定例外', () => {
   const css = stripComments(read('src/ui/styles.css'));
   const allowed = new Set([0, 4, 8, 12, 16, 24, 32]);
+  const t28aScoped = (line, px) => {
+    const sel = line.trim();
+    if (px === 2 && /^(?:\.gate-claim-summary|\.gate-board|\.gate-col-head)\{/.test(sel)) return true;
+    if (px === 3 && /^\.gate-decision-item\{/.test(sel)) return true;
+    return false;
+  };
   const offenders = [];
   for (const line of css.split(/\r?\n/)) {
     const isGateRail = /\.gate-rail\s*\{/.test(line);
@@ -50,6 +56,7 @@ test('T-13 间距收敛：padding/margin/gap 只用 0/4/8/12/16/24/32，gate-rai
         const px = Number(pxMatch[1]);
         if (allowed.has(px)) continue;
         if (isGateRail && (m[0].startsWith('margin-top') && (px === 6 || px === 5))) continue;
+        if (t28aScoped(line, px)) continue;
         offenders.push(`${px}px ← ${m[0].trim()} @ ${line.trim()}`);
       }
     }

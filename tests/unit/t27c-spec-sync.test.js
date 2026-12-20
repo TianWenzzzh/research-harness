@@ -85,6 +85,7 @@ test('T-27C 640×900 单列紧凑收敛：421–767 间距收紧且保持折叠�
   assert.ok(summary && /min-height:36px/.test(summary), '421–1023 折叠摘要仍保持 36px');
   assert.equal(/\.gate-col-decision\{order:-1\}/.test(css), false, '不得恢复决策列前置');
   assert.ok((app.match(/window\.innerWidth <= 1023/g) || []).length >= 3, 'narrowGate 仍按 ≤1023 判定');
-  const boardHtml = app.slice(app.indexOf('const board = `<div class="gate-board"'), app.indexOf('`</div>`', app.indexOf('const board = `<div class="gate-board"')));
-  assert.ok(boardHtml.indexOf('gate-col-claim') < boardHtml.indexOf('gate-col-review') && boardHtml.indexOf('gate-col-review') < boardHtml.indexOf('gate-col-decision'), 'DOM 列顺序保持 claim → review → decision');
+  const gateFn = app.slice(app.indexOf('function gateCardHTML()'), app.indexOf('function finalizeCardHTML()'));
+  assert.ok(gateFn.includes('class="gate-col gate-col-claim"') && gateFn.includes('class="gate-col gate-col-review"') && gateFn.includes('class="gate-col gate-col-decision"'), '三栏 DOM 结构保持');
+  assert.ok(gateFn.includes('isGateMedium() ? decisionCol + claimCol + reviewCol : claimCol + reviewCol + decisionCol'), '默认 DOM 列顺序保持 claim → review → decision；仅 1024–1199 为 decision → claim → review');
 });
