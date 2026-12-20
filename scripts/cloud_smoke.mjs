@@ -342,6 +342,9 @@ async function main() {
       assert(exp.json.files['research-dossier.md'].includes('## 13. 云端增强、来源、缺口与降级'), 'dossier cloud section');
       assert(exp.json.files['research-dossier.md'].includes('10.1234/smoke.1001'), 'dossier doi');
       assert(exp.json.files['research-dossier.md'].includes('smoke-llm-key-not-real') === false, 'key leaked');
+      assert(exp.json.files['research-dossier.md'].includes('10.9999/smoke.fake') === false, 'dossier fake model citation');
+      assert(exp.json.files['research-dossier.md'].includes('草稿建议') === false, 'dossier model draft text');
+      assert(exp.json.files['research-dossier.md'].includes('模型建议（非证据）'), 'dossier model notice');
       const bundle = JSON.parse(exp.json.files['run-bundle.json']);
       assert(bundle.mission.status === 'done' && bundle.evidence.some((e) => e.doi === '10.1234/smoke.1001'), 'bundle');
       const sup = JSON.parse(exp.json.files['cloud-supplement.json']);
@@ -370,14 +373,21 @@ async function main() {
   try {
     await check('degrade-offline-demo-with-notice', async () => {
       const s = await fallback.session();
-      const c = await fallback.call('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: '检索失败时的降级测试' } });
+      const c = await fallback.call('/api/runs', { method: 'POST', cookie: s.cookie, rawBody: JSON.stringify({ question: '检索失败\u0000时的降级测试' }), headers: { 'content-type': 'application/json' } });
       assert(c.status === 202, `create ${c.status}`);
       const snap = await waitRun(fallback, c.json.runId, s.cookie, ['waiting_human']);
+      assert(snap.run.question === '检索失败时的降级测试', `null byte not stripped: ${JSON.stringify(snap.run.question)}`);
       assert(snap.run.degraded === true && snap.run.evidenceSource === 'offline_demo_fallback', 'not degraded fallback');
       assert(snap.run.degradeReasons.includes('OFFLINE_DEMO_FALLBACK'), 'missing fallback reason');
-      assert(snap.evidenceCards.some((x) => x.category === 'demo_corpus'), 'missing demo_corpus');
+      assert(snap.evidenceCards.every((x) => x.category === 'demo_corpus'), 'fallback cards not all demo_corpus');
+      for (const id of ['ev-001', 'ev-002', 'ev-003']) {
+        assert(snap.evidenceCards.find((x) => x.id === id)?.category === 'demo_corpus', `${id} not demo_corpus`);
+      }
+      const demoRefs = snap.claims.filter((cl) => (cl.evidenceIds ?? []).some((id) => ['ev-001', 'ev-002', 'ev-003'].includes(id)));
+      assert(demoRefs.length >= 3 && demoRefs.every((cl) => cl.verification !== 'supported'), 'demo cards support supported claim');
+      assert(snap.run.gaps.find((g) => g.code === 'OFFLINE_DEMO_FALLBACK')?.message.includes('demo_corpus'), 'fallback gap lacks demo_corpus notice');
       assert(snap.llm.status === 'not_run', `llm ${snap.llm.status}`);
-      return { reasons: snap.run.degradeReasons, evidence: snap.evidenceCards.length };
+      return { reasons: snap.run.degradeReasons, evidence: snap.evidenceCards.length, evidenceCategories: [...new Set(snap.evidenceCards.map((x) => x.category))] };
     });
   } finally {
     await fallback.close();
@@ -413,6 +423,50 @@ async function main() {
     });
   } finally {
     await limited.close();
+  }
+
+  // 回归：匿名窗口限额 3 次，第 4 次 429（防止 rate_limits 计数不再递增）
+  const limited3 = await startApp({ LLM_KEY: '', CLOUD_ANON_RUNS_PER_WINDOW: '3', CLOUD_IP_RUNS_PER_WINDOW: '100', CLOUD_DAILY_RUN_BUDGET: '100' }, makeFetch({}), null);
+  try {
+    await check('rate-limit-anonymous-3-then-429', async () => {
+      const s = await limited3.session();
+      const statuses = [];
+      const used = [];
+      for (let i = 0; i < 4; i += 1) {
+        const r = await limited3.call('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: `限额 ${i + 1}` } });
+        statuses.push(r.status);
+        if (r.status === 202) used.push(r.json.quota.runs.used);
+        else assert(r.status === 429 && r.json.error.code === 'RATE_LIMITED', `unexpected ${r.status}`);
+      }
+      assert(statuses.join(',') === '202,202,202,429', `statuses ${statuses.join(',')}`);
+      assert(used.join(',') === '1,2,3', `used ${used.join(',')}`);
+      return { statuses, used };
+    });
+  } finally {
+    await limited3.close();
+  }
+
+  // 回归：全局日预算 3 次，第 4 次 429 BUDGET_EXCEEDED 且指标递增
+  const daily3 = await startApp({ LLM_KEY: '', CLOUD_ANON_RUNS_PER_WINDOW: '100', CLOUD_IP_RUNS_PER_WINDOW: '100', CLOUD_DAILY_RUN_BUDGET: '3' }, makeFetch({}), null);
+  try {
+    await check('budget-daily-3-then-429-metric', async () => {
+      const statuses = [];
+      const used = [];
+      for (let i = 0; i < 4; i += 1) {
+        const s = await daily3.session();
+        const r = await daily3.call('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: `日预算 ${i + 1}` } });
+        statuses.push(r.status);
+        if (r.status === 202) used.push(r.json.quota.daily.used);
+        else assert(r.status === 429 && r.json.error.code === 'BUDGET_EXCEEDED', `unexpected ${r.status}`);
+      }
+      assert(statuses.join(',') === '202,202,202,429', `statuses ${statuses.join(',')}`);
+      assert(used.join(',') === '1,2,3', `used ${used.join(',')}`);
+      const metrics = await daily3.call('/api/metrics', { headers: { authorization: 'Bearer smoke-metrics-token' } });
+      assert(metrics.status === 200 && metrics.json.counters.budget_exceeded_total === 1 && metrics.json.counters.runs_created_total === 3, 'budget metric');
+      return { statuses, used, budgetExceededTotal: metrics.json.counters.budget_exceeded_total };
+    });
+  } finally {
+    await daily3.close();
   }
 
   const passed = results.filter((r) => r.ok).length;

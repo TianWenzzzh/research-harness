@@ -75,7 +75,8 @@ export async function parseJsonBody(req, { maxBytes = 32768, allowEmpty = false 
 
 function normalizeText(value) {
   return String(value)
-    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ')
+    .replace(/\u0000/g, '')
+    .replace(/[\u0001-\u0008\u000b\u000c\u000e-\u001f]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -688,10 +688,13 @@ export class Store {
     return this.transaction(() => {
       const windowMsByCheck = checks.map((c) => c.windowSeconds * 1000);
       const windowStartByCheck = checks.map((c, i) => Math.floor(nowMs / windowMsByCheck[i]) * windowMsByCheck[i]);
+      const usedByCheck = [];
       for (let i = 0; i < checks.length; i += 1) {
         const check = checks[i];
         const row = this.db.prepare('SELECT window_start, count FROM rate_limits WHERE key = ?').get(check.key);
-        const used = row && Number(row.window_start) === windowStartByCheck[i] ? Number(row.count) : 0;
+        const sameWindow = row && Number(row.window_start) === windowStartByCheck[i];
+        const used = sameWindow ? Number(row.count) : 0;
+        usedByCheck.push(used);
         if (used >= check.limit) {
           const windowEnd = windowStartByCheck[i] + windowMsByCheck[i];
           return {
@@ -717,21 +720,20 @@ export class Store {
         }
       }
       const upsert = this.db.prepare(`
-        INSERT INTO rate_limits(key, window_start, count, updated_at) VALUES (?, ?, 1, ?)
-        ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count + 1, updated_at = excluded.updated_at
+        INSERT INTO rate_limits(key, window_start, count, updated_at) VALUES (?, ?, ?, ?)
+        ON CONFLICT(key) DO UPDATE SET window_start = excluded.window_start, count = excluded.count, updated_at = excluded.updated_at
       `);
       const results = [];
       for (let i = 0; i < checks.length; i += 1) {
         const check = checks[i];
-        upsert.run(check.key, windowStartByCheck[i], nowIso || this.isoNow());
-        const usedRow = this.db.prepare('SELECT count FROM rate_limits WHERE key = ?').get(check.key);
-        const used = Number(usedRow.count);
+        const nextCount = usedByCheck[i] + 1;
+        upsert.run(check.key, windowStartByCheck[i], nextCount, nowIso || this.isoNow());
         const windowEnd = windowStartByCheck[i] + windowMsByCheck[i];
         results.push({
           key: check.key,
           limit: check.limit,
-          used,
-          remaining: Math.max(0, check.limit - used),
+          used: nextCount,
+          remaining: Math.max(0, check.limit - nextCount),
           resetAt: new Date(windowEnd).toISOString(),
           retryAfterSeconds: Math.max(1, Math.ceil((windowEnd - nowMs) / 1000))
         });

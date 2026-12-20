@@ -69,7 +69,7 @@ sha256sum release/study-agent.html
 - 任何“通过”必须附实际命令输出/文件路径；本轮真实检索/模型/部署未跑时明确写“未跑”，不把 fixture/mock 当真实 E2E。
 - 不宣称“准确率/效率提升/首创/第一/保证”等无证据数字；检索返回条数、耗时、成本仅在真实运行后按实测填写。
 - 外部来源只引用元数据与摘要片段（注明 provider/DOI/URL/年份/摘要哈希）；不编造全文结论、不把预印本/厂商博客当同行评审定论。
-- 证据卡类别严格区分：`real_public`（真实公开来源）、`demo_corpus`（离线演示语料）；离线降级时保持原类别，不提升为真实来源。
+- 证据卡类别严格区分：`real_public`（真实公开来源）、`demo_corpus`（离线演示语料）；离线降级复用的内置证据卡统一重标 `demo_corpus`（含 `ev-001`/`ev-002`/`ev-003`），不保留/提升为真实来源，相关主张不得为 `supported`。
 - 模型建议永远标 `untrusted/advisoryOnly`，不进入 claims/evidence，不改变 Reviewer finding 或 Gate 状态。
 - 隐私：不提交真实姓名/手机号/学号/Session ID/密钥；日志与导出已脱敏。
 

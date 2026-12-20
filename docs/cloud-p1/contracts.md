@@ -268,7 +268,7 @@
 
 | 文件 | 内容 |
 |---|---|
-| `research-dossier.md` | 现有研究档案 Markdown + 云端章节（来源计数/检索时间/缺口/降级/模型建议声明/replay）。 |
+| `research-dossier.md` | 现有研究档案 Markdown + 云端章节（来源计数/检索时间/缺口/降级/模型建议状态与“模型建议（非证据）”声明/replay）；不复述模型建议正文、草稿引用或未命中假引用字符串，这些仅在 `cloud-supplement.json` / `llmCalls` 留痕。 |
 | `run-bundle.json` | 保持 `docs/contracts.md` v0.2.1 RunBundle 结构，不塞入模型建议；evidence/evidenceSources 含真实检索来源。 |
 | `cloud-supplement.json` | `{ schemaVersion:"cloud-p1/0.1", runId, question, mode, degraded, degradeReasons, gaps, evidenceSource, retrieval, llm, llmCalls, replay, sources: [{id,title,authors,year,venue,doi,url,abstract,source,quoteType,sourceHash,provider,origin}], exportNotice }`。 |
 
@@ -387,6 +387,7 @@ DB 或存储检查失败：503 `{ ok:false, checks:{db:"error"|..., storage:...}
 
 - 降级不等于失败：`status` 仍可走完 7 阶段并等待人工；`degraded` 与原因必须在 `GET run`、SSE、UI 横幅、导出补充文件中一致出现。
 - 禁止把降级运行写成“检索成功/模型成功”；禁止在 0 条检索时编造证据卡；禁止把离线演示语料改写为 `real_public`。
+- `OFFLINE_DEMO_FALLBACK` 复用内置演示卡时，全部卡片（含 `ev-001`/`ev-002`/`ev-003`）统一重标 `category=demo_corpus`、`origin=offline_demo_fallback` 并追加降级局限说明；相关主张不得为 `supported`（降为 `weak`/`needs_evidence`），缺口与三文件导出同步反映。
 
 ### 3.3 模型输出（untrusted）校验
 

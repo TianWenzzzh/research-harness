@@ -47,6 +47,23 @@ export function claimsFromArtifacts(artifacts) {
   return clone(ledger?.payload?.claims ?? []) ?? [];
 }
 
+// 离线降级只能复用演示语料：内置证据卡统一重标 demo_corpus（不得冒充 real_public）。
+export function relabelOfflineDemoCards(cards) {
+  return (cards ?? []).map((card) => {
+    const baseLimitations = String(card.limitations ?? '').trim();
+    const fallbackNote = '云端检索不可用：本卡在离线演示降级中作为 demo_corpus（演示语料）使用，非真实检索结果，不代表真实文献或对所提问题的回答。';
+    const limitations = baseLimitations === ''
+      ? fallbackNote
+      : (baseLimitations.includes(fallbackNote) ? baseLimitations : `${baseLimitations} ${fallbackNote}`);
+    return {
+      ...clone(card),
+      category: 'demo_corpus',
+      origin: 'offline_demo_fallback',
+      limitations
+    };
+  });
+}
+
 export function buildCloudInputs({
   root,
   evidenceCards,
@@ -543,19 +560,13 @@ export function renderCloudMarkdown({ row, evidenceCards = [], retrieval = null,
     lines.push(`- 状态：${mdCell(llm?.status ?? 'not_run')}${llm?.reason ? `（${mdCell(llm.reason)}）` : ''}；本次未使用模型建议作为证据或结论。`);
   } else {
     const adv = llm.advisory;
+    const suggested = Array.isArray(adv.suggestedClaims) ? adv.suggestedClaims.length : 0;
+    const notes = Array.isArray(adv.reviewNotes) ? adv.reviewNotes.length : 0;
+    const rejected = Array.isArray(adv.rejectedSuggestions) ? adv.rejectedSuggestions.length : 0;
     lines.push(`- 状态：${mdCell(llm.status)}；模型：${mdCell(llm.model)}；trust=model_output；advisoryOnly=true；成本记录：${mdCell(llm.costUsd)} USD（估算，仅留痕）。`);
-    if (adv.summary) lines.push(`- 摘要建议：${mdCell(adv.summary)}`);
-    if (Array.isArray(adv.suggestedClaims) && adv.suggestedClaims.length > 0) {
-      for (const c of adv.suggestedClaims) lines.push(`- 草稿建议（引用：${mdCell((c.evidenceIds ?? []).join(', '))}）：${mdCell(c.text)}`);
-    }
-    if (Array.isArray(adv.rejectedSuggestions) && adv.rejectedSuggestions.length > 0) {
-      lines.push(`- 已拒绝建议 ${adv.rejectedSuggestions.length} 条（引用未命中真实检索证据）。`);
-    }
-    if (Array.isArray(adv.citations?.unknown) && adv.citations.unknown.length > 0) {
-      lines.push(`- 未命中引用（已拒绝）：${mdCell(adv.citations.unknown.join(', '))}`);
-    }
-    if (Array.isArray(adv.reviewNotes) && adv.reviewNotes.length > 0) {
-      for (const note of adv.reviewNotes) lines.push(`- 审稿提示（待验证）：${mdCell(note)}`);
+    lines.push('- 模型建议（非证据）：模型输出仅作草稿/审稿建议，不作为引用、证据或结论，不进入证据链或档案正文；未经人工复核不得采用。');
+    if (suggested + notes + rejected > 0) {
+      lines.push(`- 模型建议明细仅在 cloud-supplement.json（llm.advisory / llmCalls）中留痕（草稿 ${suggested} 条、审稿提示 ${notes} 条、已拒绝建议 ${rejected} 条）；本档案不展示其正文或引用。`);
     }
   }
   if (llmCalls.length > 0) {

@@ -10,7 +10,8 @@ import {
   syncRuntimeToStore,
   runRuntimeStepwise,
   computeReplayCheck,
-  buildPersistedRunSnapshot
+  buildPersistedRunSnapshot,
+  relabelOfflineDemoCards
 } from '../harness/cloud_runner.js';
 
 function pushUnique(list, ...items) {
@@ -128,13 +129,13 @@ export function createRunJob({
       const baseReason = (retrieval.degradeReasons ?? []).find((r) => ['RETRIEVAL_FAILED', 'RETRIEVAL_EMPTY', 'RETRIEVAL_BUDGET_EXCEEDED'].includes(r)) || 'RETRIEVAL_EMPTY';
       if (config.degradeToDemo) {
         const demo = loadBuiltInDemoInputs({ root });
-        cards = demo.evidenceCards;
+        cards = relabelOfflineDemoCards(demo.evidenceCards);
         evidenceSource = 'offline_demo_fallback';
         mode = 'offline_demo';
         pushUnique(degradeReasons, baseReason, 'OFFLINE_DEMO_FALLBACK');
         const fallbackGap = {
           code: 'OFFLINE_DEMO_FALLBACK',
-          message: '检索无可用结果，已降级为离线内置演示；演示语料不代表真实文献，也不构成对所提问题的回答'
+          message: '检索无可用结果，已降级为离线内置演示；内置演示证据卡（含 ev-001/ev-002/ev-003）已统一重标为 demo_corpus（演示语料），不代表真实文献，也不构成对所提问题的回答'
         };
         gaps.push(fallbackGap);
         retrieval = {

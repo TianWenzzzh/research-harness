@@ -501,6 +501,12 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     assert.equal(exported.json.files['research-dossier.md'].includes('[模型建议，非证据]'), true);
     assert.equal(exported.json.files['research-dossier.md'].includes('10.1234/cloud.1001'), true);
     assert.equal(exported.json.files['research-dossier.md'].includes('untrusted'), true);
+    // 回归：dossier 云端章节不得展示模型建议正文或看似引用的未命中假引用
+    assert.equal(exported.json.files['research-dossier.md'].includes('10.9999/fake.999'), false, 'dossier 不得出现模型假引用');
+    assert.equal(exported.json.files['research-dossier.md'].includes('模型建议摘要（untrusted）'), false, 'dossier 不得复述模型摘要');
+    assert.equal(exported.json.files['research-dossier.md'].includes('草稿建议'), false, 'dossier 不得出现看似引用的草稿建议');
+    assert.equal(exported.json.files['research-dossier.md'].includes('建议核对全文与样本局限'), false, 'dossier 不得直接展示模型审稿正文');
+    assert.equal(exported.json.files['research-dossier.md'].includes('模型建议（非证据）'), true, 'dossier 需明确限定模型建议非证据');
     const bundle = JSON.parse(exported.json.files['run-bundle.json']);
     assert.equal(bundle.mission.status, 'done');
     assert.ok(bundle.evidence.some((c) => c.doi === '10.1234/cloud.1001'));
@@ -596,9 +602,50 @@ test('T-29B 服务：降级路径（无 Key / 检索失败→离线演示 / 禁�
     assert.equal(snap.run.gaps.some((g) => g.code === 'OFFLINE_DEMO_FALLBACK'), true);
     assert.equal(snap.evidenceCards.some((x) => x.category === 'demo_corpus'), true);
     assert.equal(snap.evidenceCards.some((x) => x.id === 'ev-001'), true);
+    // 红线回归：离线降级复用内置演示卡时，ev-001/002/003 也必须全部重标 demo_corpus
+    assert.equal(snap.evidenceCards.every((x) => x.category === 'demo_corpus'), true, JSON.stringify(snap.evidenceCards.map((x) => [x.id, x.category])));
+    for (const id of ['ev-001', 'ev-002', 'ev-003']) {
+      const card = snap.evidenceCards.find((x) => x.id === id);
+      assert.ok(card, `应保留演示卡 ${id}`);
+      assert.equal(card.category, 'demo_corpus', `${id} 不得再标 real_public`);
+    }
+    const demoReferenceClaims = snap.claims.filter((c) => (c.evidenceIds ?? []).some((id) => ['ev-001', 'ev-002', 'ev-003'].includes(id)));
+    assert.equal(demoReferenceClaims.some((c) => c.verification === 'supported'), false, '演示语料不得支撑 supported 主张');
+    const demoEvidenceClaims = demoReferenceClaims.filter((c) => c.section === 'evidence');
+    assert.ok(demoEvidenceClaims.length >= 3);
+    for (const claim of demoEvidenceClaims) {
+      assert.equal(['weak', 'needs_evidence'].includes(claim.verification), true, `${claim.id} 应为 weak/needs_evidence，实际 ${claim.verification}`);
+      assert.equal(claim.text.includes('非真实公开语料'), true, `${claim.id} 措辞不得再称真实公开证据`);
+    }
+    assert.equal(snap.run.gaps.find((g) => g.code === 'OFFLINE_DEMO_FALLBACK').message.includes('demo_corpus'), true, '降级缺口需说明卡片重标 demo_corpus');
+    assert.equal(snap.unresolvedGaps.some((g) => g.type === '证据较弱' || g.type === '缺证据'), true, '演示语料主张应进入未解决缺口');
     assert.equal(snap.llm.status, 'not_run');
     assert.equal(snap.llm.reason, 'OFFLINE_DEMO_FALLBACK');
     assert.equal(failCalls.filter((x) => x.host === 'llm.example.test').length, 0, '离线降级不应调用模型');
+
+    // 导出同步：补充文件/档案中来源均为 demo_corpus，主张台账不含 supported 的演示证据主张
+    const blockers = openBlockersOf(snap);
+    if (blockers.length > 0) {
+      const resolved = await fallback.api(`/api/runs/${c.json.runId}/decisions`, {
+        method: 'POST',
+        cookie: s.cookie,
+        body: { decisions: blockers.map((f) => ({ findingId: f.id, action: 'override', actor: 'human:test', reason: '演示降级路径人工确认并披露局限' })) }
+      });
+      assert.equal(resolved.status, 200, JSON.stringify(resolved.json));
+    }
+    const doneSnap = await waitRun(fallback.api, c.json.runId, s.cookie, ['done']);
+    assert.equal(doneSnap.evidenceCards.every((x) => x.category === 'demo_corpus'), true);
+    const exp = await fallback.api(`/api/runs/${c.json.runId}/export`, { method: 'POST', cookie: s.cookie, body: {} });
+    assert.equal(exp.status, 200, JSON.stringify(exp.json));
+    const supplement = JSON.parse(exp.json.files['cloud-supplement.json']);
+    assert.equal(supplement.evidenceSource, 'offline_demo_fallback');
+    assert.equal(supplement.sources.every((src) => src.category === 'demo_corpus'), true);
+    assert.deepEqual(supplement.sources.filter((src) => ['ev-001', 'ev-002', 'ev-003'].includes(src.id)).map((src) => src.category), ['demo_corpus', 'demo_corpus', 'demo_corpus']);
+    const bundle = JSON.parse(exp.json.files['run-bundle.json']);
+    assert.equal(bundle.evidence.every((card) => card.category === 'demo_corpus'), true);
+    assert.equal(bundle.claims.some((claim) => claim.verification === 'supported' && (claim.evidenceIds ?? []).some((id) => id.startsWith('ev-'))), false);
+    assert.equal(exp.json.files['research-dossier.md'].includes('demo_corpus 5'), true, '档案统计应显示 demo_corpus 5');
+    assert.equal(/真实公开数据\/文献（real_public）[^\n]*real_public 0/.test(exp.json.files['research-dossier.md']) || exp.json.files['research-dossier.md'].includes('real_public 0'), true, '档案统计 real_public 应为 0');
   } finally {
     await fallback.close();
   }
@@ -732,6 +779,102 @@ test('T-29B 服务：匿名限流/全局日预算/请求大小/归属隔离', as
     assert.ok(Number(b.headers.get('retry-after')) >= 1);
   } finally {
     await app2.close();
+  }
+});
+
+test('T-29B 回归：窗口限流/预算计数按窗口递增（匿名 3 / IP 3 / 日预算 3 第 4 次均 429）', async () => {
+  // 1) 匿名会话 3 次：202,202,202,429；used 递增 1,2,3
+  const anon = await startTestApp({
+    env: { LLM_KEY: '', CLOUD_ANON_RUNS_PER_WINDOW: '3', CLOUD_IP_RUNS_PER_WINDOW: '100', CLOUD_DAILY_RUN_BUDGET: '100' },
+    fetchImpl: makeFetch({})
+  });
+  try {
+    const s = await anon.getSession();
+    const statuses = [];
+    const used = [];
+    for (let i = 0; i < 4; i += 1) {
+      const r = await anon.api('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: `匿名限额问题 ${i + 1}` } });
+      statuses.push(r.status);
+      if (r.status === 202) used.push(r.json.quota.runs.used);
+      else assert.equal(r.json.error.code, 'RATE_LIMITED');
+    }
+    assert.deepEqual(statuses, [202, 202, 202, 429]);
+    assert.deepEqual(used, [1, 2, 3]);
+    const after = await anon.api('/api/session', { cookie: s.cookie });
+    assert.equal(after.status, 200);
+    assert.equal(after.json.quota.runs.used, 3);
+    assert.equal(after.json.quota.runs.remaining, 0);
+    const metrics = await anon.api('/api/metrics', { headers: { authorization: 'Bearer metrics-test-token' } });
+    assert.equal(metrics.status, 200);
+    assert.equal(metrics.json.counters.rate_limited_total, 1);
+    assert.equal(metrics.json.counters.budget_exceeded_total, 0);
+  } finally {
+    await anon.close();
+  }
+
+  // 2) IP 哈希 3 次：不同匿名会话共享 IP 额度，第 4 次 429
+  const ipApp = await startTestApp({
+    env: { LLM_KEY: '', CLOUD_ANON_RUNS_PER_WINDOW: '100', CLOUD_IP_RUNS_PER_WINDOW: '3', CLOUD_DAILY_RUN_BUDGET: '100' },
+    fetchImpl: makeFetch({})
+  });
+  try {
+    const statuses = [];
+    for (let i = 0; i < 4; i += 1) {
+      const s = await ipApp.getSession();
+      const r = await ipApp.api('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: `IP 限额问题 ${i + 1}` } });
+      statuses.push(r.status);
+      if (r.status === 429) assert.equal(r.json.error.code, 'RATE_LIMITED');
+    }
+    assert.deepEqual(statuses, [202, 202, 202, 429]);
+    const metrics = await ipApp.api('/api/metrics', { headers: { authorization: 'Bearer metrics-test-token' } });
+    assert.equal(metrics.json.counters.rate_limited_total, 1);
+    assert.equal(metrics.json.counters.runs_created_total, 3);
+  } finally {
+    await ipApp.close();
+  }
+
+  // 3) 全局日预算 3 次：第 4 次 429 BUDGET_EXCEEDED 且 budget_exceeded_total 递增
+  const dailyApp = await startTestApp({
+    env: { LLM_KEY: '', CLOUD_ANON_RUNS_PER_WINDOW: '100', CLOUD_IP_RUNS_PER_WINDOW: '100', CLOUD_DAILY_RUN_BUDGET: '3' },
+    fetchImpl: makeFetch({})
+  });
+  try {
+    const statuses = [];
+    const used = [];
+    for (let i = 0; i < 4; i += 1) {
+      const s = await dailyApp.getSession();
+      const r = await dailyApp.api('/api/runs', { method: 'POST', cookie: s.cookie, body: { question: `日预算问题 ${i + 1}` } });
+      statuses.push(r.status);
+      if (r.status === 202) used.push(r.json.quota.daily.used);
+      else assert.equal(r.json.error.code, 'BUDGET_EXCEEDED');
+    }
+    assert.deepEqual(statuses, [202, 202, 202, 429]);
+    assert.deepEqual(used, [1, 2, 3]);
+    const metrics = await dailyApp.api('/api/metrics', { headers: { authorization: 'Bearer metrics-test-token' } });
+    assert.equal(metrics.json.counters.budget_exceeded_total, 1);
+    assert.equal(metrics.json.counters.rate_limited_total, 0);
+    assert.equal(metrics.json.counters.runs_created_total, 3);
+  } finally {
+    await dailyApp.close();
+  }
+});
+
+test('T-29B 回归：\\u0000 按契约去除（不是替换为空格）', async () => {
+  const app = await startTestApp({ env: { LLM_KEY: '' }, fetchImpl: makeFetch({}) });
+  try {
+    const s = await app.getSession();
+    const c = await app.api('/api/runs', {
+      method: 'POST',
+      cookie: s.cookie,
+      rawBody: JSON.stringify({ question: 'abc\u0000def', context: 'x\u0000y   z' }),
+      headers: { 'content-type': 'application/json' }
+    });
+    assert.equal(c.status, 202, JSON.stringify(c.json));
+    const snap = await waitRun(app.api, c.json.runId, s.cookie, ['waiting_human']);
+    assert.equal(snap.run.question, 'abcdef');
+    assert.equal(snap.run.context, 'xy z');
+  } finally {
+    await app.close();
   }
 });
 
