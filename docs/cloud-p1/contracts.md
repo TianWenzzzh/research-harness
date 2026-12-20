@@ -74,8 +74,9 @@
   "ok": true,
   "anonymous": true,
   "quota": {
-    "runs": { "limit": 5, "used": 0, "remaining": 5, "windowSeconds": 600, "resetAt": "2026-12-20T10:10:00.000Z" },
-    "daily": { "limit": 200, "used": 12, "remaining": 188, "resetAt": "2026-12-21T00:00:00.000Z" }
+    "runs": { "limit": 3, "used": 0, "remaining": 3, "windowSeconds": 86400, "resetAt": "2026-12-21T00:00:00.000Z" },
+    "daily": { "limit": 200, "used": 12, "remaining": 188, "resetAt": "2026-12-21T00:00:00.000Z" },
+    "tokens": { "limit": 20000, "used": 0, "remaining": 20000, "windowSeconds": 86400, "resetAt": "2026-12-21T00:00:00.000Z" }
   },
   "limits": {
     "maxQuestionChars": 1200,
@@ -83,7 +84,10 @@
     "maxBodyBytes": 32768,
     "maxConcurrentRuns": 2,
     "maxQueue": 32,
-    "degradeToDemo": true
+    "degradeToDemo": true,
+    "runsPerWindow": 3,
+    "windowSeconds": 86400,
+    "modelTokenBudget": 20000
   },
   "features": { "llmConfigured": false, "retrievalProviders": ["openalex", "crossref", "arxiv"] }
 }
@@ -174,14 +178,18 @@
     "degraded": false, "gaps": []
   },
   "llm": {
-    "configured": false, "status": "degraded | ok | not_run", "reason": "NO_LLM_KEY",
+    "configured": false, "status": "degraded | ok | cache_hit | not_run", "reason": "NO_LLM_KEY",
+    "errorCode": "NO_LLM_KEY | HTTP_503 | LLM_TIMEOUT | ...",
     "model": null, "cached": false, "attempts": 0, "tokens": { "prompt": 0, "completion": 0 }, "costUsd": 0,
     "advisory": null
   },
   "llmCalls": [ { "id": "llm-...", "purpose": "advisory", "status": "degraded", "errorCode": "NO_LLM_KEY", "model": null, "cacheHit": false, "attempts": 0, "promptTokens": 0, "completionTokens": 0, "costUsd": 0, "latencyMs": 0, "createdAt": "..." } ],
   "replay": { "status": "not_checked | consistent | inconsistent", "comparedArtifacts": 0, "comparedEvents": 0, "checkpointsChecked": 0, "differences": [], "note": "..." },
   "export": { "exportedAt": "...", "files": { "research-dossier.md": { "sha256": "...", "bytes": 12345 }, "run-bundle.json": {}, "cloud-supplement.json": {} }, "degraded": false, "gaps": [] },
-  "quota": { "runs": {}, "daily": {} }
+  "unresolvedGaps": [
+    { "id": "gap-001", "type": "检索缺口 | 缺证据 | 证据较弱 | 检索为空 | 未核验 | 仅模型建议", "claimId": null, "message": "...", "handling": "待人工决定 | 保持公开披露 | 已人工覆盖（不算系统通过）", "source": "retrieval | finding | claim | model", "code": "..." }
+  ],
+  "quota": { "runs": {}, "daily": {}, "tokens": {} }
 }
 ```
 
@@ -353,12 +361,12 @@ DB 或存储检查失败：503 `{ ok:false, checks:{db:"error"|..., storage:...}
 
 | 规则 | 默认值（环境变量） | 窗口 | 超出行为 |
 |---|---|---|---|
-| 匿名会话创建 run | 5 次（`CLOUD_ANON_RUNS_PER_WINDOW`） | 600 s（`CLOUD_RATE_WINDOW_SECONDS`） | 429 `RATE_LIMITED` + `Retry-After` |
-| 匿名 IP 哈希创建 run | 12 次（`CLOUD_IP_RUNS_PER_WINDOW`） | 同上 | 429 `RATE_LIMITED` |
+| 匿名会话创建 run | 3 次（`CLOUD_ANON_RUNS_PER_WINDOW`；T-29A UX 定稿默认） | 86400 s / 24h（`CLOUD_RATE_WINDOW_SECONDS`） | 429 `RATE_LIMITED` + `Retry-After` |
+| 匿名 IP 哈希创建 run | 12 次（`CLOUD_IP_RUNS_PER_WINDOW`） | 同上（86400 s） | 429 `RATE_LIMITED` |
 | 全局每日创建 run | 200 次（`CLOUD_DAILY_RUN_BUDGET`） | UTC 自然日 | 429 `BUDGET_EXCEEDED` |
 | 每日检索调用 | 300 次（`CLOUD_DAILY_RETRIEVAL_BUDGET`） | UTC 自然日 | 跳过检索，按 §3.2 降级/证据不足 |
 | 每日 LLM 成本 | 1.0 USD（`CLOUD_DAILY_LLM_BUDGET_USD`） | UTC 自然日 | 熔断 LLM，`LLM_BUDGET_EXCEEDED` |
-| 每日 LLM token | 200000（`CLOUD_DAILY_LLM_TOKEN_BUDGET`） | UTC 自然日 | 熔断 LLM，`LLM_BUDGET_EXCEEDED` |
+| 每日 LLM token | 20000（`CLOUD_DAILY_LLM_TOKEN_BUDGET`；T-29A UX 定稿默认 20k） | UTC 自然日 | 熔断 LLM，`LLM_BUDGET_EXCEEDED`；`quota.tokens` 由 `/api/session` 与 `POST /api/runs` 返回 |
 
 - 所有计数落在 SQLite `rate_limits`（窗口计数）与 `usage`（检索/LLM 用量）；`consume` 使用 `BEGIN IMMEDIATE` 原子事务，窗口过期自动重置。
 - 限流/预算响应含 `details.{limit,remaining,retryAfterSeconds,resetAt}`；`Retry-After` 为正整数秒。
@@ -655,3 +663,21 @@ CREATE TABLE IF NOT EXISTS files (
 - 部署物：`tests/unit/t29b-deploy.test.js`（systemd/nginx/.env.example/健康检查/备份脚本/文档；无真实密钥）。
 - Smoke：`node scripts/cloud_smoke.mjs`（注入 fixture 的 HTTP/SSE/降级/限流/安全/证据门控）。
 - 真实 E2E 未跑时必须在 PR/验收记录中明确写“未跑真实外网检索/模型/ECS 部署”，不得以 mock 结果冒充真实 E2E。
+
+## 9. 云端前端设计对齐（T-29A UX 定稿，2026-12-20）
+
+设计源：`design/t-29-cloud-ux` @ `48630a31fc73a5ef5a3632e771866ce2c398127d`（`design/cloud-p1/ux.md`、`design/c2-spec.md` §16）。本实现只对齐云端前端/呈现，不改变上游 Harness 契约语义与离线 release；离线 `release/study-agent.html` 仍逐字节不变。
+
+| UX 要求 | 实现落点（不改既有 API 语义） |
+|---|---|
+| 入口徽标/副标/联网提示/主次操作 | `web/template.html`：`云端增强（P1）`、`需要联网与模型 Key`、提示条「云端模式需要联网与模型 Key；模型输出仅作建议，不是证据；离线演示无需联网与 Key 仍可独立使用。」；主操作 `配置模型 Key`（未配置）/`开始云端研究`（已配置）；次操作 `打开离线演示（无需联网/Key）` → 同源 `/study-agent.html`（Node 只读返回离线单文件，不改字节/CSP）；离线单文件不新增云端链接。 |
+| Key 弹窗 | `role="dialog" aria-modal="true"`、`#keyInput type="password" autocomplete="off"`、焦点陷阱/Esc 关闭/焦点返回触发按钮；不回显、不写 localStorage/sessionStorage/URL/console/导出。**硬约束保持**：真实模型 Key 只读服务端环境变量/会话；弹窗的「保存并验证」只向服务端检查 `features.llmConfigured`（不把 Key 发给后端/不保存输入），失败显示 `Key 无效或已过期，请重新配置后重试。` 与 `role="alert"`，成功显示 `已配置 · 服务端会话`。 |
+| 匿名配额/预算常驻 | `/api/session` 与 `POST /api/runs` 的 `quota` 增加 `tokens:{limit,used,remaining,windowSeconds,resetAt}`（默认 3 次/24h、20k tokens/24h，数字读服务端）；顶栏常驻 `剩余 x/3 次`、`模型预算 x / 20k tokens` 与 `role="progressbar"`（真实剩余比例，无假动画）；低额度/耗尽样式与禁用说明、`aria-describedby="quotaExhaustedNote"`；`POST /api/runs` 保持既有 429 语义。 |
+| 隐私说明三处 | 入口/Composer 常驻同一句「提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。」+ 顶栏/入口/Composer 均可展开同一 `#privacyDetails`（`aria-expanded/aria-controls`，5 条说明含发送范围、不写入公开仓库、匿名与留存、敏感提醒、Key 安全）。匿名令牌沿用 HttpOnly Cookie（不改后端归属语义）；不写 localStorage。 |
+| 流式（仅 seq 事件驱动） | 前端手动读取 SSE：阶段状态只由 `session` 事件（带严格递增 `seq`）与 `/api/runs/:id` 快照驱动；无百分比进度条、无时间自动推进；`latestEvent` 与轨迹显示真实 `seq/类型/时间`，`aria-live` 更新节流 ≥500ms；`暂停展示` 仅暂停前端滚动/播报，显示 `已暂停展示，服务端仍在运行`。 |
+| 断线/超时/失败/完成 | 断线横幅 `连接中断，正在重连（已收到至 seq N）…` + `第 x/3 次重连` + `立即重连`；退避 1/2/4s，最多 3 次；重连带 `Last-Event-ID` 并以 `seq` 去重；3 次失败转连接失败降级卡；15s 等待提示、30s 慢响应提示、90s 无事件/总超时转超时卡；失败/完成各有非成功状态与出口；`role=alert/status`，阻塞卡焦点到标题。 |
+| 来源/缺口/模型 | 证据卡展示标题/作者/年份/venue/DOI/URL/摘要/局限/类别/相关度/技术详情；缺失写 `未提供…`/`未说明局限`；DOI/URL 仅 `http(s)`、`target="_blank" rel="noopener noreferrer"`、`aria-label` 含「外部链接」；`unresolvedGaps` 由服务端 `computeUnresolvedGaps` 同源派生（检索缺口 + 未解决/已覆盖发现 + 弱证据主张 + 仅模型建议），同时用于流式区 `#unresolvedGaps`、闸门顶 `#gateGaps`、导出区 `#exportGaps` 与 `cloud-supplement.json.unresolvedGaps`/Markdown 章节；模型内容统一 `模型建议，非证据` 徽标 + `role="note"`，不进入证据/主张/Workspace/blocker，不自动解决 blocker。 |
+| 四类降级卡 | `no-key/Key 无效`、`检索为空`、`预算耗尽`、`上游 5xx/超时` + 连接失败/超时；统一标题/原因/已保留内容/≥2 出口（重试/修改问题、打开离线演示、导出已有证据[未定稿时客户端导出已有证据快照并标注未解决缺口]）+ 技术详情（错误码/requestId/seq/重试次数）；非成功色/无成功文案；阻塞卡 `role="alert"` 焦点到标题。 |
+| 三栏闸门/响应式 | C2 三栏（主张与证据/Reviewer 审稿发现/你的决定）、三动作 `接受修改/手动改写/写理由覆盖`、状态 `已接受修改/已手动改写/已写理由覆盖`、override 唯一主文案 `人工覆盖，不算系统通过`；1440 三栏（claim→review→decision，首动作 ≤280px）；1024–1199 两栏+决定区整行置顶（DOM decision→claim→review，每栏 ≥260px，首动作 ≤308px）；≤1023 单列（主张/审稿折叠摘要、决定可操作），768 首动作 ≤1,400px、320 首动作 ≤1,200px、320×640 入口首屏动作可见；≤420 按钮 ≥40px；沿用 tokens 1.7.0 颜色（无新颜色/外链字体/图片/渐变），reduced-motion 生效。 |
+
+> 注：设计稿中「Key 提交到服务端会话」「sessionStorage 匿名令牌」两处与本轮硬约束（密钥只读环境变量、不能改后端匿名归属/Cookie 契约）冲突；实现采用服务端环境变量/会话 Key 校验与既有 HttpOnly 匿名 Cookie，并在 UI 隐私说明中如实写明，未伪装成已支持前端 Key 上传或 sessionStorage 令牌。`cloud_ui_smoke.mjs` 以真实 Chrome 验证上述内容（fixture 模式，真实外网/模型仍未跑）。

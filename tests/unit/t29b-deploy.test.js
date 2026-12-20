@@ -37,7 +37,7 @@ test('T-29B 部署物存在且覆盖 systemd/nginx/env 模板/健康检查/备�
   assert.equal(/listen\s+0\.0\.0\.0/.test(nginx), false);
 
   const envExample = read('deploy/.env.example');
-  for (const key of ['HOST=127.0.0.1', 'PORT=8787', 'DATA_DIR=/var/lib/study-agent', 'CLOUD_METRICS_TOKEN=', 'LLM_BASE_URL=', 'LLM_MODEL=', 'LLM_KEY=', 'CLOUD_DEGRADE_TO_DEMO=1', 'CLOUD_ANON_RUNS_PER_WINDOW=5', 'CLOUD_DAILY_RUN_BUDGET=200']) {
+  for (const key of ['HOST=127.0.0.1', 'PORT=8787', 'DATA_DIR=/var/lib/study-agent', 'CLOUD_METRICS_TOKEN=', 'LLM_BASE_URL=', 'LLM_MODEL=', 'LLM_KEY=', 'CLOUD_DEGRADE_TO_DEMO=1', 'CLOUD_ANON_RUNS_PER_WINDOW=3', 'CLOUD_RATE_WINDOW_SECONDS=86400', 'CLOUD_DAILY_LLM_TOKEN_BUDGET=20000', 'CLOUD_DAILY_RUN_BUDGET=200']) {
     assert.ok(envExample.includes(key), `.env.example 缺少：${key}`);
   }
   assert.equal(/LLM_KEY=sk-[A-Za-z0-9_-]{8,}/.test(envExample), false);

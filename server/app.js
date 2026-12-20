@@ -158,6 +158,12 @@ export function createCloudApp(options = {}) {
     return readFileSync(htmlPath, 'utf8');
   }
 
+  function getOfflineHtml() {
+    const htmlPath = join(root, 'release/study-agent.html');
+    if (!existsSync(htmlPath)) throw new HttpError(404, 'NOT_FOUND', '离线演示文件不存在');
+    return readFileSync(htmlPath, 'utf8');
+  }
+
   function snapshotFor(row, anonId) {
     const quotaSnap = quota.buildQuota(anonId);
     return buildRunSnapshot({ store, row, quota: quotaSnap });
@@ -202,6 +208,10 @@ export function createCloudApp(options = {}) {
   });
   router.add('GET', '/study-agent-cloud.html', async (req, res) => {
     sendHtml(res, 200, getCloudHtml(), { requestId: res.getHeader('X-Request-Id'), csp: CLOUD_CSP });
+  });
+  // 云端入口的「打开离线演示」出口：只读返回离线单文件，不修改其字节/CSP/内容。
+  router.add('GET', '/study-agent.html', async (req, res) => {
+    sendHtml(res, 200, getOfflineHtml(), { requestId: res.getHeader('X-Request-Id'), headers: { 'Cache-Control': 'no-cache' } });
   });
 
   router.add('GET', '/api/healthz', async (req, res) => {

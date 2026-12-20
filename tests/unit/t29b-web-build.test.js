@@ -1,5 +1,5 @@
 'use strict';
-// T-29B 云端前端构建契约：独立单文件、确定性、同源 CSP、零外链、离线主站指纹逐字节不变。
+// T-29B 云端前端构建契约：独立单文件、确定性、同源 CSP、零外链、设计对齐关键要素、离线主站指纹逐字节不变。
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -20,7 +20,7 @@ function runCloudBuild(outPath) {
   return JSON.parse(stdout);
 }
 
-test('T-29B 云端构建：确定性、CSP connect-src self、零外链、无密钥/离线数据', (t) => {
+test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计对齐要素、无密钥/离线数据', (t) => {
   const offlinePath = path.join(root, 'release/study-agent.html');
   const offlineBuf = fs.readFileSync(offlinePath);
   const offlineBefore = { bytes: offlineBuf.length, sha: createHash('sha256').update(offlineBuf).digest('hex') };
@@ -41,7 +41,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、无密
   assert.equal(a.csp.connectSrc, "'self'");
   assert.equal(a.csp.defaultSrc, "'none'");
 
-  // CSP 与资源边界
+  // CSP 与资源边界（仅允许 https://doi.org/ 由检索 DOI 数据构造解析链接）
   assert.ok(html.includes("default-src 'none'"));
   assert.ok(html.includes("connect-src 'self'"));
   assert.ok(html.includes("script-src 'unsafe-inline'"));
@@ -49,19 +49,36 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、无密
   assert.equal(/<link[^>]+\bhref\s*=\s*["']https?:/i.test(html), false, '不得外链样式/字体');
   assert.equal(/<img[^>]+\bsrc\s*=\s*["']https?:/i.test(html), false, '不得外链图片');
   assert.equal(/@import\s+/i.test(html), false, 'CSS 不得 @import');
-  assert.equal(/url\(\s*["']?https?:/i.test(html), false, 'CSS 不得引用外部 URL');
-  assert.equal(/https?:\/\//i.test(html), false, '云端静态源不得硬编码外部 URL/检索地址');
+  assert.equal(/url\(\s*["']?https?:/i.test(html), false, 'CSS 不得引用外部 URL（DOI 链接由 DOM 生成，不在 CSS）');
+  const withoutDoi = html.replace(/https:\/\/doi\.org\//g, '');
+  assert.equal(/https?:\/\//i.test(withoutDoi), false, '除 https://doi.org/ 外不得硬编码外部 URL/检索地址');
   assert.equal(/\bnode:/.test(html), false, '浏览器脚本不得含 node: 模块');
   assert.equal(/require\(\s*['"]/.test(html), false, '浏览器脚本不得 require()');
 
-  // 必需界面要素：入口、匿名额度、SSE 进度、真实来源、降级提示、三栏闸门、导出
+  // 设计对齐关键要素：入口/徽标/联网提示/离线出口/Key 弹窗/匿名配额/隐私/流式/来源/模型/四类降级/三栏闸门/缺口/导出
   for (const id of [
-    'cloudQuestion', 'btnCloudRun', 'quotaText', 'cloudStatus', 'degradeBanner', 'streamLog',
-    'sourcesList', 'sourcesSummary', 'llmAdvisory', 'gateSection', 'gateDecision', 'gateClaims', 'gateReview',
-    'btnSubmitDecisions', 'exportSection', 'btnCloudExport', 'exportFiles'
+    'cloudBadge', 'entryView', 'entryTitle', 'entrySub', 'connectNotice', 'connectNoticeText',
+    'btnPrimaryAction', 'offlineLink', 'keyStatusChip', 'btnOpenKeyFromStatus', 'privacyDetails',
+    'quotaRuns', 'quotaTokens', 'tokenProgress', 'btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer',
+    'workspaceView', 'cloudQuestion', 'btnCloudRun', 'quotaExhaustedNote', 'composerQuota',
+    'privacySummaryEntry', 'privacySummaryComposer', 'reconnectBanner', 'reconnectText', 'reconnectCount',
+    'btnReconnectNow', 'streamStateChip', 'latestEvent', 'btnPauseDisplay', 'pauseNote', 'waitNotice',
+    'streamDegrade', 'unresolvedGaps', 'sourcesList', 'llmAdvisory', 'gateSection', 'gateGaps',
+    'gateDecision', 'gateClaims', 'gateReview', 'exportSection', 'exportGaps', 'btnCloudExport',
+    'exportFiles', 'keyModal', 'keyInput', 'keyError', 'btnKeySave', 'btnKeyCancel'
   ]) assert.ok(html.includes(`id="${id}"`), `缺少云端界面要素 #${id}`);
-  for (const needle of ['真实来源与证据卡', '降级 / 证据不足提示', 'HUMAN_GATE', 'untrusted', 'OpenAlex', 'Crossref', 'arXiv', 'override', 'overridden', '/api/session', '/api/runs']) {
-    assert.ok(html.includes(needle), `云端前端缺少：${needle}`);
+  for (const needle of [
+    '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据',
+    '打开离线演示（无需联网/Key）', '云端模式需要联网与模型 Key', '/study-agent.html',
+    '隐私与数据流向', '提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。',
+    'Key 仅保存在服务端', '匿名会话 · 临时', '剩余 ', '模型预算 ', 'role="progressbar"',
+    '连接中断，正在重连', '已暂停展示，服务端仍在运行', '暂停展示',
+    '模型建议，非证据', '未解决缺口', 'HUMAN_GATE', '接受修改', '手动改写', '写理由覆盖',
+    '人工覆盖，不算系统通过', 'type="password"', 'autocomplete="off"'
+  ]) assert.ok(html.includes(needle), `云端前端缺少：${needle}`);
+  // 禁止成功/绝对化口径
+  for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
+    assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
   }
   // 不内联离线演示数据/密钥/检索地址
   assert.equal(html.includes('mission-demo-math-factors'), false, '云端前端不得内联离线演示数据');
@@ -72,12 +89,18 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、无密
   const appSource = fs.readFileSync(path.join(root, 'web/app.js'), 'utf8');
   assert.equal(/\.innerHTML\s*=/.test(appSource), false, '不可信内容不得用 innerHTML 拼接');
 
+  // 沿用 tokens 1.7.0 颜色（不换皮）
+  const css = fs.readFileSync(path.join(root, 'web/styles.css'), 'utf8');
+  for (const token of ['#f4f5f7', '#ffffff', '#101828', '#475467', '#1d4ed8', '#067647', '#b54708', '#b42318', '#e9edf3', '#586172']) {
+    assert.ok(css.includes(token), `styles.css 应使用 tokens 1.7.0 颜色 ${token}`);
+  }
+  assert.equal(css.includes('#0f766e'), false, '不得保留旧云端口径主色，应沿用 tokens 1.7.0');
+
   // 仓库内 release/study-agent-cloud.html 必须与当前源构建结果一致
   const releaseCloudPath = path.join(root, 'release/study-agent-cloud.html');
   assert.ok(fs.existsSync(releaseCloudPath), '缺少 release/study-agent-cloud.html');
   const releaseHtml = fs.readFileSync(releaseCloudPath, 'utf8');
   assert.equal(releaseHtml, html, 'release/study-agent-cloud.html 不是当前 web/ 源的最新构建结果');
-  assert.equal(releaseHtml.includes('https://'), false);
 
   // 构建后离线 release 指纹逐字节不变
   const offlineAfter = fs.readFileSync(offlinePath);

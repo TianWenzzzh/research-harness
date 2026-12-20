@@ -175,7 +175,7 @@ export function createOpenAIAdapter({
       completionTokens: result.usage?.completionTokens ?? 0,
       costUsd: result.costUsd || 0,
       latencyMs: result.latencyMs || 0,
-      errorCode: result.reason || null,
+      errorCode: result.errorCode || result.reason || null,
       requestHash,
       createdAt: new Date(now()).toISOString()
     });

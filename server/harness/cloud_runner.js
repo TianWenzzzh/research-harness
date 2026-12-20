@@ -361,6 +361,80 @@ export function buildPersistedRunSnapshot({ store, runId }) {
   };
 }
 
+/** 未解决缺口：检索缺口 + 未解决/已覆盖的审稿发现 + 证据较弱/待补证据主张 + 仅模型建议；供 UI 三处与导出同源。 */
+export function computeUnresolvedGaps({ row, findings = [], claims = [], decisions = [], evidenceCards = [], llm = null } = {}) {
+  const items = [];
+  const seen = new Set();
+  const groups = new Set();
+  const push = (type, message, { claimId = null, handling = '保持公开披露', source = 'system', code = null, group = null } = {}) => {
+    if (group) {
+      if (groups.has(group)) return;
+      groups.add(group);
+    }
+    const clean = String(message ?? '').replace(/\s+/g, ' ').trim().slice(0, 400);
+    const key = `${type}|${claimId || ''}|${clean}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    items.push({
+      id: `gap-${String(items.length + 1).padStart(3, '0')}`,
+      type,
+      claimId: claimId || null,
+      message: clean,
+      handling,
+      source,
+      code: code || null
+    });
+  };
+  for (const gap of row.gaps ?? []) {
+    const code = gap.code || 'GAP';
+    if (code === 'PROVIDER_EMPTY' || code === 'PROVIDER_ERROR') {
+      push('检索缺口', `${gap.provider ? `[${gap.provider}] ` : ''}${gap.message || code}`, { code, source: 'retrieval' });
+    } else if (code === 'TITLE_ONLY_EVIDENCE') {
+      push('证据较弱', gap.message || '证据卡仅有题录（无摘要）', { code, source: 'retrieval' });
+    } else if (['OFFLINE_DEMO_FALLBACK', 'RETRIEVAL_EMPTY', 'RETRIEVAL_FAILED'].includes(code)) {
+      push('检索为空', gap.message || code, { code, source: 'retrieval', group: 'retrieval-empty' });
+    } else if (code === 'RETRIEVAL_PARTIAL') {
+      push('检索缺口', gap.message || code, { code, source: 'retrieval', group: 'retrieval-partial' });
+    } else if (code === 'RETRIEVAL_BUDGET_EXCEEDED') {
+      push('检索为空', gap.message || code, { code, source: 'retrieval', group: 'retrieval-empty' });
+    } else {
+      push('未核验', gap.message || code, { code, source: 'retrieval' });
+    }
+  }
+  const overrideFindingIds = new Set();
+  for (const d of decisions ?? []) if (d.action === 'override' && d.findingId) overrideFindingIds.add(d.findingId);
+  const findingClaims = new Set();
+  for (const f of findings ?? []) {
+    if (!f || f.severity === 'minor' || f.status === 'resolved') continue;
+    if (f.claimId) findingClaims.add(f.claimId);
+    const type = f.category === 'no_evidence' ? '缺证据' : (f.severity === 'major' ? '证据较弱' : '未核验');
+    const handling = f.status === 'overridden' || overrideFindingIds.has(f.id) ? '已人工覆盖（不算系统通过）' : '待人工决定';
+    push(type, `[${f.severity}/${f.category}] ${f.message || f.id}`, { claimId: f.claimId || null, handling, source: 'finding', code: f.id });
+  }
+  const overrideClaimIds = new Set();
+  for (const f of findings ?? []) {
+    if (overrideFindingIds.has(f.id) && f.claimId) overrideClaimIds.add(f.claimId);
+  }
+  for (const c of claims ?? []) {
+    if (!c || !['weak', 'needs_evidence', 'unsupported', 'contradicted'].includes(c.verification)) continue;
+    if (findingClaims.has(c.id)) continue;
+    const handling = overrideClaimIds.has(c.id) ? '已人工覆盖（不算系统通过）' : '保持公开披露';
+    const type = c.verification === 'needs_evidence' ? '缺证据' : '证据较弱';
+    push(type, `${c.id}: ${c.text || ''}`, { claimId: c.id, handling, source: 'claim', code: c.verification });
+  }
+  const adv = llm && llm.advisory ? llm.advisory : null;
+  if (adv) {
+    const notes = Array.isArray(adv.reviewNotes) ? adv.reviewNotes.length : 0;
+    const claimsCount = Array.isArray(adv.suggestedClaims) ? adv.suggestedClaims.length : 0;
+    if (notes + claimsCount > 0) {
+      push('仅模型建议', `模型建议 ${notes + claimsCount} 条仅作草稿/审稿提示，未经证据支持或人工确认（模型建议，非证据）`, {
+        handling: '保持公开披露', source: 'model', code: 'MODEL_ADVISORY'
+      });
+    }
+  }
+  return items;
+}
+
 export function buildRunSnapshot({ store, row, quota = undefined }) {
   const artifacts = store.listArtifacts(row.id);
   const claims = claimsFromArtifacts(artifacts);
@@ -369,6 +443,7 @@ export function buildRunSnapshot({ store, row, quota = undefined }) {
   const checkpoints = store.listCheckpoints(row.id);
   const evidenceCards = store.listEvidenceCards(row.id);
   const session = store.listEvents(row.id);
+  const unresolvedGaps = computeUnresolvedGaps({ row, findings, claims, decisions, evidenceCards, llm: row.llm });
   const llmCalls = store.listLlmCalls(row.id).map((c) => ({
     id: c.id,
     purpose: c.purpose,
@@ -416,6 +491,7 @@ export function buildRunSnapshot({ store, row, quota = undefined }) {
     llmCalls,
     replay: row.replay,
     export: row.export,
+    unresolvedGaps,
     ...(quota !== undefined ? { quota } : {})
   };
 }
@@ -427,7 +503,7 @@ function mdCell(value) {
     .trim() || '—';
 }
 
-export function renderCloudMarkdown({ row, evidenceCards = [], retrieval = null, llm = null, llmCalls = [], replay = null }) {
+export function renderCloudMarkdown({ row, evidenceCards = [], retrieval = null, llm = null, llmCalls = [], replay = null, unresolvedGaps = [] }) {
   const lines = [];
   lines.push('## 13. 云端增强、来源、缺口与降级');
   lines.push('');
@@ -452,7 +528,17 @@ export function renderCloudMarkdown({ row, evidenceCards = [], retrieval = null,
   if (gaps.length === 0) lines.push('- 无额外检索缺口；仍需遵守数据/语料类别与观察性数据局限。');
   else for (const gap of gaps) lines.push(`- [${mdCell(gap.code)}] ${gap.provider ? `(${mdCell(gap.provider)}) ` : ''}${mdCell(gap.message)}`);
   lines.push('');
-  lines.push('### 模型建议（untrusted，仅供参考，不进入证据链）');
+  lines.push(`### 未解决缺口（${unresolvedGaps.length}）`);
+  if (unresolvedGaps.length === 0) {
+    lines.push('- 未发现未解决缺口');
+  } else {
+    lines.push('以下内容尚未被证据充分支持，已在档案中公开披露；人工覆盖不算系统通过。');
+    for (const gap of unresolvedGaps) {
+      lines.push(`- [${mdCell(gap.type)}]${gap.claimId ? ` 关联主张 ${mdCell(gap.claimId)}：` : ' '}${mdCell(gap.message)}；当前处理：${mdCell(gap.handling)}`);
+    }
+  }
+  lines.push('');
+  lines.push('### 模型建议（[模型建议，非证据] / untrusted，仅供参考，不进入证据链）');
   if (!llm || !llm.advisory) {
     lines.push(`- 状态：${mdCell(llm?.status ?? 'not_run')}${llm?.reason ? `（${mdCell(llm.reason)}）` : ''}；本次未使用模型建议作为证据或结论。`);
   } else {
@@ -488,7 +574,7 @@ export function renderCloudMarkdown({ row, evidenceCards = [], retrieval = null,
   return lines.join('\n');
 }
 
-export function buildCloudSupplement({ row, evidenceCards, llmCalls, replay }) {
+export function buildCloudSupplement({ row, evidenceCards, llmCalls, replay, unresolvedGaps = [] }) {
   const sources = (evidenceCards ?? []).map((c) => ({
     id: c.id,
     title: c.title,
@@ -535,8 +621,10 @@ export function buildCloudSupplement({ row, evidenceCards, llmCalls, replay }) {
       createdAt: c.createdAt
     })),
     replay: replay ?? row.replay ?? { status: 'not_checked' },
+    unresolvedGaps: unresolvedGaps ?? [],
+    modelNotice: '模型建议，非证据',
     sources,
-    exportNotice: '模型建议为 untrusted advisory，不进入证据链；真实来源以检索证据卡为准；缺口与降级必须随导出披露。'
+    exportNotice: '模型建议为模型建议，非证据（untrusted advisory），不进入证据链；真实来源以检索证据卡为准；未解决缺口与降级必须随导出披露。'
   };
 }
 
@@ -558,6 +646,7 @@ export function exportCloudRun({ runId, store, fileStore, redactor }) {
   const dossier = latestArtifactOfType(artifacts, 'dossier');
   const limitations = dossier?.payload?.limitations ?? row.extraLimitations ?? [];
   const extraIds = row.config?.extraIds ?? [...DEFAULT_EXTRA_IDS];
+  const unresolvedGaps = computeUnresolvedGaps({ row, findings, claims, decisions, evidenceCards, llm: row.llm });
   const artifactHashes = {};
   for (const a of artifacts) artifactHashes[a.id] = a.hash;
   const workspaceAdapter = {
@@ -586,10 +675,11 @@ export function exportCloudRun({ runId, store, fileStore, redactor }) {
     retrieval: row.retrieval,
     llm: row.llm,
     llmCalls,
-    replay: row.replay
+    replay: row.replay,
+    unresolvedGaps
   });
   markdown = `${markdown.trimEnd()}\n\n${cloudSection}`;
-  const supplement = buildCloudSupplement({ row, evidenceCards, llmCalls, replay: row.replay });
+  const supplement = buildCloudSupplement({ row, evidenceCards, llmCalls, replay: row.replay, unresolvedGaps });
   const r = redactor;
   const files = {
     'research-dossier.md': `${r ? r.redactString(markdown) : markdown}`,

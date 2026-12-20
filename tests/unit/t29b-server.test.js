@@ -309,7 +309,13 @@ test('T-29B 服务：健康检查/指标鉴权/输入校验/同源/匿名归属'
     assert.equal(s1.json.anonymous, true);
     assert.equal(s1.json.quota.runs.limit, 20);
     assert.equal(s1.json.quota.runs.remaining, 20);
+    assert.equal(s1.json.quota.tokens.limit, 100000);
+    assert.equal(s1.json.quota.tokens.remaining, 100000);
+    assert.equal(typeof s1.json.quota.tokens.resetAt, 'string');
     assert.equal(s1.json.features.retrievalProviders.length, 3);
+    assert.equal(s1.json.limits.modelTokenBudget, 100000);
+    const healthLimits = health.json.limits;
+    assert.equal(healthLimits.modelTokenBudget, 100000);
 
     const cross = await t.api('/api/runs', { method: 'POST', cookie: s1.cookie, body: { question: 'q' }, headers: { origin: 'https://evil.example' } });
     assert.equal(cross.status, 403);
@@ -428,6 +434,8 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     assert.ok(blockers.some((f) => f.category === 'no_evidence'));
     assert.equal(snap.replay, null);
     assert.equal(snap.export, null);
+    assert.ok(Array.isArray(snap.unresolvedGaps) && snap.unresolvedGaps.length > 0, '等待人工时应返回未解决缺口');
+    assert.ok(snap.unresolvedGaps.some((g) => g.type === '仅模型建议'), '模型建议应计入仅模型建议缺口（不进入证据链）');
     const earlyExport = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: {} });
     assert.equal(earlyExport.status, 409);
     assert.equal(earlyExport.json.error.code, 'NOT_DONE');
@@ -489,6 +497,8 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     assert.ok(exported.json.files['cloud-supplement.json']);
     assert.equal(exported.json.hashes['research-dossier.md'].sha256.length, 64);
     assert.equal(exported.json.files['research-dossier.md'].includes('## 13. 云端增强、来源、缺口与降级'), true);
+    assert.equal(exported.json.files['research-dossier.md'].includes('### 未解决缺口'), true);
+    assert.equal(exported.json.files['research-dossier.md'].includes('[模型建议，非证据]'), true);
     assert.equal(exported.json.files['research-dossier.md'].includes('10.1234/cloud.1001'), true);
     assert.equal(exported.json.files['research-dossier.md'].includes('untrusted'), true);
     const bundle = JSON.parse(exported.json.files['run-bundle.json']);
@@ -505,6 +515,8 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     assert.ok(supplement.sources.some((s) => s.doi === '10.1234/cloud.1001' && s.title.includes('Study time')));
     assert.equal(supplement.sources.every((s) => /^sha256:[0-9a-f]{64}$/.test(s.sourceHash)), true);
     assert.equal(supplement.replay.status, 'consistent');
+    assert.equal(supplement.modelNotice, '模型建议，非证据');
+    assert.ok(Array.isArray(supplement.unresolvedGaps) && supplement.unresolvedGaps.length === doneSnap.unresolvedGaps.length, '导出未解决缺口应与快照同源');
     assert.equal(exported.json.meta.files.length, 3);
     for (const metaFile of exported.json.meta.files) {
       const abs = path.join(t.tmp, 'files', metaFile.relPath);

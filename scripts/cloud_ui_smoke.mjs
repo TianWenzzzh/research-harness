@@ -1,117 +1,665 @@
+// 云端 P1 真实 Chrome/CDP 验收（fixture 注入；不访问真实外网/模型）：
+// 入口文案/Key 弹窗/匿名配额/隐私三处/事件驱动流式/断线重连/来源字段/缺口三处同源/模型徽标/
+// 四类降级卡/三栏闸门（1440 三栏、1024–1199 两栏+决定整行、768/320 单列与阈值）/导出/320×640 首屏/零外链/零错误。
+// 用法：node scripts/cloud_ui_smoke.mjs
 import { spawn } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { createCloudApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { parseOpenAlexResponse } from '../server/adapters/retrieval/openalex.js';
 
-// 云端 P1 真实 Chrome UI 验收（fixture 注入，不访问真实外网/模型）：
-// 入口/匿名额度三栏闸门/SSE/模型 advisory/人工决定/导出/320px 无横向溢出/零控制台错误/零外部请求。
-// 用法：node scripts/cloud_ui_smoke.mjs
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
-const OA = { results: [{ id: 'https://openalex.org/W9101', doi: 'https://doi.org/10.1234/ui.1001', display_name: 'Study time and mathematics achievement: an observational analysis', publication_year: 2024, authorships: [{ author: { display_name: 'Ada Lovelace' } }], primary_location: { source: { display_name: 'Journal of Learning Analytics' }, landing_page_url: 'https://example.org/ui/1001' }, abstract_inverted_index: { 'This': [0], 'study': [1], 'examines': [2], 'study': [3], 'time': [4], 'and': [5], 'mathematics': [6], 'achievement': [7], 'in': [8], 'observational': [9], 'data.': [10] } }] };
-const CR = { message: { items: [{ DOI: '10.1234/ui.1001', title: ['Study time and mathematics achievement: an observational analysis'], author: [{ given: 'Ada', family: 'Lovelace' }], issued: { 'date-parts': [[2024]] }, 'container-title': ['Journal of Learning Analytics'], URL: 'https://example.org/ui/cr1001', abstract: '<jats:p>Longer Crossref abstract about study time and mathematics achievement.</jats:p>' }, { DOI: '10.1234/ui.2002', title: ['Second record on student outcomes'], author: [{ given: 'Marie', family: 'Curie' }], issued: { 'date-parts': [[2020]] }, 'container-title': ['Research Methods Quarterly'], URL: 'https://example.org/ui/cr2002', abstract: '<jats:p>Second record abstract.</jats:p>' }] } };
+const OFFLINE_BYTES = 699675;
+const OFFLINE_SHA = '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba';
+
+const OA = {
+  results: [{
+    id: 'https://openalex.org/W9101',
+    doi: 'https://doi.org/10.1234/ui.1001',
+    display_name: 'Study time and mathematics achievement: an observational analysis',
+    publication_year: 2024,
+    authorships: [{ author: { display_name: 'Ada Lovelace' } }],
+    primary_location: { source: { display_name: 'Journal of Learning Analytics' }, landing_page_url: 'https://example.org/ui/1001' },
+    abstract_inverted_index: { 'This': [0], 'study': [1, 3], 'examines': [2], 'time': [4], 'and': [5], 'mathematics': [6], 'achievement': [7], 'in': [8], 'observational': [9], 'data.': [10] }
+  }]
+};
+const CR = {
+  message: {
+    items: [
+      {
+        DOI: '10.1234/ui.1001',
+        title: ['Study time and mathematics achievement: an observational analysis'],
+        author: [{ given: 'Ada', family: 'Lovelace' }],
+        issued: { 'date-parts': [[2024]] },
+        'container-title': ['Journal of Learning Analytics'],
+        URL: 'https://example.org/ui/cr1001',
+        abstract: '<jats:p>Longer Crossref abstract about study time and mathematics achievement.</jats:p>'
+      },
+      {
+        DOI: '10.1234/ui.2002',
+        title: ['Second record on student outcomes'],
+        author: [{ given: 'Marie', family: 'Curie' }],
+        issued: { 'date-parts': [[2020]] },
+        'container-title': ['Research Methods Quarterly'],
+        URL: 'https://example.org/ui/cr2002',
+        abstract: '<jats:p>Second record abstract.</jats:p>'
+      }
+    ]
+  }
+};
 const ARXIV = `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom"><entry><id>http://arxiv.org/abs/2409.13740v1</id><published>2024-09-17T00:00:00Z</published><title>Language agents achieve superhuman synthesis of scientific knowledge</title><summary>PaperQA2 uses tools and evidence gathering for scientific literature question answering.</summary><author><name>FutureHouse Authors</name></author></entry></feed>`;
 const validId = parseOpenAlexResponse(OA, { retrievedAt: '2026-12-20T00:00:00.000Z' })[0].id;
-const llmText = JSON.stringify({ summary: 'UI 模型建议（untrusted）', suggestedClaims: [{ text: `基于真实检索记录的草稿建议 [${validId}]`, evidenceIds: [validId] }, { text: '编造引用 10.9999/ui.fake', evidenceIds: [validId] }], reviewNotes: ['建议核对全文与样本局限'] });
-const json = (data) => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
-function sse(text) { const enc = new TextEncoder(); const stream = new ReadableStream({ start(c) { for (const p of [text.slice(0, 50), text.slice(50)]) c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`)); c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 50, completion_tokens: 20 } })}\n\n`)); c.enqueue(enc.encode('data: [DONE]\n\n')); c.close(); } }); return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } }); }
-const fetchImpl = async (url) => { const u = new URL(String(url)); if (u.hostname === 'api.openalex.org') return json(OA); if (u.hostname === 'api.crossref.org') return json(CR); if (u.hostname === 'export.arxiv.org') return new Response(ARXIV, { status: 200 }); if (u.hostname === 'llm.example.test') return sse(llmText); throw new Error('unexpected ' + u.hostname); };
+const llmOkText = JSON.stringify({
+  summary: 'UI 模型建议（untrusted）',
+  suggestedClaims: [
+    { text: `基于真实检索记录的草稿建议 [${validId}]`, evidenceIds: [validId] },
+    { text: '编造引用 10.9999/ui.fake', evidenceIds: [validId] }
+  ],
+  reviewNotes: ['建议核对全文与样本局限']
+});
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json' } });
+function sse(text) {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    start(c) {
+      const parts = [text.slice(0, Math.max(1, Math.floor(text.length / 2))), text.slice(Math.max(1, Math.floor(text.length / 2)))];
+      for (const p of parts) c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [{ delta: { content: p } }] })}\n\n`));
+      c.enqueue(enc.encode(`data: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 50, completion_tokens: 20 } })}\n\n`));
+      c.enqueue(enc.encode('data: [DONE]\n\n'));
+      c.close();
+    }
+  });
+  return new Response(stream, { status: 200, headers: { 'content-type': 'text/event-stream' } });
+}
+function makeFetch({ retrieval = 'ok', llm = 'ok', llmStatus = 503, calls = [] } = {}) {
+  return async (url, init = {}) => {
+    const u = new URL(String(url));
+    calls.push({ host: u.hostname, path: u.pathname, method: init.method || 'GET' });
+    if (u.hostname === 'api.openalex.org') {
+      if (retrieval === 'empty') return json({ results: [] });
+      if (retrieval === 'fail') return new Response('err', { status: 500 });
+      return json(OA);
+    }
+    if (u.hostname === 'api.crossref.org') {
+      if (retrieval === 'empty') return json({ message: { items: [] } });
+      if (retrieval === 'fail') return new Response('err', { status: 500 });
+      return json(CR);
+    }
+    if (u.hostname === 'export.arxiv.org') {
+      if (retrieval === 'empty') return new Response('<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom"></feed>', { status: 200 });
+      if (retrieval === 'fail') return new Response('err', { status: 500 });
+      return new Response(ARXIV, { status: 200, headers: { 'content-type': 'application/atom+xml' } });
+    }
+    if (u.hostname === 'llm.example.test') {
+      if (llm === 'fail') return new Response('upstream error', { status: llmStatus });
+      return sse(llmOkText);
+    }
+    throw new Error(`unexpected host ${u.hostname}`);
+  };
+}
 
 function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
 class CDP {
   constructor(wsUrl) { this.ws = new WebSocket(wsUrl); this.nextId = 1; this.pending = new Map(); this.handlers = new Map(); }
-  async open() { await new Promise((res, rej) => { this.ws.addEventListener('open', () => res()); this.ws.addEventListener('error', (e) => rej(new Error('ws error'))); }); this.ws.addEventListener('message', (ev) => { let msg; try { msg = JSON.parse(ev.data); } catch { return; } if (msg.id) { const p = this.pending.get(msg.id); if (!p) return; this.pending.delete(msg.id); if (p.timer) clearTimeout(p.timer); if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}`)); else p.resolve(msg.result); return; } for (const fn of this.handlers.get(msg.method) || []) { try { fn(msg.params, msg.sessionId); } catch {} } }); }
+  async open() {
+    await new Promise((res, rej) => { this.ws.addEventListener('open', () => res()); this.ws.addEventListener('error', () => rej(new Error('CDP WebSocket error'))); });
+    this.ws.addEventListener('message', (ev) => {
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (msg.id) {
+        const p = this.pending.get(msg.id);
+        if (!p) return;
+        this.pending.delete(msg.id);
+        if (p.timer) clearTimeout(p.timer);
+        if (msg.error) p.reject(new Error(`${p.method}: ${msg.error.message}`)); else p.resolve(msg.result);
+        return;
+      }
+      for (const fn of this.handlers.get(msg.method) || []) { try { fn(msg.params, msg.sessionId); } catch { /* ignore */ } }
+    });
+  }
   on(method, fn) { const list = this.handlers.get(method) || []; list.push(fn); this.handlers.set(method, list); }
-  send(method, params = {}, sessionId) { const id = this.nextId++; const payload = { id, method, params }; if (sessionId) payload.sessionId = sessionId; return new Promise((resolve, reject) => { const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(`${method} timeout`)); }, 20000); this.pending.set(id, { resolve, reject, method, timer }); try { this.ws.send(JSON.stringify(payload)); } catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); } }); }
-  close() { try { this.ws.close(); } catch {} }
+  send(method, params = {}, sessionId) {
+    const id = this.nextId++;
+    const payload = { id, method, params };
+    if (sessionId) payload.sessionId = sessionId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => { this.pending.delete(id); reject(new Error(`${method} timeout`)); }, 20000);
+      this.pending.set(id, { resolve, reject, method, timer });
+      try { this.ws.send(JSON.stringify(payload)); } catch (e) { clearTimeout(timer); this.pending.delete(id); reject(e); }
+    });
+  }
+  close() { try { this.ws.close(); } catch { /* ignore */ } }
 }
 
-const tmpData = mkdtempSync(join(tmpdir(), 'rh-cloud-ui-data-'));
-const profileDir = mkdtempSync(join(tmpdir(), 'rh-cloud-ui-prof-'));
-const env = { DATA_DIR: tmpData, CLOUD_METRICS_TOKEN: 'ui-metrics-token', LLM_KEY: 'ui-llm-key-not-real', LLM_BASE_URL: 'https://llm.example.test/v1', LLM_MODEL: 'ui-model', CLOUD_LLM_INPUT_USD_PER_1K: '1', CLOUD_LLM_OUTPUT_USD_PER_1K: '2', CLOUD_LLM_MAX_RETRIES: '0', CLOUD_RETRIEVAL_RETRIES: '0', CLOUD_RETRIEVAL_MIN_INTERVAL_OPENALEX_MS: '0', CLOUD_RETRIEVAL_MIN_INTERVAL_CROSSREF_MS: '0', CLOUD_RETRIEVAL_MIN_INTERVAL_ARXIV_MS: '0' };
-const config = loadConfig(env, { root, dataDir: tmpData });
-const app = createCloudApp({ root, config, fetchImpl, logStream: { write() {} }, sleep: async () => {} });
-await app.listen(0, '127.0.0.1');
-const base = `http://127.0.0.1:${app.port}`;
-const chromeBin = existsSync('/opt/google/chrome/chrome') ? '/opt/google/chrome/chrome' : '/usr/bin/google-chrome-stable';
-const chrome = spawn(chromeBin, ['--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--window-size=1440,900', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-let chromeErr = '';
-chrome.stderr.on('data', (d) => { chromeErr = (chromeErr + d.toString()).slice(-2000); });
-let cdp = null;
+const results = [];
+let currentPhase = 'init';
+function check(id, ok, detail) {
+  results.push({ id, ok: Boolean(ok), detail: detail === undefined ? null : detail });
+  if (!ok) console.error('FAIL', id, detail === undefined ? '' : JSON.stringify(detail).slice(0, 600));
+}
+function assert(cond, message) { if (!cond) throw new Error(message || 'assertion failed'); }
+
+const sharedLogs = [];
+async function startApp({ env = {}, fetchImpl = makeFetch(), dataDir = null, port = 0, logs = sharedLogs } = {}) {
+  const tmp = dataDir || mkdtempSync(join(tmpdir(), 'rh-cloud-ui-data-'));
+  const baseEnv = {
+    DATA_DIR: tmp,
+    NODE_ENV: 'test',
+    CLOUD_METRICS_TOKEN: 'ui-metrics-token',
+    LLM_KEY: 'ui-llm-key-not-real',
+    LLM_BASE_URL: 'https://llm.example.test/v1',
+    LLM_MODEL: 'ui-model',
+    CLOUD_LLM_INPUT_USD_PER_1K: '1',
+    CLOUD_LLM_OUTPUT_USD_PER_1K: '2',
+    CLOUD_LLM_TIMEOUT_MS: '1000',
+    CLOUD_LLM_MAX_RETRIES: '0',
+    CLOUD_RETRIEVAL_TIMEOUT_MS: '1000',
+    CLOUD_RETRIEVAL_RETRIES: '0',
+    CLOUD_RETRIEVAL_MIN_INTERVAL_OPENALEX_MS: '0',
+    CLOUD_RETRIEVAL_MIN_INTERVAL_CROSSREF_MS: '0',
+    CLOUD_RETRIEVAL_MIN_INTERVAL_ARXIV_MS: '0',
+    CLOUD_STEP_DELAY_MS: '25',
+    ...env
+  };
+  const config = loadConfig(baseEnv, { root, dataDir: tmp });
+  const app = createCloudApp({ root, config, fetchImpl, logStream: { write(l) { logs.push(l); } }, sleep: async () => {} });
+  await app.listen(port, '127.0.0.1');
+  const p = app.port;
+  return {
+    app, tmp, logs, env: baseEnv, fetchImpl, port: p, base: `http://127.0.0.1:${p}`, config,
+    close: async ({ keepData = false } = {}) => {
+      try { await app.close({ drainMs: 500 }); } catch { /* ignore */ }
+      if (!keepData && !dataDir) rmSync(tmp, { recursive: true, force: true });
+    }
+  };
+}
+
 let sendPageRef = null;
-const result = { ok: false, checks: [], consoleErrors: [], pageExceptions: [], requests: [] };
-function check(id, ok, detail) { result.checks.push({ id, ok: !!ok, detail: detail ?? '' }); if (!ok) console.error('FAIL', id, detail ?? ''); }
-try {
-  const portFile = join(profileDir, 'DevToolsActivePort');
-  const t0 = Date.now();
-  while (!existsSync(portFile)) { if (Date.now() - t0 > 20000) throw new Error('chrome start timeout ' + chromeErr); await sleep(50); }
-  const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
-  cdp = new CDP(`ws://127.0.0.1:${Number(lines[0])}${lines[1]}`);
-  await cdp.open();
-  const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
-  const attached = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
-  const sid = attached.sessionId;
-  const sendPage = (method, params = {}) => cdp.send(method, params, sid);
-  sendPageRef = sendPage;
-  cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'assert') result.consoleErrors.push((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ')); });
-  cdp.on('Runtime.exceptionThrown', (p) => result.pageExceptions.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || 'exception'));
-  cdp.on('Network.requestWillBeSent', (p) => { if (p.request?.url) result.requests.push(p.request.url); });
-  await sendPage('Page.enable'); await sendPage('Runtime.enable'); await sendPage('Network.enable'); await sendPage('Log.enable');
-  async function evaluate(expr) { const res = await sendPage('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true }); if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text); return res.result?.value; }
-  async function waitFor(expr, desc, timeout = 15000) { const st = Date.now(); let last = ''; while (Date.now() - st < timeout) { try { if (await evaluate(`Boolean(${expr})`)) return true; } catch (e) { last = e.message; } await sleep(60); } throw new Error(`timeout ${desc} ${last}`); }
-  async function setViewport(w, h) { await sendPage('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w <= 420 }); await sleep(80); }
-  await setViewport(1440, 900);
-  await sendPage('Page.navigate', { url: `${base}/cloud` });
-  await waitFor("document.readyState === 'complete' && document.getElementById('quotaText') && document.getElementById('quotaText').textContent.includes('匿名额度') && !document.getElementById('quotaText').textContent.includes('加载中')", 'initial render', 15000);
-  const init = await evaluate(`(() => ({ title: document.title, quota: document.getElementById('quotaText').textContent, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, ids: ['cloudQuestion','btnCloudRun','quotaText','degradeBanner','streamLog','sourcesList','llmAdvisory','gateDecision','gateClaims','gateReview','btnSubmitDecisions','btnCloudExport'].every(id => !!document.getElementById(id)) }))()`);
-  check('initial-render', init.ids && init.title.includes('Study Agent') && init.quota.includes('匿名额度'), init);
-  check('initial-no-overflow-1440', init.scrollW <= init.innerW + 1, `${init.scrollW}/${init.innerW}`);
-
-  await evaluate(`(() => { const t = document.getElementById('cloudQuestion'); t.value = '学习时间与数学成绩的观察性关联如何表述？'; t.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('runForm').requestSubmit(); return true; })()`);
-  await waitFor("document.getElementById('btnSubmitDecisions') && !document.getElementById('btnSubmitDecisions').disabled && document.querySelectorAll('#sourcesList .source-card').length >= 3", 'waiting gate render', 20000);
-  const gateInfo = await evaluate(`(() => ({ status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .source-card').length, sourceBadges: Array.from(document.querySelectorAll('#sourcesList .badge')).slice(0,6).map(x => x.textContent), llm: document.getElementById('llmChip').textContent, llmText: document.getElementById('llmAdvisory').textContent.slice(0, 220), bannerHidden: document.getElementById('degradeBanner').hidden, gate: document.getElementById('gateSummary').textContent, steps: document.querySelectorAll('#stepList .step').length, decisionItems: document.querySelectorAll('#decisionForm .decision-item').length, claims: document.querySelectorAll('#claimsList .claim-item').length, findings: document.querySelectorAll('#reviewList .finding-item').length, logLines: document.querySelectorAll('#streamLog .line').length, overflow: document.documentElement.scrollWidth - window.innerWidth }))()`);
-  check('run-waiting-ui', gateInfo.sources >= 3 && gateInfo.decisionItems >= 2 && gateInfo.claims >= 4 && gateInfo.findings >= 2 && gateInfo.steps === 8 && gateInfo.bannerHidden === true, gateInfo);
-  check('llm-advisory-ui', gateInfo.llmText.includes('untrusted') && gateInfo.llmText.includes('建议'), gateInfo.llmText);
-  check('sse-log-ui', gateInfo.logLines >= 3, gateInfo.logLines);
-
-  // Fill decisions: first override with reason, rest accept_fix with reason
-  await evaluate(`(() => { const items = Array.from(document.querySelectorAll('#decisionForm .decision-item')); items.forEach((item, idx) => { const sel = item.querySelector('select'); const reason = item.querySelector('textarea'); sel.value = idx === 0 ? 'override' : 'accept_fix'; sel.dispatchEvent(new Event('change', { bubbles: true })); reason.value = idx === 0 ? '人工确认保留并披露局限' : '采纳审稿修改建议'; reason.dispatchEvent(new Event('input', { bubbles: true })); }); document.getElementById('btnSubmitDecisions').click(); return items.length; })()`);
-  await waitFor("document.getElementById('replayChip') && document.getElementById('replayChip').textContent.includes('回放一致') && !document.getElementById('btnCloudExport').disabled", 'done render', 20000);
-  const doneInfo = await evaluate(`(() => ({ status: document.getElementById('cloudStatus').textContent, replay: document.getElementById('replayChip').textContent, exportEnabled: !document.getElementById('btnCloudExport').disabled, gate: document.getElementById('gateSummary').textContent, stepDone: document.querySelectorAll('#stepList .step.done').length, decisionText: document.getElementById('decisionForm').textContent.slice(0, 200), overflow: document.documentElement.scrollWidth - window.innerWidth }))()`);
-  check('done-ui-replay', doneInfo.status.includes('已完成') && doneInfo.replay.includes('回放一致') && doneInfo.exportEnabled && doneInfo.stepDone >= 7, doneInfo);
-
-  await evaluate(`(() => { document.getElementById('btnCloudExport').click(); return true; })()`);
-  await waitFor("document.querySelectorAll('#exportFiles .export-file').length === 3", 'export ui', 15000);
-  const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map(x => x.textContent), message: document.getElementById('exportMessage').textContent, exportSectionOverflow: document.documentElement.scrollWidth - window.innerWidth }))()`);
-  check('export-ui-3-files', expInfo.files.length === 3 && expInfo.files.includes('research-dossier.md') && expInfo.message.includes('导出完成'), expInfo);
-
-  await setViewport(320, 720);
-  await sleep(200);
-  const mobile = await evaluate(`(() => ({ scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth, gateCols: getComputedStyle(document.querySelector('.gate-grid')).gridTemplateColumns, bodyOverflow: document.documentElement.scrollWidth - window.innerWidth }))()`);
-  check('mobile-320-no-horizontal-overflow', mobile.bodyOverflow <= 1, mobile);
-  const requests = result.requests.filter((u) => u.startsWith('http://') || u.startsWith('https://'));
-  const external = requests.filter((u) => !u.startsWith(base));
-  check('zero-external-requests', external.length === 0, external);
-  check('zero-console-errors', result.consoleErrors.length === 0, result.consoleErrors);
-  check('zero-page-exceptions', result.pageExceptions.length === 0, result.pageExceptions);
-  result.ok = result.checks.every((c) => c.ok);
-} catch (err) {
-  result.error = err?.message || String(err);
-  try {
-    result.debug = {
-      status: await sendPageRef('Runtime.evaluate', { expression: "({ status: document.getElementById('cloudStatus').textContent, msg: document.getElementById('progressMessage').textContent, gate: document.getElementById('gateSummary').textContent, sources: document.getElementById('sourcesSummary').textContent, log: document.getElementById('streamLog').textContent.slice(-1500), btnDisabled: document.getElementById('btnSubmitDecisions').disabled, formText: document.getElementById('decisionForm').textContent.slice(0,500) })", returnByValue: true }).then(r => r.result?.value).catch(e => String(e)),
-      db: (() => { try { return app.store.listArtifacts ? app.store.db.prepare('SELECT id,status,error_json,mode,degraded,degrade_reasons_json,llm_json,retrieval_json FROM runs ORDER BY created_at DESC LIMIT 1').get() : null; } catch (e) { return String(e); } })()
-    };
-  } catch {}
-} finally {
-  if (cdp) cdp.close();
-  try { chrome.kill('SIGKILL'); } catch {}
-  try { await app.close({ drainMs: 1000 }); } catch {}
-  try { rmSync(tmpData, { recursive: true, force: true }); rmSync(profileDir, { recursive: true, force: true }); } catch {}
+async function evaluate(expr) {
+  const res = await sendPageRef('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true, userGesture: true });
+  if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description || res.exceptionDetails.text || 'evaluate failed');
+  return res.result?.value;
 }
-console.log(JSON.stringify(result, null, 2));
-process.exit(result.ok ? 0 : 1);
+async function waitFor(expr, desc, timeout = 15000) {
+  const st = Date.now();
+  let last = '';
+  while (Date.now() - st < timeout) {
+    try { if (await evaluate(`Boolean(${expr})`)) return true; } catch (e) { last = e.message; }
+    await sleep(50);
+  }
+  throw new Error(`waitFor timeout: ${desc}${last ? ` (${last})` : ''}`);
+}
+async function setViewport(w, h) {
+  await sendPageRef('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w <= 420 });
+  await sleep(120);
+}
+async function click(sel) {
+  await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error('missing ${sel.replace(/'/g, '')}'); el.click(); return true; })()`);
+}
+async function setInput(sel, value) {
+  await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error('missing input'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+}
+async function navigate(base) {
+  await sendPageRef('Page.navigate', { url: `${base}/cloud` });
+  await waitFor("document.readyState === 'complete' && document.getElementById('quotaRuns') && !document.getElementById('quotaRuns').textContent.includes('--')", 'cloud page ready', 15000);
+}
+async function pageSnapshot() {
+  return evaluate(`(() => ({
+    viewEntry: !document.getElementById('entryView').hidden,
+    viewWorkspace: !document.getElementById('workspaceView').hidden,
+    quotaRuns: document.getElementById('quotaRuns').textContent,
+    quotaTokens: document.getElementById('quotaTokens').textContent,
+    quotaAria: { role: document.getElementById('tokenProgress').getAttribute('role'), now: document.getElementById('tokenProgress').getAttribute('aria-valuenow'), max: document.getElementById('tokenProgress').getAttribute('aria-valuemax'), min: document.getElementById('tokenProgress').getAttribute('aria-valuemin'), text: document.getElementById('tokenProgress').getAttribute('aria-valuetext'), label: document.getElementById('tokenProgress').getAttribute('aria-label') },
+    keyChip: document.getElementById('keyStatusChip').textContent,
+    primary: document.getElementById('btnPrimaryAction').textContent,
+    overflow: document.documentElement.scrollWidth - window.innerWidth
+  }))()`);
+}
+async function gateMetrics() {
+  return evaluate(`(() => {
+    const gate = document.getElementById('gateSection'); const gr = gate.getBoundingClientRect();
+    const grid = document.getElementById('gateGrid'); const gs = getComputedStyle(grid);
+    const cols = ['gateDecision','gateClaims','gateReview'].map((id) => { const el = document.getElementById(id); const r = el.getBoundingClientRect(); return { id, left: +r.left.toFixed(2), top: +r.top.toFixed(2), width: +r.width.toFixed(2), height: +r.height.toFixed(2) }; });
+    const first = gate.querySelector('[data-gate-action="accept"]'); const fr = first ? first.getBoundingClientRect() : null;
+    const btns = Array.from(gate.querySelectorAll('.f-actions .btn')).slice(0, 3).map((b) => ({ text: b.textContent.trim(), h: +b.getBoundingClientRect().height.toFixed(2), w: +b.getBoundingClientRect().width.toFixed(2) }));
+    const folds = Array.from(document.querySelectorAll('[data-gate-fold]')).map((d) => ({ k: d.getAttribute('data-gate-fold'), open: d.open }));
+    return { firstAction: fr ? +(fr.top - gr.top).toFixed(2) : null, cols, gridCols: gs.gridTemplateColumns, domOrder: Array.from(grid.children).map((x) => x.id), folds, btns, gateWidth: +gr.width.toFixed(2), overflow: document.documentElement.scrollWidth - window.innerWidth, bodyOverflow: document.body.scrollWidth - window.innerWidth };
+  })()`);
+}
+async function gapsState() {
+  return evaluate(`(() => {
+    const grab = (id) => Array.from(document.querySelectorAll('#' + id + ' [data-gap-id]')).map((li) => ({ id: li.getAttribute('data-gap-id'), type: li.getAttribute('data-gap-type'), text: li.textContent.trim() }));
+    return { stream: grab('unresolvedGaps'), gate: grab('gateGaps'), exportBox: grab('exportGaps') };
+  })()`);
+}
+async function startRunFromUi(question) {
+  await evaluate(`(() => {
+    if (!document.getElementById('workspaceView').hidden) return true;
+    document.getElementById('btnPrimaryAction').click();
+    return true;
+  })()`);
+  await waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('cloudQuestion')", 'workspace visible', 5000);
+  await setInput('#cloudQuestion', question);
+  await click('#btnCloudRun');
+}
+async function waitUiWaiting() {
+  await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('open blocker')", 'gate waiting UI', 20000);
+}
+async function decideAllAcceptOrOverride(mode) {
+  // mode: 'accept-all' | 'mixed'
+  let guard = 0;
+  while (guard < 6) {
+    guard += 1;
+    const remaining = await evaluate("Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).map(el => el.getAttribute('data-finding-id'))");
+    if (remaining.length === 0) return;
+    const fid = remaining[0];
+    if (mode === 'mixed' && guard === 1) {
+      await click(`[data-gate-action="override"][data-finding="${fid}"]`);
+      await waitFor(`!!document.querySelector('[data-decision-for="${fid}"] .f-form textarea')`, 'override form', 3000);
+      const label = await evaluate(`document.querySelector('[data-decision-for="${fid}"] .f-form label').textContent`);
+      check('override-form-label-and-confirm-disabled', label.includes('覆盖理由（必填；记录为人工覆盖，不算系统通过）') && await evaluate(`document.querySelector('[data-decision-for="${fid}"] [data-decision-confirm]').disabled === true`), label);
+      await setInput(`[data-decision-for="${fid}"] .f-form textarea`, '人工确认保留并披露局限');
+      check('override-confirm-enabled', await evaluate(`document.querySelector('[data-decision-for="${fid}"] [data-decision-confirm]').disabled === false`));
+      await click(`[data-decision-for="${fid}"] [data-decision-confirm]`);
+      await waitFor(`!document.querySelector('[data-decision-for="${fid}"]')`, 'override decision accepted', 8000);
+      await waitFor("document.getElementById('decisionMessage').textContent.includes('人工覆盖') || document.getElementById('decisionForm').textContent.includes('已写理由覆盖')", 'override receipt', 5000);
+    } else if (mode === 'mixed' && guard === 2) {
+      await click(`[data-gate-action="edit"][data-finding="${fid}"]`);
+      await waitFor(`!!document.querySelector('[data-decision-for="${fid}"] .f-form textarea')`, 'edit form', 3000);
+      const label = await evaluate(`document.querySelector('[data-decision-for="${fid}"] .f-form label').textContent`);
+      check('edit-form-label', label.includes('手动改写主张文本（空内容不能保存；保存后生成新草稿版本）'), label);
+      await setInput(`[data-decision-for="${fid}"] .f-form textarea`, '学习时间与数学成绩存在观察性关联（r=0.098，n=395），不代表因果。');
+      await click(`[data-decision-for="${fid}"] [data-decision-confirm]`);
+      await waitFor(`!document.querySelector('[data-decision-for="${fid}"]')`, 'edit decision accepted', 8000);
+    } else {
+      await click(`[data-decision-for="${fid}"] [data-decision-confirm]`);
+      await waitFor(`!document.querySelector('[data-decision-for="${fid}"]')`, 'accept decision accepted', 8000);
+    }
+  }
+}
+
+async function main() {
+  const chromeBin = existsSync('/opt/google/chrome/chrome') ? '/opt/google/chrome/chrome' : (existsSync('/usr/bin/google-chrome-stable') ? '/usr/bin/google-chrome-stable' : '/usr/bin/chromium');
+  const profileDir = mkdtempSync(join(tmpdir(), 'rh-cloud-ui-prof-'));
+  mkdirSync(profileDir, { recursive: true });
+  const chrome = spawn(chromeBin, ['--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--window-size=1440,900', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let chromeErr = '';
+  chrome.stderr.on('data', (d) => { chromeErr = (chromeErr + d.toString()).slice(-3000); });
+  let cdp = null;
+  const consoleErrors = [];
+  const pageExceptions = [];
+  const requestUrls = [];
+  const appsToClose = [];
+  let activeMain = null;
+  try {
+    const portFile = join(profileDir, 'DevToolsActivePort');
+    const t0 = Date.now();
+    while (!existsSync(portFile)) { if (Date.now() - t0 > 20000) throw new Error(`Chrome start timeout: ${chromeErr}`); await sleep(50); }
+    const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+    cdp = new CDP(`ws://127.0.0.1:${Number(lines[0])}${lines[1]}`);
+    await cdp.open();
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const attached = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    const sid = attached.sessionId;
+    sendPageRef = (method, params = {}) => cdp.send(method, params, sid);
+    cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'assert') consoleErrors.push((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ')); });
+    cdp.on('Runtime.exceptionThrown', (p) => pageExceptions.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || 'exception'));
+    cdp.on('Network.requestWillBeSent', (p) => { if (p.request?.url) requestUrls.push(p.request.url); });
+    await sendPageRef('Page.enable');
+    await sendPageRef('Runtime.enable');
+    await sendPageRef('Network.enable');
+    await sendPageRef('Log.enable');
+    await setViewport(1440, 900);
+
+    // ================= 1) 主流程：入口/Key/配额/隐私/流式/重连/来源/缺口/模型/闸门/决定/导出 =================
+    const calls = [];
+    activeMain = await startApp({ fetchImpl: makeFetch({ calls }) });
+    appsToClose.push(activeMain);
+    const mainBase = activeMain.base;
+    // 离线演示出口只读返回离线单文件，指纹不变
+    try {
+      const offRes = await fetch(`${mainBase}/study-agent.html`);
+      const buf = Buffer.from(await offRes.arrayBuffer());
+      const sha = createHash('sha256').update(buf).digest('hex');
+      check('offline-link-exact-file', offRes.status === 200 && buf.length === OFFLINE_BYTES && sha === OFFLINE_SHA, { status: offRes.status, bytes: buf.length, sha });
+    } catch (e) { check('offline-link-exact-file', false, e.message); }
+
+    const reqStart = requestUrls.length;
+    await navigate(mainBase);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 'server key configured status', 6000);
+    const entry = await evaluate(`(() => ({
+      badge: document.getElementById('cloudBadge').textContent,
+      title: document.getElementById('entryTitle').textContent,
+      sub: document.getElementById('entrySub').textContent,
+      noticeTitle: document.querySelector('#connectNotice strong').textContent,
+      notice: document.getElementById('connectNoticeText').textContent,
+      primary: document.getElementById('btnPrimaryAction').textContent,
+      offline: document.getElementById('offlineLink').textContent,
+      offlineHref: document.getElementById('offlineLink').getAttribute('href'),
+      offlineAria: document.getElementById('offlineLink').getAttribute('aria-label'),
+      privacyEntry: document.getElementById('privacySummaryEntry').textContent,
+      keyChip: document.getElementById('keyStatusChip').textContent,
+      anon: document.getElementById('anonNote').textContent,
+      quotaRuns: document.getElementById('quotaRuns').textContent,
+      quotaTokens: document.getElementById('quotaTokens').textContent,
+      progress: { role: document.getElementById('tokenProgress').getAttribute('role'), now: document.getElementById('tokenProgress').getAttribute('aria-valuenow'), min: document.getElementById('tokenProgress').getAttribute('aria-valuemin'), max: document.getElementById('tokenProgress').getAttribute('aria-valuemax'), text: document.getElementById('tokenProgress').getAttribute('aria-valuetext'), label: document.getElementById('tokenProgress').getAttribute('aria-label') },
+      overflow: document.documentElement.scrollWidth - window.innerWidth
+    }))()`);
+    check('entry-copy-badge-notice-actions',
+      entry.badge === '云端增强（P1）' &&
+      entry.title.includes('Study Agent · 云端增强') &&
+      entry.sub.includes('需要联网与模型 Key') &&
+      entry.noticeTitle.includes('需要联网与模型 Key') &&
+      entry.notice.includes('模型输出仅作建议，不是证据') && entry.notice.includes('离线演示无需联网与 Key 仍可独立使用') &&
+      entry.primary === '开始云端研究' &&
+      entry.offline === '打开离线演示（无需联网/Key）' && entry.offlineHref === '/study-agent.html' && entry.offlineAria.includes('打开离线演示'),
+      entry);
+    check('quota-runs-3-and-tokens-20k-progressbar',
+      entry.quotaRuns === '剩余 3/3 次' && entry.quotaTokens.includes('0 / 20k tokens') &&
+      entry.progress.role === 'progressbar' && entry.progress.label === '模型预算剩余' &&
+      entry.progress.now === '100' && entry.progress.max === '100' && entry.progress.min === '0' &&
+      entry.progress.text.includes('20k tokens') && entry.overflow <= 0,
+      entry);
+
+    // 320×640 入口首屏
+    await setViewport(320, 640);
+    await sleep(150);
+    const entry320 = await evaluate(`(() => { const actions = document.getElementById('entryActions').getBoundingClientRect(); const p = document.getElementById('btnPrimaryAction').getBoundingClientRect(); const o = document.getElementById('offlineLink').getBoundingClientRect(); return { actionsBottom: +actions.bottom.toFixed(2), viewportH: window.innerHeight, primaryH: +p.height.toFixed(2), offlineH: +o.height.toFixed(2), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+    check('entry-320x640-first-screen', entry320.actionsBottom <= entry320.viewportH + 1 && entry320.primaryH >= 40 && entry320.offlineH >= 40 && entry320.overflow <= 0, entry320);
+    await setViewport(1440, 900);
+
+    // 隐私三处（入口 / 详情 / 后续 Composer）
+    await click('#btnPrivacyEntry');
+    await waitFor("!document.getElementById('privacyDetails').hidden", 'privacy details open', 3000);
+    const privacy = await evaluate(`(() => ({ expanded: document.getElementById('btnPrivacyEntry').getAttribute('aria-expanded'), text: document.getElementById('privacyDetails').textContent, entrySummary: document.getElementById('privacySummaryEntry').textContent }))()`);
+    check('privacy-entry-and-details', privacy.expanded === 'true' && privacy.entrySummary.includes('提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。') && privacy.text.includes('发送范围') && privacy.text.includes('不写入公开仓库') && privacy.text.includes('Key 安全') && privacy.text.includes('模型 Key 仅保存在服务端'), privacy.text.slice(0, 300));
+    await click('#btnPrivacyClose');
+    await waitFor("document.getElementById('privacyDetails').hidden", 'privacy details close', 3000);
+    check('privacy-close-returns-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnPrivacyEntry'"));
+
+    // Key 弹窗：password / 不回显 / 焦点陷阱 / Esc 返回 / 保存验证
+    await click('#btnOpenKeyFromStatus');
+    await waitFor("!document.getElementById('keyModal').hidden", 'key modal open', 3000);
+    await sleep(50);
+    const modal = await evaluate(`(() => { const input = document.getElementById('keyInput'); const modal = document.querySelector('#keyModal .modal'); return { active: document.activeElement && document.activeElement.id, type: input.type, autocomplete: input.getAttribute('autocomplete'), dialogRole: modal.getAttribute('role'), ariaModal: modal.getAttribute('aria-modal'), labelled: modal.getAttribute('aria-labelledby'), value: input.value, providerReadonly: document.getElementById('keyProvider').hasAttribute('readonly') }; })()`);
+    check('key-modal-password-focus-trap-attrs', modal.active === 'keyInput' && modal.type === 'password' && modal.autocomplete === 'off' && modal.dialogRole === 'dialog' && modal.ariaModal === 'true' && modal.labelled === 'keyModalTitle' && modal.value === '' && modal.providerReadonly, modal);
+    const trap = await evaluate(`(() => { const modal = document.querySelector('#keyModal .modal'); const list = Array.from(modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null); const last = list[list.length - 1]; last.focus(); last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); const afterForward = document.activeElement.id; const first = list[0]; first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); const afterBackward = document.activeElement.id; return { forward: afterForward, backward: afterBackward }; })()`);
+    check('key-modal-focus-trap', trap.forward === 'btnKeyClose' && trap.backward === 'btnKeyCancel', trap);
+    await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
+    await waitFor("document.getElementById('keyModal').hidden", 'key modal closed by Esc', 3000);
+    check('key-modal-esc-returns-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnOpenKeyFromStatus'"), await evaluate('document.activeElement && document.activeElement.id'));
+    // 重开、输入 secret、保存校验；不泄漏
+    await click('#btnOpenKeyFromStatus');
+    await waitFor("!document.getElementById('keyModal').hidden", 'key modal reopen', 3000);
+    await setInput('#keyInput', 'ui-secret-value-should-not-leak');
+    await click('#btnKeySave');
+    await waitFor("document.getElementById('keyModal').hidden && document.getElementById('keyStatusChip').textContent.includes('已配置')", 'key saved configured', 5000);
+    const keyLeak = await evaluate(`(() => ({ inputValue: document.getElementById('keyInput').value, bodyText: document.body.textContent, html: document.documentElement.outerHTML, localStorageLength: localStorage.length, sessionStorageLength: sessionStorage.length, url: location.href, chip: document.getElementById('keyStatusChip').textContent, primaryFocus: document.activeElement && document.activeElement.id }))()`);
+    const leaked = keyLeak.bodyText.includes('ui-secret-value-should-not-leak') || keyLeak.html.includes('ui-secret-value-should-not-leak') || keyLeak.url.includes('ui-secret-value-should-not-leak') || keyLeak.inputValue !== '' || keyLeak.localStorageLength !== 0 || keyLeak.sessionStorageLength !== 0;
+    check('key-no-echo-no-storage-focus-return', !leaked && keyLeak.chip.includes('已配置 · 服务端会话') && keyLeak.primaryFocus === 'btnOpenKeyFromStatus', { ...keyLeak, html: undefined, bodyText: undefined });
+    check('key-not-in-server-logs', !sharedLogs.join('\n').includes('ui-secret-value-should-not-leak') && !sharedLogs.join('\n').includes('ui-llm-key-not-real'));
+
+    // 进入工作区 + Composer 隐私/配额
+    await click('#btnPrimaryAction');
+    await waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('stepList').children.length === 8", 'workspace visible', 5000);
+    const comp = await evaluate(`(() => ({ privacy: document.getElementById('privacySummaryComposer').textContent, quota: document.getElementById('composerQuota').textContent, steps: Array.from(document.querySelectorAll('#stepList .step')).map((s) => s.textContent), percentText: Array.from(document.querySelectorAll('#progressSection *')).some((el) => /\\d+%/.test(el.textContent || '')) }))()`);
+    check('composer-privacy-and-quota-and-8-stages', comp.privacy.includes('提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。') && comp.quota.includes('剩余 3/3 次') && comp.quota.includes('20k tokens') && comp.steps.length === 8 && !comp.percentText, comp);
+
+    // 发起云端运行
+    await startRunFromUi('学习时间与数学成绩的观察性关联如何表述？');
+    await waitUiWaiting();
+
+    const waitInfo = await evaluate(`(() => {
+      const steps = Array.from(document.querySelectorAll('#stepList .step')).map((s) => ({ id: s.getAttribute('data-step-id'), cls: s.className, aria: s.getAttribute('aria-label'), current: s.getAttribute('aria-current') }));
+      const logLines = Array.from(document.querySelectorAll('#streamLog .line')).map((l) => l.textContent);
+      return { steps, latest: document.getElementById('latestEvent').textContent, logLines, seqCount: logLines.filter((l) => /^seq \\d+ ·/.test(l)).length, conn: document.getElementById('streamStateChip').textContent, gate: document.getElementById('gateSummary').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length, unresolvedCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), quotas: document.getElementById('quotaRuns').textContent, streamDegrade: document.getElementById('streamDegrade').textContent, decisionItems: Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).map((el) => el.getAttribute('data-finding-id')) };
+    })()`);
+    const doneSteps = waitInfo.steps.filter((s) => s.cls.includes('done') && s.id !== 'human_gate').length;
+    const gateStep = waitInfo.steps.filter((s) => s.id === 'human_gate')[0];
+    check('stream-seq-driven-stages-no-fake-percent',
+      doneSteps >= 6 && gateStep && gateStep.cls.includes('waiting_human') && gateStep.current === 'step' &&
+      /seq \d+ ·/.test(waitInfo.latest) && waitInfo.seqCount >= 8 &&
+      !Array.from(waitInfo.logLines).some((l) => /即将完成|\d+%/.test(l)),
+      { doneSteps, gateStep, latest: waitInfo.latest, seqCount: waitInfo.seqCount, conn: waitInfo.conn });
+    check('quota-updated-after-run', waitInfo.quotas === '剩余 2/3 次', waitInfo.quotas);
+    check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('open blocker'), waitInfo.gate);
+
+    // 来源字段 / 模型徽标 / 缺口三处同源
+    const src = await evaluate(`(() => {
+      const cards = Array.from(document.querySelectorAll('#sourcesList .evidence-card'));
+      const first = cards[0];
+      const links = Array.from(document.querySelectorAll('#sourcesList a')).map((a) => ({ href: a.getAttribute('href'), rel: a.getAttribute('rel'), target: a.getAttribute('target'), aria: a.getAttribute('aria-label'), text: a.textContent }));
+      return {
+        count: cards.length,
+        firstText: first ? first.textContent : '',
+        firstBadges: first ? Array.from(first.querySelectorAll('.badge')).map((b) => b.textContent) : [],
+        firstDl: first ? Array.from(first.querySelectorAll('.ev-dl dt')).map((dt) => dt.textContent) : [],
+        hasMissingDoi: document.getElementById('sourcesList').textContent.includes('未提供 DOI'),
+        hasMissingLimitation: document.getElementById('sourcesList').textContent.includes('未说明局限'),
+        links,
+        cardsText: cards.map((c) => c.textContent).join(' ')
+      };
+    })()`);
+    const allLinksSafe = src.links.length >= 3 && src.links.every((l) => /^https?:\/\//.test(l.href) && (l.rel || '').includes('noopener') && (l.rel || '').includes('noreferrer') && l.target === '_blank' && (l.aria || '').includes('外部链接'));
+    const evParts = {
+      count: src.count === 3,
+      author: src.firstText.includes('Ada Lovelace'),
+      year: src.firstText.includes('2024'),
+      venue: src.firstText.includes('Journal of Learning Analytics'),
+      doi: src.firstText.includes('10.1234/ui.1001'),
+      url: src.firstText.includes('https://example.org/ui/1001'),
+      badges: src.firstBadges.includes('真实公开来源') && (src.firstBadges.includes('高相关') || src.firstBadges.includes('中相关')),
+      dl: src.firstDl.includes('作者') && src.firstDl.includes('年份') && src.firstDl.includes('来源 venue') && src.firstDl.includes('DOI') && src.firstDl.includes('URL') && src.firstDl.includes('类别') && src.firstDl.includes('相关度') && src.firstDl.includes('局限'),
+      missing: src.hasMissingDoi && src.hasMissingLimitation,
+      links: allLinksSafe
+    };
+    check('evidence-card-all-fields-missing-labels-links',
+      Object.values(evParts).every(Boolean),
+      { parts: evParts, count: src.count, firstBadges: src.firstBadges, firstDl: src.firstDl, hasMissingDoi: src.hasMissingDoi, hasMissingLimitation: src.hasMissingLimitation, firstText: src.firstText.slice(0, 500), allLinksSafe, links: src.links });
+    check('evidence-card-no-abstract-label', src.firstText.includes('摘要：') && src.firstText.includes('This study examines'), src.firstText.slice(0, 260));
+
+    const gaps = await gapsState();
+    const gapIds = (arr) => arr.map((g) => g.id + '|' + g.type + '|' + g.text).join('\n');
+    check('unresolved-gaps-three-places-same-source',
+      gaps.stream.length > 0 && gaps.stream.length === gaps.gate.length && gaps.stream.length === gaps.exportBox.length &&
+      gapIds(gaps.stream) === gapIds(gaps.gate) && gapIds(gaps.stream) === gapIds(gaps.exportBox) &&
+      gaps.stream.some((g) => g.type === '仅模型建议'),
+      { counts: [gaps.stream.length, gaps.gate.length, gaps.exportBox.length], types: gaps.stream.map((g) => g.type) });
+
+    const model = await evaluate(`(() => ({
+      llmText: document.getElementById('llmAdvisory').textContent,
+      noteRoles: document.querySelectorAll('#llmAdvisory [role="note"]').length,
+      reviewNote: (document.querySelector('#reviewList [role="note"]') || {}).textContent || '',
+      reviewBadges: Array.from(document.querySelectorAll('#reviewList .badge.model')).map((b) => b.textContent),
+      llmBadges: Array.from(document.querySelectorAll('#llmAdvisory .badge.model')).map((b) => b.textContent),
+      fakeInClaims: document.getElementById('claimsList').textContent.includes('10.9999/ui.fake'),
+      fakeInSources: document.getElementById('sourcesList').textContent.includes('10.9999/ui.fake'),
+      modelInFindings: document.querySelectorAll('#reviewList .finding-item').length,
+      blockers: document.getElementById('gateSummary').textContent
+    }))()`);
+    check('model-label-note-not-evidence-not-claims',
+      model.llmText.includes('模型建议，非证据') && model.noteRoles >= 2 && model.llmBadges.every((b) => b === '模型建议，非证据') &&
+      model.reviewNote.includes('模型建议，非证据') && model.reviewNote.includes('模型建议 · 待人工判断') && model.reviewBadges.includes('模型建议，非证据') &&
+      !model.fakeInClaims && !model.fakeInSources && model.blockers.includes('open blocker'),
+      { noteRoles: model.noteRoles, reviewBadges: model.reviewBadges, blockers: model.blockers });
+
+    // 响应式/闸门阈值
+    async function measureAt(w, h) {
+      await setViewport(w, h);
+      await sleep(160);
+      return { w, h, ...(await gateMetrics()) };
+    }
+    const m1440 = await measureAt(1440, 900);
+    const cols1440 = m1440.cols;
+    check('gate-1440-three-columns-first-action',
+      m1440.gridCols.split(' ').length === 3 && cols1440.every((c) => c.width >= 260) &&
+      cols1440.find((c) => c.id === 'gateClaims').left < cols1440.find((c) => c.id === 'gateReview').left &&
+      cols1440.find((c) => c.id === 'gateReview').left < cols1440.find((c) => c.id === 'gateDecision').left &&
+      m1440.firstAction <= 280 && m1440.overflow <= 0 &&
+      m1440.btns.slice(0, 3).map((b) => b.text).join(',') === '接受修改,手动改写,写理由覆盖',
+      m1440);
+    for (const w of [1024, 1199]) {
+      const m = await measureAt(w, 768);
+      const dec = m.cols.find((c) => c.id === 'gateDecision');
+      const claim = m.cols.find((c) => c.id === 'gateClaims');
+      const review = m.cols.find((c) => c.id === 'gateReview');
+      check(`gate-${w}-two-cols-decision-full-row`, m.gridCols.split(' ').length === 2 && dec.top < claim.top && dec.top < review.top && dec.width > claim.width + 100 && claim.width >= 260 && review.width >= 260 && Math.abs(claim.top - review.top) <= 1 && m.firstAction <= 308 && m.overflow <= 0 && m.domOrder.join(',') === 'gateDecision,gateClaims,gateReview' && m.folds.every((f) => f.open === true), m);
+    }
+    for (const [w, h, max] of [[768, 1024, 1400], [320, 720, 1200], [320, 640, 1200]]) {
+      const m = await measureAt(w, h);
+      const claim = m.cols.find((c) => c.id === 'gateClaims');
+      const review = m.cols.find((c) => c.id === 'gateReview');
+      const dec = m.cols.find((c) => c.id === 'gateDecision');
+      const minBtn = w <= 420 ? 40 : 32;
+      check(`gate-${w}x${h}-single-col-first-action`, m.gridCols.split(' ').length === 1 && claim.top < review.top && review.top < dec.top && m.firstAction <= max && m.overflow <= 0 && m.btns.slice(0, 3).every((b) => b.h >= minBtn) && m.folds.every((f) => f.open === false), m);
+    }
+    await setViewport(1440, 900);
+    await sleep(120);
+
+    // 断线重连：关闭并同端口重启服务，横幅出现→自动重连→按 seq 去重
+    const seqBeforeReconnect = await evaluate("Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean)");
+    const mainTmp = activeMain.tmp;
+    const mainPort = activeMain.port;
+    await activeMain.close({ keepData: true });
+    let bannerShown = false;
+    try {
+      bannerShown = await waitFor("!document.getElementById('reconnectBanner').hidden && document.getElementById('reconnectText').textContent.includes('连接中断，正在重连（已收到至 seq') && document.getElementById('reconnectText').textContent.includes('seq ')", 'reconnect banner visible', 6000);
+    } catch (e) { bannerShown = false; }
+    const bannerInfo = await evaluate(`({ hidden: document.getElementById('reconnectBanner').hidden, text: document.getElementById('reconnectText').textContent, count: document.getElementById('reconnectCount').textContent, btn: document.getElementById('btnReconnectNow').textContent, role: document.getElementById('reconnectBanner').getAttribute('role'), live: document.getElementById('reconnectBanner').getAttribute('aria-live') })`);
+    // 立即重连按钮存在且可聚焦
+    check('reconnect-banner-and-immediate-button', bannerShown && bannerInfo.btn === '立即重连' && bannerInfo.role === 'status' && bannerInfo.live === 'polite' && /第 [1-3]\/3 次重连/.test(bannerInfo.count), { bannerShown, ...bannerInfo });
+    // 同端口重启（同一 DATA_DIR），SSE 自动重连
+    activeMain = await startApp({ env: activeMain.env, fetchImpl: activeMain.fetchImpl, dataDir: mainTmp, port: mainPort });
+    appsToClose.push(activeMain);
+    await waitFor("document.getElementById('reconnectBanner').hidden && (document.getElementById('streamLog').textContent.includes('已重新连接') || document.getElementById('streamStateChip').textContent.includes('已连接'))", 'reconnected', 10000);
+    const afterReconnect = await evaluate(`(() => { const seqs = Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean); return { seqs, unique: new Set(seqs).size, total: seqs.length, bannerHidden: document.getElementById('reconnectBanner').hidden, state: document.getElementById('streamStateChip').textContent }; })()`);
+    check('reconnect-auto-resume-seq-dedupe', afterReconnect.bannerHidden === true && afterReconnect.total === afterReconnect.unique && afterReconnect.total >= seqBeforeReconnect.length && afterReconnect.total > 0, { before: seqBeforeReconnect.length, ...afterReconnect });
+
+    // 人工闸门：三动作/override 唯一文案/状态/完成
+    await click('[data-gate-action="override"]');
+    let firstFid = await evaluate("document.querySelector('#decisionForm [data-decision-for]').getAttribute('data-finding-id')");
+    await waitFor(`!!document.querySelector('[data-decision-for="${firstFid}"] .f-form textarea')`, 'override form visible', 3000);
+    const overrideForm = await evaluate(`(() => { const item = document.querySelector('[data-decision-for="${firstFid}"]'); return { label: item.querySelector('.f-form label').textContent, confirmText: item.querySelector('[data-decision-confirm]').textContent, confirmDisabled: item.querySelector('[data-decision-confirm]').disabled, hint: item.textContent }; })()`);
+    check('override-form-unique-copy', overrideForm.label.includes('覆盖理由（必填；记录为人工覆盖，不算系统通过）') && overrideForm.confirmText === '确认覆盖' && overrideForm.confirmDisabled === true && overrideForm.hint.includes('人工覆盖，不算系统通过'), overrideForm);
+    await setInput(`[data-decision-for="${firstFid}"] .f-form textarea`, '人工确认保留并披露局限');
+    await click(`[data-decision-for="${firstFid}"] [data-decision-confirm]`);
+    await waitFor(`!document.querySelector('[data-decision-for="${firstFid}"]')`, 'override submitted', 8000);
+    await waitFor("document.getElementById('reviewList').textContent.includes('已写理由覆盖') && document.getElementById('reviewList').textContent.includes('人工覆盖，不算系统通过')", 'override receipt', 5000);
+    // 第二条：手动改写
+    const editFid = await evaluate("document.querySelector('#decisionForm [data-decision-for]').getAttribute('data-finding-id')");
+    await click(`[data-gate-action="edit"][data-finding="${editFid}"]`);
+    await waitFor(`!!document.querySelector('[data-decision-for="${editFid}"] .f-form textarea')`, 'edit form visible', 3000);
+    const editLabel = await evaluate(`document.querySelector('[data-decision-for="${editFid}"] .f-form label').textContent`);
+    check('edit-form-copy', editLabel.includes('手动改写主张文本（空内容不能保存；保存后生成新草稿版本）'), editLabel);
+    await setInput(`[data-decision-for="${editFid}"] .f-form textarea`, '学习时间与数学成绩存在观察性关联（r=0.098，n=395），不代表因果。');
+    await click(`[data-decision-for="${editFid}"] [data-decision-confirm]`);
+    await waitFor(`!document.querySelector('[data-decision-for="${editFid}"]')`, 'edit submitted', 8000);
+    // 其余接受修改
+    await decideAllAcceptOrOverride('accept-all');
+    await waitFor("document.getElementById('replayChip').textContent.includes('回放一致') && !document.getElementById('btnCloudExport').disabled && document.getElementById('cloudStatus').textContent.includes('已完成')", 'run done UI', 15000);
+    const doneInfo = await evaluate(`(() => ({ status: document.getElementById('cloudStatus').textContent, replay: document.getElementById('replayChip').textContent, exportEnabled: !document.getElementById('btnCloudExport').disabled, records: document.getElementById('decisionForm').textContent, body: document.body.textContent, stepDone: document.querySelectorAll('#stepList .step.done').length, stageText: document.getElementById('latestEvent').textContent, gaps: Array.from(document.querySelectorAll('#exportGaps [data-gap-id]')).length }))()`);
+    check('decisions-three-actions-state-and-done', doneInfo.exportEnabled && doneInfo.replay.includes('回放一致') && doneInfo.stepDone >= 7 && doneInfo.records.includes('已写理由覆盖') && doneInfo.records.includes('已手动改写') && doneInfo.records.includes('已接受修改') && !/全部通过|成功保证/.test(doneInfo.body), { status: doneInfo.status, replay: doneInfo.replay, stepDone: doneInfo.stepDone, records: doneInfo.records.slice(0, 260) });
+    await click('#btnCloudExport');
+    await waitFor("document.querySelectorAll('#exportFiles .export-file').length === 3", 'export files UI', 15000);
+    const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map((x) => x.textContent), msg: document.getElementById('exportMessage').textContent, exportGapsCount: document.getElementById('exportGaps').getAttribute('data-gap-count'), streamGapsCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count') }))()`);
+    check('export-three-files-and-gaps-same-count', expInfo.files.length === 3 && expInfo.files.includes('research-dossier.md') && expInfo.files.includes('run-bundle.json') && expInfo.files.includes('cloud-supplement.json') && expInfo.msg.includes('导出完成') && expInfo.msg.includes('未解决缺口') && expInfo.exportGapsCount === expInfo.streamGapsCount, expInfo);
+    // 无外部请求 & 无 console/page errors（主流程）
+    const phaseRequests = requestUrls.slice(reqStart);
+    const allowedMain = activeMain.base;
+    const externalMain = phaseRequests.filter((u) => u.startsWith('http') && !u.startsWith(allowedMain));
+    check('main-zero-external-requests', externalMain.length === 0, externalMain);
+    check('main-zero-console-errors-and-exceptions', consoleErrors.length === 0 && pageExceptions.length === 0, { consoleErrors, pageExceptions });
+
+    // ================= 2) 降级卡 1：无 Key / 校验失败 =================
+    const noKey = await startApp({ env: { LLM_KEY: '' }, fetchImpl: makeFetch({}) });
+    appsToClose.push(noKey);
+    await navigate(noKey.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('未配置 Key')", 'no key entry', 6000);
+    const entryNoKey = await pageSnapshot();
+    check('degrade-no-key-entry-state', entryNoKey.keyChip === '未配置 Key' && entryNoKey.primary === '配置模型 Key' && !entryNoKey.quotaRuns.includes('--'), entryNoKey);
+    await click('#btnPrimaryAction');
+    await waitFor("!document.getElementById('keyModal').hidden", 'no-key modal open', 3000);
+    await setInput('#keyInput', 'not-a-real-key');
+    await click('#btnKeySave');
+    await waitFor("!document.getElementById('keyError').hidden", 'key error shown', 5000);
+    const noKeyErr = await evaluate(`(() => ({ error: document.getElementById('keyError').textContent, role: document.getElementById('keyError').getAttribute('role'), invalid: document.getElementById('keyInput').getAttribute('aria-invalid'), active: document.activeElement && document.activeElement.id, modalOpen: !document.getElementById('keyModal').hidden }))()`);
+    check('degrade-no-key-modal-validation-error', noKeyErr.error === 'Key 无效或已过期，请重新配置后重试。' && noKeyErr.role === 'alert' && noKeyErr.invalid === 'true' && noKeyErr.active === 'keyInput' && noKeyErr.modalOpen, noKeyErr);
+    await click('#btnKeyCancel');
+    await waitFor("document.getElementById('entryDegrade') && document.querySelector('#entryDegrade [data-degrade-id=\"degrade-no-key-entry\"]')", 'entry no-key degradation card', 3000);
+    const card1 = await evaluate(`(() => { const c = document.querySelector('#entryDegrade [data-degrade-id="degrade-no-key-entry"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), text: c.textContent, exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '' }; })()`);
+    check('degrade-card-no-key-entry', card1.title === '未配置模型 Key' && card1.role === 'alert' && card1.exits.length >= 2 && card1.exits.includes('配置模型 Key') && card1.exits.some((x) => x.includes('打开离线演示')) && card1.tech.includes('技术详情'), card1);
+
+    // ================= 3) 降级卡 2：检索为空 =================
+    const emptyApp = await startApp({ env: { CLOUD_DEGRADE_TO_DEMO: '0', CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({ retrieval: 'empty' }) });
+    appsToClose.push(emptyApp);
+    await navigate(emptyApp.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 'empty app configured', 6000);
+    await startRunFromUi('检索为空测试问题');
+    await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-retrieval-empty\"]')", 'retrieval empty card', 15000);
+    const card2 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-retrieval-empty"]'); const h = c.querySelector('.dc-title'); return { title: h.textContent, role: c.getAttribute('role'), active: document.activeElement && document.activeElement.id, headingId: h.id, focusTab: h.getAttribute('tabindex'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length }; })()`);
+    check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text.includes('打开离线演示')) && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0, card2);
+
+    // ================= 4) 降级卡 3：预算耗尽 =================
+    const budgetApp = await startApp({ env: { CLOUD_DAILY_LLM_BUDGET_USD: '0', CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({}) });
+    appsToClose.push(budgetApp);
+    await navigate(budgetApp.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 'budget app configured', 6000);
+    await startRunFromUi('预算耗尽测试问题');
+    await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-budget\"]')", 'budget card', 15000);
+    const card3 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-budget"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', term: document.getElementById('entryDegrade').textContent + document.getElementById('streamDegrade').textContent }; })()`);
+    check('degrade-card-budget-exhausted', card3.title === '本次会话额度已用尽' && card3.role === 'alert' && card3.exits.some((x) => x.text.includes('等待重置') && x.disabled) && card3.exits.some((x) => x.text === '导出已有证据' && !x.disabled) && card3.exits.some((x) => x.text.includes('打开离线演示')) && card3.tech.includes('技术详情'), card3);
+
+    // ================= 5) 降级卡 4：上游 5xx =================
+    const upApp = await startApp({ env: { CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({ llm: 'fail', llmStatus: 503 }) });
+    appsToClose.push(upApp);
+    await navigate(upApp.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 'upstream app configured', 6000);
+    await startRunFromUi('上游 5xx 测试问题');
+    await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-upstream\"]')", 'upstream card', 15000);
+    const card4 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-upstream"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent }; })()`);
+    check('degrade-card-upstream-5xx', card4.title === '上游服务暂时不可用（HTTP 503）' && card4.role === 'alert' && card4.exits.some((x) => x === '重试') && card4.exits.some((x) => x.includes('打开离线演示')) && card4.exits.some((x) => x === '导出已有证据') && card4.tech.includes('技术详情') && !/成功|已完成/.test(card4.status), card4);
+    const activeInCard4 = await evaluate("document.activeElement && document.activeElement.classList.contains('dc-title')");
+    check('degrade-card-upstream-focus-heading', activeInCard4, await evaluate("document.activeElement && document.activeElement.id"));
+
+    // ================= 6) 零外部请求/零错误（所有阶段） =================
+    const allowedBases = [mainBase, noKey.base, emptyApp.base, budgetApp.base, upApp.base];
+    void allowedBases;
+    const externalAll = requestUrls.filter((u) => u.startsWith('http') && !/^http:\/\/127\.0\.0\.1:\d+\//.test(u));
+    check('all-phases-zero-external-requests', externalAll.length === 0, externalAll);
+    check('all-phases-zero-console-errors-and-exceptions', consoleErrors.length === 0 && pageExceptions.length === 0, { consoleErrors, pageExceptions });
+  } catch (err) {
+    check('ui-smoke-runtime', false, err?.stack?.split('\n').slice(0, 4).join(' | ') || String(err));
+  } finally {
+    for (const a of appsToClose) {
+      try { await a.close({ keepData: true }); } catch { /* ignore */ }
+    }
+    try { rmSync(profileDir, { recursive: true, force: true }); } catch { /* ignore */ }
+    try { if (activeMain && activeMain.tmp) rmSync(activeMain.tmp, { recursive: true, force: true }); } catch { /* ignore */ }
+    for (const a of appsToClose) { try { if (a.tmp && !a.keepData) rmSync(a.tmp, { recursive: true, force: true }); } catch { /* ignore */ } }
+    if (cdp) cdp.close();
+    try { chrome.kill('SIGKILL'); } catch { /* ignore */ }
+  }
+  const failed = results.filter((r) => !r.ok);
+  console.log(JSON.stringify({
+    ok: failed.length === 0,
+    suite: 'cloud-p1-ui',
+    mode: 'chrome-fixture',
+    note: '真实 Chrome/CDP + 注入 fixture；未访问真实外网/模型/ECS。',
+    total: results.length,
+    passed: results.length - failed.length,
+    failed: failed.length,
+    checks: results
+  }, null, 2));
+  process.exit(failed.length === 0 ? 0 : 1);
+}
+
+main().catch((err) => {
+  console.error(JSON.stringify({ ok: false, suite: 'cloud-p1-ui', error: err?.message || String(err) }, null, 2));
+  process.exit(1);
+});

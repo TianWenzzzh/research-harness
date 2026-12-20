@@ -25,6 +25,19 @@ export function createQuotaService({ store, config, now = () => Date.now() }) {
     };
   }
 
+  function tokenQuota(nowMs) {
+    const dayStartMs = Math.floor(nowMs / 86400000) * 86400000;
+    const used = store.sumUsageSince({ since: new Date(dayStartMs).toISOString(), kind: 'llm' });
+    const limit = config.llm.dailyTokenBudget;
+    return {
+      limit,
+      used: used.tokens,
+      remaining: Math.max(0, limit - used.tokens),
+      windowSeconds: 86400,
+      resetAt: new Date(dayStartMs + 86400000).toISOString()
+    };
+  }
+
   function buildQuota(anonId) {
     const nowMs = now();
     const k = keys(anonId, 'none');
@@ -32,7 +45,8 @@ export function createQuotaService({ store, config, now = () => Date.now() }) {
     const daily = store.peekRateLimit({ key: k.daily, windowSeconds: 86400, limit: rate.dailyRunBudget, nowMs });
     return {
       runs: { limit: runs.limit, used: runs.used, remaining: runs.remaining, windowSeconds: runs.windowSeconds, resetAt: runs.resetAt },
-      daily: { limit: daily.limit, used: daily.used, remaining: daily.remaining, windowSeconds: daily.windowSeconds, resetAt: daily.resetAt }
+      daily: { limit: daily.limit, used: daily.used, remaining: daily.remaining, windowSeconds: daily.windowSeconds, resetAt: daily.resetAt },
+      tokens: tokenQuota(nowMs)
     };
   }
 
@@ -77,7 +91,8 @@ export function createQuotaService({ store, config, now = () => Date.now() }) {
         remaining: dailyState.remaining,
         windowSeconds: 86400,
         resetAt: dailyState.resetAt
-      }
+      },
+      tokens: tokenQuota(now())
     };
     return { quota, ipRemaining: byKey.get(k.ip).remaining };
   }

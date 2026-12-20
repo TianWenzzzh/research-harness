@@ -85,9 +85,10 @@ export function loadConfig(env = process.env, overrides = {}) {
       maxEditedTextChars: intEnv(env, 'CLOUD_MAX_EDITED_TEXT_CHARS', 4000, { min: 1, max: 20000 })
     },
     rate: {
-      anonRunsPerWindow: intEnv(env, 'CLOUD_ANON_RUNS_PER_WINDOW', 5, { min: 1, max: 10000 }),
+      // T-29A UX 定稿默认：匿名会话 3 次完整运行 / 24h；界面数字始终读服务端。
+      anonRunsPerWindow: intEnv(env, 'CLOUD_ANON_RUNS_PER_WINDOW', 3, { min: 1, max: 10000 }),
       ipRunsPerWindow: intEnv(env, 'CLOUD_IP_RUNS_PER_WINDOW', 12, { min: 1, max: 100000 }),
-      windowSeconds: intEnv(env, 'CLOUD_RATE_WINDOW_SECONDS', 600, { min: 1, max: 86400 }),
+      windowSeconds: intEnv(env, 'CLOUD_RATE_WINDOW_SECONDS', 86400, { min: 1, max: 86400 }),
       dailyRunBudget: intEnv(env, 'CLOUD_DAILY_RUN_BUDGET', 200, { min: 1, max: 1000000 })
     },
     queue: {
@@ -125,7 +126,8 @@ export function loadConfig(env = process.env, overrides = {}) {
       inputUsdPer1k: numEnv(env, 'CLOUD_LLM_INPUT_USD_PER_1K', 0, { min: 0, max: 1000 }),
       outputUsdPer1k: numEnv(env, 'CLOUD_LLM_OUTPUT_USD_PER_1K', 0, { min: 0, max: 1000 }),
       dailyCostBudgetUsd: numEnv(env, 'CLOUD_DAILY_LLM_BUDGET_USD', 1, { min: 0, max: 100000 }),
-      dailyTokenBudget: intEnv(env, 'CLOUD_DAILY_LLM_TOKEN_BUDGET', 200000, { min: 0, max: 100000000 })
+      // T-29A UX 定稿默认：20,000 tokens / 24h；界面数字始终读服务端。
+      dailyTokenBudget: intEnv(env, 'CLOUD_DAILY_LLM_TOKEN_BUDGET', 20000, { min: 0, max: 100000000 })
     }
   };
   return mergeConfig(base, overrides);
@@ -138,7 +140,10 @@ export function publicLimits(config) {
     maxBodyBytes: config.http.maxBodyBytes,
     maxConcurrentRuns: config.queue.maxConcurrent,
     maxQueue: config.queue.maxQueue,
-    degradeToDemo: config.degradeToDemo
+    degradeToDemo: config.degradeToDemo,
+    runsPerWindow: config.rate.anonRunsPerWindow,
+    windowSeconds: config.rate.windowSeconds,
+    modelTokenBudget: config.llm.dailyTokenBudget
   };
 }
 
@@ -148,6 +153,7 @@ export function publicHealthLimits(config) {
     windowSeconds: config.rate.windowSeconds,
     ipRunsPerWindow: config.rate.ipRunsPerWindow,
     dailyRunBudget: config.rate.dailyRunBudget,
+    modelTokenBudget: config.llm.dailyTokenBudget,
     maxConcurrentRuns: config.queue.maxConcurrent,
     maxQueue: config.queue.maxQueue,
     maxQuestionChars: config.http.maxQuestionChars,

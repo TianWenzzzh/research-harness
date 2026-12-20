@@ -30,7 +30,9 @@ function assertCloudSources(template, styles, app) {
   if (/<img[^>]+\bsrc\s*=\s*["']https?:/i.test(template)) problems.push('模板不得包含外链图片');
   if (/@import\s+/i.test(styles) || /url\(\s*["']?https?:/i.test(styles)) problems.push('样式不得引用外部资源');
   const all = `${template}\n${styles}\n${app}`;
-  if (/https?:\/\//i.test(all)) problems.push('云端前端源不得硬编码外部 URL');
+  // 仅允许 DOI 解析链接（https://doi.org/）由检索数据动态构造；禁止其他硬编码外部地址/资源。
+  const withoutDoiResolver = all.replace(/https:\/\/doi\.org\//g, '');
+  if (/https?:\/\//i.test(withoutDoiResolver)) problems.push('云端前端源不得硬编码外部 URL（DOI 解析链接除外）');
   if (/\bnode:/.test(app)) problems.push('浏览器脚本不得依赖 node: 内置模块');
   if (/require\(\s*['"]/.test(app)) problems.push('浏览器脚本不得使用 require()');
   if (/\bimport\s+.*from\s+['"]/.test(app)) problems.push('浏览器脚本应为独立内联脚本，不得使用 import');
@@ -61,7 +63,8 @@ function main() {
   if (html.includes('/*__CLOUD_STYLES__*/') || html.includes('/*__CLOUD_APP__*/')) {
     throw new Error('云端模板占位符替换失败');
   }
-  if (/https?:\/\//i.test(html)) throw new Error('构建产物疑似包含外部 URL');
+  const withoutDoiResolverHtml = html.replace(/https:\/\/doi\.org\//g, '');
+  if (/https?:\/\//i.test(withoutDoiResolverHtml)) throw new Error('构建产物疑似包含外部 URL（DOI 解析链接除外）');
   mkdirSync(dirname(args.out), { recursive: true });
   writeFileSync(args.out, html, 'utf8');
   const bytes = Buffer.byteLength(html, 'utf8');

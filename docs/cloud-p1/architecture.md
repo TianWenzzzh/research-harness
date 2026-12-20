@@ -57,13 +57,13 @@
 | 入口 | 提供方 | 说明 |
 |---|---|---|
 | `/` | Nginx 静态文件 `release/study-agent.html` | 离线主站，零外部请求、CSP 禁连接；不依赖 Node 进程；逐字节不变（699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`）。 |
-| `/cloud`、`/cloud/` | Nginx 反代到 Node（Node 直接访问 `/` 也返回云端页） | 云端前端，独立构建物 `release/study-agent-cloud.html`，由 `web/` 源经 `scripts/build_cloud.mjs` 生成。CSP：`connect-src 'self'`，只允许同源 API/SSE；不内联任何密钥、检索地址或离线数据。 |
+| `/cloud`、`/cloud/` | Nginx 反代到 Node（Node 直接访问 `/` 也返回云端页） | 云端前端，独立构建物 `release/study-agent-cloud.html`，由 `web/` 源经 `scripts/build_cloud.mjs` 生成。CSP：`connect-src 'self'`，只允许同源 API/SSE；不内联任何密钥、检索地址或离线数据。云端入口的「打开离线演示（无需联网/Key）」指向同源 `/study-agent.html`（Node 只读返回离线单文件；Nginx 同样静态提供），不携带云端会话数据/查询参数。 |
 | `/api/*` | Node API | 匿名会话、运行创建、SSE、人工决定、导出、健康检查、内部指标。SSE 在 Nginx 关闭代理缓冲并延长读超时。 |
 
 ### 2.2 进程与端口
 
 - Node 仅监听 `127.0.0.1:8787`（`HOST`/`PORT` 可配），由 Nginx 对外提供 HTTPS；不对公网直接暴露 Node 端口。
-- 单进程、多并发异步任务；任务队列默认并发 2（`CLOUD_MAX_CONCURRENCY`），队列上限 32；单进程内运行态缓存 + SQLite 持久化，重启后可从持久化记录继续读取/导出，并对等待人工的 run 通过确定性重建恢复。
+- 单进程、多并发异步任务；任务队列默认并发 2（`CLOUD_MAX_CONCURRENCY`），队列上限 32；匿名会话默认 3 次完整运行 / 24h、模型预算默认 20,000 tokens / 24h（T-29A UX 定稿默认，均可由环境变量覆盖，界面数字读服务端）；单进程内运行态缓存 + SQLite 持久化，重启后可从持久化记录继续读取/导出，并对等待人工的 run 通过确定性重建恢复。
 - 内存态：每个 run 活跃的 `ResearchRuntime` 实例（最多保留最近若干条）；持久态：`runs/events/artifacts/checkpoints/evidence_cards/findings/decisions/llm_calls/usage/rate_limits/retrieval_cache/llm_cache/files`。
 
 ## 3. 模块边界
@@ -220,5 +220,5 @@ Job（并发队列）:
 1. 真实 OpenAlex/Crossref/arXiv 网络检索 E2E（需负责人提供可出网环境并回填检索日期/实际结果）。
 2. 真实 OpenAI 兼容服务 E2E（需负责人提供 `LLM_BASE_URL`、`LLM_MODEL`、`LLM_KEY`，仅放服务器环境）。
 3. 阿里云 ECS 部署、域名/TLS 证书、Nginx/systemd 启用、备份定时任务（需负责人 SSH/域名/DNS/证书，由负责人本人执行；本仓库不代部署）。
-4. `design/cloud-p1/ux.md` 设计走查与视觉对齐（设计角色并行产出）。
+4. `design/cloud-p1/ux.md` 设计走查与视觉对齐：已在 `contracts.md` §9 记录实现落点与两处硬约束差异（Key 只读服务端环境变量、匿名令牌沿用 HttpOnly Cookie）；最终设计走查由设计/负责人确认。
 5. 红队门控复验（T-29B 不合并，等待红队/团队助理评审）。
