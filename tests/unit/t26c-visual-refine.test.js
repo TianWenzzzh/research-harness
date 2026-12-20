@@ -45,9 +45,7 @@ function contrast(a, b) {
 }
 
 test('T-26C/A 320×640 欢迎块二次压缩：≤420 设计参数对齐并保持双入口规格与 ≥421 不变', () => {
-  const shortBlock = mediaBlock('@media (max-width:420px) and (max-height:680px){');
-  assert.match(shortBlock, /\.welcome-boundary\{padding-top:0;padding-bottom:4px\}/, 'T-26D P2-2：短视口边界句仅将 4px 上内边距移至下内边距，消除内部 scrollHeight 溢出');
-  assert.equal(/line-height|font-size/.test(shortBlock), false, '短视口不得改动已锁定的边界句行高/字号（保持 13.2px / 12px）');
+  assert.equal(css.includes('max-height:680px'), false, 'T-27C：边界句 padding 修复已扩大到全部 ≤420，不得保留短视口专用媒体查询');
   const base420 = mediaBlock('@media (max-width:420px){');
   const stream = rule(base420, '.stream-inner');
   assert.ok(stream && /padding-top:4px/.test(stream), '≤420 流顶部内边距需为 4px（§15.11.1）');
@@ -70,7 +68,7 @@ test('T-26C/A 320×640 欢迎块二次压缩：≤420 设计参数对齐并保�
   assert.ok(mechHeading && /line-height:1\.1\b/.test(mechHeading), '机制标题行高需 1.1');
   assert.ok(mech && /line-height:1\.1\b/.test(mech) && /font-size:12px/.test(mech), '机制条目需 12px/1.1');
   const boundary = rule(base420, '.welcome-boundary');
-  assert.ok(boundary && /line-height:1\.1\b/.test(boundary) && /margin-top:0/.test(boundary) && /padding-top:(2|4)px/.test(boundary), '边界句需 12px/1.1、margin-top 0、小 padding-top');
+  assert.ok(boundary && /line-height:1\.1\b/.test(boundary) && /margin-top:0/.test(boundary) && /padding-top:0/.test(boundary) && /padding-bottom:4px/.test(boundary), '边界句需 12px/1.1、margin-top 0、padding 由上方移至下方（T-26D/T-27C）');
   assert.ok(css.includes('padding:12px 16px'), '≥421 基础双入口 12px 16px 保持');
 });
 
