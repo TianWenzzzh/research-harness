@@ -19,8 +19,8 @@ for (let i = 2; i < process.argv.length; i++) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 // T-27D 门控复验：工程 T-27C PR #83 head 0cd8ad8 的 release 常量
-const EXPECT_RELEASE_BYTES = 691985;
-const EXPECT_RELEASE_SHA = 'de26d17fb49793638fad48635c8a2535196d067dca7e51965496c865a582ec65';
+const EXPECT_RELEASE_BYTES = 699675;
+const EXPECT_RELEASE_SHA = '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
@@ -485,9 +485,10 @@ function evaluateAll(chromeRep) {
     const expandOk = !!e && e.opened.open === true && e.opened.bodyH > 40 && e.closed.open === false;
     return colsOk && foldOk && expandOk && g.gate.pageOverflow.doc <= 0 && g.gate.pageOverflow.body <= 0;
   })());
+  // T-28A：≤420 动作/表单按钮 ≥40px；≥421（1440/1024/768/640）保持 32px（.btn.sm min-height:32px）
   C('gateButtonSizesOk', all((v) => { const g = v.states.gate; if (!g?.gate?.actionButtons || !g.form?.start?.buttons) return false; const m = mobile(v);
-    const actOk = g.gate.actionButtons.length === 9 && g.gate.actionButtons.every((b) => m ? (b.height >= 40 && parseFloat(b.minHeight) >= 40) : (Math.abs(b.height - 28) <= 0.6 && b.minHeight === '28px'));
-    const fb = g.form.start.buttons; const formOk = fb.length === 2 && fb.every((b) => m ? (b.height >= 40 && parseFloat(b.minHeight) >= 40) : (Math.abs(b.height - 28) <= 0.6 && b.minHeight === '28px'));
+    const actOk = g.gate.actionButtons.length === 9 && g.gate.actionButtons.every((b) => m ? (b.height >= 40 && parseFloat(b.minHeight) >= 40) : (Math.abs(b.height - 32) <= 0.6 && b.minHeight === '32px'));
+    const fb = g.form.start.buttons; const formOk = fb.length === 2 && fb.every((b) => m ? (b.height >= 40 && parseFloat(b.minHeight) >= 40) : (Math.abs(b.height - 32) <= 0.6 && b.minHeight === '32px'));
     return actOk && formOk; }));
 
   // 3) 对比度 ≥5.0（含禁用主按钮 ≥5.0）、溢出/裁切/字号/重叠/错误
@@ -578,7 +579,7 @@ function buildFindings(checks, details) {
   if (!checks.welcomeOtherViewportsOk) add('F-T26-02', 'P1', '320×720 或 ≥421 首屏标题/双入口/边界句回归（含 320×720 边界句内部 scrollHeight=clientHeight、余量 ≥7px）', ['src/ui/styles.css (welcome 规则)'], '各视口读取标题/双入口/边界句 inStream、scrollTop 与 #welcomeBoundary scrollHeight/clientHeight/余量。', '320×720 边界句 scrollHeight===clientHeight 且余量 ≥7px；320×720 与 1440/1024/768/640 保持完整在 #stream 内、scrollTop=0、不重叠、边界句内部不溢出。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, title: x.title?.inStream, entries: x.entriesInStream, boundary: x.boundary, scrollTop: x.streamScrollTop }))), '保持 ≤420 padding-top:0/padding-bottom:4px 规则与 T-25 规则不回退。', 'T26.welcome-other-viewports');
   if (!checks.welcomeT25EntriesSpecOk) add('F-T26-03', 'P1', 'T-25 双入口规格（padding 4px 12px / gap 8 / min-height 56 / 同宽 / 自然高度）回归', ['src/ui/styles.css (welcome-entries / welcome-entry-btn)'], '各视口读取 #welcomeEntries gap 与双入口 computed padding/min-height/inline-height/clientHeight/scrollHeight/宽度。', 'padding 4px 12px、gap 8px、min-height 56px、同宽、自然高度无裁切；320 宽 ≥260px。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, gap: x.entriesGap, entries: x.entries }))), '恢复 T-25 规格。', 'T26.welcome-t25-spec');
   if (!checks.gateFirstAction320Ok) add('F-T26-04', 'P1', '320 首动作距离超过 1,240px', ['src/ui/styles.css (gate-board 单列 / ≤420)', 'src/ui/app.js:1372-1385'], '320×720/640 闸门测量首个 [data-gate-action="accept"] 相对 #gateCard 顶部距离。', '320 首动作距离 ≤1,240px。', JSON.stringify((details.gate || []).filter((x) => x.id.startsWith('320')).map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '压缩 320 闸门前置信息/摘要或调整列顺序使首动作 ≤1,240px。', 'T26.gate-first-action-320');
-  if (!checks.gateButtonSizesOk) add('F-T26-05', 'P1', '闸门按钮高度偏离 ≤420 40px / 桌面 768 28px', ['src/ui/styles.css (f-actions / f-form-btns)', 'src/ui/app.js:1319-1321'], '各视口读取动作按钮与表单按钮 rect 高度与 min-height。', '≤420 动作/表单按钮 ≥40px；1440/1024/768 保持 28px。', JSON.stringify((details.gate || []).map((x) => ({ id: x.id, actions: x.actionButtons, form: x.formButtons }))), '恢复 T-25 按钮尺寸规则。', 'T26.gate-button-sizes');
+  if (!checks.gateButtonSizesOk) add('F-T26-05', 'P1', '闸门按钮高度偏离 ≤420 40px / ≥421 32px', ['src/ui/styles.css (f-actions / f-form-btns / .btn.sm)', 'src/ui/app.js:1319-1321'], '各视口读取动作按钮与表单按钮 rect 高度与 min-height。', '≤420 动作/表单按钮 ≥40px；1440/1024/768/640 保持 32px（T-28A）。', JSON.stringify((details.gate || []).map((x) => ({ id: x.id, actions: x.actionButtons, form: x.formButtons }))), '恢复 T-28A 按钮尺寸规则（≥421 .btn.sm 32px；≤420 40px）。', 'T26.gate-button-sizes');
   if (!checks.contrast5Ok) add('F-T26-06', 'P1', '关键状态文本对比度低于 5.0:1', ['src/ui/styles.css (颜色变量/状态文案)'], '5 视口扫描初始/长问题/快速画像/宽表/闸门/导出/工作台/全局可见文本对比度（阈值 5.0:1）。', '所有可见文本对比度 ≥5.0:1，0 违规。', JSON.stringify((details.scans || []).map((x) => ({ id: x.id, low: x.scans.filter((s) => s.violationCount > 0).map((s) => ({ min: s.minRatio, text: s.minText, count: s.violationCount, v: s.violations })) }))), '提高低对比文本/背景色至 ≥5.0:1。', 'T26.contrast-5');
   if (!checks.noOverflowClipOk) add('F-T26-07', 'P1', '5 视口存在横向溢出或裁切', ['src/ui/styles.css', 'src/ui/app.js'], '各状态扫描 document/body 横向溢出与 clipScan。', '0 横向溢出、0 裁切。', JSON.stringify((details.scans || []).map((x) => ({ id: x.id, bad: x.scans.filter((s) => s.overflow.doc > 0 || s.overflow.body > 0 || s.clip > 0).map((s) => ({ overflow: s.overflow, clip: s.clip })) }))), '修复溢出/裁切样式。', 'T26.overflow-clip');
   if (!checks.noOverlapOk) add('F-T26-08', 'P1', '关键元素或 Toast 重叠', ['src/ui/styles.css (toast / welcome / gate / modal / tabs)'], '扫描首屏元素、闸门列/动作按钮、弹窗按钮、工作台标签与 Toast 重叠面积。', '关键元素/按钮/标签/Toast 无重叠。', JSON.stringify({ welcome: (details.welcome || []).map((x) => ({ id: x.id, overlaps: x.overlaps })), gate: (details.gate || []).map((x) => ({ id: x.id, toast: x.gateToast, expToast: x.expToast })) }), '调整布局/Toast 位置与间距。', 'T26.overlap');
