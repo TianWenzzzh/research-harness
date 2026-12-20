@@ -1,5 +1,7 @@
 # G3 落地页 / 对外叙事草案（T-10F2 · T-16B 更新）
 
+> **历史记录（已被 T-30A 取代）**：当前 G3 落地页规格与文案见 [g3-landing-spec.md](g3-landing-spec.md)（2026-12-20，含云端增强、真实 E2E 实测数据与边界分级）、静态视觉稿见 [g3-landing-draft.html](g3-landing-draft.html)；配套 [g3-demo-script.md](g3-demo-script.md)、[g3-post-draft.md](g3-post-draft.md)、[g3-screenshot-list.md](g3-screenshot-list.md)。本文保留为 T-16B 历史草案，不再作为对外口径（其中“当前离线不可运行/不接云”为当时状态）。
+
 > 状态：**G3 落地页与对外叙事草案**（2026-12-17，产品设计 T-16B；基线 T-10F2，本次写入 T-15 已落地的运行前路由守卫 / 首屏双入口 / 证据前台化能力）。**未上线、未冻结，不是已实现产品界面，也不构成已通过验证或 G1 Gate 已签核的证据。**
 > 分支：`design/t-16b-g3-landing-t15`（从最新 `main` `aba6928` 切出）。
 > 输入与依据：
