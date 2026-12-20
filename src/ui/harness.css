@@ -657,3 +657,172 @@ body::before{
   .welcome-entry-btn:hover:not(:disabled),.btn:active,.btn.primary:active,.btn.danger:active,.btn.ghost:active,.welcome-entry-btn:active,.route-btn:active{transform:none !important}
   .hp-dialog{animation:none !important}
 }
+
+/* ==========================================================================
+   T-34 wave-3 · command-deck welcome / stage focus / gate dedupe / export / workbench
+   ========================================================================== */
+
+/* ---------- welcome command deck ---------- */
+.welcome{padding-top:24px}
+.welcome .welcome-anchor{position:absolute;top:14px;right:20px;width:66px;height:18px;margin:0;opacity:.45;pointer-events:none}
+.welcome-eyebrow{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:0 0 10px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.10em;text-transform:uppercase;color:#A9B8CD}
+.welcome-eyebrow .we-live{display:inline-flex;align-items:center;gap:6px;color:#8DF2E2}
+.welcome-eyebrow .we-live i{width:6px;height:6px;border-radius:50%;background:#5EEAD4;box-shadow:0 0 0 3px rgba(94,234,212,.14),0 0 10px rgba(94,234,212,.7);flex:none}
+.welcome-eyebrow .we-sep{color:#7F8FA5}
+.welcome-entry-btn{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;
+  align-items:center;column-gap:12px;row-gap:2px;text-align:left;
+}
+.welcome-entry-btn .we-ico{
+  grid-column:1;grid-row:1 / span 2;width:34px;height:34px;border-radius:9px;
+  display:inline-flex;align-items:center;justify-content:center;flex:none;
+  background:rgba(124,179,255,.12);border:1px solid rgba(124,179,255,.28);color:#BFD9FF;
+}
+.welcome-entry-btn:nth-child(2) .we-ico{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.30);color:#D6C8FF}
+.welcome-entry-btn .we-label{grid-column:2;grid-row:1;min-width:0}
+.welcome-entry-btn .we-hint{grid-column:2;grid-row:2;min-width:0}
+.welcome-entry-btn .we-arrow{
+  grid-column:3;grid-row:1 / span 2;font-family:var(--mono);font-size:14px;color:#8FC1FF;
+  opacity:.72;transition:transform .16s ease,opacity .16s ease;
+}
+.welcome-entry-btn:nth-child(2) .we-arrow{color:#C4B5FD}
+.welcome-entry-btn:hover:not(:disabled) .we-arrow{transform:translateX(3px);opacity:1}
+.welcome-example{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;line-height:1.5;margin-bottom:14px}
+.welcome-example::before{
+  content:"示例问题";flex:none;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.06em;
+  color:#BFD9FF;background:rgba(124,179,255,.12);border:1px solid rgba(124,179,255,.26);
+  border-radius:5px;padding:2px 6px;margin-top:1px;white-space:nowrap;
+}
+@media (min-width:1200px){
+  .welcome-mechs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .welcome-mech{
+    flex-direction:column;align-items:flex-start;gap:8px;padding:11px 12px;
+    border:1px solid rgba(255,255,255,.08);border-radius:11px;background:rgba(255,255,255,.028);
+    font-size:12.5px;line-height:1.55;
+  }
+  .welcome-mech .mech-idx{
+    width:22px;height:22px;border-radius:7px;
+    background:linear-gradient(135deg,rgba(59,130,246,.35),rgba(103,232,249,.15));
+    border:1px solid rgba(124,179,255,.30);color:#BFD9FF;font-size:10.5px;
+  }
+}
+
+/* ---------- stage rail focus readout ---------- */
+.progress-head{gap:10px}
+.progress-head .pt,.progress-head .ps{flex:none}
+.stage-now{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:1 1 auto;min-width:0;
+  font-family:var(--mono);font-size:10.5px;color:#B3BFD1;white-space:nowrap;overflow:hidden;
+}
+.stage-now .sn-dot{width:6px;height:6px;border-radius:50%;background:#5B6A7E;flex:none}
+.stage-now .sn-dot.active{background:#67E8F9;box-shadow:0 0 8px rgba(103,232,249,.6)}
+.stage-now .sn-dot.waiting{background:#F6C177;box-shadow:0 0 8px rgba(246,193,119,.55)}
+.stage-now .sn-dot.ready,.stage-now .sn-dot.done{background:#4ADE80;box-shadow:0 0 8px rgba(74,222,128,.5)}
+.stage-now .sn-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.stage{border-radius:9px;padding:4px 6px 5px;transition:background .16s ease}
+.stage:hover{background:rgba(255,255,255,.045)}
+.stage.active{background:rgba(103,232,249,.07);box-shadow:inset 0 0 0 1px rgba(103,232,249,.18)}
+.stage.waiting{background:rgba(246,193,119,.08);box-shadow:inset 0 0 0 1px rgba(246,193,119,.20)}
+.stage.ready{background:rgba(94,234,212,.07);box-shadow:inset 0 0 0 1px rgba(94,234,212,.20)}
+
+/* ---------- gate: dedupe fixed bar + summary queue ---------- */
+.gate-fixed-bar{padding:7px 10px;gap:10px;transition:opacity .16s ease,transform .16s ease}
+.gate-fixed-bar .gfb-text{font-size:12.5px}
+.gate-fixed-bar .gfb-btn{padding:6px 11px;font-size:12.5px;min-height:30px;border-radius:8px}
+.gate-fixed-bar.gfb-away{opacity:0;transform:translateY(-4px);visibility:hidden;pointer-events:none}
+@media (min-width:421px){
+  .blocker-summary{
+    background:rgba(13,19,28,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid rgba(255,138,138,.20);border-left:3px solid var(--danger);border-radius:12px;
+    box-shadow:0 14px 34px rgba(0,0,0,.34);
+  }
+  .blocker-summary .bs-head{padding:8px 12px 6px}
+  .blocker-summary .bs-list{padding:2px 8px 8px;gap:2px}
+  .blocker-summary .bs-item{border-radius:8px;padding:6px 8px;transition:background .14s ease}
+  .blocker-summary .bs-cat{background:rgba(255,138,138,.10);color:#FFC7C7;border:1px solid rgba(255,138,138,.22)}
+}
+
+/* ---------- export modal ---------- */
+@media (min-width:768px){
+  #exportModal .modal{width:min(720px,100%)}
+  .manifest{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+}
+#exportModal .modal-sub{margin-bottom:10px}
+#exportModal .preview-toggle-row{display:flex;justify-content:flex-end}
+#exportModal .preview-box{max-height:240px}
+.export-review{
+  background:linear-gradient(180deg,rgba(124,179,255,.10),rgba(124,179,255,.04));
+  border:1px solid rgba(124,179,255,.22);border-radius:12px;padding:11px 12px;margin-bottom:10px;
+}
+.er-title{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#9FB0C6;margin-bottom:8px}
+.er-list{display:flex;flex-wrap:wrap;gap:6px}
+.er-list li{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:7px;
+  background:rgba(9,13,19,.55);border:1px solid rgba(255,255,255,.09);
+  color:#C9D6E8;font-size:11.5px;line-height:1.45;overflow-wrap:anywhere;
+}
+.manifest li{
+  position:relative;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:6px;
+  padding:11px 12px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(24,33,48,.86),rgba(15,21,31,.94));
+  border:1px solid rgba(255,255,255,.09);transition:border-color .15s ease,background .15s ease;
+}
+.manifest li:hover{border-color:rgba(124,179,255,.35)}
+.manifest .m-name{font-family:var(--mono);font-size:11.5px;color:#E9EFF8;letter-spacing:-.01em}
+.manifest .m-desc{flex:1 1 auto;color:#9FB0C6;font-size:11.5px;line-height:1.5}
+.manifest li::before{
+  content:"MD";font-family:var(--mono);font-size:9px;font-weight:800;letter-spacing:.08em;
+  color:#A9CBFF;background:rgba(124,179,255,.12);border:1px solid rgba(124,179,255,.28);
+  border-radius:4px;padding:1px 5px;line-height:1.4;
+}
+.manifest li:nth-child(2)::before{content:"JSON";color:#D6C8FF;background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.30)}
+.manifest li:nth-child(3)::before{content:"JSONL";color:#8DF2E2;background:rgba(94,234,212,.10);border-color:rgba(94,234,212,.28)}
+.manifest li .tag{align-self:flex-start;margin-top:auto}
+#exportModal .modal-foot{margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.08)}
+
+/* ---------- workbench details ---------- */
+.ev-matrix thead th{position:sticky;top:0;z-index:2;box-shadow:inset 0 -1px 0 rgba(255,255,255,.09)}
+.ev-matrix tbody tr:nth-child(even) td,.ev-matrix tbody tr:nth-child(even) th{background:rgba(255,255,255,.018)}
+.ev-matrix tbody tr:hover td,.ev-matrix tbody tr:hover th{background:rgba(124,179,255,.06)}
+.wb-tab{border-radius:8px 8px 0 0;transition:color .14s ease,background .14s ease}
+.wb-tab:hover{background:rgba(255,255,255,.04)}
+.wb-tab[aria-selected="true"]{background:linear-gradient(180deg,rgba(124,179,255,.12),rgba(124,179,255,.02))}
+.wb-empty{border-style:dashed;background:rgba(255,255,255,.018)}
+.artifact-row[aria-pressed="true"]{box-shadow:inset 2px 0 0 #7CB3FF}
+
+/* ---------- touch targets (coarse pointers only) ---------- */
+@media (pointer:coarse){
+  .btn,.icon-btn,.wb-toggle,.harness-cmd-btn,.wb-tab,.wb-close,.side-close,.modal-close,.bs-item,.bs-toggle{min-height:44px}
+  .icon-btn,.wb-close,.side-close,.modal-close{min-width:44px}
+  .link-btn.aux-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}
+}
+
+/* ---------- compact (≤420) ---------- */
+@media (max-width:420px){
+  #exportModal{padding:8px}
+  #exportModal .modal{margin-top:0;max-height:calc(100vh - 16px);padding:12px}
+  .manifest li{padding:9px 10px}
+  .progress-head .pt{display:none}
+  .progress-head .stage-now{justify-content:flex-start;font-size:10.5px}
+  .welcome{padding-top:14px}
+  .welcome .welcome-anchor{top:10px;right:12px;width:52px;height:14px}
+  .welcome-eyebrow{margin-bottom:6px;font-size:9px;gap:5px}
+  .welcome-entry-btn{column-gap:9px;row-gap:1px;padding:6px 10px}
+  .welcome-entry-btn .we-ico{width:28px;height:28px;border-radius:8px}
+  .welcome-entry-btn .we-arrow{font-size:12px}
+  .welcome-example{margin-bottom:6px;padding:6px 8px;font-size:11px}
+  .welcome-example::before{font-size:9px;padding:1px 5px}
+  .stage{padding:3px 4px 4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .stage,.wb-tab,.blocker-summary .bs-item,.gate-fixed-bar,.manifest li,.welcome-entry-btn .we-arrow{transition:none !important}
+  .gate-fixed-bar.gfb-away{transform:none !important}
+  .welcome-entry-btn:hover:not(:disabled) .we-arrow{transform:none !important}
+}
+
+/* ---------- T-34 follow-up: 320 modal toast placement + stage readout priority ---------- */
+@media (max-width:420px){
+  #exportModal:not([hidden]) ~ .toast{top:auto;bottom:10px;transform:translate(-50%,8px)}
+  #exportModal:not([hidden]) ~ .toast.show{transform:translate(-50%,0)}
+  .progress-head .ps{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px}
+}

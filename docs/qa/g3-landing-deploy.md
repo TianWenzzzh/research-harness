@@ -194,3 +194,10 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 云端暗色主题：`release/study-agent-cloud.html`（**162,885 B / `0c81a91e…c894`**）→ `/opt/study-agent/release/study-agent-cloud.html`，重启 `study-agent-cloud`；云端 UI smoke 42/42、Node 测试通过。
 - 线上验收（2026-12-20）：`/` 36,360 B / `1a5f337d…3db7`；`/harness` 与 `/study-agent-harness.html` 752,107 B / `c0258be8…21b5`；`/study-agent.html` 699,675 B / `39c4d3fc…13ba`；`/cloud` 162,885 B / `0c81a91e…c894`；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404；Caddy 已备份（`/opt/caddy/Caddyfile.bak-before-t31-*`）。
 - 说明：legacy `release/study-agent.html` 保持逐字节不变以维持既有 386 项红队/291 项 Node 回归；比赛离线附件建议使用新 `release/study-agent-harness.html`（0 外部请求、双击可用）。
+
+## 9. T-33/T-34 Harness wave-2/wave-3 部署（2026-12-21，负责人授权）
+
+- wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
+- wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
+- 新指纹（部署后以 curl 实测为准）：落地页 `site/index.html` **38,411 B / `6e69b025…dab5`**；Harness `release/study-agent-harness.html` **768,896 B / `51e0312c…bce9`**；云端 `release/study-agent-cloud.html` **168,342 B / `03a9888d…91e5`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变。
+- 线上验收（2026-12-21）：`/` 38,411 B；`/harness` 与 `/study-agent-harness.html` 768,896 B；`/study-agent.html` 699,675 B；`/cloud` 168,342 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。

@@ -285,7 +285,8 @@ async function decideAllAcceptOrOverride(mode) {
 }
 
 async function main() {
-  const chromeBin = existsSync('/opt/google/chrome/chrome') ? '/opt/google/chrome/chrome' : (existsSync('/usr/bin/google-chrome-stable') ? '/usr/bin/google-chrome-stable' : '/usr/bin/chromium');
+  const chromeCands = [process.env.CHROME_BIN, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium'].filter(Boolean);
+  const chromeBin = chromeCands.find((p) => existsSync(p)) || '/usr/bin/chromium';
   const profileDir = mkdtempSync(join(tmpdir(), 'rh-cloud-ui-prof-'));
   mkdirSync(profileDir, { recursive: true });
   const chrome = spawn(chromeBin, ['--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--window-size=1440,900', '--remote-debugging-port=0', `--user-data-dir=${profileDir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
