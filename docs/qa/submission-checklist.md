@@ -14,15 +14,15 @@
 | A1 | 帖子类别/标签/标题正确 | 官方类别：TRAE AI 全国大学生创造力大赛 · 学习科研赛道（`docs/00-brief.md:5`）；`design/g3-post-draft.md` §1 提供 3 个标题候选（推荐 1，负责人定稿）；帖子标签/平台类别字段未在仓库写死 | 材料已验证（design `c9107b0`）；**最终标题/标签/类别选择待负责人提供** | 待负责人确认 |
 | A2 | 个人参赛 | `docs/00-brief.md:5`、`docs/team-work-spec.md:10` 均记录「个人参赛」；报名账号/身份信息仅负责人持有 | 文档口径已验证；报名身份 **待负责人提供** | 待负责人确认 |
 | A3 | 正文四要素：产品简介 / 体验地址 / 演示视频 / TRAE 实践过程 | `design/g3-post-draft.md`：§2.1 产品简介、§2.2 体验地址（离线/云端/GitHub）、§2.3 演示视频（占位：待负责人录制上传）、§2.8 TRAE 实践过程；`design/g3-landing-spec.md` 与 `site/index.html` 同源 | 四要素结构已验证（design `c9107b0`）；**视频链接占位与最终正文定稿待负责人** | 待负责人确认 |
-| A4 | 公开体验链接（无痕 + 手机网络可访问） | 部署后 curl（2026-12-20，见 `docs/qa/g3-landing-deploy.md` §7/§8）：`https://study.47.114.38.125.sslip.io/` → **200** `text/html; charset=utf-8` 39,089 B `ba7f1b32…0e65`（暗色 G3 落地页）；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` → **200** 787,708 B `95fa3c73…4794`（同一暗色 Harness 离线工作台）；`/cloud` → **200** 169,571 B `8f3eb01c…d2f3`（暗色云端增强）；`/api/healthz` → 200；`/server/app.js` → 404；GitHub → 200 | 匿名自动可达已验证（根路径为暗色落地页，主 CTA 指向 `/harness`；`/study-agent.html` 已统一为同一 Harness 文件，legacy 699,675 B 仅保留仓库兼容附件）；**无痕浏览器 + 手机网络人工验收未运行（待负责人提供记录）**；`sslip.io` 为临时域名 | 待负责人确认（需无痕+手机网络截图/记录） |
-| A5 | 离线 HTML 附件（双击可用、0 外部请求） | 主附件 `release/study-agent-harness.html`：**787,708 B / `95fa3c73…4794`**（暗色 Harness 主题，复用同一运行时/app.js；98/98 新 Chrome 自检、build-harness 单测通过）；兼容附件 `release/study-agent.html`：**699,675 B / `39c4d3fc…13ba`**（legacy 回归 g1 386/386 等全绿；仅仓库回归/兼容附件，不对外提供主入口）；均 0 外链/0 console 错误 | 文件与自动验收已验证；**平台附件上传/大小限制与下载后双击实测待负责人提供** | 待负责人确认 |
+| A4 | 公开体验链接（无痕 + 手机网络可访问） | 部署后 curl（2026-12-20，见 `docs/qa/g3-landing-deploy.md` §7/§8）：`https://study.47.114.38.125.sslip.io/` → **200** `text/html; charset=utf-8` 39,089 B `60bc2815…eba8`（暗色 G3 落地页）；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` → **200** 788,086 B `b1431651…6c87`（同一暗色 Harness 离线工作台）；`/cloud` → **200** 169,571 B `8f3eb01c…d2f3`（暗色云端增强）；`/api/healthz` → 200；`/server/app.js` → 404；GitHub → 200 | 匿名自动可达已验证（根路径为暗色落地页，主 CTA 指向 `/harness`；`/study-agent.html` 已统一为同一 Harness 文件，legacy 699,675 B 仅保留仓库兼容附件）；**无痕浏览器 + 手机网络人工验收未运行（待负责人提供记录）**；`sslip.io` 为临时域名 | 待负责人确认（需无痕+手机网络截图/记录） |
+| A5 | 离线 HTML 附件（双击可用、0 外部请求） | 主附件 `release/study-agent-harness.html`：**788,086 B / `b1431651…6c87`**（暗色 Harness 主题，复用同一运行时/app.js；98/98 新 Chrome 自检、build-harness 单测通过）；兼容附件 `release/study-agent.html`：**699,675 B / `39c4d3fc…13ba`**（legacy 回归 g1 386/386 等全绿；仅仓库回归/兼容附件，不对外提供主入口）；均 0 外链/0 console 错误 | 文件与自动验收已验证；**平台附件上传/大小限制与下载后双击实测待负责人提供** | 待负责人确认 |
 | A6 | 视频 1–5 分钟 | `design/g3-demo-script.md`（design `c9107b0`）：3 分钟分镜/旁白/字幕规范/脱敏与禁用表述，明确 **3:00（1–5 分钟要求内）**；帖文与落地页视频为占位（待负责人录制/上传） | 脚本已验证；**实际视频文件/链接、实际录制时长（秒）与上传待负责人提供**（不估算） | 待负责人确认 |
 | A7 | 关键开发过程截图 ≥3 张 | `design/g3-screenshot-list.md`（design `c9107b0`）：8 张已有真实截图（负责人提供，01/08 已知前缀、02–07 文件名以负责人实际为准）+ D-01–D-03 开发过程截图 ≥3 张（待负责人提供）；规则明确截图放 `private/` 或负责人提交材料，不引用 `d:/` 本机路径、不把 `d:/` 当网页资产；`site/index.html` 无 `<img>` | 清单规则已验证；**实际截图文件/文件名/脱敏确认待负责人提供**（仓库不存图片原件） | 待负责人确认 |
 | A8 | 完整 Session ID ≥3 个 | `design/g3-post-draft.md` §2.9 仅 3 处 `[待负责人提供：完整 Session ID #1/#2/#3]` 占位；`site/index.html` 仅显示“完整 Session ID（≥3）：待负责人提供（落地页不公开 Session ID）”；公开仓库不含具体 Session ID | 占位合规已验证；**完整 ID 原件与数量 ≥3 待负责人提供**（不写入公开仓库） | 待负责人确认 |
-| A9 | 对外数字/引语/样本全部可溯源 | 真实部署记录（`docs/qa/cloud-p1-acceptance.md` §9，2026-12-20 负责人授权部署）：真实外网检索 **6 张证据卡**、**3 条 blocker**；真实 DeepSeek Flash LLM：`suggestedClaims=6`、`reviewNotes=6`、`rejected=0`、`citations.unknown=0`、latency **13,055ms**、prompt **1,486** / completion **1,497** tokens、`research-dossier.md` **47,344 字符**（含「模型建议（非证据）」）；真实检索无 LLM 记录 **47,105 字符** 与真实 LLM **47,344 字符**在 `site/index.html` 与 `design/g3-post-draft.md` 分别标注；离线 legacy **699,675 B** / Harness 主题 **787,708 B** / 云端 **169,571 B**；本地 fixture 三问数据（`10.1234/smoke.*`）未冒充真实检索；用户反馈：1 位用户自由反馈（非结构化，`docs/01-rubric-map.md`） | 数字/来源已与 `docs/qa/cloud-p1-acceptance.md` 对齐并由 `t30a-materials.mjs --strict` 校验；**新增引语/样本/数字须负责人提供原件** | 待负责人确认 |
+| A9 | 对外数字/引语/样本全部可溯源 | 真实部署记录（`docs/qa/cloud-p1-acceptance.md` §9，2026-12-20 负责人授权部署）：真实外网检索 **6 张证据卡**、**3 条 blocker**；真实 DeepSeek Flash LLM：`suggestedClaims=6`、`reviewNotes=6`、`rejected=0`、`citations.unknown=0`、latency **13,055ms**、prompt **1,486** / completion **1,497** tokens、`research-dossier.md` **47,344 字符**（含「模型建议（非证据）」）；真实检索无 LLM 记录 **47,105 字符** 与真实 LLM **47,344 字符**在 `site/index.html` 与 `design/g3-post-draft.md` 分别标注；离线 legacy **699,675 B** / Harness 主题 **788,086 B** / 云端 **169,571 B**；本地 fixture 三问数据（`10.1234/smoke.*`）未冒充真实检索；用户反馈：1 位用户自由反馈（非结构化，`docs/01-rubric-map.md`） | 数字/来源已与 `docs/qa/cloud-p1-acceptance.md` 对齐并由 `t30a-materials.mjs --strict` 校验；**新增引语/样本/数字须负责人提供原件** | 待负责人确认 |
 | A10 | 真人测试如实（未做写 0，不估算） | `docs/01-rubric-map.md`：1 位用户自由反馈（非结构化）；结构化 **5 秒 / 60 秒 / T0–T1 记录 = 0 / 0**；`design/g3-post-draft.md`、`design/g3-demo-script.md` 均写明「未做真人测试/读屏器人工走查」；第二轮真人测试以 `docs/research/` 实际记录为准 | 当前结构化 0/0 与边界已记录；**第二轮真人测试结果待负责人/研究记录提供**，不得估算或编造 | 待负责人确认 |
 | A11 | 隐私扫描通过 | 合并树实测（2026-12-21）：`node scripts/privacy_scan.mjs` / `node scripts/check.mjs` → **0 命中**（文件数见 §E 与日志）；`t30a-materials.mjs` 无密钥/凭据/具体 Session ID 检查通过；公开仓库无 `private/`、密钥、真实姓名/手机号/学号；部署 Key 仅 `/etc/study-agent/cloud.env`（600）不入仓库 | 自动扫描已验证；**发布前截图/视频/帖文/Session 清单的人工隐私复核待负责人确认** | 待负责人确认 |
-| A12 | 链接失效风险 / 离线备份 | 风险：当前为 `study.47.114.38.125.sslip.io` 临时域名 + 单台 ECS，域名/证书/IP/实例变更会导致公开链接失效（`docs/qa/g3-landing-deploy.md` 记录部署/回滚）；离线备份：`release/study-agent-harness.html`（787,708 B / `95fa3c73…4794`）+ `release/study-agent.html`（699,675 B / `39c4d3fc…13ba`）+ 云端单文件（169,571 B / `8f3eb01c…d2f3`）+ 视频/截图/Session 原件由负责人本地/网盘备份；建议随帖附离线 HTML 与视频备份 | 备份文件哈希已验证；**负责人备份位置/可恢复性与平台附件上传待负责人提供** | 待负责人确认 |
+| A12 | 链接失效风险 / 离线备份 | 风险：当前为 `study.47.114.38.125.sslip.io` 临时域名 + 单台 ECS，域名/证书/IP/实例变更会导致公开链接失效（`docs/qa/g3-landing-deploy.md` 记录部署/回滚）；离线备份：`release/study-agent-harness.html`（788,086 B / `b1431651…6c87`）+ `release/study-agent.html`（699,675 B / `39c4d3fc…13ba`）+ 云端单文件（169,571 B / `8f3eb01c…d2f3`）+ 视频/截图/Session 原件由负责人本地/网盘备份；建议随帖附离线 HTML 与视频备份 | 备份文件哈希已验证；**负责人备份位置/可恢复性与平台附件上传待负责人提供** | 待负责人确认 |
 | A13 | 提交/发帖账号由负责人本人操作 | 全员红线：不提交比赛、不发帖、不公开部署、不代负责人操作账号（`docs/team-work-spec.md` 红线 1）；`design/g3-post-draft.md` 标注草稿未发布、上传/填写 Session ID 只由负责人本人执行 | 流程口径已验证；**提交账号与最终点击由负责人本人执行** | 待负责人确认 |
 | A14 | 发布前再次核对官方最新细则 | `docs/01-rubric-map.md:3` 注明「发布前需再次核对官方文档」；当前依据为 2026-12-16 rev 792 | **待负责人提供**（官方最新版本核对记录） | 待负责人确认 |
 
@@ -70,9 +70,9 @@ EXIT:0  checksPassed 21/22  failedChecks ["site-link-count-zero"]  openP0=0 open
   占位符仅「待负责人」的视频与 Session ID；截图清单不把 d:/ 当网页资产；47,105（无 LLM 真实检索）与 47,344（真实 LLM）分别标注；
   指标 6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、169,571 B 与 acceptance 一致。
   links（curl 2026-12-21）：
-    https://study.47.114.38.125.sslip.io/                 200 text/html 39,089 B sha256 ba7f1b32…0e65（暗色 G3 落地页）
-    https://study.47.114.38.125.sslip.io/harness          200 text/html 787,708 B sha256 95fa3c73…4794（暗色 Harness 离线工作台）
-    https://study.47.114.38.125.sslip.io/study-agent.html 200 text/html 787,708 B sha256 95fa3c73…4794（与 /harness 同一 Harness 文件；legacy 699,675 B 39c4d3fc…13ba 仅仓库兼容附件）
+    https://study.47.114.38.125.sslip.io/                 200 text/html 39,089 B sha256 60bc2815…eba8（暗色 G3 落地页）
+    https://study.47.114.38.125.sslip.io/harness          200 text/html 788,086 B sha256 b1431651…6c87（暗色 Harness 离线工作台）
+    https://study.47.114.38.125.sslip.io/study-agent.html 200 text/html 788,086 B sha256 b1431651…6c87（与 /harness 同一 Harness 文件；legacy 699,675 B 39c4d3fc…13ba 仅仓库兼容附件）
     https://study.47.114.38.125.sslip.io/cloud            200 text/html 169,571 B sha256 8f3eb01c…d2f3（暗色云端增强）
     https://github.com/TianWenzzzh/research-harness        200 text/html（final 同 URL）
   P2：site/index.html <link> 数量 1（仅 <link rel="icon" href="data:,">；无网络请求，非阻断；若严格零 link 可移除该标签）
@@ -87,9 +87,9 @@ $ node scripts/check.mjs / privacy_scan  0 命中（合并树 + 红队 3 文件 
 $ node scripts/build.mjs / build_cloud.mjs
   离线 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（不变）
   云端 169,571 B / 8f3eb01c370c04e4233f3f5ffa52a8cf1da72c5d783451d5d92cb79bee58d2f3（暗色主题重建）
-  Harness 787,708 B / 95fa3c73024215aaa192a675b0ceeaae48f7fc2e29c497d5463b9e8837f44794（暗色 Harness 离线单文件；线上 /harness 与 /study-agent.html 同一文件）
+  Harness 788,086 B / b1431651fd032db41239414e6335f5b5f303c52611aeef371e5acf0d471f6c87（暗色 Harness 离线单文件；线上 /harness 与 /study-agent.html 同一文件）
   legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（仓库回归/兼容附件，不对外）
-  落地页 39,089 B / ba7f1b326aecfd016b7ef880290cb3600611e8ef78f79febb3928c3a6f690e65
+  落地页 39,089 B / 60bc281579d5f478a6788f3a4bbc108d71c3dac350d488a4de7a5855fc8beba8
 ```
 
 **最终结论：不存在阻断合并的发现**（P0=0、P1=0；仅 1 项非阻断 P2：`site/index.html` 含 1 个 `data:` favicon `<link>`，不产生外部请求；若要求字面 `link=0` 可移除该标签）。发布前仍需负责人完成 §B 的 P-01–P-14（尤其无痕+手机网络验收、视频/截图/Session 原件、人工隐私复核、官方细则复核）。

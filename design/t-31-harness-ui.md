@@ -31,8 +31,8 @@
 
 ## 4. 线上部署（2026-12-20）
 
-- 落地页：`https://study.47.114.38.125.sslip.io/` → T-65 后 39,089 B / `ba7f1b32…0e65`（T-31 时为 36,360 B）。
-- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`、`/study-agent.html`）→ T-65 wave-23 后 787,708 B / `95fa3c73…4794`（T-31 时为 752,107 B）。
+- 落地页：`https://study.47.114.38.125.sslip.io/` → T-66 后 39,089 B / `60bc2815…eba8`（T-31 时为 36,360 B）。
+- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`、`/study-agent.html`）→ T-66 wave-24 后 788,086 B / `b1431651…6c87`（T-31 时为 752,107 B）。
 - 经典离线版：`https://study.47.114.38.125.sslip.io/study-agent.html` → T-36 起统一为 Harness（T-40 后 774,916 B / `b020b50c…7e5d`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 仅保留仓库作回归/兼容附件。
 - 云端增强：`https://study.47.114.38.125.sslip.io/cloud` → T-41 wave-9 后 169,571 B / `8f3eb01c…d2f3`（T-31 时为 162,885 B）；`llmConfigured=true`（DeepSeek `deepseek-flash`）。
 - Caddy 备份：`/opt/caddy/Caddyfile.bak-before-t31-*`；`/opt/caddy/config/study-agent/.backup/`。
