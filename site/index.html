@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Study Agent 科研协作 Harness：证据门控、审稿对抗与人工闸门，离线单文件与云端增强双轨运行。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
+<title>Study Agent · 科研协作 Harness（离线 + 云端双轨）</title>
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f9fafb;
+    --surface-3: #f2f4f7;
+    --border: #e3e7ed;
+    --border-strong: #cfd5df;
+    --text: #101828;
+    --text-2: #475467;
+    --muted: #5d6675;
+    --brand-ink: #0f172a;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #eff6ff;
+    --primary-line: #bcd0f7;
+    --ok: #067647;
+    --ok-bg: #ecfdf3;
+    --ok-line: #a6e3c2;
+    --warn: #b54708;
+    --warn-bg: #fffaeb;
+    --warn-line: #f3d08a;
+    --danger: #b42318;
+    --danger-bg: #fef3f2;
+    --danger-line: #f2b8b5;
+    --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.06);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); scroll-padding-top: 86px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: anywhere;
+  }
+  h1, h2, h3, h4, p, ul, ol, figure, blockquote, dl, dd { margin: 0; }
+  ul, ol { padding: 0; list-style: none; }
+  a { color: inherit; }
+  code {
+    font-family: var(--mono);
+    font-size: 0.92em;
+    background: var(--surface-3);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 4px;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+  svg { display: block; }
+  .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    z-index: 100;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--primary);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .skip:focus { left: 12px; top: 12px; }
+  a:focus-visible, .btn:focus-visible, summary:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    flex-wrap: wrap;
+    padding-top: 11px;
+    padding-bottom: 11px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    text-decoration: none;
+  }
+  .brand-mark { width: 26px; height: 26px; color: var(--brand-ink); flex: none; }
+  .brand-mark svg { width: 100%; height: 100%; }
+  .brand-text { display: flex; flex-direction: column; min-width: 0; }
+  .brand-row { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .brand-name { font-size: 14px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
+  .brand-badge {
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--text-2);
+    border: 1px solid currentColor;
+    border-radius: 2px;
+    padding: 2px 3px;
+    flex: none;
+  }
+  .brand-sub { font-size: 10px; color: var(--muted); line-height: 1.35; margin-top: 1px; letter-spacing: 0.02em; }
+  .nav { display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; min-width: 0; }
+  .nav a {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text-2);
+    text-decoration: none;
+    padding: 5px 2px;
+    border-radius: 4px;
+    transition: color 0.12s ease;
+  }
+  .nav a:hover { color: var(--text); }
+  .nav a.nav-github { color: var(--primary); font-weight: 600; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 42px;
+    padding: 9px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-decoration: none;
+    box-shadow: var(--shadow-xs);
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .btn:hover { background: var(--surface-3); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+  .btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+  .btn.secondary { background: var(--surface); border-color: var(--primary-line); color: var(--primary); }
+  .btn.secondary:hover { background: var(--primary-soft); }
+  .btn.ghost { background: transparent; border-color: var(--border); color: var(--text-2); box-shadow: none; }
+  .btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+
+  .hero { padding: 46px 0 34px; }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 34px;
+    align-items: start;
+  }
+  .hero-copy { min-width: 0; }
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-bottom: 14px;
+  }
+  .eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); flex: none; }
+  .hero h1 {
+    font-size: clamp(30px, 4.3vw, 46px);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 14px;
+  }
+  .hero h1 .hl { color: var(--primary); }
+  .lead { font-size: 15.5px; line-height: 1.72; color: var(--text-2); max-width: 640px; margin-bottom: 18px; }
+  .cta-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .micro { font-size: 12px; line-height: 1.55; color: var(--muted); margin-bottom: 16px; }
+  .hero-note {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-2);
+    max-width: 660px;
+  }
+  .hero-note strong { color: var(--text); }
+
+  .hero-side { display: grid; gap: 10px; min-width: 0; }
+  .path-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--primary);
+    border-radius: 12px;
+    padding: 15px 16px;
+    box-shadow: var(--shadow-sm);
+    min-width: 0;
+  }
+  .path-card.cloud { border-top-color: var(--warn); }
+  .card-kicker { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--primary); margin-bottom: 5px; }
+  .path-card.cloud .card-kicker { color: var(--warn); }
+  .path-card h2 { font-size: 18px; line-height: 1.3; margin-bottom: 5px; }
+  .path-card p { font-size: 12.5px; line-height: 1.65; color: var(--text-2); }
+  .card-meta { margin-top: 7px; font-size: 12px; color: var(--muted); }
+
+  .status-strip { background: var(--warn-bg); border-top: 1px solid var(--warn-line); border-bottom: 1px solid var(--warn-line); }
+  .status-strip .wrap { padding-top: 10px; padding-bottom: 10px; }
+  .status-strip p { font-size: 12.5px; line-height: 1.65; color: var(--text-2); }
+  .status-strip strong { color: var(--warn); }
+
+  .section { padding: 54px 0; }
+  .section-alt { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+  .section-head { max-width: 800px; margin-bottom: 24px; }
+  .section-head .kicker { font-family: var(--mono); font-size: 12px; font-weight: 700; color: var(--primary); letter-spacing: 0.03em; margin-bottom: 7px; }
+  .section-head h2 { font-size: clamp(23px, 2.7vw, 31px); line-height: 1.28; letter-spacing: -0.02em; margin-bottom: 9px; }
+  .section-lead { font-size: 14px; line-height: 1.72; color: var(--text-2); }
+
+  .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: var(--shadow-xs);
+    min-width: 0;
+  }
+  .card h3 { font-size: 15px; font-weight: 700; line-height: 1.4; margin-bottom: 7px; }
+  .card p { font-size: 13px; line-height: 1.7; color: var(--text-2); }
+  .card-note { font-size: 12px; line-height: 1.65; color: var(--muted); margin-top: 9px; }
+  .highlight-card { border-top: 3px solid var(--primary); }
+  .highlight-card:nth-child(2) { border-top-color: var(--danger); }
+  .highlight-card:nth-child(3) { border-top-color: var(--ok); }
+  .card-idx { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+  .highlight-card:nth-child(2) .card-idx { color: var(--danger); }
+  .highlight-card:nth-child(3) .card-idx { color: var(--ok); }
+  .check-list { display: grid; gap: 5px; margin-top: 10px; }
+  .check-list li, .boundary-list li {
+    position: relative;
+    padding-left: 16px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+  .check-list li::before, .boundary-list li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--primary);
+  }
+  .card-warn .boundary-list li::before { background: var(--warn); }
+  .card-warn { border-left: 3px solid var(--warn); }
+
+  .data-raw {
+    border: 1px solid var(--primary-line);
+    background: var(--primary-soft);
+    border-radius: 10px;
+    padding: 11px 13px;
+    margin-bottom: 12px;
+  }
+  .raw-kicker { font-size: 11.5px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+  .raw-facts { font-family: var(--mono); font-size: 12px; line-height: 1.7; color: var(--text); }
+  .question-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-bottom: 14px;
+  }
+  .question-card blockquote {
+    font-size: 15px;
+    line-height: 1.55;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .question-meta { font-size: 12.5px; line-height: 1.7; color: var(--text-2); margin-top: 5px; }
+  .grid-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .stat-card {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 13px;
+    min-width: 0;
+  }
+  .stat-value { display: block; font-size: 19px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; color: var(--text); margin-bottom: 3px; overflow-wrap: anywhere; }
+  .stat-label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .stat-note { font-size: 12px; line-height: 1.6; color: var(--muted); }
+  .fingerprint-details { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 10px 12px; }
+  .fingerprint-details summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--text-2); }
+  .kv { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 5px 10px; margin-top: 8px; font-size: 12px; line-height: 1.65; }
+  .kv dt { color: var(--muted); font-weight: 600; }
+  .kv dd { color: var(--text-2); min-width: 0; }
+
+  .boundary-list { display: grid; gap: 6px; }
+  .validation-panel {
+    margin-top: 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+  }
+  .validation-panel h3 { font-size: 15px; margin-bottom: 10px; }
+  .level-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .level { border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; background: var(--surface-2); min-width: 0; }
+  .level.ok { border-color: var(--ok-line); background: var(--ok-bg); }
+  .level.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+  .level-tag { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 3px; }
+  .level.ok .level-tag { color: var(--ok); }
+  .level.warn .level-tag { color: var(--warn); }
+  .level h4 { font-size: 15px; line-height: 1.3; margin-bottom: 4px; color: var(--text); }
+  .level p { font-size: 12px; line-height: 1.6; color: var(--text-2); }
+
+  .privacy-note {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--primary);
+    border-radius: 10px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--text-2);
+  }
+  .video-card { border-style: dashed; border-color: var(--border-strong); background: var(--surface-2); }
+  .video-frame {
+    margin-top: 10px;
+    min-height: 110px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .material-list { display: grid; gap: 8px; }
+  .material-list li {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .material-list a { color: var(--primary); font-weight: 600; }
+  .material-list span { display: block; color: var(--muted); font-size: 12px; }
+
+  .site-footer { background: var(--surface-2); border-top: 1px solid var(--border); padding: 24px 0 30px; }
+  .footer-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; }
+  .footer-brand { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .footer-brand .brand-mark { width: 22px; height: 22px; }
+  .footer-brand .brand-name { font-size: 13px; }
+  .footer-brand .brand-sub { font-size: 10px; }
+  .footer-links { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; }
+  .footer-links a { color: var(--text-2); text-decoration: none; }
+  .footer-links a:hover { color: var(--text); text-decoration: underline; }
+  .footer-note { font-size: 12px; line-height: 1.65; color: var(--text-2); margin-top: 11px; }
+  .footer-meta { font-size: 11.5px; line-height: 1.65; color: var(--muted); margin-top: 5px; }
+
+  @media (max-width: 1023px) {
+    .hero-grid { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+    .hero-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .grid-3 { grid-template-columns: minmax(0, 1fr); }
+    .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 0 16px; }
+    .hero { padding: 28px 0 24px; }
+    .section { padding: 38px 0; }
+    .section-head { margin-bottom: 18px; }
+    .hero h1 { font-size: 29px; }
+    .lead { font-size: 14.5px; }
+    .cta-row { flex-direction: column; align-items: stretch; }
+    .cta-row .btn { width: 100%; }
+    .hero-side { grid-template-columns: minmax(0, 1fr); }
+    .grid-stats { grid-template-columns: minmax(0, 1fr); }
+    .level-grid { grid-template-columns: minmax(0, 1fr); }
+    .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    .kv dd { margin-bottom: 6px; }
+    .nav { gap: 2px 11px; }
+    .nav a { font-size: 12px; }
+    .brand-sub { font-size: 10px; }
+    .footer-brand .brand-sub { display: none; }
+    .card, .validation-panel { padding: 14px; }
+    .stat-value { font-size: 18px; }
+    .hero-note, .data-raw, .question-card, .privacy-note { padding: 10px 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body id="top">
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="#top" aria-label="Study Agent 首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+        <span class="brand-sub">科研协作 Harness</span>
+      </span>
+    </a>
+    <nav class="nav" aria-label="页面导航">
+      <a href="#highlights">3 个亮点</a>
+      <a href="#real-data">真实数据</a>
+      <a href="#boundaries">边界与验证</a>
+      <a href="#privacy">隐私</a>
+      <a href="#video">视频与材料</a>
+      <a class="nav-github" href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开 GitHub 仓库（外部链接）">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot" aria-hidden="true"></span>离线单文件 + 云端增强双轨 · 证据门控 · 人工闸门</p>
+        <h1 id="heroTitle">把科研过程跑成一条<span class="hl">可核对的证据链</span>。</h1>
+        <p class="lead">Study Agent 是面向学生的科研协作 Harness：6 个角色按 7 个阶段接力，证据卡、复算值、审稿阻断与人工决定留在同一条运行轨迹里。离线单文件零外部请求可独立使用；云端增强按需接入公开检索与模型建议，模型输出只作建议，不是证据。</p>
+        <div class="cta-row" aria-label="首屏入口">
+          <a class="btn primary" href="/study-agent.html">打开离线工作台</a>
+          <a class="btn secondary" href="/cloud">打开云端增强</a>
+          <a class="btn ghost" href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开 GitHub 仓库（外部链接）">GitHub 源码 ↗</a>
+        </div>
+        <p class="micro">无需账号 · 离线零外部请求 · 证据与数字可复算 · 人工覆盖不算系统通过</p>
+        <div class="hero-note">
+          <strong>双轨边界：</strong>离线工作台 = 内置演示 + 本地 CSV 快速画像；云端增强 = OpenAlex / Crossref / arXiv 公开元数据检索 + 可选模型建议（untrusted，仅作草稿/审稿提示）。
+        </div>
+      </div>
+      <aside class="hero-side" aria-label="双轨速览">
+        <div class="path-card">
+          <p class="card-kicker">OFFLINE / 离线主站</p>
+          <h2>699,675 B 单文件</h2>
+          <p>7 阶段内置演示、本地 CSV 画像、证据门控、人工闸门与三文件导出；同环境可回放，CSP 禁连接、零外部请求。</p>
+          <p class="card-meta"><code>39c4d3fc…13ba</code> · 独立 HTML 打开即用</p>
+        </div>
+        <div class="path-card cloud">
+          <p class="card-kicker">CLOUD / 云端增强</p>
+          <h2>152,313 B 独立前端</h2>
+          <p>同源 API / SSE；公开检索证据卡 + 可选 OpenAI 兼容模型建议；Key 仅服务端；无 Key、检索为空或超预算明确降级。</p>
+          <p class="card-meta"><code>df90a3ef…06e9</code> · 模型建议，非证据</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="status-strip" role="note" aria-label="当前验证状态">
+    <div class="wrap">
+      <p><strong>当前验证状态：</strong>L0–L2 确定性校验 + 同环境回放，<strong>未做 L3/L4</strong>。1 位用户自由反馈（非结构化、未计时）；结构化 5 秒 / 60 秒 / T0–T1 仍为 <strong>0/0</strong>；<strong>G1 Gate 未签核</strong>。</p>
+    </div>
+  </div>
+
+  <section class="section" id="highlights" aria-labelledby="highlightsTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">01 / 三个亮点</p>
+        <h2 id="highlightsTitle">不是“模型说完了”，而是每一步都有门控</h2>
+        <p class="section-lead">证据门控、审稿对抗加人工闸门、离线加云端双轨，三套机制共同约束同一份研究档案。</p>
+      </div>
+      <div class="grid-3">
+        <article class="card highlight-card" aria-labelledby="hlEvidence">
+          <p class="card-idx">01 / EVIDENCE GATE</p>
+          <h3 id="hlEvidence">证据门控：主张必须挂接证据或产物</h3>
+          <p>证据卡标注类别、来源、引文、原文定位、内容校验短哈希与局限；没有证据会标为「缺证据 / 证据较弱」，不能伪装成已确认。</p>
+          <ul class="check-list">
+            <li>真实公开来源与演示语料严格区分（demo_corpus 不冒充真实文献）</li>
+            <li>数字由确定性代码复算，写明样本量 n、缺失处理与“相关 ≠ 因果”</li>
+            <li>导出前独立复核；未解决缺口在流式区、闸门顶、导出三处同源披露</li>
+          </ul>
+        </article>
+        <article class="card highlight-card" aria-labelledby="hlReview">
+          <p class="card-idx">02 / REVIEW + HUMAN GATE</p>
+          <h3 id="hlReview">审稿对抗 + 人工闸门</h3>
+          <p>Reviewer / Verifier 拦截无依据、过度推断与数字不一致；open blocker 未处理不得定稿。三种动作都留痕：</p>
+          <ul class="check-list">
+            <li>接受修改 / 手动改写 / 写理由覆盖</li>
+            <li>人工覆盖记为 overridden：<strong>人工覆盖，不算系统通过</strong></li>
+            <li>模型建议只作「模型建议，非证据」，不进入阻断计数、不自动解决 blocker</li>
+          </ul>
+        </article>
+        <article class="card highlight-card" aria-labelledby="hlDual">
+          <p class="card-idx">03 / OFFLINE + CLOUD</p>
+          <h3 id="hlDual">离线 + 云端双轨</h3>
+          <p>离线单文件零外部请求、可独立演示；云端增强复用同一套 Harness 逻辑，按需增加公开检索与模型建议，并保留降级出口。</p>
+          <ul class="check-list">
+            <li>离线：内置 7 阶段 + 本地 CSV 快速画像，0 模型调用</li>
+            <li>云端：OpenAlex / Crossref / arXiv 公开元数据检索 + 可选模型建议</li>
+            <li>无 Key、检索为空、预算耗尽、上游 5xx/超时均明确降级</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="real-data" aria-labelledby="dataTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">02 / 真实数据</p>
+        <h2 id="dataTitle">一次真实环境运行留下的可核对数字</h2>
+        <p class="section-lead">以下不是示意数据：来自 <code>docs/qa/cloud-p1-acceptance.md</code> §9 的真实单问环境记录（2026-12-20）与 <code>docs/qa/t28-highlights.md</code> 的离线响应式实测。记录只针对 1 个公开问题，不代表三问端到端或 2C4G 并发性能已通过。</p>
+      </div>
+
+      <div class="data-raw" aria-label="真实数据原始口径">
+        <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
+        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 699,675 B · 云端 152,313 B</p>
+      </div>
+
+      <div class="question-card">
+        <p class="card-kicker">真实检索问题（单问记录）</p>
+        <blockquote lang="en">How does sleep duration relate to academic performance in university students?</blockquote>
+        <p class="question-meta">模式 <code>cloud_retrieval</code> · 6 张真实公开证据卡（OpenAlex / Crossref，真实 DOI、摘要、URL；存在仅题录局限 <code>TITLE_ONLY_EVIDENCE</code>）· 6 条模型建议 + 6 条审稿备注（<strong>模型建议，非证据</strong>）· 0 条未知/未命中引用（<code>0 unknown</code>）· 3 条 blocker 经人工 <code>accept_fix</code> 后进入 <code>FINALIZE</code> · 二次运行命中 LLM 缓存（<code>cache_hit</code>，0ms）。</p>
+        <p class="question-meta">数字复算、审稿与人工决定均保留在导出中；本页不复制证据卡原文与摘要，避免脱离上下文二次传播。完整记录见 <code>docs/qa/cloud-p1-acceptance.md</code> §9。</p>
+      </div>
+
+      <div class="grid-stats" aria-label="真实数据统计卡片">
+        <article class="stat-card">
+          <span class="stat-value">6 张证据卡</span>
+          <span class="stat-label">真实公开来源（6 证据卡）</span>
+          <p class="stat-note">OpenAlex / Crossref；真实 DOI、摘要、URL 可核对；其中存在仅题录（无摘要）局限，不夸大为全文结论。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">6+6 建议/备注</span>
+          <span class="stat-label">模型建议与审稿备注</span>
+          <p class="stat-note">模型建议 6 条 + 审稿备注 6 条；均标「模型建议，非证据」，不进入证据卡、主张台账或 blocker 计数。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">0 unknown</span>
+          <span class="stat-label">未知/未命中引用</span>
+          <p class="stat-note"><code>rejected=0</code>、<code>citations.unknown=0</code>；引用校验仍严格执行证据 ID / DOI / URL 白名单，不因 0 条而放宽规则。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">3 blocker</span>
+          <span class="stat-label">审稿阻断项</span>
+          <p class="stat-note">3 条 blocker 经人工 <code>accept_fix</code> 处理后才进入 <code>FINALIZE</code>；系统不自动通过，覆盖需理由并记为 overridden。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">13,055ms</span>
+          <span class="stat-label">首次模型调用延迟</span>
+          <p class="stat-note">单次真实环境调用记录（DeepSeek Flash），不是性能承诺；2C4G 并发/性能压测未跑。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">1,486+1,497 tokens</span>
+          <span class="stat-label">prompt + completion</span>
+          <p class="stat-note">首次模型调用 token 用量；费用与预算仅作留痕，不展示未核实计费结论。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">47,344 字符导出</span>
+          <span class="stat-label">research-dossier.md</span>
+          <p class="stat-note">真实导出长度，含云端章节与「模型建议（非证据）」标记；另有 <code>run-bundle.json</code> 与 <code>cloud-supplement.json</code>。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">320 1,170px</span>
+          <span class="stat-label">窄屏闸门首动作位置</span>
+          <p class="stat-note">离线工作台实测 1,169.98px（≤1,200px）；≤420px 闸门按钮 40px；页面无横向溢出。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">1024 两栏</span>
+          <span class="stat-label">平板闸门布局</span>
+          <p class="stat-note">1024–1199px：决定区整行置顶 + 主张 / 审稿两栏；每栏 ≥260px，首动作 229.56px（≤308px）。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">离线 699,675 B</span>
+          <span class="stat-label">release/study-agent.html</span>
+          <p class="stat-note"><code>39c4d3fc…13ba</code>；零外部请求、CSP 禁连接、逐字节不变的单文件工作台。</p>
+        </article>
+        <article class="stat-card">
+          <span class="stat-value">云端 152,313 B</span>
+          <span class="stat-label">release/study-agent-cloud.html</span>
+          <p class="stat-note"><code>df90a3ef…06e9</code>；独立云端前端，同源 CSP <code>connect-src 'self'</code>，不写入离线单文件。</p>
+        </article>
+      </div>
+
+      <details class="fingerprint-details">
+        <summary>指纹与来源明细（可核对）</summary>
+        <dl class="kv">
+          <dt>离线 release</dt>
+          <dd><code>699,675 B</code> · <code>39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba</code></dd>
+          <dt>云端 release</dt>
+          <dd><code>152,313 B</code> · <code>df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9</code></dd>
+          <dt>云端记录</dt>
+          <dd><code>docs/qa/cloud-p1-acceptance.md</code> §9（真实单问、模型 DeepSeek Flash、2026-12-20）</dd>
+          <dt>离线响应式</dt>
+          <dd><code>docs/qa/t28-highlights.md</code>（320 首动作 1,169.98px；1024–1199 两栏 + 决定整行）</dd>
+          <dt>验证级别</dt>
+          <dd>L0–L2 确定性校验 + 同环境回放；未做 L3/L4</dd>
+        </dl>
+      </details>
+    </div>
+  </section>
+
+  <section class="section" id="boundaries" aria-labelledby="boundaryTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">03 / 能力边界与验证分级</p>
+        <h2 id="boundaryTitle">先写清不做什么，再谈验证到哪一级</h2>
+        <p class="section-lead">自动化测试全绿不等于用户可用，也不等于 G1 Gate 已签核；页面只陈述当前可核对的事实。</p>
+      </div>
+      <div class="grid-2">
+        <article class="card" aria-labelledby="scopeDoneTitle">
+          <h3 id="scopeDoneTitle">当前已落地 / 可体验</h3>
+          <ul class="boundary-list">
+            <li>离线工作台：内置 UCI 数学成绩 7 阶段演示；本地 CSV 快速画像仅在浏览器内解析与描述统计，不上传、不保存</li>
+            <li>证据门控、数字复算、审稿阻断、人工闸门、同环境回放与三文件导出</li>
+            <li>云端增强（P1）：公开元数据检索、真实来源/缺口/降级披露、可选模型建议（模型建议，非证据）</li>
+            <li>真实单问环境记录：本页真实数据区所列 6 证据卡 / 6+6 建议备注 / 13,055ms / 47,344 字符导出</li>
+          </ul>
+        </article>
+        <article class="card card-warn" aria-labelledby="scopeNotTitle">
+          <h3 id="scopeNotTitle">未做 / 不在本版 / 不写成通过</h3>
+          <ul class="boundary-list">
+            <li><strong>验证级别：</strong>当前为 L0–L2 确定性校验 + 同环境回放；<strong>未做 L3/L4</strong>（定义由负责人/外部资料确认）</li>
+            <li><strong>真人测试：</strong>1 位用户自由反馈（非结构化、未计时）；结构化 5 秒 / 60 秒 / T0–T1 仍为 <strong>0/0</strong>；<strong>G1 Gate 未签核</strong></li>
+            <li><strong>未跑项：</strong>三问端到端、2C4G 并发/性能压测、真实手机网络人工验收未跑，不写成通过</li>
+            <li><strong>能力边界：</strong>不提供文献全文、论文代写、PDF 解析或账号云同步；模型建议不是证据；观察性相关不做因果推断</li>
+            <li><strong>发布：</strong>本页为 G3 落地页静态实现，不构成上线或发布授权；部署由负责人执行</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="validation-panel" aria-labelledby="validationTitle">
+        <h3 id="validationTitle">验证分级（口径）</h3>
+        <div class="level-grid">
+          <div class="level ok">
+            <p class="level-tag">已做</p>
+            <h4>L0–L2</h4>
+            <p>输入、证据与确定性校验 + 同环境回放；含本地真实 server、契约、安全、证据门控与真实 Chrome 门控记录。</p>
+          </div>
+          <div class="level warn">
+            <p class="level-tag">未做</p>
+            <h4>L3 / L4</h4>
+            <p>未做 L3/L4；定义与判定由负责人或外部资料确认，不自行定义或宣称通过。</p>
+          </div>
+          <div class="level">
+            <p class="level-tag">真实反馈</p>
+            <h4>1 位自由反馈</h4>
+            <p>非结构化、未计时；不把 1 条反馈写成测试通过或可用性结论。</p>
+          </div>
+          <div class="level">
+            <p class="level-tag">结构化测试</p>
+            <h4>0/0</h4>
+            <p>5 秒 / 60 秒 / T0–T1 结构化测试仍为 0/0；G1 Gate 未签核。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="privacy" aria-labelledby="privacyTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">04 / 隐私与数据流向</p>
+        <h2 id="privacyTitle">离线留本地，云端最小必要，Key 只在服务端</h2>
+        <p class="section-lead">离线与云端是两条独立路径：离线不联网；云端只在用户发起时发送运行所需内容，模型 Key 由服务端持有并使用。</p>
+      </div>
+      <div class="grid-3">
+        <article class="card" aria-labelledby="privacyOffline">
+          <h3 id="privacyOffline">离线工作台</h3>
+          <ul class="boundary-list">
+            <li>打开本地单文件即可使用，零外部请求、外部字体、图片、统计或外部脚本</li>
+            <li>数据与操作留在浏览器本地；不上传、不写入公开仓库</li>
+            <li>导出前请在本地自行检查是否含敏感内容</li>
+          </ul>
+        </article>
+        <article class="card" aria-labelledby="privacyCloud">
+          <h3 id="privacyCloud">云端增强</h3>
+          <ul class="boundary-list">
+            <li>问题与必要上下文会发送到云端服务端、检索源与模型提供方；不发送无关数据</li>
+            <li>匿名会话使用 HttpOnly Cookie；不要求登录，不采集姓名、手机号、学号</li>
+            <li>运行记录仅用于本次运行、人工闸门与导出；不写入公开仓库</li>
+          </ul>
+        </article>
+        <article class="card" aria-labelledby="privacyKey">
+          <h3 id="privacyKey">Key 与导出</h3>
+          <ul class="boundary-list">
+            <li>模型 Key 仅保存在服务端环境变量或会话；前端不回显完整 Key、不写 localStorage、不写 URL</li>
+            <li>日志、错误与导出脱敏；Key 不进入导出文件</li>
+            <li>请勿粘贴未公开敏感数据、他人隐私或受限文献全文</li>
+          </ul>
+        </article>
+      </div>
+      <p class="privacy-note">隐私口径：提交内容会发送到云端服务端、检索源与模型提供方（仅云端增强）；不会写入公开仓库。模型输出仅作建议，不是证据；导出文件可能包含问题、证据与人工决定，公开分享前请自行核对与脱敏。</p>
+    </div>
+  </section>
+
+  <section class="section" id="video" aria-labelledby="videoTitle">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">05 / 视频与材料入口</p>
+        <h2 id="videoTitle">演示视频与可核对材料</h2>
+        <p class="section-lead">先提供无图片、无外链资源的静态版本；真实演示视频由负责人录制、脱敏并确认公开范围后替换。</p>
+      </div>
+      <div class="grid-2">
+        <article class="card video-card" aria-labelledby="videoOwnerTitle">
+          <p class="card-kicker">演示视频（待负责人）</p>
+          <h3 id="videoOwnerTitle">真实操作视频：待负责人录制并替换</h3>
+          <p>本页当前不嵌入视频、截图或示意图，避免把设计稿或合成画面冒充真实产品画面。待负责人录制离线与云端真实操作视频、完成隐私脱敏并确认公开范围后，再替换本区域。</p>
+          <div class="video-frame">视频占位：待负责人录制真实操作视频后替换<br>当前无外部视频、无截图、无外部图片</div>
+          <p class="card-note">公开 Session ID：待负责人提供（匿名化后填写；当前不展示任何真实 Session ID）。</p>
+        </article>
+        <article class="card" aria-labelledby="materialsTitle">
+          <p class="card-kicker">材料入口</p>
+          <h3 id="materialsTitle">可核对材料</h3>
+          <ul class="material-list">
+            <li><a href="/study-agent.html">离线工作台 /study-agent.html</a><span>699,675 B 单文件；零外部请求，CSP 禁连接</span></li>
+            <li><a href="/cloud">云端增强 /cloud</a><span>152,313 B 独立前端；同源 API / SSE</span></li>
+            <li><a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开 GitHub 仓库（外部链接）">GitHub 仓库 ↗</a><span>源码、契约、设计与验收记录</span></li>
+            <li><a href="#real-data">真实数据区</a><span>6 证据卡 / 6+6 建议备注 / 0 unknown / 3 blocker / 13,055ms / 47,344 字符导出</span></li>
+          </ul>
+          <p class="card-note">仓库内参考材料：<code>docs/qa/cloud-p1-acceptance.md</code>、<code>docs/qa/t28-highlights.md</code>、<code>docs/cloud-p1/eval.md</code>。导出文件：<code>research-dossier.md</code>、<code>run-bundle.json</code>、<code>cloud-supplement.json</code>。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></span>
+          <span class="brand-sub">科研协作 Harness</span>
+        </span>
+      </div>
+      <nav class="footer-links" aria-label="页脚导航">
+        <a href="#top">回到顶部</a>
+        <a href="#real-data">真实数据</a>
+        <a href="#boundaries">边界与验证</a>
+        <a href="#privacy">隐私</a>
+        <a href="/study-agent.html">离线工作台</a>
+        <a href="/cloud">云端增强</a>
+        <a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在新窗口打开 GitHub 仓库（外部链接）">GitHub ↗</a>
+      </nav>
+    </div>
+    <p class="footer-note">Study Agent · 科研协作 Harness + 内置数据分析演示。离线单文件 699,675 B · 云端增强 152,313 B；模型建议为「模型建议，非证据」，人工覆盖记为 overridden（人工覆盖，不算系统通过）。</p>
+    <p class="footer-meta">G3 落地页静态页 · 验证级别 L0–L2（同环境回放），未做 L3/L4 · 1 位用户自由反馈；结构化 0/0 · G1 Gate 未签核 · 三问 E2E 与 2C4G 压测未跑 · 本页不含外部字体、图片、统计或外部脚本。© 2026 Study Agent.</p>
+  </div>
+</footer>
+</body>
+</html>
