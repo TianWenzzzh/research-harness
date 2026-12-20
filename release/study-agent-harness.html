@@ -2027,6 +2027,43 @@ body::before{
    ========================================================================== */
 .btn:not(:disabled):active,.wb-toggle:active,.icon-btn:active,.harness-cmd-btn:active,.welcome-entry-btn:active:not(:disabled){transform:translateY(1px)}
 
+/* ==========================================================================
+   T-42 wave-10 · ready/done receipt hierarchy (single primary CTA in final card)
+   ========================================================================== */
+.alert.success{
+  padding:8px 10px 8px 12px;border-radius:10px;
+  border-color:rgba(94,234,212,.22);border-left:3px solid #5EEAD4;
+  background:linear-gradient(90deg,rgba(94,234,212,.10),rgba(94,234,212,.03));
+  color:#C9D6E8;
+}
+.alert.success .alert-text b{color:#8DF2E2}
+.alert.success .btn{
+  background:rgba(94,234,212,.10);border-color:rgba(94,234,212,.30);color:#CFFAF2;box-shadow:none;
+}
+.alert.success .btn:hover{background:rgba(94,234,212,.18);border-color:rgba(94,234,212,.50);color:#fff}
+.msg-card.final-card{
+  position:relative;
+  background:linear-gradient(180deg,rgba(20,32,38,.94),rgba(12,19,26,.96));
+  border-color:rgba(94,234,212,.26);
+  box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.msg-card.final-card::before{
+  content:"";position:absolute;left:14px;right:14px;top:1px;height:2px;border-radius:2px;
+  background:linear-gradient(90deg,rgba(94,234,212,.75),rgba(124,179,255,.55),transparent 85%);
+  pointer-events:none;
+}
+.final-card .card-lead{color:#E9EFF8;font-weight:600}
+.final-card .gate-summary{margin:10px 0 8px}
+.final-card .ref-chip{background:rgba(94,234,212,.08);border-color:rgba(94,234,212,.22);color:#B7EFE6}
+.final-card .final-actions{margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07)}
+.final-card .final-actions .btn[data-export="finalize"]{
+  background:linear-gradient(135deg,#1D4ED8,#2563EB);border-color:rgba(147,197,253,.55);color:#fff;
+  box-shadow:0 8px 22px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.16);
+}
+.final-card .final-actions .btn[data-export="finalize"]:hover{
+  background:linear-gradient(135deg,#1E40AF,#1D4ED8);border-color:#93C5FD;color:#fff;
+}
+
 </style>
 </head>
 <body tabindex="-1">
