@@ -21,6 +21,10 @@
       <div class="brand-sub">科研协作 Harness · 独立云端前端</div>
     </div>
   </div>
+  <nav class="cloud-nav" aria-label="站点导航">
+    <a href="/">落地页</a>
+    <a href="/harness">离线 Harness</a>
+  </nav>
   <div class="top-status" aria-label="匿名会话与限额">
     <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
     <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
@@ -48,8 +52,14 @@
 <main id="main" class="layout">
   <section id="entryView" class="entry-view" aria-labelledby="entryTitle">
     <div class="entry-card">
+      <p class="entry-eyebrow"><i aria-hidden="true"></i>CLOUD HARNESS · P1 <span>/</span> 独立云端前端</p>
       <h1 id="entryTitle">Study Agent · 云端增强</h1>
       <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
+      <ul class="entry-caps" aria-label="云端能力">
+        <li>真实检索</li>
+        <li>模型建议（非证据）</li>
+        <li>人工闸门</li>
+      </ul>
       <div class="connect-notice" id="connectNotice" role="note">
         <strong>需要联网与模型 Key</strong>
         <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据；离线演示无需联网与 Key 仍可独立使用。</p>

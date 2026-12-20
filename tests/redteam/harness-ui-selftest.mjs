@@ -68,6 +68,8 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     overflowBody: document.body.scrollWidth - innerWidth,
     welcomeVisible: (() => { const el = document.getElementById('welcomeCard'); if (!el) return false; const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; })(),
     entries: Array.from(document.querySelectorAll('.welcome-entry-btn')).map((el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return { text: el.textContent.trim().slice(0, 40), visible: st.display !== 'none' && r.width > 0 && r.height > 0, bottom: Math.round(r.bottom), height: Math.round(r.height) }; }),
+    stageNow: (() => { const el = document.getElementById('stageNow'); return el ? el.textContent.trim() : ''; })(),
+    welcomeEyebrow: Boolean(document.querySelector('#welcomeCard .welcome-eyebrow')),
     contrast: (${CONTRAST_FN})(),
     oldName: document.documentElement.outerHTML.includes('研枢'),
     externalRequests: 0
@@ -105,7 +107,19 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const gateCard = document.getElementById('gateCard');
       const d = firstAction && gateCard ? Math.round(firstAction.getBoundingClientRect().top - gateCard.getBoundingClientRect().top) : null;
       const summaries = Array.from(document.querySelectorAll('.gate-claim-summary')).filter((el) => getComputedStyle(el).display !== 'none').length;
-      return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, contrast: (${CONTRAST_FN})() };
+      const stageNowEl = document.getElementById('stageNow');
+      const gateBar = (() => {
+        const bar = document.querySelector('#alertSlot .gate-fixed-bar');
+        if (!bar) return null;
+        const st = getComputedStyle(bar);
+        const br = bar.getBoundingClientRect();
+        const sum = document.getElementById('blockerSummary');
+        const sr = document.getElementById('stream').getBoundingClientRect();
+        let summaryVisible = false;
+        if (sum) { const r = sum.getBoundingClientRect(); summaryVisible = r.width > 0 && r.height > 0 && r.bottom > sr.top && r.top < sr.bottom; }
+        return { exists: true, away: bar.classList.contains('gfb-away'), barVisible: st.visibility !== 'hidden' && Number(st.opacity) > 0.05 && br.width > 0, summaryExists: Boolean(sum), summaryVisible };
+      })();
+      return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, contrast: (${CONTRAST_FN})() };
     })()`);
     metrics.gate = gateInfo;
     // workbench evidence tab + export modal at 1440
@@ -126,7 +140,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       let ready = false;
       for (let i = 0; i < 120; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('可定稿')"); if (ok) { ready = true; break; } await sleep(100); }
       await evalVal("(document.querySelector('[data-export=\"finalize\"]')||{click(){}}).click(); true"); await sleep(500);
-      const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length }; })()`);
+      const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; const er = Array.from(document.querySelectorAll('#exportModal .er-list li')).map((li) => li.textContent.trim()); const man = document.querySelector('#exportModal .manifest'); const modalEl = m ? m.querySelector('.modal') : null; return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length, erCount: er.length, erDirty: er.filter((t) => /·$/.test(t)).length, manifestCols: man ? getComputedStyle(man).gridTemplateColumns.split(' ').filter(Boolean).length : 0, modalWidth: modalEl ? Math.round(modalEl.getBoundingClientRect().width) : 0 }; })()`);
       exp.ready = ready; metrics.export = exp;
     }
   }
@@ -163,11 +177,15 @@ async function main() {
       check(`no-overflow:${r.id}`, r.metrics.overflowDoc <= 0 && r.metrics.overflowBody <= 0, { doc: r.metrics.overflowDoc, body: r.metrics.overflowBody });
       check(`contrast:${r.id}`, r.metrics.contrast.violationCount === 0, { minRatio: r.metrics.contrast.minRatio, minText: r.metrics.contrast.minText, violations: r.metrics.contrast.violations });
       check(`welcome-visible:${r.id}`, r.metrics.welcomeVisible && r.metrics.entries.length === 2 && r.metrics.entries.every((e) => e.visible), r.metrics.entries);
+      check(`welcome-command-deck:${r.id}`, r.metrics.welcomeEyebrow && /^01 \/ 07 · .+ · 待开始$/.test(r.metrics.stageNow), { eyebrow: r.metrics.welcomeEyebrow, stageNow: r.metrics.stageNow });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
     }
     const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
     check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
+    check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
+    check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
+    check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     const c1024 = v1024.gate?.cols || [];
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });

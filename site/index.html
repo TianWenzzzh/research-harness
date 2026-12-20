@@ -94,6 +94,17 @@
   .rp-dots i:nth-child(2){background:#67E8F9;opacity:.75}
   .rp-title{flex:1 1 auto;min-width:0;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.08em;color:#93A1B5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rp-chip{flex:none;font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:999px;border:1px solid rgba(94,234,212,.28);background:rgba(94,234,212,.09);color:#8DF2E2}
+  .rp-rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:12px 16px 10px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .rp-st{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:center;font-family:var(--mono);font-size:7.5px;font-weight:700;letter-spacing:.05em;line-height:1.2;color:#7F8FA5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rp-st i{display:block;height:3px;border-radius:99px;background:rgba(255,255,255,.10)}
+  .rp-st.done{color:#9FB0C6}
+  .rp-st.done i{background:linear-gradient(90deg,#3B82F6,#67E8F9);box-shadow:0 0 8px rgba(96,165,250,.35)}
+  .rp-st.review{color:#F8D49C}
+  .rp-st.review i{background:linear-gradient(90deg,#F6C177,#FBBF24)}
+  .rp-st.gate{color:#F8D49C}
+  .rp-st.gate i{background:linear-gradient(90deg,#F6C177,#FF8A8A)}
+  .rp-st.ok{color:#8DF2E2}
+  .rp-st.ok i{background:linear-gradient(90deg,#4ADE80,#5EEAD4);box-shadow:0 0 8px rgba(74,222,128,.35)}
   .rp-rows{margin:0;padding:8px 16px 4px}
   .rp-row{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
   .rp-row:last-child{border-bottom:0}
@@ -131,7 +142,8 @@
   .snapshot::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,#3B82F6,#67E8F9)}
   .raw-kicker{margin:0 0 9px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#8A98AD}
   .raw-facts{margin:0;font-family:var(--mono);font-size:12.5px;line-height:2;letter-spacing:.005em;color:#DCE7F5;overflow-wrap:anywhere}
-  .data-card{display:flex;flex-direction:column;padding:22px}
+  .data-card{display:flex;flex-direction:column;padding:22px;overflow:hidden}
+  .data-card::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(124,179,255,.5),rgba(103,232,249,.4),transparent)}
   .dc-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
   .dc-head h3{margin:0}
   .dc-tag{flex:none;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.14em;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:rgba(255,255,255,.03);color:#7F8FA5}
@@ -232,6 +244,8 @@
     .raw-facts{font-size:11.5px;line-height:1.95}
     .data-card .val{font-size:17px}
     .rp-head{padding:11px 12px}
+    .rp-rail{padding:10px 12px 12px;gap:3px}
+    .rp-st{font-size:0;gap:0}
     .rp-rows{padding:4px 12px 2px}
     .rp-row{grid-template-columns:minmax(0,1fr);gap:1px;padding:9px 0}
     .rp-foot{padding:11px 12px 13px}
@@ -283,8 +297,18 @@
         <aside class="run-panel" aria-label="本次真实运行摘要（2026-12-20）">
           <div class="rp-head">
             <span class="rp-dots" aria-hidden="true"><i></i><i></i><i></i></span>
-            <span class="rp-title">run-record · study-agent</span>
+            <span class="rp-title">run-receipt · study-agent</span>
             <span class="rp-chip">2026-12-20</span>
+          </div>
+          <div class="rp-rail" role="img" aria-label="运行阶段：FRAME、SCOUT、DESIGN、ANALYZE、DRAFT 完成，REVIEW 发现 3 条阻断，经 HUMAN_GATE 人工决定后 FINALIZE 完成">
+            <span class="rp-st done" aria-hidden="true"><i></i>FRAME</span>
+            <span class="rp-st done" aria-hidden="true"><i></i>SCOUT</span>
+            <span class="rp-st done" aria-hidden="true"><i></i>DESIGN</span>
+            <span class="rp-st done" aria-hidden="true"><i></i>ANALYZE</span>
+            <span class="rp-st done" aria-hidden="true"><i></i>DRAFT</span>
+            <span class="rp-st review" aria-hidden="true"><i></i>REVIEW</span>
+            <span class="rp-st gate" aria-hidden="true"><i></i>GATE</span>
+            <span class="rp-st ok" aria-hidden="true"><i></i>FINALIZE</span>
           </div>
           <dl class="rp-rows">
             <div class="rp-row"><dt>证据卡</dt><dd><b>6</b> 张 · OpenAlex / Crossref</dd></div>
@@ -293,7 +317,7 @@
             <div class="rp-row"><dt>首次 LLM 调用</dt><dd><b>13,055ms</b> · DeepSeek deepseek-flash</dd></div>
             <div class="rp-row"><dt>Token</dt><dd><b>1,486 + 1,497</b></dd></div>
             <div class="rp-row"><dt>导出</dt><dd><b>47,344</b> 字符 · 含「模型建议（非证据）」</dd></div>
-            <div class="rp-row"><dt>构建体积</dt><dd>离线 <b>699,675 B</b> · 云端 <b>162,885 B</b></dd></div>
+            <div class="rp-row"><dt>构建体积</dt><dd>离线 <b>699,675 B</b> · 云端 <b>168,342 B</b></dd></div>
           </dl>
           <div class="rp-foot">
             <span class="pill ok">L0–L2 已做</span>
@@ -325,7 +349,7 @@
           <div class="feat-top"><span class="num">03</span><span class="feat-tag">DUAL TRACK</span></div>
           <h3>离线可复现 + 云端增强双轨</h3>
           <p>离线单文件 699,675 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-          <p class="meta">离线 699,675 B（0 外部请求）；云端前端 162,885 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
+          <p class="meta">离线 699,675 B（0 外部请求）；云端前端 168,342 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
         </article>
       </div>
     </section>
@@ -336,7 +360,7 @@
       <p class="lead">以下为真实环境实测记录（非 fixture）；延迟为首次真实 LLM 调用，非性能承诺；只说明本次运行结果，不代表所有问题都能得到相同结果。</p>
       <div class="snapshot">
         <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 699,675 B · 云端 162,885 B</p>
+        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 699,675 B · 云端 168,342 B</p>
       </div>
       <div class="grid2">
         <article class="card data-card">
@@ -359,9 +383,9 @@
         </article>
         <article class="card data-card">
           <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-          <p class="val"><span class="metric">离线 699,675 B</span> · <span class="metric">云端 162,885 B</span></p>
-          <p>离线 release/study-agent.html 699,675 B（0 外部请求）；云端 release/study-agent-cloud.html 162,885 B。</p>
-          <p class="src">来源：本地 wc -c + sha256sum，2026-12-20；离线 39c4d3fc…13ba、云端 0c81a91e…c894</p>
+          <p class="val"><span class="metric">离线 699,675 B</span> · <span class="metric">云端 168,342 B</span></p>
+          <p>离线 release/study-agent.html 699,675 B（0 外部请求）；云端 release/study-agent-cloud.html 168,342 B。</p>
+          <p class="src">来源：本地 wc -c + sha256sum，2026-12-20；离线 39c4d3fc…13ba、云端 03a9888d…91e5</p>
         </article>
       </div>
       <p class="fine">实测记录仅说明本次真实运行与自动化验收结果；真实反馈仅 1 位用户自由反馈（非结构化），结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0；G1 Gate 未签核。</p>

@@ -218,6 +218,159 @@
     }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  /* ---------------- T-34 指挥台增强层（仅 Harness 单文件） ---------------- */
+
+  var ICON_CSV = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11M6 2.5v11M10.5 2.5v11"/></svg>';
+  var ICON_DEMO = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 8h3l1.6-3.2 2.6 6.4 1.6-3.2h3.6"/><circle cx="14" cy="8" r="0.9" fill="currentColor" stroke="none"/></svg>';
+
+  function decorateEntry(btn, kind) {
+    if (!btn || btn.getAttribute('data-we-decor')) return;
+    btn.setAttribute('data-we-decor', kind);
+    var ico = document.createElement('span');
+    ico.className = 'we-ico';
+    ico.setAttribute('aria-hidden', 'true');
+    ico.innerHTML = kind === 'csv' ? ICON_CSV : ICON_DEMO;
+    btn.insertBefore(ico, btn.firstChild);
+    var arrow = document.createElement('span');
+    arrow.className = 'we-arrow';
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '→';
+    btn.appendChild(arrow);
+  }
+
+  function decorateWelcome() {
+    var card = byId('welcomeCard');
+    if (!card) return;
+    if (!card.querySelector('.welcome-eyebrow')) {
+      var eb = document.createElement('div');
+      eb.className = 'welcome-eyebrow';
+      eb.innerHTML = '<span class="we-live"><i aria-hidden="true"></i>WORKSPACE READY</span>' +
+        '<span class="we-sep" aria-hidden="true">/</span><span>离线可运行</span>' +
+        '<span class="we-sep" aria-hidden="true">/</span><span>0 模型调用</span>';
+      card.insertBefore(eb, card.firstChild);
+    }
+    decorateEntry(byId('btnQuickProfile'), 'csv');
+    decorateEntry(byId('btnLoadDemo'), 'demo');
+  }
+
+  function polishExportModal() {
+    var modal = byId('exportModal');
+    if (!modal || modal.hidden) return;
+    qsa('#exportModal .er-list li').forEach(function (li) {
+      if (li.getAttribute('data-er-clean') === '1') return;
+      var t = li.textContent || '';
+      var cleaned = t.replace(/\s*·\s*$/, '');
+      if (cleaned !== t) li.textContent = cleaned;
+      li.setAttribute('data-er-clean', '1');
+    });
+  }
+
+  function initStageFocus() {
+    var list = byId('stages');
+    var host = byId('stageNow');
+    if (!list || !host) return;
+    var lastKey = '';
+    function refresh() {
+      var items = qsa('#stages .stage');
+      if (items.length === 0) return;
+      var cur = list.querySelector('.stage[aria-current="step"]') || list.querySelector('.stage.active, .stage.waiting, .stage.ready') || items[0];
+      var num = cur.getAttribute('data-stage') || '1';
+      if (num.length < 2) num = '0' + num;
+      var nameEl = cur.querySelector('.stage-name');
+      var name = nameEl ? nameEl.textContent : '';
+      var state = 'idle';
+      var label = '待开始';
+      if (cur.classList.contains('waiting')) { state = 'waiting'; label = '等待人工闸门'; }
+      else if (cur.classList.contains('active')) { state = 'active'; label = '运行中'; }
+      else if (cur.classList.contains('ready')) { state = 'ready'; label = '待导出'; }
+      else if (cur.classList.contains('done')) { state = 'done'; label = '已完成'; }
+      else if (cur.getAttribute('aria-current') === 'step') { label = '当前阶段'; }
+      var key = num + '|' + name + '|' + state + '|' + label;
+      if (key === lastKey) return;
+      lastKey = key;
+      host.textContent = '';
+      var dot = document.createElement('i');
+      dot.className = 'sn-dot ' + state;
+      dot.setAttribute('aria-hidden', 'true');
+      var txt = document.createElement('span');
+      txt.className = 'sn-text';
+      txt.textContent = num + ' / 07 · ' + name + ' · ' + label;
+      host.appendChild(dot);
+      host.appendChild(txt);
+      host.setAttribute('data-state', state);
+      var scroller = list.closest ? list.closest('.progress-scroll') : null;
+      if (scroller && scroller.scrollWidth > scroller.clientWidth + 4) {
+        var sr = scroller.getBoundingClientRect();
+        var cr = cur.getBoundingClientRect();
+        var target = scroller.scrollLeft + (cr.left - sr.left) - (scroller.clientWidth - cr.width) / 2;
+        target = Math.max(0, Math.min(scroller.scrollWidth - scroller.clientWidth, target));
+        if (Math.abs(target - scroller.scrollLeft) > 20) scroller.scrollLeft = target;
+      }
+    }
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(refresh);
+      mo.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
+    }
+    refresh();
+  }
+
+  function initEnhancements() {
+    if (window.__studyAgentHarnessEnhance) return;
+    window.__studyAgentHarnessEnhance = true;
+
+    var stream = byId('stream');
+    var modal = byId('exportModal');
+    var alertSlot = byId('alertSlot');
+    var raf = 0;
+    function runSync() {
+      raf = 0;
+      decorateWelcome();
+      polishExportModal();
+      syncGateBar();
+    }
+    function schedule() {
+      if (raf) return;
+      raf = (window.requestAnimationFrame || function (fn) { return setTimeout(fn, 50); })(runSync);
+    }
+
+    // 闸门固定条与流内阻断摘要去重：摘要进入可视区时淡出固定条，滚离后恢复。
+    function syncGateBar() {
+      var bar = alertSlot ? alertSlot.querySelector('.gate-fixed-bar') : null;
+      if (!bar || !stream) return;
+      var summary = byId('blockerSummary');
+      var away = false;
+      if (summary) {
+        var sr = stream.getBoundingClientRect();
+        var br = summary.getBoundingClientRect();
+        var overlap = Math.min(sr.bottom, br.bottom) - Math.max(sr.top, br.top);
+        away = overlap > Math.min(br.height, 84) * 0.6;
+      }
+      var active = document.activeElement;
+      if (active && bar.contains(active)) away = false;
+      if (away) bar.classList.add('gfb-away');
+      else bar.classList.remove('gfb-away');
+    }
+
+    decorateWelcome();
+    polishExportModal();
+    syncGateBar();
+    initStageFocus();
+
+    if (stream) stream.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(schedule);
+      if (stream) mo.observe(stream, { childList: true, subtree: false });
+      if (alertSlot) mo.observe(alertSlot, { childList: true, subtree: true });
+      if (modal) mo.observe(modal, { childList: true, subtree: false });
+    }
+  }
+
+  function boot() {
+    init();
+    initEnhancements();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
 })();
