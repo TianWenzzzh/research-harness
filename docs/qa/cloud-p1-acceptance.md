@@ -141,8 +141,14 @@ $ 无 CLOUD_BASE_URL：api/security/evidence → EXIT:0  { ok:null, skipped:true
 
 - 环境：阿里云 ECS `47.114.38.125`（Ubuntu 22.04，2 vCPU / 4 GiB，公网 IP），Node **24.24.0**（`/usr/local/bin/node`），systemd `study-agent-cloud`（active/enabled，数据目录 `/var/lib/study-agent`），Caddy 反代 `study.47.114.38.125.sslip.io`（Let's Encrypt 证书签发成功；`/` 离线主站、`/cloud` 云端前端、`/api/*` API/SSE，未知路径 404；`/api/metrics` 无 token 返回 401）。
 - 公开链接：`https://study.47.114.38.125.sslip.io/`（离线主站，699,675 B / `39c4d3fc…13ba`，未变）；`https://study.47.114.38.125.sslip.io/cloud`（云端增强）。
-- 部署后修正（本文件 §8 云端哈希以本节为准）：云端页 `<title>` 旧名「研枢」改为「Study Agent · 云端增强（科研协作 Harness）」；`.reconnect-banner[hidden]{display:none}` 修复初始页误显“连接中断，正在重连…”；新云端产物 **152,313 B / `df90a3ef…06e9`**；Node 290/290、check 通过。
+- 部署后修正（本文件 §8 云端哈希以本节为准）：
+  - #93：云端页 `<title>` 旧名「研枢」改为「Study Agent · 云端增强（科研协作 Harness）」；`.reconnect-banner[hidden]{display:none}` 修复初始页误显“连接中断，正在重连…”；新云端产物 **152,313 B / `df90a3ef…06e9`**。
+  - #94：推理型模型（DeepSeek Flash）流式 `reasoning_content` 会超过原 64KB 响应上限并误判 `RESPONSE_TOO_LARGE`；上限放宽为 1MB（仍受 maxTokens/超时约束）。
+  - #95：模型偶发在 JSON 字符串值内输出未转义 ASCII 双引号；新增 `repairInnerQuotes` 容错修复后重试 `JSON.parse`，解析结果仍走证据 ID/DOI/URL 白名单与 rejected 校验，不放宽引用规则；新增单测。
+  - Node **291/291**、check 通过；离线 release 699,675 B / `39c4d3fc…13ba` 不变。
 - 真实外网检索端到端（无 LLM Key）：问题 `How does sleep duration relate to academic performance in university students?` → mode `cloud_retrieval`、6 张证据卡（OpenAlex/Crossref，真实 DOI/摘要/URL）、3 条 blocker；`accept_fix` 人工决定后 `done/FINALIZE`；导出 `research-dossier.md`（47,105 字符，含云端章节）、`run-bundle.json`、`cloud-supplement.json`（6 sources / 4 gaps / degraded `TITLE_ONLY_EVIDENCE` + `NO_LLM_KEY`）。未编造来源或结论。
-- 当前 `llmConfigured=false`（未提供模型 Key，自动降级为确定性检索+证据门控）；真实 LLM 草稿/审稿、2C4G 并发压测、手机网络人工验收尚未运行。
+- 模型配置（负责人授权）：DeepSeek 官方 OpenAI 兼容 API（`LLM_BASE_URL=https://api.deepseek.com/v1`、`LLM_MODEL=deepseek-flash`；官方 `/models` 返回 `deepseek-flash` / `deepseek-v4-pro`，负责人指定 V4.1-Flash-1214 对应 Flash 模型）；`CLOUD_LLM_MAX_TOKENS=2000`、`CLOUD_LLM_TIMEOUT_MS=45000`、`CLOUD_DAILY_LLM_TOKEN_BUDGET=200000`；Key 仅存 `/etc/study-agent/cloud.env`（600），不入仓库/日志/导出/前端；`llmConfigured=true`。
+- 真实 LLM 端到端（DeepSeek Flash，无 fixture）：首次调用 `status=ok`、attempts=1、prompt 1,486 / completion 1,497 tokens、latency **13,055ms**；模型建议解析后 `suggestedClaims=6`、`reviewNotes=6`、`rejected=0`、`citations.unknown=0`；`accept_fix` 处理 3 条 blocker 后 `done/FINALIZE`，导出 `research-dossier.md` 47,344 字符（含「模型建议（非证据）」标记）、`run-bundle.json`、`cloud-supplement.json`；同一问题二次运行命中 LLM 缓存（`status=cache_hit`、0ms）；导出/日志无 Key 泄露；`degradeReasons` 仅 `TITLE_ONLY_EVIDENCE`（无 `NO_LLM_KEY`）。
+- 尚未运行：2C4G 多并发压测、手机网络人工验收、自有域名 HTTPS 绑定；`sslip.io` 为临时域名。建议负责人在 DeepSeek 控制台轮换本次对话中提供的 Key 并设额度。
 - 备份：`scripts/cloud_backup.mjs --verify` 手动验证通过（`verified.ok=true`、`integrity=true`），每日 03:30 cron 备份并保留 7 天。
 - 口径不变：内部自动化 + 真实检索记录，非真人测试；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规」。
