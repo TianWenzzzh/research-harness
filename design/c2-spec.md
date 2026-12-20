@@ -1,12 +1,12 @@
 # C2「对话优先」设计规格（T-07A 基线 · T-10B 反馈更新 · T-12B 走查打磨 · T-13 UI 精修 · T-15B 任务路由与证据前台化 · T-25A 术语与规格例外 · T-26A 走查增量）
 
-> 版本：v1.6 · 2026-12-19 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新；**T-25A 按 T-24A 走查与 T-24B/T-24C 收口结论登记 §15.3.2 的 320 双入口紧凑例外、§15.10 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项**；**T-26A 按 5 视口（含 320×640）走查登记 §15.11 的 320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1（disabledInk #586172）、微交互基线与保留不修项**）  
+> 版本：v1.6.1 · 2026-12-20 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新；**T-25A 按 T-24A 走查与 T-24B/T-24C 收口结论登记 §15.3.2 的 320 双入口紧凑例外、§15.10 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项**；**T-26A 按 5 视口（含 320×640）走查登记 §15.11 的 320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1（disabledInk #586172）、微交互基线与保留不修项**；**T-27A（v1.6.1，基线 main `454cf1f` / release 690,692 B `acc39e9a8…6b40`）按 `src/ui/styles.css` 与 `src/ui/app.js` 回填 as-built：§15.11.1 边界句 padding-top 4px + mech-idx 18×18 + 短视口覆盖；§15.11.2 实测 1,232px（余量 8px）与真实前缀规则；§15.11.3 摘要 padding 4px 24px 4px 8px + 640×900 目标 ≤1,400；§15.11.5/15.11.6 关闭项与未修登记**）  
 > 状态：**C2 设计基准已锁定**，并已写入 [direction-d-chat-first.html](direction-d-chat-first.html)（T-07A 品牌标识与工作台抽屉基线）；**T-15B 仅更新设计规格、tokens 与路由/证据说明（`design/`），未改业务代码、未改 `src/`/`tests/`/`docs/`、未新增功能/Agent/Flow**；本轮不实现 Composer 居中（仍待负责人按 T13-D1 选择）；T-13 与 T-15B 规格变更的工程实现与 Chrome 验收**待做**；**G1 Gate 尚未签核**。  
-> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)；T-24A 走查见 [t-24-review.md](t-24-review.md)，T-25A 术语/规格例外/变更映射见 [t-25-notes.md](t-25-notes.md)；T-26A 走查见 [t-26-review.md](t-26-review.md)，T-26A 增量/模拟/变更映射见 [t-26-notes.md](t-26-notes.md)。  
+> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)；T-24A 走查见 [t-24-review.md](t-24-review.md)，T-25A 术语/规格例外/变更映射见 [t-25-notes.md](t-25-notes.md)；T-26A 走查见 [t-26-review.md](t-26-review.md)，T-26A 增量/模拟/变更映射见 [t-26-notes.md](t-26-notes.md)；T-27A as-built 回填见 [t-27-notes.md](t-27-notes.md)。  
 > 反馈口径：**T-12A 为内部模拟走查（非真人、不计入测试数据，不产生用户原话或指标）；此前仅 1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；本文件不把走查/反馈写成“已验证修复”或“已通过”。  
 > 说明：T-15B 只改 `design/`（`c2-spec.md`、`tokens.json`、新增 `t-15b-routing-evidence-notes.md`，更新 `README.md` 索引），不改业务代码与 `docs/`；**参考对象（华为云 AgentArts 调度/快速问答/证据链）的截图未进入当前环境，本规格未查看、未引用任何截图内容，只按任务卡文字要求执行**；T-13 两条参考视频（BV1pP4y1R7cM、BV1nbe16SESV）未观看、未引用。  
 > 口径：本文件是**设计规格**，不是已实现产品；稿内任务、证据、数值、轨迹均为**演示占位/运行时演示数据**（非真实研究结论/文献），真实运行时由 G1 工程实现；本文件不编造用户反馈、截图或测试结果；离线单文件、0 模型调用；不开启 Wave 3、不发帖/部署/提交。  
-> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；**§15.3.2（v1.5）为 320 双入口紧凑例外的权威条款，§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮与保留不修项的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；§6/§7/§15 旧文案与 §15.10 术语表冲突处以 §15.10 为准；**§15.11（v1.6）为 T-26A 走查增量（320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1、微交互基线）的权威条款**；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变（T-25A 仅更新导出人工覆盖说明句文案，导出字段/结构/文件名/`seq` 不变）；Composer 居中仍未采纳、不实现。
+> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；**§15.3.2（v1.5）为 320 双入口紧凑例外的权威条款，§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮与保留不修项的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；§6/§7/§15 旧文案与 §15.10 术语表冲突处以 §15.10 为准；**§15.11（v1.6）为 T-26A 走查增量（320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1、微交互基线）的权威条款；§15.11 的 as-built 值以 v1.6.1（T-27A 回填，main `454cf1f` 实现）为准**；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变（T-25A 仅更新导出人工覆盖说明句文案，导出字段/结构/文件名/`seq` 不变）；Composer 居中仍未采纳、不实现。
 
 ---
 
@@ -976,7 +976,7 @@
 | 3 条机制短句 | 内容与 T-12B 保持一致（7 阶段接力 / 证据链可追溯 / 审稿拦截 → 人工拍板）；列表 `aria-label="内置证据链演示的协作机制"`；样式沿用 §14.3（无边框、无底色、无圆角卡片，20px 序号 + 13px 文本） |
 | F-04 边界次注 | **逐字保留**：`当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。`（位于欢迎块底部、上方 1px `#e3e7ed` 细线分隔、12px/400 `#5d6675` on `#ffffff` 5.80:1、不折叠、不只放 tooltip/placeholder） |
 | 紧凑高度（≤800px 高且 ≥1024px 宽） | 卡片 `padding:16px 24px`；标题 18px；价值句 13px；双入口仍两列（`gap:12px`）、入口内边距 `12px 16px`、`min-height:64px`；机制行 `4px 0`；边界次注 `margin-top:12px`；确保 1366×768 首屏可见标题、双入口与边界次注（机制可自然延伸） |
-| 移动（≤420px，含 320×640 / 320×720；T-24B 压缩、T-25A 固化、**T-26A §15.11.1 二次压缩**） | `#streamInner` `padding-top:4px`；卡片 `padding:4px 12px`、上边距 0；装饰锚点 `display:none`（DOM 保留）；标题 16px/1.1；价值句 13px/1.1、`margin-bottom:0`；双入口单列整行、`gap:8px`、`margin-bottom:0`、每入口 `min-height:56px`、`padding:4px 12px`、同宽、高度随说明自然增长（不强制等高，见 §15.3.2 紧凑例外）；入口 label/hint `line-height:1.1`；机制标题与条目 12px/1.1；边界次注 12px/1.1、`margin-top:0`、`padding-top:2px`；**320×640 与 320×720 首屏均可见标题、两个入口与边界次注（scrollTop=0；模拟边界句 bottom 487.4 ≤ stream 底 494.8，余量 7.4px）**，`scrollWidth - innerWidth = 0` |
+| 移动（≤420px，含 320×640 / 320×720；T-24B 压缩、T-25A 固化、**T-26A §15.11.1 二次压缩**） | `#streamInner` `padding-top:4px`；卡片 `padding:4px 12px`、上边距 0；装饰锚点 `display:none`（DOM 保留）；标题 16px/1.1；价值句 13px/1.1、`margin-bottom:0`；双入口单列整行、`gap:8px`、`margin-bottom:0`、每入口 `min-height:56px`、`padding:4px 12px`、同宽、高度随说明自然增长（不强制等高，见 §15.3.2 紧凑例外）；入口 label/hint `line-height:1.1`；机制标题与条目 12px/1.1；`.welcome-mech .mech-idx` 18×18；边界次注 12px/1.1、`margin-top:0`、`padding-top:4px`（短视口 `max-height:680px` 覆盖 `padding-top:0; padding-bottom:4px`）；**320×640 与 320×720 首屏均可见标题、两个入口与边界次注（scrollTop=0；as-built 边界句 bottom 487.4 ≤ stream 底 494.8，余量 7.41px；320×720 余量 87.41px）**，`scrollWidth - innerWidth = 0` |
 
 #### 15.3.2 双入口组件规格
 
@@ -1230,6 +1230,8 @@
 
 > 依据：T-26A 设计走查（[t-26-review.md](t-26-review.md)，基于 main `74ca1d1` / release 688,768 B `fc781df1…ab4b`；5 视口 1440×900 / 1024×768 / 768×1024 / 320×720 / 320×640；内部走查非真人测试；G1 未签核；结构化 0/0；演示/G3 冻结）。T-26A **只更新 `design/`**（`c2-spec.md` v1.6、`tokens.json` 1.6.0、新增 `t-26-review.md` / `t-26-notes.md`、同步 `README.md` 索引），不改业务代码/测试/契约/统计/证据；候选方案通过本地 CDP 临时注入 CSS 模拟验证（不改仓库），**不代表工程已实现**。颜色仅 `color.disabledInk` 因对比度调整由 `#5d6675` 改为 `#586172`，其余颜色/字号/间距/布局 token 不动。
 
+> **T-27A as-built 回填（v1.6.1，2026-12-20，基线 main `454cf1f` / release 690,692 B `acc39e9a8…6b40`）**：按 `src/ui/styles.css` 与 `src/ui/app.js` 逐项核对并回填实现值——§15.11.1 边界句 `padding-top:4px`（短视口 ≤680 高覆盖为 0/下 4px）、`.welcome-mech .mech-idx` 18×18；§15.11.2 以实测 **1,232px（余量 8px）** 与真实前缀规则为准（未落地的 `.msg-head` / `#gateCard .msg-card` / `.blocker-intro-details` / `#gateCard .finding + .finding` 标注为未落地；设计模拟 1,140.2px 仅作历史，不作验收值；跨字体/OS 余量风险写入 §15.11.2 已知风险）；§15.11.3 摘要 padding 回填 `4px 24px 4px 8px`、登记 640×900 目标 ≤1,400（as-built 1,409px，未达，见 §15.11.3 / [t-27-notes.md](t-27-notes.md) §3）；§15.11.5/15.11.6 关闭 F-T26-05 / F-T26-06、保留 `:active` 记录与方案；tokens 1.6.1。T-26B/T-26C/T-26D 收口：0 开放 P0/P1；P2 仅 `:active` 记录不修。
+
 #### 15.11.1 观察 1 · 320×640 首屏：标题 + 双入口 + 能力边界句全部在 `#stream` 首屏（scrollTop=0）
 
 **现状（main `74ca1d1` 实测）**：320×640 `#stream` 可视区 148.4–494.8（高 346.4）；`#welcomeBoundary` 477.7–542.7，底部被流底裁掉 **47.9px**，需滚动才见边界句；标题/双入口/机制/边界句可见部分均无横向溢出；入口 `padding:4px 12px`、`gap:8px`、`min-height:56px`、同宽 270、自然高度 71.25 / 56.25。
@@ -1246,12 +1248,14 @@
 | `.welcome-entry-btn .we-label` / `.we-hint` | `line-height:1.25` | **`line-height:1.1`** | 仅行高；`padding:4px 12px`、`min-height:56px`、同宽、自然高度不变 |
 | `.welcome-mech-heading` | `line-height:1.25` | **`line-height:1.1`** | 机制标题行高 −1.8px |
 | `.welcome-mech` | `line-height:1.25` | **`line-height:1.1`** | 机制 3 条行高 −7.2px（不隐藏任何文案） |
-| `.welcome-boundary` | `line-height:1.25; margin-top:4px; padding-top:4px` | **`line-height:1.1; margin-top:0; padding-top:2px`** | 边界句 4 行 −7.2px + 间距 −6px；**F-04 边界句逐字保留** |
+| `.welcome-mech .mech-idx` | 20×20（基础样式） | **`width:18px; height:18px`（as-built 补登）** | 机制序号圆 18×18，与 12px/1.1 行高协调（T-27A 按实现补登） |
+| `.welcome-boundary` | `line-height:1.25; margin-top:4px; padding-top:4px` | **`line-height:1.1; margin-top:0; padding-top:4px`（as-built；设计稿曾写 2px，已回填）** | 边界句 4 行 −7.2px；**F-04 边界句逐字保留** |
+| `@media (max-width:420px) and (max-height:680px)` `.welcome-boundary` | — | **`padding-top:0; padding-bottom:4px`（T-26D P2-2，短视口生效）** | 320×640 生效：保持 1.1 行高 / 盒高 / 首屏余量，仅将 4px 上内边距移至下内边距，修复内部 `scrollHeight` 溢出（57 = 57） |
 
 - **不变**：入口 `padding:4px 12px`、`gap:8px`、`min-height:56px`、两者同宽、高度随说明自然增长（不强制等高）；≥421px 保持 `padding:12px 16px` 且等高；`#welcomeCard` 文案与顺序不变；装饰锚点仍 `display:none`。
-- **本地模拟实测（320×640，注入上表 CSS）**：`#welcomeBoundary` 431.7–487.4，`#stream` 底 494.8 → **余量 7.4px，scrollTop=0，完整可见**；入口高 63.9 / 56、宽 270 / 270、gap 8、padding 4px 12px；`overflow=0`；320×720 余量 87.4px；≥768 不受影响。
-- **可测判据（红队）**：320×640 下 `#stream.scrollTop === 0`；`#welcomeBoundary.getBoundingClientRect().bottom <= #stream.getBoundingClientRect().bottom` 且 top ≥ stream.top；标题、两入口、边界句均完整在流内；`#btnQuickProfile` / `#btnLoadDemo` 的 padding `4px 12px`、gap `8px`、min-height `56px`、同宽、高度可不等（自然高度）；无横向溢出/裁切；320×720 同样通过；≥768 保持原值。
-- **测试同步**：`g1` 的 `T13.spacing-computed:320-idle-and-welcome-mech-dedup` 中断言旧值（welcome padding `8px 12px`、title `19.2px`、lead `16.9px/4px`、boundary/mech `15px`、entries marginBottom `4px`、streamInner padding `8px 12px 16px`）需按上表更新；不得弱化。
+- **as-built 实测（main `454cf1f` / release 690,692 B，Chrome 157 CDP）**：320×640 `#welcomeBoundary` 429.7–487.4，`#stream` 底 494.8 → **余量 7.41px，scrollTop=0，完整可见**；短视口 `padding-top:0 / padding-bottom:4px`，`scrollHeight=57 = clientHeight=57`；入口高 63.86 / 56、宽 270 / 270、gap 8、padding 4px 12px；`.welcome-mech .mech-idx` 18×18；`overflow=0`。320×720：余量 **87.41px**，`padding-top:4px / padding-bottom:0`，`scrollHeight=59 > clientHeight=57`（`overflow:visible`，未实际裁切；短视口规则不触发，登记为已知观察）。≥768 不受影响。（T-26A 设计模拟 431.7 / 7.4px 与 `padding-top:2px` 为历史记录，已按 as-built 回填。）
+- **可测判据（红队）**：320×640 下 `#stream.scrollTop === 0`；`#welcomeBoundary.getBoundingClientRect().bottom <= #stream.getBoundingClientRect().bottom` 且 top ≥ stream.top；标题、两入口、边界句均完整在流内；`#btnQuickProfile` / `#btnLoadDemo` 的 padding `4px 12px`、gap `8px`、min-height `56px`、同宽、高度可不等（自然高度）；`.welcome-mech .mech-idx` 18×18；320×640 `#welcomeBoundary.scrollHeight === clientHeight`（短视口 `padding-top:0 / padding-bottom:4px`）；无横向溢出/裁切；320×720 同样可见（余量 87.41px；`scrollHeight 59 / clientHeight 57` 为已知观察，不阻塞）；≥768 保持原值。
+- **测试同步**：T-26C 已按 as-built 同步 `g1`（320 欢迎块间距/行高/边界句余量 7.41px、`scrollHeight=57=clientHeight`、mech-idx 18×18 等，g1 386/386）；T-27A 文档回填与实现一致，不再保留旧值（welcome padding `8px 12px` 等）。
 
 #### 15.11.2 观察 2 · 320 首动作 ≤1,240px（压缩闸门前缀高度）
 
@@ -1259,25 +1263,32 @@
 
 **规格（≤420px；只压缩前缀间距/行高，不改列顺序、不改「涉及主张」前置、不改按钮 40px、不改文案/语义/aria）**：
 
-| 选择器 | T-26A 规格（≤420px） | 说明 |
+**规格（≤420px，as-built 回填；只压缩前缀间距/行高，不改列顺序、不改「涉及主张」前置、不改按钮 40px、不改文案/语义/aria）**：
+
+| 选择器 | 已落地 as-built（≤420px） | 说明 |
 |---|---|---|
-| `.msg-head` | `margin-bottom:2px; row-gap:2px; line-height:1.25` | 闸门头两行收紧 |
-| `#gateCard .msg-card` | `padding:8px 12px` | 仅闸门卡；其余消息卡不变 |
-| `.blocker-intro-details` | `margin-bottom:4px` | 「什么是审稿阻断？」details |
-| `.blocker-intro-details > summary` | `min-height:24px; padding:2px 0; line-height:1.25` | 摘要行更紧凑 |
-| `.gate-board` | `gap:2px; margin-top:4px` | 单列三栏间距 |
-| `.gate-col-head` | `padding:2px 8px` | 三列头 |
-| `.gate-col-head h2` | `line-height:1.2` | 列标题 |
-| `.gate-col-head p` | `line-height:1.3; margin-top:2px` | 列说明（保留文案，不隐藏） |
-| `.gate-col-body` | `padding:2px 8px` | 列体上下内边距 |
-| `#gateCard .finding + .finding` | `margin-top:4px` | 审稿发现间距 |
-| `.gate-decision-item` | `padding:6px; gap:3px` | 决定卡内边距与子项间距 |
-| `.gd-claim` | `line-height:1.35` | 涉及主张行高 |
+| `.gate-board` | **`gap:4px; margin-top:4px`** | 单列三栏间距（设计稿曾写 gap 2px，已回填 4px） |
+| `.gate-col-head` | **`padding:4px 8px`** | 三列头（设计稿曾写 2px 8px，已回填 4px 8px） |
+| `.gate-col-head h2` | **`font-size:13px; line-height:1.25`**（16.25px）；**桌面/768（≥421px）保持 `font-size:14px; line-height:1.4`**（19.6px） | 列标题：≤420 降为 13px/1.25；≥421 不变 |
+| `.gate-col-head p` | **`margin-top:0; line-height:1.25`**（15px）；≥421px 保持 `margin-top:4px; line-height:1.55`（18.6px） | 列说明（保留文案，不隐藏） |
+| `.gate-col-body` | **`padding:4px 8px; gap:0`** | 列体上下内边距（设计稿曾写 2px 8px，已回填） |
+| `.gate-decision-item` | **`padding:4px 8px; gap:4px`** | 决定卡内边距与子项间距（设计稿曾写 6px / gap 3px，已回填） |
+| `.gd-claim` | **`line-height:1.35`**（16.2px） | 涉及主张行高 |
+
+**未落地规则（T-27A 核对：`styles.css` 无对应 ≤420 覆盖，按现状登记，不得作为验收断言）**：
+
+| 设计稿规则（未落地） | as-built 现状（≤420px） |
+|---|---|
+| `.msg-head` `margin-bottom:2px; row-gap:2px; line-height:1.25` | 未改：`margin-bottom:4px; row-gap:8px; line-height:1.35`（17.55px） |
+| `#gateCard .msg-card` `padding:8px 12px` | 未改：`.msg-card` `padding:12px 16px`（全视口） |
+| `.blocker-intro-details` `margin-bottom:4px` / `> summary` `min-height:24px; padding:2px 0; line-height:1.25` | 未改：details 高 32px、`summary min-height:32px`、`margin-bottom:8px` |
+| `#gateCard .finding + .finding` `margin-top:4px` | 未改：基础规则 `.finding + .finding{margin-top:8px}`（≤420 无覆盖） |
 
 - **不变**：`.f-actions .btn` 与表单按钮 `min-height:40px`；`.f-actions` 两列 + 第三动作整行；`gd-head → gd-claim → f-actions` 顺序；`aria-label` / `aria-describedby` / 文案 / 表单校验全部不变；`claim → review → decision` 列顺序不变。
-- **本地模拟实测（320×720 与 320×640）**：首动作距 `#gateCard` 顶 **1,140.2px**（≤1,240，余量 99.8px）；动作高 40 / 40 / 40；顺序 `gd-head → gd-claim → f-actions`；`overflow=0`；320×640 结果相同。
-- **可测判据（红队）**：320×720 与 320×640：`firstAction.top - gateCard.top ≤ 1,240`；三个动作高度 ≥40px；决定卡子元素顺序 `gd-head → gd-claim → f-actions`；aria-label 文案含「接受修改/手动改写/写理由覆盖」且含「人工覆盖，不算系统通过」；无横向溢出/裁切；320×640 去处理后首条 finding 头+标题仍完整可见。
-- **测试同步**：`g1` 的 `t17_320.firstActionTopFromGate <= 1280` 改为 `<= 1240`；若存在 320 闸门间距精确断言按上表更新；不得弱化。
+- **as-built 实测（main `454cf1f` / release 690,692 B，Chrome 157 CDP）**：320×720 与 320×640 首动作距 `#gateCard` 顶 **1,231.55px（登记 1,232px）**，距目标 1,240 **余量 8.45px（登记 8px）**；闸门 296×2513.4、板顶起 1,120.36；动作高 40 / 40 / 40；顺序 `gd-head → gd-claim → f-actions`；`overflow=0`；320×640 去处理后首条 finding 头+标题完整可见、焦点 `finding-head`。（T-26A 设计模拟值 1,140.2px 未落地，仅作历史记录，**不作为验收值**。）
+- **已知风险（跨字体 / OS）**：320 首动作余量仅 **8.45px**（1,231.55 vs 1,240），依赖当前 Linux Chrome 157 + 系统字体度量；在 Windows / macOS 或不同字体回退下，列头/主张/决定卡文本换行或行高变化可能使首动作超过 1,240px。缓解：T-26C/T-26D 在 Chrome 157 实测通过（1,232px）；若后续做跨平台验收，建议预留 ≥16px 余量或再压缩 8–16px（如 `.gate-decision-item` 间距/`.gate-claim-summary` min-height 32→30），并以目标平台复测后回填。
+- **可测判据（红队）**：320×720 与 320×640：`firstAction.top - gateCard.top ≤ 1,240`（as-built 1,231.55）；三个动作高度 ≥40px；决定卡子元素顺序 `gd-head → gd-claim → f-actions`；aria-label 文案含「接受修改/手动改写/写理由覆盖」且含「人工覆盖，不算系统通过」；无横向溢出/裁切；320×640 去处理后首条 finding 头+标题仍完整可见；不得断言未落地规则（`.msg-head` 等）。
+- **测试同步**：T-26C 已同步 `g1`：320 首动作阈值 1,280 → **1,240**，实测 1,232px（320×720/640）；T-27A 回填与实现一致（跨字体/OS 风险登记为已知风险，不改阈值）。
 
 #### 15.11.3 观察 3 · 768 单列首动作 ≤1,400px（纳入移动主目标：主张默认折叠摘要化）
 
@@ -1290,7 +1301,7 @@
 | 选择器 | 规格 |
 |---|---|
 | `.gate-claim` | `padding:0` |
-| `.gate-claim-summary` | `display:flex; align-items:center; gap:8px; padding:6px 26px 6px 8px; min-height:36px; cursor:pointer; font-size:12px; line-height:1.4; color:var(--text-2); list-style:none; position:relative` |
+| `.gate-claim-summary` | `display:flex; align-items:center; gap:8px; padding:4px 24px 4px 8px`（as-built 回填；设计稿曾写 `6px 26px 6px 8px`）`; min-height:36px; cursor:pointer; font-size:12px; line-height:1.4; color:var(--text-2); list-style:none; position:relative` |
 | `.gate-claim-summary::-webkit-details-marker` | `display:none` |
 | `.gate-claim-summary .gate-ev-caret` | `position:absolute; right:8px; top:8px; margin-left:0` |
 | `.gate-claim-summary-head` | `display:flex; align-items:center; flex-wrap:wrap; gap:4px; flex:none` |
@@ -1299,25 +1310,26 @@
 | `.gate-claim-collapse` | `display:none` |
 
 - **不变**：列顺序与标题（01 主张与证据 → 02 Reviewer 审稿发现 → 03 你的决定）；`details` 展开/收起交互与完整主张正文；`.gate-claim-summary` 内 flag/counts/文本；≥1024 三栏下主张默认展开；≤420 现有两行摘要（含「收起主张」）不变；无外链/无新 DOM 语义。
-- **本地模拟实测（768×1024，注入上表 CSS + 关闭 details）**：首动作距 `#gateCard` 顶 **1,382.3px**（≤1,400，余量 17.7px）；claim 列高 881.2 → **304.8**；摘要高 36px、宽 650、文本不裁切；点击摘要展开正文体高 198.5、`overflow=0`；动作高 28px。
-- **可测判据（红队）**：768×1024：`firstAction.top - gateCard.top ≤ 1,400`；4 条 `.gate-claim-details` 默认 `open === false` 且 `.gate-claim-summary` 可见（高 36±1px，文本不裁切）；点击首条摘要后 `open === true` 且 `.gate-claim-body` 可见；列顺序 `claim → review → decision`；无横向溢出；≥1024：三栏且 `.gate-claim-details` 默认 `open === true`；320×720 仍满足 §15.11.2 与 ≤420 摘要样式。
-- **测试同步**：原 768 单列主张展开/列高相关断言（如 `g1`、`t24a` 中 768 首屏/主张状态）需改为「默认折叠 + 可展开」；不得弱化展开后正文/证据/复算值断言。
+- **as-built 实测（main `454cf1f` / release 690,692 B，Chrome 157 CDP）**：768×1024 `narrowGate = innerWidth <= 1023`（`app.js:1249`）；4 条主张默认 `open=false`、`.gate-claim-summary` `display:flex`、`padding:4px 24px 4px 8px`、`min-height:36px`；首动作距 `#gateCard` 顶 **1,382.27px（登记 1,382px）** ≤1,400（余量 17.73px）；闸门 744×2321.9；动作高 28px；`overflow=0`。≥1024 三栏且主张默认展开；≤420 两行摘要同样 `padding:4px 24px 4px 8px`、`min-height:32px`。（T-26A 设计模拟 1,382.3px 与实现一致。）
+- **640×900（T-27A 明确口径）**：**目标 ≤1,400px**。as-built 首动作距 `#gateCard` 顶 **1,408.86px（登记 1,409px）**，超出目标 **8.86px**；4 条主张默认折叠（摘要 `4px 24px 4px 8px`、min-height 36px）；无溢出。**当前未达目标，登记为未修/观察项**（见 [t-27-notes.md](t-27-notes.md) §3）：建议 421–1023 微调 −9px 以上（例如 `.gate-claim-summary{min-height:34px}` 4 条 −8px + `.gate-board{gap:10px}` 2 间隔 −4px，预计约 1,397px），由后续工程任务卡实现并复测；红队按目标 `≤1,400` 断言，当前记录为未达。
+- **可测判据（红队）**：768×1024：`firstAction.top - gateCard.top ≤ 1,400`（as-built 1,382.27）；4 条 `.gate-claim-details` 默认 `open === false` 且 `.gate-claim-summary` 可见（高 36±1px、`padding:4px 24px 4px 8px`、文本不裁切）；点击首条摘要后 `open === true` 且 `.gate-claim-body` 可见；列顺序 `claim → review → decision`；无横向溢出；≥1024：三栏且 `.gate-claim-details` 默认 `open === true`；320×720 仍满足 §15.11.2 与 ≤420 摘要样式；640×900：目标 `firstAction.top - gateCard.top ≤ 1,400`（当前 1,408.86 为未修观察，工程修复后按 ≤1,400 验收）。
+- **测试同步**：T-26C 已将 768 单列相关断言改为「默认折叠 + 可展开」并保留展开后正文/证据/复算值断言（g1 386/386）；T-27A 补登 640×900 目标 ≤1,400 与当前未达观察，后续修复后由红队加入 ≤1,400 断言。
 
 #### 15.11.4 观察 4 · 对比度：闸门「等待人工处理」禁用态 4.93 → ≥5.0:1（0 违规、层级可辨）
 
 - **问题**：`#btnRun.btn.primary:disabled`「等待人工处理」`#5d6675`（`--muted`）on `#e9edf3` = **4.93:1**（全站最低；5 视口闸门/覆盖/可定稿均命中）。
 - **规格（唯一颜色 token 变更）**：`color.disabledInk: #5d6675 → #586172`；CSS 增加 `--disabled-ink:#586172`，应用于 `.btn:disabled` 与 `.btn.primary:disabled` 的 `color`（`background: #e9edf3` / `var(--surface-3)` 与 `border-color: var(--border)` 不变）。其余颜色/字号/间距 token 不动。
-- **实测（本地注入 `#586172`）**：禁用主按钮 `#586172` on `#e9edf3` = **5.31:1**（on `#f2f4f7` = 5.66:1）；全页最低变为门控轨/阶段等待态 `#b54708` on `#f9fafb` = **5.19:1**；**0 项低于 5.0、0 项低于 4.5**；对比层级可辨：启用主按钮 `#ffffff` on `#1d4ed8` 6.70、启用次文 `#475467` on `#ffffff` 7.69、禁用 `#586172` on `#e9edf3` 5.31 + 灰底 + 灰边 + `cursor:not-allowed` + `disabled` 语义。
+- **as-built（已落地）**：`src/ui/styles.css:11` 定义 `--disabled-ink:#586172`，`:101-102` 应用于 `.btn:disabled` 与 `.btn.primary:disabled`；`tokens.json color.disabledInk === '#586172'`；T-26C 实测通过。禁用主按钮 `#586172` on `#e9edf3` = **5.31:1**（on `#f2f4f7` = 5.66:1）；全页最低变为门控轨/阶段等待态 `#b54708` on `#f9fafb` = **5.19:1**；**0 项低于 5.0、0 项低于 4.5**；对比层级可辨：启用主按钮 `#ffffff` on `#1d4ed8` 6.70、启用次文 `#475467` on `#ffffff` 7.69、禁用 `#586172` on `#e9edf3` 5.31 + 灰底 + 灰边 + `cursor:not-allowed` + `disabled` 语义。
 - **可测判据（红队）**：闸门/覆盖/可定稿/空态/快速画像/工作台/导出 5 视口可见文本最低 ≥5.0:1、0 项 <4.5；`#btnRun` 禁用态计算色 `rgb(88, 97, 114)` on `rgb(233, 237, 243)` = 5.31；`tokens.json` `color.disabledInk === '#586172'`、`contrast` 对应对 5.31 / 5.66；其余颜色/字号 token 与 main 一致。
 
-#### 15.11.5 微交互基线（T-26A 走查清单；通过项保持，2 项 P2 建议）
+#### 15.11.5 微交互基线（T-26A 走查清单；T-27A 回填：焦点环已修，`:active` 记录与方案）
 
 | 项 | 实测（Chrome 157，1440 / 320×640） | 结论 |
 |---|---|---|
 | 焦点环 · 按钮/入口/标签/行/摘要/关闭 | `2px solid #1d4ed8`、`offset 2px`（skip-link 首站 Tab 可见；workbench tab、artifact row、finding-head、export 按钮同） | 通过 |
-| 焦点环 · 输入框（`#questionInput`、`#newCsv`、`#gateText`） | composer：`outline:none` + 父级 `0 0 0 3px rgba(29,78,216,.12)` + 1px 主色边；表单 textarea：`outline:2px solid rgba(29,78,216,.18)` + 1px 主色边；环本身对比约 1.2–1.35:1，弱于按钮 2px 主色环 | **建议 P2 修（F-T26-06）**：textarea `:focus-visible` 统一 `outline:2px solid var(--primary); outline-offset:0`（或 2px），保留 `border-color:var(--primary)`；环对比 ≥3:1 |
+| 焦点环 · 输入框（`#questionInput`、`#newCsv`、`#gateText`） | **已修（T-26B）as-built**：`.f-form textarea:focus/:focus-visible`、`.input-row textarea:focus/:focus-visible`、`.field textarea:focus/:focus-visible` 均为 `outline:2px solid var(--primary); outline-offset:0` + `border-color:var(--primary)`（`styles.css:489-490 / 524-525 / 722-723`） | **已修关闭（F-T26-06）** |
 | hover | 入口 `#eff6ff`；主按钮 `#1e40af`；次按钮/工作台开关 `#f2f4f7`；finding 头 `#f2f4f7`；产物行边 `#cfd5df`；导出主按钮 `#1e40af`；工作台 tab 文字 `#101828` | 通过 |
-| active（按压） | 全站无 `:active` 规则，按下时与 hover 相同（无独立按压反馈） | **记录不修（F-T26-07）**；建议下轮补轻微按压反馈（不改布局/对比度） |
+| active（按压） | **仍未修（as-built）**：全站无 `:active` 规则（T-27A 扫描 0 条），按下时与 hover 相同（无独立按压反馈） | **记录不修（F-T26-07）**；方案：背景加深 / 阴影 / 最多 1px 位移；`prefers-reduced-motion:reduce` 下不位移、不加过渡（详见 [t-27-notes.md](t-27-notes.md) §3） |
 | 过渡与 reduced-motion | 正常：`dot.waiting` pulse 1.4s、固定条 gateBarIn 150ms、`.app` transition 120ms；`prefers-reduced-motion:reduce`：animation `none`、transition `0s`、scroll-behavior `auto`（Emulation 实测） | 通过 |
 | Toast | 2.6s 自动消失；`role=status`、`aria-live=polite`、`pointer-events:none`；桌面 top 56、≤420 top 84；快速画像 320×640 净空 8.7px、导出 4 视口净空 26px，不遮挡弹窗/按钮 | 通过 |
 | 滚动定位 | 「去处理（N）」→ 首条 finding 头+标题完整可见、焦点 finding-head（5 视口）；路由卡聚焦标题；快速画像结果聚焦 `localResultTitle`；导出打开聚焦 `#btnCloseModal` | 通过 |
@@ -1325,24 +1337,26 @@
 | 弹窗/抽屉焦点返回 | 快速画像关闭/Esc → `#btnQuickProfile`；导出 Esc → 定稿卡 `[data-export="finalize"]`；移动工作台关闭 → `#btnWbToggle`；闸门表单取消 → 触发动作按钮 | 通过 |
 | 工作台 tab 切换 | `ArrowRight / ArrowLeft / Home / End` 均切换并聚焦；`aria-selected`、roving `tabindex`、`#wbPanel aria-labelledby` 同步 | 通过 |
 
-#### 15.11.6 保留不修项与口径（T-26A）
+#### 15.11.6 保留不修项与口径（T-26A；T-27A 回填）
 
 | 编号 | 项 | 结论 | 说明 |
 |---|---|---|---|
-| **F-T26-05** | 320×640 快速画像结果态下载按钮在弹窗折叠下方 25px（`topFromModalTop 563`、clientH 566、按钮高 28） | **建议 P2 修** | 将 `.qp-actions`（导出画像报告按钮）移到 `.dp-grid` 之前或结果标题下方，使 320×640 结果态无需滚动即可见；320×720 已无需滚动；若成本高可登记不修（轻微滚动可达） |
-| **F-T26-06** | 输入框焦点环弱于全局 2px 主色环 | **建议 P2 修** | 见 §15.11.5 焦点环行 |
-| **F-T26-07** | 无 `:active` 按压态 | **记录不修** | 建议下轮补；不阻塞 |
+| **F-T26-05** | 320×640 快速画像结果态下载按钮在弹窗折叠下方 25px | **已修（T-26B）** | `.qp-actions` 已移到 `.dp-grid` 之前（`quick-profile.js:493-497`）；as-built 320×640 结果态 `visibleNow=true`、`topFromModal 188.3`；关闭 |
+| **F-T26-06** | 输入框焦点环弱于全局 2px 主色环 | **已修（T-26B）** | textarea `:focus-visible` 统一 `outline:2px solid var(--primary); outline-offset:0` + 主色边（见 §15.11.5）；关闭 |
+| **F-T26-07** | 无 `:active` 按压态 | **记录不修（仍未修）** | as-built 无 `:active` 规则；方案：背景加深 / 阴影 / 最多 1px 位移，`prefers-reduced-motion:reduce` 不位移、不加过渡（见 [t-27-notes.md](t-27-notes.md) §3）；不阻塞 |
 | **F-T26-08** | 导出弹窗「展开 Markdown 原文预览」位于长预览末尾（320×640 需在弹窗内滚 5,632px；320×720 5,552px） | **不修（保留）** | 沿用 T-25A F-T24-06 决定；下载按钮固定 footer 可见可点（320×640 四个 262×34.2、hit=true） |
 | **F-T26-09** | 1024×768 三栏 224.7px、决定卡/表单偏窄 | **不修（保留）** | 沿用 T-25A F-T24-04 决定；无裁切/重叠/溢出 |
 | **F-T26-10** | 320/1024 首条 blocker 整卡需滚动 | **不修（口径关闭）** | 沿用 T-25A §15.10.2：点「去处理」后头+标题完整可见即可（5 视口实测通过） |
 | **F-T26-11** | 320 结果态快速画像关闭按钮随内容滚出（`scrollTop 325`） | **记录不修** | Esc/遮罩可用；footer 在内容末尾；建议下轮 header sticky |
-| — | 320 双入口自然高度 63.9 / 56（不强制等高） | **不修（按 §15.3.2 例外）** | T-26A 压缩后仍满足 padding 4px 12px / gap 8 / min-height 56 / 同宽 |
+| — | 320 双入口自然高度 63.86 / 56（不强制等高） | **不修（按 §15.3.2 例外）** | T-26A 压缩后仍满足 padding 4px 12px / gap 8 / min-height 56 / 同宽；as-built 63.86 / 56 |
+| — | **640×900 单列首动作**（T-27A 明确目标 ≤1,400px） | **未修/观察** | as-built **1,408.86px（登记 1,409px）**，超目标 8.86px；建议 421–1023 微调 −9px 以上（如 summary min-height 34 + gate-board gap 10），后续工程任务卡处理；红队按目标 ≤1,400 断言 |
+| — | **320×720 边界句内部 `scrollHeight 59 > clientHeight 57`** | **观察登记** | `overflow:visible`，未实际裁切；余量 87.41px；短视口（≤680 高）已由 T-26D P2-2 修复为 57=57；不阻塞 |
 
-#### 15.11.7 T-26A 验收点（供工程与红队）
+#### 15.11.7 T-26A/T-27A 验收点（as-built 回填；供工程与红队）
 
-1. **320×640 首屏**：`scrollTop=0`；`#welcomeBoundary` 完整在 `#stream` 内（bottom ≤ stream.bottom）；标题/两入口/边界句完整可见；入口 padding `4px 12px`、gap `8px`、min-height `56px`、同宽、自然高度；320×720 同样通过；≥768 不变；无溢出/裁切。
-2. **320 首动作**：320×720 与 320×640 首个 `[data-gate-action="accept"]` 距 `#gateCard` 顶 ≤ **1,240px**；动作高度 ≥40px；`gd-head → gd-claim → f-actions`；aria 与文案不变；无溢出。
-3. **768 首动作**：768×1024 首个 accept 动作距 `#gateCard` 顶 ≤ **1,400px**；4 条主张默认折叠且 summary 可见（36px 单行、文本不裁切）；点击可展开；列顺序 `claim → review → decision`；≥1024 三栏且主张默认展开。
+1. **320×640 首屏**：`scrollTop=0`；`#welcomeBoundary` 完整在 `#stream` 内（bottom ≤ stream.bottom，as-built 余量 7.41px）；标题/两入口/边界句完整可见；入口 padding `4px 12px`、gap `8px`、min-height `56px`、同宽、自然高度（63.86 / 56）；`.welcome-mech .mech-idx` 18×18；短视口 `padding-top:0 / padding-bottom:4px`、`scrollHeight === clientHeight`（57=57）；320×720 同样通过（余量 87.41px；`scrollHeight 59 / clientHeight 57` 为观察）；≥768 不变；无溢出/裁切。
+2. **320 首动作**：320×720 与 320×640 首个 `[data-gate-action="accept"]` 距 `#gateCard` 顶 ≤ **1,240px**（as-built **1,231.55px**，余量 8.45px；跨字体/OS 风险见 §15.11.2）；动作高度 ≥40px；`gd-head → gd-claim → f-actions`；aria 与文案不变；无溢出；不得断言未落地规则（`.msg-head` / `#gateCard .msg-card` / `.blocker-intro-details` / `#gateCard .finding + .finding`）。
+3. **768 首动作**：768×1024 首个 accept 动作距 `#gateCard` 顶 ≤ **1,400px**（as-built 1,382.27px）；4 条主张默认折叠且 summary 可见（36px 单行、`padding:4px 24px 4px 8px`、文本不裁切）；点击可展开；列顺序 `claim → review → decision`；≥1024 三栏且主张默认展开；**640×900 目标 ≤1,400px（as-built 1,408.86px 未达，登记未修/观察；修复后按 ≤1,400 验收）**。
 4. **对比度**：5 视口全状态可见文本最低 ≥5.0:1、0 项 <4.5；`#btnRun` 禁用态 5.31:1；`color.disabledInk === '#586172'`；其余颜色/字号 token 未变；层级可辨（启用主按钮 6.70 / 次文 7.69 / 禁用 5.31 + 灰底 + not-allowed）。
-5. **微交互**：按钮/标签/行/摘要焦点环 2px solid 主色；textarea 焦点环若采纳为 2px solid 主色；hover 生效；reduced-motion 下 animation `none`/transition `0s`；Toast 2.6s 不遮挡；去处理后头+标题可见；快速画像/导出/工作台关闭后焦点返回触发控件；tabs Arrow/Home/End 正确。
-6. **不回归**：T-24B/T-24C/T-25B/T-25C 已关闭项（工作台四标签、主张详情派生文案、320 边界句、快速画像下载区、导出双标签、长问题标题、折叠 finding 无悬空 `aria-controls`、决定卡顺序、术语/导出文案）保持通过；保留不修项（1024 三栏、导出预览开关位置、桌面按钮 28px、≥421px 双入口等高）不被误改；结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0；G1 未签核。
+5. **微交互**：按钮/标签/行/摘要焦点环 2px solid 主色；textarea 焦点环 as-built 已为 `2px solid var(--primary); outline-offset:0`（F-T26-06 关闭）；hover 生效；`:active` 仍无独立规则（记录不修，方案见 t-27-notes §3）；reduced-motion 下 animation `none`/transition `0s`；Toast 2.6s 不遮挡；去处理后头+标题可见；快速画像/导出/工作台关闭后焦点返回触发控件；tabs Arrow/Home/End 正确。
+6. **不回归**：T-24B/T-24C/T-25B/T-25C/T-26B/T-26C 已关闭项（工作台四标签、主张详情派生文案、320 边界句、快速画像下载区、导出双标签、长问题标题、折叠 finding 无悬空 `aria-controls`、决定卡顺序、术语/导出文案、F-T26-01..06）保持通过；保留不修项（1024 三栏、导出预览开关位置、桌面按钮 28px、≥421px 双入口等高、`:active` 记录）不被误改；结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0；G1 未签核。
