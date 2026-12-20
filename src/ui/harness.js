@@ -5,18 +5,18 @@
   window.__studyAgentHarnessPalette = true;
 
   var COMMANDS = [
-    { id: 'run', label: '运行 / 继续', hint: '执行当前研究问题或继续内置演示', keys: '运行 继续 run 开始', selector: '#btnRun' },
-    { id: 'pause', label: '暂停', hint: '暂停内置演示的单步推进', keys: '暂停 pause', selector: '#btnPause' },
-    { id: 'demo', label: '载入内置演示', hint: 'UCI 数学成绩 · 7 阶段证据链', keys: '演示 demo 内置 uci', selector: '#btnLoadDemo' },
-    { id: 'quick', label: '快速画像（本地 CSV）', hint: '本地数据画像 · 不上传 · 不调用模型', keys: '画像 csv 本地 profile', selector: '#btnQuickProfile' },
-    { id: 'new', label: '新建研究', hint: '本地数据画像（最小能力）', keys: '新建 new 研究', selector: '#btnNew' },
-    { id: 'workbench', label: '切换工作台', hint: '产物 / 证据与主张 / 审稿闸门 / 运行轨迹', keys: '工作台 workbench 抽屉 面板', selector: '#btnWbToggle' },
-    { id: 'gate', label: '处理人工闸门', hint: '跳到阻断摘要与你的决定（等待拍板时可用）', keys: '闸门 阻断 审稿 gate 待处理 需要我', selector: '#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]' },
-    { id: 'export', label: '打开导出 / 定稿', hint: '查看复核清单并导出研究档案', keys: '导出 export 定稿 finalize', selector: '#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]' },
-    { id: 'step', label: '单步推进（演示辅助）', hint: '演示 / 调试辅助：推进一个阶段', keys: '单步 step 调试', selector: '#btnStep' },
-    { id: 'reset', label: '重置演示', hint: '重置内置演示任务', keys: '重置 reset 清空', selector: '#btnReset' },
-    { id: 'focus', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 focus 提问', focus: '#questionInput' },
-    { id: 'stream', label: '跳到主内容', hint: '滚动到研究流程与证据区', keys: '主内容 stream 跳转', focus: '#stream' }
+    { id: 'run', group: '运行', label: '运行 / 继续', hint: '执行当前研究问题或继续内置演示', keys: '运行 继续 run 开始', selector: '#btnRun' },
+    { id: 'pause', group: '运行', label: '暂停', hint: '暂停内置演示的单步推进', keys: '暂停 pause', selector: '#btnPause' },
+    { id: 'demo', group: '运行', label: '载入内置演示', hint: 'UCI 数学成绩 · 7 阶段证据链', keys: '演示 demo 内置 uci', selector: '#btnLoadDemo' },
+    { id: 'quick', group: '运行', label: '快速画像（本地 CSV）', hint: '本地数据画像 · 不上传 · 不调用模型', keys: '画像 csv 本地 profile', selector: '#btnQuickProfile' },
+    { id: 'new', group: '运行', label: '新建研究', hint: '本地数据画像（最小能力）', keys: '新建 new 研究', selector: '#btnNew' },
+    { id: 'workbench', group: '工作区', label: '切换工作台', hint: '产物 / 证据与主张 / 审稿闸门 / 运行轨迹', keys: '工作台 workbench 抽屉 面板', selector: '#btnWbToggle' },
+    { id: 'gate', group: '工作区', label: '处理人工闸门', hint: '跳到阻断摘要与你的决定（等待拍板时可用）', keys: '闸门 阻断 审稿 gate 待处理 需要我', selector: '#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]' },
+    { id: 'export', group: '工作区', label: '打开导出 / 定稿', hint: '查看复核清单并导出研究档案', keys: '导出 export 定稿 finalize', selector: '#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]' },
+    { id: 'step', group: '演示辅助', label: '单步推进（演示辅助）', hint: '演示 / 调试辅助：推进一个阶段', keys: '单步 step 调试', selector: '#btnStep' },
+    { id: 'reset', group: '演示辅助', label: '重置演示', hint: '重置内置演示任务', keys: '重置 reset 清空', selector: '#btnReset' },
+    { id: 'focus', group: '导航', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 focus 提问', focus: '#questionInput' },
+    { id: 'stream', group: '导航', label: '跳到主内容', hint: '滚动到研究流程与证据区', keys: '主内容 stream 跳转', focus: '#stream' }
   ];
 
   function byId(id) { return document.getElementById(id); }
@@ -86,7 +86,30 @@
       });
     }
 
+    function makeLabel(text, q) {
+      var lab = document.createElement('span');
+      lab.className = 'hp-item-label';
+      if (!q) { lab.textContent = text; return lab; }
+      var lower = text.toLowerCase();
+      var ql = q.toLowerCase();
+      var from = 0;
+      var idx = lower.indexOf(ql, from);
+      if (idx < 0) { lab.textContent = text; return lab; }
+      while (idx >= 0) {
+        if (idx > from) lab.appendChild(document.createTextNode(text.slice(from, idx)));
+        var mk = document.createElement('mark');
+        mk.className = 'hp-hit';
+        mk.textContent = text.slice(idx, idx + q.length);
+        lab.appendChild(mk);
+        from = idx + q.length;
+        idx = lower.indexOf(ql, from);
+      }
+      if (from < text.length) lab.appendChild(document.createTextNode(text.slice(from)));
+      return lab;
+    }
+
     function render() {
+      var rawQ = String(input.value || '').trim();
       var all = filtered(input.value);
       visible = all.filter(isAvailable);
       if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
@@ -99,7 +122,15 @@
         input.removeAttribute('aria-activedescendant');
         return;
       }
+      var lastGroup = null;
       visible.forEach(function (cmd, idx) {
+        if (!rawQ && cmd.group && cmd.group !== lastGroup) {
+          var gh = document.createElement('div');
+          gh.className = 'hp-group';
+          gh.textContent = cmd.group;
+          list.appendChild(gh);
+          lastGroup = cmd.group;
+        }
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'hp-item';
@@ -110,9 +141,7 @@
         b.dataset.index = String(idx);
         var left = document.createElement('span');
         left.className = 'hp-item-main';
-        var lab = document.createElement('span');
-        lab.className = 'hp-item-label';
-        lab.textContent = cmd.label;
+        var lab = makeLabel(cmd.label, rawQ);
         var hint = document.createElement('span');
         hint.className = 'hp-item-hint';
         hint.textContent = cmd.hint;

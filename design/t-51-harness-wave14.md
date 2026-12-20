@@ -30,7 +30,7 @@
 - 截图复核：`aa-00-gate-top-1440.png`（顶部摘要与卡片关系）、`aa-01-gate-finding-expanded-1440.png`（滚动后摘要整齐覆盖闸门板顶部）、`aa-03-gate-crop.png`（裁剪细看无两侧裁切文字）、`aa-02-gate-finding-expanded-320.png`（窄屏不受影响）。
 - 线上部署后 curl 核对 `/`、`/harness`、`/study-agent.html`、`/cloud` 状态/字节/哈希与本地一致。
 
-## 4. 产物指纹
+## 4. 产物指纹（本波合并时；T-53 wave-15 后的最终指纹见 `design/t-53-harness-wave15.md`）
 
 - Harness **779,082 B / `b8215808…c385`**；落地页 **39,089 B / `abc17fea…428c`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 

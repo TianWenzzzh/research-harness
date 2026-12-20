@@ -1724,11 +1724,11 @@ body::before{
 }
 .hp-backdrop{
   position:fixed;inset:0;z-index:260;display:flex;align-items:flex-start;justify-content:center;
-  padding:12vh 16px 16px;background:rgba(3,6,10,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:9vh 16px 16px;background:rgba(3,6,10,.72);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
 }
 .hp-backdrop[hidden]{display:none !important}
 .hp-dialog{
-  width:min(620px,100%);max-height:min(70vh,620px);display:flex;flex-direction:column;overflow:hidden;
+  width:min(620px,100%);max-height:min(84vh,740px);display:flex;flex-direction:column;overflow:hidden;
   background:linear-gradient(180deg,#141D2B,#0C121B);border:1px solid rgba(255,255,255,.14);border-radius:16px;
   box-shadow:0 36px 100px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.07);
   animation:hpIn .14s ease-out;
@@ -1750,16 +1750,19 @@ body::before{
 .hp-input:focus{border-color:rgba(124,179,255,.55);box-shadow:0 0 0 3px rgba(124,179,255,.12)}
 .hp-list{flex:1;min-height:0;overflow-y:auto;padding:4px 8px 8px;display:flex;flex-direction:column;gap:2px}
 .hp-item{
-  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;border-radius:9px;
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:6px 10px;border-radius:9px;
   border:1px solid transparent;background:transparent;color:#E4ECF7;
 }
 .hp-item:hover{background:rgba(255,255,255,.045)}
 .hp-item[aria-selected="true"]{background:rgba(124,179,255,.12);border-color:rgba(124,179,255,.32)}
-.hp-item-main{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.hp-item-main{display:flex;flex-direction:column;gap:0;min-width:0;flex:1}
 .hp-item-label{font-size:12.5px;font-weight:600;color:#E9EFF8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hp-item-hint{font-size:11px;color:#8A98AD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hp-item-hint{font-size:11px;line-height:1.45;color:#8A98AD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hp-kbd{font-family:var(--mono);font-size:10px;color:#7F8FA5;border:1px solid rgba(255,255,255,.08);border-radius:5px;padding:1px 5px;flex:none}
 .hp-empty{padding:18px 12px;text-align:center;color:#8A98AD;font-size:12px}
+.hp-group{padding:5px 8px 2px;font-size:10px;font-weight:700;letter-spacing:.10em;color:#7F8FA5;line-height:1.3;text-transform:uppercase}
+.hp-group:first-child{padding-top:4px}
+.hp-hit{background:rgba(124,179,255,.24);color:#EAF3FF;border-radius:3px;padding:0 1px}
 .hp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;border-top:1px solid rgba(255,255,255,.07);font-family:var(--mono);font-size:10px;color:#7F8FA5}
 .hp-foot kbd{font-family:var(--mono);font-size:9.5px;color:#A9B8CD;border:1px solid rgba(255,255,255,.10);border-radius:4px;padding:1px 4px;background:rgba(255,255,255,.04)}
 @media (max-width:420px){
@@ -14276,18 +14279,18 @@ __require("src/ui/app.js");
   window.__studyAgentHarnessPalette = true;
 
   var COMMANDS = [
-    { id: 'run', label: '运行 / 继续', hint: '执行当前研究问题或继续内置演示', keys: '运行 继续 run 开始', selector: '#btnRun' },
-    { id: 'pause', label: '暂停', hint: '暂停内置演示的单步推进', keys: '暂停 pause', selector: '#btnPause' },
-    { id: 'demo', label: '载入内置演示', hint: 'UCI 数学成绩 · 7 阶段证据链', keys: '演示 demo 内置 uci', selector: '#btnLoadDemo' },
-    { id: 'quick', label: '快速画像（本地 CSV）', hint: '本地数据画像 · 不上传 · 不调用模型', keys: '画像 csv 本地 profile', selector: '#btnQuickProfile' },
-    { id: 'new', label: '新建研究', hint: '本地数据画像（最小能力）', keys: '新建 new 研究', selector: '#btnNew' },
-    { id: 'workbench', label: '切换工作台', hint: '产物 / 证据与主张 / 审稿闸门 / 运行轨迹', keys: '工作台 workbench 抽屉 面板', selector: '#btnWbToggle' },
-    { id: 'gate', label: '处理人工闸门', hint: '跳到阻断摘要与你的决定（等待拍板时可用）', keys: '闸门 阻断 审稿 gate 待处理 需要我', selector: '#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]' },
-    { id: 'export', label: '打开导出 / 定稿', hint: '查看复核清单并导出研究档案', keys: '导出 export 定稿 finalize', selector: '#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]' },
-    { id: 'step', label: '单步推进（演示辅助）', hint: '演示 / 调试辅助：推进一个阶段', keys: '单步 step 调试', selector: '#btnStep' },
-    { id: 'reset', label: '重置演示', hint: '重置内置演示任务', keys: '重置 reset 清空', selector: '#btnReset' },
-    { id: 'focus', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 focus 提问', focus: '#questionInput' },
-    { id: 'stream', label: '跳到主内容', hint: '滚动到研究流程与证据区', keys: '主内容 stream 跳转', focus: '#stream' }
+    { id: 'run', group: '运行', label: '运行 / 继续', hint: '执行当前研究问题或继续内置演示', keys: '运行 继续 run 开始', selector: '#btnRun' },
+    { id: 'pause', group: '运行', label: '暂停', hint: '暂停内置演示的单步推进', keys: '暂停 pause', selector: '#btnPause' },
+    { id: 'demo', group: '运行', label: '载入内置演示', hint: 'UCI 数学成绩 · 7 阶段证据链', keys: '演示 demo 内置 uci', selector: '#btnLoadDemo' },
+    { id: 'quick', group: '运行', label: '快速画像（本地 CSV）', hint: '本地数据画像 · 不上传 · 不调用模型', keys: '画像 csv 本地 profile', selector: '#btnQuickProfile' },
+    { id: 'new', group: '运行', label: '新建研究', hint: '本地数据画像（最小能力）', keys: '新建 new 研究', selector: '#btnNew' },
+    { id: 'workbench', group: '工作区', label: '切换工作台', hint: '产物 / 证据与主张 / 审稿闸门 / 运行轨迹', keys: '工作台 workbench 抽屉 面板', selector: '#btnWbToggle' },
+    { id: 'gate', group: '工作区', label: '处理人工闸门', hint: '跳到阻断摘要与你的决定（等待拍板时可用）', keys: '闸门 阻断 审稿 gate 待处理 需要我', selector: '#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]' },
+    { id: 'export', group: '工作区', label: '打开导出 / 定稿', hint: '查看复核清单并导出研究档案', keys: '导出 export 定稿 finalize', selector: '#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]' },
+    { id: 'step', group: '演示辅助', label: '单步推进（演示辅助）', hint: '演示 / 调试辅助：推进一个阶段', keys: '单步 step 调试', selector: '#btnStep' },
+    { id: 'reset', group: '演示辅助', label: '重置演示', hint: '重置内置演示任务', keys: '重置 reset 清空', selector: '#btnReset' },
+    { id: 'focus', group: '导航', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 focus 提问', focus: '#questionInput' },
+    { id: 'stream', group: '导航', label: '跳到主内容', hint: '滚动到研究流程与证据区', keys: '主内容 stream 跳转', focus: '#stream' }
   ];
 
   function byId(id) { return document.getElementById(id); }
@@ -14357,7 +14360,30 @@ __require("src/ui/app.js");
       });
     }
 
+    function makeLabel(text, q) {
+      var lab = document.createElement('span');
+      lab.className = 'hp-item-label';
+      if (!q) { lab.textContent = text; return lab; }
+      var lower = text.toLowerCase();
+      var ql = q.toLowerCase();
+      var from = 0;
+      var idx = lower.indexOf(ql, from);
+      if (idx < 0) { lab.textContent = text; return lab; }
+      while (idx >= 0) {
+        if (idx > from) lab.appendChild(document.createTextNode(text.slice(from, idx)));
+        var mk = document.createElement('mark');
+        mk.className = 'hp-hit';
+        mk.textContent = text.slice(idx, idx + q.length);
+        lab.appendChild(mk);
+        from = idx + q.length;
+        idx = lower.indexOf(ql, from);
+      }
+      if (from < text.length) lab.appendChild(document.createTextNode(text.slice(from)));
+      return lab;
+    }
+
     function render() {
+      var rawQ = String(input.value || '').trim();
       var all = filtered(input.value);
       visible = all.filter(isAvailable);
       if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
@@ -14370,7 +14396,15 @@ __require("src/ui/app.js");
         input.removeAttribute('aria-activedescendant');
         return;
       }
+      var lastGroup = null;
       visible.forEach(function (cmd, idx) {
+        if (!rawQ && cmd.group && cmd.group !== lastGroup) {
+          var gh = document.createElement('div');
+          gh.className = 'hp-group';
+          gh.textContent = cmd.group;
+          list.appendChild(gh);
+          lastGroup = cmd.group;
+        }
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'hp-item';
@@ -14381,9 +14415,7 @@ __require("src/ui/app.js");
         b.dataset.index = String(idx);
         var left = document.createElement('span');
         left.className = 'hp-item-main';
-        var lab = document.createElement('span');
-        lab.className = 'hp-item-label';
-        lab.textContent = cmd.label;
+        var lab = makeLabel(cmd.label, rawQ);
         var hint = document.createElement('span');
         hint.className = 'hp-item-hint';
         hint.textContent = cmd.hint;
