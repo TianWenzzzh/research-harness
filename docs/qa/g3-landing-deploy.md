@@ -178,3 +178,11 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - [ ] 线上 320/768/1440 无横向溢出、无外部资源请求、控制台无报错；外部 GitHub 链接 `rel="noopener noreferrer"`、`target="_blank"`、带外部链接 aria-label。
 - [ ] 视频与公开 Session ID 仍为「待负责人」或被真实、已脱敏、经负责人确认的材料替换；不嵌入假图/示意图或 `d:/` 路径。
 - [ ] 备份已生成、回滚路径已确认；未改密钥/环境文件；未把部署记录写成 G1 Gate 签核或三问/2C4G 已通过。
+
+## 7. 部署记录（2026-12-20，负责人执行）
+
+- 已部署：`site/index.html` → 服务器 `/opt/caddy/config/study-agent/index.html`（容器 `/config/study-agent/index.html`，644，SHA-256 `df2506cb757cd623536161677a2c3c726a6eae90da50a0831f8a68162c1d3bb2`，21,075 B）；部署前 Caddyfile 已备份（`/opt/caddy/Caddyfile.bak-before-g3-*`）。
+- Caddy：`study.47.114.38.125.sslip.io` 的根路径 `/` 改为 `/index.html`（G3 落地页），并加 `X-Frame-Options DENY`；`/study-agent.html`、`/cloud`、`/api/*` 与未知路径 404 保持；`validate` + `reload` 成功。
+- 上线验收（2026-12-20）：`/` → **200 21,075 B / `df2506cb…3bb2`**；`/study-agent.html` → **200 699,675 B / `39c4d3fc…13ba`**；`/cloud` → **200 152,313 B / `df90a3ef…06e9`**；`/api/healthz` → 200；`/server/app.js` → 404；`X-Frame-Options: DENY` 生效；真实 Chrome（CDP）320×720 `scrollWidth=320=innerWidth`、无横向溢出，1440×900 正常。
+- 截图（负责人本地）：`d:/AIC智能体互联/输出/study-agent-preview/09-g3-landing-1440.png`、`10-g3-landing-320.png`（320 截图为 CDP 精确视口；Chrome CLI `--window-size=320` 受最小窗口宽度影响会裁切，不代表页面溢出）。
+- 尚未完成：视频与公开 Session ID 仍为「待负责人」；无痕 + 手机网络人工验收、平台附件上传/下载双击、官方最新细则复核仍待负责人；G1 Gate 未签核、结构化 0/0 口径不变。
