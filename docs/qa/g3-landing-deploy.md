@@ -199,5 +199,12 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-35 wave-4 后，部署后以 curl 实测为准）：落地页 `site/index.html` **38,411 B / `b7da757c…5524`**；Harness `release/study-agent-harness.html` **770,131 B / `5c4d281e…5d80`**；云端 `release/study-agent-cloud.html` **168,604 B / `5656e840…3452`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变。
-- 线上验收（2026-12-21）：`/` 38,411 B；`/harness` 与 `/study-agent-harness.html` 770,131 B；`/study-agent.html` 699,675 B；`/cloud` 168,604 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-36 统一入口后，部署后以 curl 实测为准）：落地页 `site/index.html` **38,607 B / `be2ff56f…d767`**；Harness `release/study-agent-harness.html` **770,131 B / `5c4d281e…5d80`**；云端 `release/study-agent-cloud.html` **168,604 B / `5656e840…3452`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-21）：`/` 38,607 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 770,131 B（同一 Harness 文件）；`/cloud` 168,604 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+
+## 10. T-36 统一离线入口（2026-12-21，修复 /study-agent.html 仍为浅色旧版）
+
+- 问题：云端「打开离线演示（无需联网/Key）」与落地页离线入口均指向 `/study-agent.html`，而服务器该路径仍为 legacy 浅色单文件（699,675 B），用户从这些入口进入会看到旧界面。
+- 修复：服务器将 `/opt/caddy/config/study-agent/study-agent.html` 备份为 `study-agent.html.legacy-bak-20261221T000434Z` 后，替换为 Harness 构建（770,131 B / `5c4d281e…5d80`）；`/harness`、`/study-agent-harness.html`、`/study-agent.html` 与 `/study-agent/*` 现在全部提供同一暗色 Harness 工作台。
+- 仓库内 legacy `release/study-agent.html` 仍保持 699,675 B / `39c4d3fc…13ba` 逐字节不变（供既有回归与兼容附件使用），不对外提供。
+- 落地页同步更新：主离线体积/哈希改为 Harness 770,131 B / `5c4d281e…5d80`，并在构建体积卡注明 legacy 兼容附件 699,675 B / `39c4d3fc…13ba` 仅用于回归测试；`g3_material_check`、`t30a-materials`、提交清单与验收记录同步更新。
