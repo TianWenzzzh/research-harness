@@ -845,3 +845,30 @@ body::before{
 @media (prefers-reduced-motion:reduce){
   .welcome,.route-card{animation:none !important}
 }
+
+/* ==========================================================================
+   T-37 wave-5 · toast above composer / 320 stat-table stacked cards
+   ========================================================================== */
+.toast{top:auto;bottom:calc(var(--composer-h, 96px) + 12px);transform:translate(-50%,8px)}
+.toast.show{transform:translate(-50%,0)}
+#exportModal:not([hidden]) ~ .toast{top:10px;bottom:auto;transform:translate(-50%,-8px)}
+#exportModal:not([hidden]) ~ .toast.show{transform:translate(-50%,0)}
+
+@media (max-width:520px){
+  .stat-table{display:block;width:100%;table-layout:auto}
+  .stat-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .stat-table tbody{display:block;width:100%}
+  .stat-table tr{display:block;padding:9px 10px;margin-bottom:8px;border:1px solid rgba(255,255,255,.09);border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+  .stat-table tr:last-child{margin-bottom:0}
+  .stat-table td{display:block;width:100%;padding:2px 0;border-bottom:0;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+  .stat-table td:first-child{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.05em;line-height:1.5;color:#9FB0C6}
+  .stat-table td.num{margin:2px 0;font-size:15px;font-weight:700;line-height:1.45;white-space:normal;color:#F2F7FF}
+  .stat-table td:last-child{font-size:11.5px;line-height:1.55;color:#9FB0C6}
+}
+@media (max-width:420px){
+  .toast{bottom:calc(var(--composer-h, 150px) + 10px)}
+  #exportModal:not([hidden]) ~ .toast{top:auto;bottom:10px;transform:translate(-50%,8px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast,.toast.show{transition:none !important}
+}

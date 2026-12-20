@@ -95,6 +95,23 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       return { opened, optionsBefore, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
     })()`);
   }
+  if (opts.fullFlow) {
+    metrics.paused = await evalVal(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const t = document.getElementById('questionInput');
+      t.value = '在葡萄牙两所中学的数学课程学生数据中，哪些因素与最终数学成绩（G3）存在关联？';
+      t.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('btnStep').click(); await sleep(240);
+      const now = (document.getElementById('stageNow') || {}).textContent || '';
+      const phase = document.getElementById('statusChip').textContent.trim();
+      const toast = document.getElementById('toast'); const tr = toast ? toast.getBoundingClientRect() : null; const cr = document.getElementById('composer').getBoundingClientRect();
+      const toastAbove = tr && tr.height > 0 ? Math.round(cr.top - tr.bottom) : null;
+      const toastVisible = Boolean(toast && toast.classList.contains('show'));
+      const reset = document.getElementById('btnReset'); if (reset && !reset.disabled) reset.click();
+      await sleep(300);
+      return { now: now.trim(), phase, toastAbove, toastVisible, afterReset: document.getElementById('statusChip').textContent.trim() };
+    })()`);
+  }
   if (opts.flow) {
     await evalVal("document.getElementById('btnLoadDemo').click(); true");
     let gate = false;
@@ -183,6 +200,7 @@ async function main() {
     const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
     check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
+    check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
     check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
