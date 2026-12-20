@@ -76,6 +76,10 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
     '模型建议，非证据', '未解决缺口', 'HUMAN_GATE', '接受修改', '手动改写', '写理由覆盖',
     '人工覆盖，不算系统通过', 'type="password"', 'autocomplete="off"'
   ]) assert.ok(html.includes(needle), `云端前端缺少：${needle}`);
+  // T-75：审稿发现类别中文化——可见徽标/缺口不暴露 overreach / no_evidence 等内部枚举
+  assert.ok(html.includes("FINDING_CAT_LABEL = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' }"), '云端前端应含审稿类别中文化映射');
+  assert.equal(/mk\('span', 'badge', f\.category \|\| '—'\)/.test(html), false, '决策卡类别徽标不得直接输出英文枚举');
+  assert.equal(/\+\s*' · '\s*\+\s*\(f\.category \|\| '—'\)/.test(html), false, '审稿发现徽标不得直接输出英文枚举');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
