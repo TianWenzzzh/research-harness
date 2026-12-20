@@ -43,7 +43,7 @@
 - `node scripts/cloud_ui_smoke.mjs` → **42/42**；`node scripts/g3_material_check.mjs --strict` → **25/25**；`CHROME_BIN=… node tests/redteam/t30b-site-chrome.mjs` → exit 0。
 - 产物指纹（T-34 合并时）：Harness **768,896 B / `51e0312c…bce9`**；云端 **168,342 B / `03a9888d…91e5`**；落地页 **38,411 B / `6e69b025…dab5`**。
 - 线上验收（curl，2026-12-21）：`/` 200 38,411 B；`/harness` 与 `/study-agent-harness.html` 200 768,896 B；`/study-agent.html` 200 699,675 B；`/cloud` 200 168,342 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。部署前已在服务器备份旧文件（`*.bak-20261220T235035Z`）。
-- T-35~T-53 追加（见 `design/t-35-harness-wave4.md` … `t-53-harness-wave15.md`）：完成态/暂停态读数、侧栏状态与对比度、移动端 toast/顶栏、统计表 320 堆叠、统一 `/study-agent.html` 入口、快速画像弹窗与暗色图表重映射、320 阶段读数不省略、云端滚动偏移、落地页暗色滚动条与云端 favicon、模型建议徽标去重、完成态回执层级、命令面板「处理人工闸门」、产物列表图标单行徽标、图表卡外边距与弹窗容纳 760px 图表、粘性阻断摘要与闸门板同宽、命令面板分组与高亮；最终指纹 Harness 780,685 B / `5149f467…cff7`、云端 169,571 B / `8f3eb01c…d2f3`、落地页 39,089 B / `fb0e15a2…c6e5`。
+- T-35~T-56 追加（见 `design/t-35-harness-wave4.md` … `t-56-harness-wave16.md`）：完成态/暂停态读数、侧栏状态与对比度、移动端 toast/顶栏、统计表 320 堆叠、统一 `/study-agent.html` 入口、快速画像弹窗与暗色图表重映射、320 阶段读数不省略、云端滚动偏移、落地页暗色滚动条与云端 favicon、模型建议徽标去重、完成态回执层级、命令面板「处理人工闸门」、产物列表图标单行徽标、图表卡外边距与弹窗容纳 760px 图表、粘性阻断摘要与闸门板同宽、命令面板分组与高亮、≤420 七段步进条；最终指纹 Harness 781,392 B / `6d811497…6208`、云端 169,571 B / `8f3eb01c…d2f3`、落地页 39,089 B / `e82659e9…f167`。
 - 截图：`d:/AIC智能体互联/输出/harness-preview/`（`h-01`…`h-08`、`landing-1440/320`、`cloud-1440/320`、`cloud-workspace-1440/320`）。评审后追加修复：320 导出弹窗 toast 遮挡标题 → 弹窗打开时 toast 移到底部；320 阶段读数 `.ps` 可省略以优先显示当前阶段。
 
 ## 4. 风险与边界
