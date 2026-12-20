@@ -1062,3 +1062,25 @@ body::before{
     box-shadow:0 1px 0 rgba(255,255,255,.06);
   }
 }
+
+/* ==========================================================================
+   T-65 wave-23 · 581–720 中间列边界：阶段轨编号化 + 欢迎卡入口单列
+   T-60/T-62 的紧凑规则只覆盖中间列 ≤580；但 1180×800 / 1200×800 工作台展开
+   （center 588/608）与 1280×800 展开（center 688）落在 581–720：
+   1) 阶段名被截断：中心 588 时每个名称仅 41px（4 字需 46px、5 字需 58px），
+      实测 6/7 个名称 scrollWidth > clientWidth；中心 688 时 5 字名仍差 2px。
+      名称宽度 = (center − 68) / 7 − 33，需 ≥58 → center ≥ 705；
+      因此 ≤720 与 ≤580 同口径改用编号/勾选步进条（完整阶段名由 #stageNow 承担）。
+   2) 欢迎卡两入口被压窄：center 588/608 时各 231/241px，按钮高 157/145px；
+      608–668 仍 126px（桌面两列基准 107px）。581–680 改单列（全宽 512–624px，高约 75–82px）。
+   1024 工作台关闭（center 780）与 1200+ 宽屏不受影响。
+   ========================================================================== */
+@container center (max-width:720px){
+  .stages{min-width:0;gap:4px}
+  .stage .stage-top{justify-content:center;gap:0}
+  .stage .stage-name{display:none}
+  .stage .stage-dot{width:100%;height:20px;border-radius:6px;font-size:10px;letter-spacing:0}
+}
+@container center (min-width:581px) and (max-width:680px){
+  .welcome-entries{grid-template-columns:1fr;gap:8px}
+}
