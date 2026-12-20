@@ -20,7 +20,7 @@
 - `harness-ui-selftest` → **71/71**（6 视口、闸门/弹窗对比度、阶段读数、回执层级全部通过）。
 - Node 292/292；`check.mjs` / `privacy_scan.mjs` 通过；`g3_material_check --strict` 25/25；`cloud_ui_smoke` 42/42；`t30b-site-chrome` exit 0。
 - 截图：`r-03-done-1440.png`、`r-05-done-320.png`（重拍）。
-- 产物指纹：Harness **776,832 B / `d32915d6…d9ba`**；落地页 **39,089 B / `a6054de3…f5c4`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **776,832 B / `d32915d6…d9ba`**；落地页 **39,089 B / `a6054de3…f5c4`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。（T-43 wave-11 后的最终指纹见 `design/t-43-harness-wave11.md`。）
 
 ## 4. 边界
 

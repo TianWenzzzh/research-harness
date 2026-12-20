@@ -162,6 +162,9 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, contrast: (${CONTRAST_FN})() };
     })()`);
     metrics.gate = gateInfo;
+    if (opts.fullFlow) {
+      metrics.gateCmd = await evalVal(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); document.getElementById('btnHarnessCmd').click(); await sleep(110); const labels = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent); const hasGate = labels.some((l) => l.includes('处理人工闸门')); const input = document.getElementById('hpInput'); input.value = '闸门'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(90); const filtered = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent); input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(90); return { hasGate, count: labels.length, filtered, closed: document.getElementById('harnessPalette').hidden }; })()`);
+    }
     // workbench evidence tab + export modal at 1440
     if (opts.fullFlow) {
       await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(300);
@@ -238,6 +241,7 @@ async function main() {
     check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
     check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
+    check('1440-gate-palette-command', Boolean(v1440.gateCmd?.hasGate && v1440.gateCmd?.count >= 4 && v1440.gateCmd?.filtered?.some((l) => l.includes('处理人工闸门')) && v1440.gateCmd?.closed), v1440.gateCmd);
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
