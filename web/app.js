@@ -25,6 +25,7 @@
     supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验'
   };
   var SEVERITY_LABEL = { blocker: '阻断', major: '重要', minor: '提示' };
+  var FINDING_CAT_LABEL = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
   var ACTION_LABEL = { accept_fix: '接受修改', edit: '手动改写', override: '写理由覆盖', request_more: '请求补充' };
   var DEGRADE_LABEL = {
     NO_LLM_KEY: '未配置模型 Key，已跳过模型建议（确定性流程照常）',
@@ -995,6 +996,13 @@
     });
   }
 
+  // 可见文案不暴露内部枚举：把服务端/客户端缺口里的 [blocker/overreach] 映射为 [阻断 · 过度推断]
+  function localizeFindingEnums(text) {
+    return String(text == null ? '' : text).replace(/\[(blocker|major|minor)\/([a-z_]+)\]/g, function (m, sev, cat) {
+      return '[' + (SEVERITY_LABEL[sev] || sev) + ' · ' + (FINDING_CAT_LABEL[cat] || cat) + ']';
+    });
+  }
+
   function clientUnresolvedGaps(snapshot) {
     if (!snapshot) return [];
     if (Array.isArray(snapshot.unresolvedGaps)) return snapshot.unresolvedGaps;
@@ -1005,7 +1013,7 @@
     });
     (snapshot.findings || []).forEach(function (f) {
       if (f.severity === 'minor' || f.status === 'resolved') return;
-      out.push({ id: 'c-gap-' + (out.length + 1), type: f.category === 'no_evidence' ? '缺证据' : (f.severity === 'major' ? '证据较弱' : '未核验'), claimId: f.claimId || null, message: '[' + f.severity + '/' + f.category + '] ' + (f.message || f.id), handling: f.status === 'overridden' ? '已人工覆盖（不算系统通过）' : '待人工决定' });
+      out.push({ id: 'c-gap-' + (out.length + 1), type: f.category === 'no_evidence' ? '缺证据' : (f.severity === 'major' ? '证据较弱' : '未核验'), claimId: f.claimId || null, message: '[' + (SEVERITY_LABEL[f.severity] || f.severity) + ' · ' + (FINDING_CAT_LABEL[f.category] || f.category) + '] ' + (f.message || f.id), handling: f.status === 'overridden' ? '已人工覆盖（不算系统通过）' : '待人工决定' });
     });
     (snapshot.claims || []).forEach(function (c) {
       if (['weak', 'needs_evidence', 'unsupported', 'contradicted'].indexOf(c.verification) < 0) return;
@@ -1023,7 +1031,7 @@
       append(li, mk('span', 'gap-type', '[' + (g.type || '缺口') + '] '));
       if (g.claimId) append(li, ' 关联主张 ' + g.claimId + '：');
       else append(li, ' ');
-      append(li, g.message || '');
+      append(li, localizeFindingEnums(g.message || ''));
       append(li, '；当前处理：' + (g.handling || '保持公开披露'));
       ul.appendChild(li);
     });
@@ -1229,7 +1237,7 @@
         var li = mk('li', 'finding-item ' + (f.severity || 'minor'));
         li.setAttribute('data-finding-id', f.id || '');
         append(li, mk('span', 'fi-id', f.id || '—'), ' ');
-        append(li, mk('span', 'badge ' + (f.severity === 'blocker' ? 'danger' : (f.severity === 'major' ? 'warn' : '')), (SEVERITY_LABEL[f.severity] || f.severity || '—') + ' · ' + (f.category || '—')));
+        append(li, mk('span', 'badge ' + (f.severity === 'blocker' ? 'danger' : (f.severity === 'major' ? 'warn' : '')), (SEVERITY_LABEL[f.severity] || f.severity || '—') + ' · ' + (FINDING_CAT_LABEL[f.category] || f.category || '—')));
         append(li, ' ');
         var st = mk('span', 'fi-status ' + (f.status || 'open'), findingStatusLabel(snapshot, f));
         append(li, st);
@@ -1387,7 +1395,7 @@
         head.id = headId;
         append(head, mk('span', 'badge danger', SEVERITY_LABEL[f.severity] || f.severity), ' ');
         append(head, mk('span', 'fi-id', f.id), ' ');
-        append(head, mk('span', 'badge', f.category || '—'), ' ');
+        append(head, mk('span', 'badge', FINDING_CAT_LABEL[f.category] || f.category || '—'), ' ');
         append(head, mk('span', 'di-status', '待处理'));
         append(item, head);
         var claimLine = mk('p', 'gd-claim', (f.claimId ? '涉及主张 ' + f.claimId + '：' : '未关联主张：') + (claimText || '未提供主张文本'));
