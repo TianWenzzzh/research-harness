@@ -77,6 +77,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     externalRequests: 0
   }))()`);
   metrics.externalRequests = external.length; metrics.requestCount = requests.length;
+  metrics.chrome = await evalVal(`(() => { const r = (sel) => { const el = document.querySelector(sel); if (!el) return 0; return Math.round(el.getBoundingClientRect().height); }; const ta = document.getElementById('questionInput'); const cl = document.querySelector('.control-left'); return { topbar: r('.topbar'), progress: r('.progress-wrap'), stream: r('#stream'), composer: r('.composer'), gateRail: r('#gateRail'), taH: ta ? Math.round(ta.getBoundingClientRect().height) : 0, inlineControls: Boolean(ta && cl && Math.abs(ta.getBoundingClientRect().top - cl.getBoundingClientRect().top) < 12) }; })()`);
   if (opts.wbAtIdle) {
     await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(340);
     metrics.idleWb = await evalVal(`(() => { const e = document.querySelector('.welcome-entries'); const btns = Array.from(document.querySelectorAll('.welcome-entry-btn')).map((b) => Math.round(b.getBoundingClientRect().height)); return { cols: e ? getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean).length : 0, btnHeights: btns, maxBtnH: btns.length ? Math.max(...btns) : 0, overflowDoc: document.documentElement.scrollWidth - innerWidth }; })()`);
@@ -190,6 +191,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, stageNow: stageNowEl ? stageNowEl.textContent.trim() : '', gateBar, summaryW: sumW, boardW: bdW, sumSH: sumEl ? sumEl.scrollHeight : 0, sumCH: sumEl ? sumEl.clientHeight : 0, dupOpen, contrast: (${CONTRAST_FN})() };
     })()`);
     metrics.gate = gateInfo;
+    metrics.gateChrome = await evalVal(`(() => { const r = (sel) => { const el = document.querySelector(sel); if (!el) return 0; return Math.round(el.getBoundingClientRect().height); }; const sum = document.getElementById('blockerSummary'); const ta = document.getElementById('questionInput'); const cl = document.querySelector('.control-left'); return { stream: r('#stream'), composer: r('.composer'), alert: r('#alertSlot'), sumPos: sum ? getComputedStyle(sum).position : null, taH: ta ? Math.round(ta.getBoundingClientRect().height) : 0, inlineControls: Boolean(ta && cl && Math.abs(ta.getBoundingClientRect().top - cl.getBoundingClientRect().top) < 12) }; })()`);
     if (opts.wbAtGate) {
       await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(360);
       metrics.gateWbFc = await evalVal(`(() => { const els = Array.from(document.querySelectorAll('#wbPanel .finding-card[data-status="open"] .fc-top > .tag:not(.f-status)')); return { count: els.length, visible: els.filter((el) => getComputedStyle(el).display !== 'none').length, textKept: els.length > 0 && els.every((el) => el.textContent.trim().length > 0) }; })()`);
@@ -276,6 +278,8 @@ async function main() {
     const results = [];
     results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
     results.push(await runViewport(cdp, null, { id: '1920x1080', w: 1920, h: 1080 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '844x390', w: 844, h: 390 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '320x568', w: 320, h: 568 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true, wbAtGate: true }));
     results.push(await runViewport(cdp, null, { id: '1180x800', w: 1180, h: 800 }, { flow: true, wbAtGate: true, wbAtIdle: true }));
     results.push(await runViewport(cdp, null, { id: '1366x768', w: 1366, h: 768 }, { flow: true, wbAtGate: true }));
@@ -295,7 +299,7 @@ async function main() {
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
     }
     const metricsById = (id) => results.find((r) => r.id === id).metrics;
-    const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
+    const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v844 = metricsById('844x390'); const v320s = metricsById('320x568'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
     const v1180 = metricsById('1180x800'); const v1024 = metricsById('1024x768'); const v768 = metricsById('768x1024'); const v320 = metricsById('320x720');
     check('1280-gate-board', Boolean(v1280.gate?.gateBoardVisible && v1280.gate.cols.length === 3 && v1280.gate.contrast.violationCount === 0), { cols: v1280.gate?.cols?.length, first: v1280.gate?.firstActionDistance });
     check('1366-gate-board', Boolean(v1366.gate?.gateBoardVisible && v1366.gate.cols.length === 3 && v1366.gate.contrast.violationCount === 0), { cols: v1366.gate?.cols?.length, first: v1366.gate?.firstActionDistance });
@@ -312,6 +316,8 @@ async function main() {
     check('1440-dossier-charts-fit', Boolean(v1440.quick?.charts >= 2 && v1440.quick?.chartScrollers >= 2 && v1440.quick?.chartOverflow === 0 && v1440.quick?.chartMarginLeft === '0px' && v1440.export?.chartScrollers >= 2 && v1440.export?.chartOverflow === 0), { quick: { charts: v1440.quick?.charts, scrollers: v1440.quick?.chartScrollers, overflow: v1440.quick?.chartOverflow, marginLeft: v1440.quick?.chartMarginLeft, modalWidth: v1440.quick?.modalWidth }, export: { scrollers: v1440.export?.chartScrollers, overflow: v1440.export?.chartOverflow, modalWidth: v1440.export?.modalWidth } });
     check('1440-gate-summary-covers-board', Boolean(v1440.gate?.boardW > 0 && v1440.gate?.summaryW >= v1440.gate?.boardW), { summaryW: v1440.gate?.summaryW, boardW: v1440.gate?.boardW });
     check('1920-gate-measure-capped', Boolean(v1920.gate?.gateBoardVisible && v1920.gate?.cols?.length === 3 && v1920.gate?.summaryW >= 1136 && v1920.gate?.summaryW <= 1142 && v1920.gate?.boardW >= 1066 && v1920.gate?.boardW <= 1082 && v1920.gate.cols.every((c) => c.w >= 330 && c.w <= 370) && v1920.overflowDoc <= 0), { summaryW: v1920.gate?.summaryW, boardW: v1920.gate?.boardW, cols: v1920.gate?.cols, overflowDoc: v1920.overflowDoc });
+    check('844x390-landscape-compact', Boolean(v844.chrome?.stream >= 200 && v844.chrome?.composer <= 70 && v844.chrome?.gateRail === 0 && v844.chrome?.inlineControls && v844.gateChrome?.stream >= 160 && v844.gateChrome?.composer <= 70 && v844.gateChrome?.sumPos === 'static' && v844.gateChrome?.inlineControls && v844.overflowDoc <= 0), { idle: v844.chrome, gate: v844.gateChrome, overflowDoc: v844.overflowDoc });
+    check('320x568-portrait-compact', Boolean(v320s.chrome?.stream >= 300 && v320s.chrome?.composer <= 115 && v320s.chrome?.gateRail === 0 && v320s.gateChrome?.stream >= 240 && v320s.gateChrome?.composer <= 115 && v320s.gateChrome?.sumPos === 'static' && v320s.overflowDoc <= 0), { idle: v320s.chrome, gate: v320s.gateChrome, overflowDoc: v320s.overflowDoc });
     check('stage-rail-responsive', Boolean(v1440.stageRail?.count === 7 && v1440.stageRail?.namesVisible === 7 && v320.stageRail?.count === 7 && v320.stageRail?.namesVisible === 0 && v320.stageRail?.scrollW <= v320.stageRail?.clientW + 2 && v320.stageRail?.dotsMinW >= 24), { v1440: v1440.stageRail, v320: v320.stageRail });
     check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 0 && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
     check('1024-workbench-width-clamp', Boolean(v1024.gateWbMax?.centerW >= 420 && v1024.gateWbMax?.wbW <= 360 && v1024.gateWbMax?.topbarSw <= v1024.gateWbMax?.topbarCw + 1 && v1024.gateWbMax?.titleW >= 40 && v1024.gateWbMax?.envVisible === false && v1024.gateWbMax?.namesVisible === 0 && v1024.gateWbMax?.overflowDoc <= 0), v1024.gateWbMax);

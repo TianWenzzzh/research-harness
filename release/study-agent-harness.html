@@ -2242,6 +2242,48 @@ body::before{
   .stream-inner > #blockerSummary{max-width:1140px;margin-left:auto;margin-right:auto}
 }
 
+/* ==========================================================================
+   T-73 wave-29 · 横屏手机 / 矮视口（max-height:600px）紧凑布局
+   844×390 / 667×375 下顶栏 51 + 阶段区 95 + 闸门条 55 + composer 158 = 359，
+   内容区只剩 31 / 13px（空闲态欢迎卡也只剩 68–86px）；320×568 闸门态也仅
+   125px。根因是顶栏/阶段区/闸门条/composer 的固定高度吃掉了矮视口。
+   1) 顶栏/阶段区/闸门条收紧：隐藏重复的 gate-rail（闸门态由红色固定条提示），
+      阶段轨改为编号药丸（与 ≤720 容器一致）；
+   2) composer 收紧：隐藏路线说明与右侧辅助行（单步/重置仍可从 ⌘K 命令面板
+      执行），宽度 ≥480 时输入框与运行/暂停同一行（高度 158 → 63）；<480 时
+      保持按钮在下一行（避免 320 宽把输入框挤到 ~100px）；
+   3) 阻断摘要改为非吸顶，避免在矮视口里占掉大半个内容区。
+   仅影响高度 ≤600px 的视口；640 及以上（含 320×720 等既有自检视口）完全不变。
+   ========================================================================== */
+@media (max-height:600px){
+  .topbar{padding-top:6px;padding-bottom:6px}
+  .progress-wrap{padding-top:5px;padding-bottom:5px}
+  .progress-head{margin-bottom:4px}
+  .gate-rail{display:none}
+  .stages{min-width:0;gap:4px}
+  .stage{padding:2px 4px 3px}
+  .stage .stage-top{justify-content:center;gap:0}
+  .stage .stage-name{display:none}
+  .stage .stage-dot{width:100%;height:20px;border-radius:6px;font-size:10px;letter-spacing:0}
+  .gate-fixed-bar{padding:4px 10px;gap:8px;margin-top:4px}
+  .gate-fixed-bar .gfb-btn{min-height:28px;padding:4px 10px}
+  .blocker-summary{position:static}
+  .composer{padding-top:6px;padding-bottom:6px}
+  .composer-inner{padding-top:6px;padding-bottom:6px}
+  .input-row textarea{height:34px;min-height:34px;max-height:34px;padding:6px 10px;line-height:20px;white-space:nowrap;overflow-x:hidden;overflow-y:hidden}
+  .composer-route-note{display:none}
+  .control-row{margin-top:6px}
+  .control-left .btn{min-height:36px;padding:6px 12px}
+  .control-right{display:none}
+}
+@media (max-height:600px) and (min-width:480px){
+  .composer-inner{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+  .input-row{grid-column:1;min-width:0}
+  .control-row{display:contents}
+  .control-left{grid-column:2;grid-row:1;display:flex;flex-wrap:nowrap;gap:6px;width:auto}
+  .control-left .btn{width:auto;min-height:32px}
+}
+
 </style>
 </head>
 <body tabindex="-1">
