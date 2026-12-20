@@ -1,12 +1,12 @@
-# C2「对话优先」设计规格（T-07A 基线 · T-10B 反馈更新 · T-12B 走查打磨 · T-13 UI 精修 · T-15B 任务路由与证据前台化 · T-25A 术语与规格例外 · T-26A 走查增量）
+# C2「对话优先」设计规格（T-07A 基线 · T-10B 反馈更新 · T-12B 走查打磨 · T-13 UI 精修 · T-15B 任务路由与证据前台化 · T-25A 术语与规格例外 · T-26A 走查增量 · T-28A 亮点与保留项规格）
 
-> 版本：v1.6.1 · 2026-12-20 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新；**T-25A 按 T-24A 走查与 T-24B/T-24C 收口结论登记 §15.3.2 的 320 双入口紧凑例外、§15.10 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项**；**T-26A 按 5 视口（含 320×640）走查登记 §15.11 的 320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1（disabledInk #586172）、微交互基线与保留不修项**；**T-27A（v1.6.1，基线 main `454cf1f` / release 690,692 B `acc39e9a8…6b40`）按 `src/ui/styles.css` 与 `src/ui/app.js` 回填 as-built：§15.11.1 边界句 padding-top 4px + mech-idx 18×18 + 短视口覆盖；§15.11.2 实测 1,232px（余量 8px）与真实前缀规则；§15.11.3 摘要 padding 4px 24px 4px 8px + 640×900 目标 ≤1,400；§15.11.5/15.11.6 关闭项与未修登记**）  
+> 版本：v1.7.0 · 2026-12-20 · 负责：产品设计（T-07A 基线；T-10B 按 1 位用户自由反馈更新 F-01–F-04；T-12B 按 T-12A 内部模拟走查 W-G1-01..07 更新；T-13A 按负责人“去 AI 味 + 用块不用框 + 视觉减法”精修要求更新；T-15B 按负责人“研究任务路由/范围守卫 + 首屏双入口 + 证据前台化”要求更新；**T-25A 按 T-24A 走查与 T-24B/T-24C 收口结论登记 §15.3.2 的 320 双入口紧凑例外、§15.10 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项**；**T-26A 按 5 视口（含 320×640）走查登记 §15.11 的 320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1（disabledInk #586172）、微交互基线与保留不修项**；**T-27A（v1.6.1，基线 main `454cf1f` / release 690,692 B `acc39e9a8…6b40`）按 `src/ui/styles.css` 与 `src/ui/app.js` 回填 as-built：§15.11.1 边界句 padding-top 4px + mech-idx 18×18 + 短视口覆盖；§15.11.2 实测 1,232px（余量 8px）与真实前缀规则；§15.11.3 摘要 padding 4px 24px 4px 8px + 640×900 目标 ≤1,400；§15.11.5/15.11.6 关闭项与未修登记**）  
 > 状态：**C2 设计基准已锁定**，并已写入 [direction-d-chat-first.html](direction-d-chat-first.html)（T-07A 品牌标识与工作台抽屉基线）；**T-15B 仅更新设计规格、tokens 与路由/证据说明（`design/`），未改业务代码、未改 `src/`/`tests/`/`docs/`、未新增功能/Agent/Flow**；本轮不实现 Composer 居中（仍待负责人按 T13-D1 选择）；T-13 与 T-15B 规格变更的工程实现与 Chrome 验收**待做**；**G1 Gate 尚未签核**。  
-> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)；T-24A 走查见 [t-24-review.md](t-24-review.md)，T-25A 术语/规格例外/变更映射见 [t-25-notes.md](t-25-notes.md)；T-26A 走查见 [t-26-review.md](t-26-review.md)，T-26A 增量/模拟/变更映射见 [t-26-notes.md](t-26-notes.md)；T-27A as-built 回填见 [t-27-notes.md](t-27-notes.md)。  
+> 事实源与依据：D013（视觉方向选定 C2，C1 仅参考，A/B 弃用）、D014（产品名 Study Agent）、D015（标识选定方案 A「S-Loop 双节点」）；`docs/product/prd-v1.md` P0-1–P0-7；`docs/contracts.md` v0.2.1；`docs/research/user-test-notes-20261217.md` 与 `docs/research/feedback-to-change-20261217.md`（F-01–F-04）；`docs/product/g1-internal-walkthrough-20261217.md`（T-12A 内部模拟走查，W-G1-01..07）；负责人 T-13 精修要求（去 AI 味 + 用块不用框 + 视觉减法）；负责人 T-15B 要求（离线确定性“研究任务路由/范围守卫”+ 首屏双入口 + 证据前台化，参考方向仅来自任务卡文字描述）；`src/data/evidence/cards.json` 现有字段（`quote` / `sourceLocator` / `sourceHash` 等）与当前 UI 事实；机器可读 tokens 见 [tokens.json](tokens.json)；W-G1 映射见 [t-12b-polish-notes.md](t-12b-polish-notes.md)；T-13 变更映射见 [t-13-polish-notes.md](t-13-polish-notes.md)；T-15B 变更映射见 [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)；T-24A 走查见 [t-24-review.md](t-24-review.md)，T-25A 术语/规格例外/变更映射见 [t-25-notes.md](t-25-notes.md)；T-26A 走查见 [t-26-review.md](t-26-review.md)，T-26A 增量/模拟/变更映射见 [t-26-notes.md](t-26-notes.md)；T-27A as-built 回填见 [t-27-notes.md](t-27-notes.md)；T-28A 走查/亮点方案/保留项规格见 [t-28-review.md](t-28-review.md)、[t-28-notes.md](t-28-notes.md)。  
 > 反馈口径：**T-12A 为内部模拟走查（非真人、不计入测试数据，不产生用户原话或指标）；此前仅 1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒/60 秒/T0-T1 仍为 0/0；G1 Gate 尚未签核**；本文件不把走查/反馈写成“已验证修复”或“已通过”。  
 > 说明：T-15B 只改 `design/`（`c2-spec.md`、`tokens.json`、新增 `t-15b-routing-evidence-notes.md`，更新 `README.md` 索引），不改业务代码与 `docs/`；**参考对象（华为云 AgentArts 调度/快速问答/证据链）的截图未进入当前环境，本规格未查看、未引用任何截图内容，只按任务卡文字要求执行**；T-13 两条参考视频（BV1pP4y1R7cM、BV1nbe16SESV）未观看、未引用。  
 > 口径：本文件是**设计规格**，不是已实现产品；稿内任务、证据、数值、轨迹均为**演示占位/运行时演示数据**（非真实研究结论/文献），真实运行时由 G1 工程实现；本文件不编造用户反馈、截图或测试结果；离线单文件、0 模型调用；不开启 Wave 3、不发帖/部署/提交。  
-> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；**§15.3.2（v1.5）为 320 双入口紧凑例外的权威条款，§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮与保留不修项的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；§6/§7/§15 旧文案与 §15.10 术语表冲突处以 §15.10 为准；**§15.11（v1.6）为 T-26A 走查增量（320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1、微交互基线）的权威条款；§15.11 的 as-built 值以 v1.6.1（T-27A 回填，main `454cf1f` 实现）为准**；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变（T-25A 仅更新导出人工覆盖说明句文案，导出字段/结构/文件名/`seq` 不变）；Composer 居中仍未采纳、不实现。
+> 冲突规则：**§14 为 T-13 视觉精修的权威增量**；**§15 为 T-15B 任务路由/双入口/证据前台化的权威增量**；**§15.3.2（v1.5）为 320 双入口紧凑例外的权威条款，§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮与保留不修项的权威增量**；§3/§5/§6/§7/§11 中与 §14/§15 冲突的字号、间距、边框、阻断红色、图标、首屏入口/文案与证据展示以 §14/§15 为准；§6/§7/§15 旧文案与 §15.10 术语表冲突处以 §15.10 为准；**§15.11（v1.6）为 T-26A 走查增量（320×640 首屏、320 首动作 ≤1,240px、768 单列首动作 ≤1,400px、禁用态对比度 ≥5.0:1、微交互基线）的权威条款；§15.11 的 as-built 值以 v1.6.1（T-27A 回填，main `454cf1f` 实现）为准**；**§15.12（v1.7.0）为 T-28A 亮点方案（A 首屏可核验闭环微示例 / B 证据矩阵 / C 导出复核清单）与保留项规格（320 首动作 ≤1,200px、1024–1199 两栏+决定区整行、导出预览开关上移、320 快速画像 sticky 头、桌面按钮 32px 评估）的权威条款**；F-04 固定边界句逐字保留；F-01–F-04、T-12B/T-13 已落地视觉与行为、所有 ID/aria/契约/gate/导出/回放/存储策略不变（T-25A 仅更新导出人工覆盖说明句文案，导出字段/结构/文件名/`seq` 不变）；Composer 居中仍未采纳、不实现。
 
 ---
 
@@ -1359,3 +1359,122 @@
 4. **对比度**：5 视口全状态可见文本最低 ≥5.0:1、0 项 <4.5；`#btnRun` 禁用态 5.31:1；`color.disabledInk === '#586172'`；其余颜色/字号 token 未变；层级可辨（启用主按钮 6.70 / 次文 7.69 / 禁用 5.31 + 灰底 + not-allowed）。
 5. **微交互**：按钮/标签/行/摘要焦点环 2px solid 主色；textarea 焦点环 as-built 已为 `2px solid var(--primary); outline-offset:0`（F-T26-06 关闭）；hover 生效；`:active` 已由 T-27C 落地（背景/阴影加深 + 最多 1px 位移，尺寸不变；reduced-motion 零位移零过渡，F-T26-07 关闭）；reduced-motion 下 animation `none`/transition `0s`；Toast 2.6s 不遮挡；去处理后头+标题可见；快速画像/导出/工作台关闭后焦点返回触发控件；tabs Arrow/Home/End 正确。
 6. **不回归**：T-24B/T-24C/T-25B/T-25C/T-26B/T-26C 已关闭项（工作台四标签、主张详情派生文案、320 边界句、快速画像下载区、导出双标签、长问题标题、折叠 finding 无悬空 `aria-controls`、决定卡顺序、术语/导出文案、F-T26-01..06）保持通过；保留不修项（1024 三栏、导出预览开关位置、桌面按钮 28px、≥421px 双入口等高、`:active` 记录）不被误改；结构化 5 秒 / 60 秒 / T0-T1 仍为 0/0；G1 未签核。
+
+---
+
+### 15.12 T-28A 亮点方案与保留项规格（v1.7.0 权威增量）
+
+> 依据：T-28A 走查（[t-28-review.md](t-28-review.md)、[t-28-notes.md](t-28-notes.md)），基线 main `8744e51` / release 691,985 B / `de26d17f…ec65`（T-27C 最终收口：0 开放 P0/P1/P2）；5 视口 1440×900 / 1024×768 / 768×1024 / 320×720 / 320×640（补充 1199×800、1100×800、640×900）。T-28A **只写 `design/`**，不改产品代码/测试；候选方案用本地 Chrome 157 CDP 临时注入 CSS/DOM 模拟验证（不改仓库），**不代表工程已实现**。口径：内部走查非真人测试；G1 未签核；结构化 0/0；演示/G3 冻结；不新增功能/数据/外链；**既有颜色/字号 token 不修改**（tokens 1.7.0 仅新增 `t28` 与 `meta`）。
+
+#### 15.12.1 保留项 1 · 320 首动作 ≤1,200px（当前 1,231.55px）
+
+- **目标与上限**：**设计目标 ≤1,180px（预留 ≥20px 余量）；可接受上限 ≤1,200px（红队门控阈值）**；as-built 1,231.55px（320×720 与 320×640 相同）→ 需压缩 ≥31.55px。
+- **规格（仅 `@media (max-width:420px)`；只压缩前缀间距/行高/摘要高度；不改 DOM/列序/aria/文案/信息）**：
+
+| 选择器 | 现状（≤420px） | T-28A 规格 | 作用 |
+|---|---|---|---|
+| `.gate-claim-summary` | `padding:4px 24px 4px 8px; row-gap:4px; line-height:1.45; min-height:32px` | **`padding:2px 24px 2px 8px; row-gap:2px; line-height:1.35; min-height:28px`** | 4 条主张摘要各 −约 7px（展开态 `[open]` 的 `min-height:32px` 与「收起主张」保留） |
+| `#gateCard .finding + .finding` | `margin-top:8px`（基础规则） | **`margin-top:4px`** | 审稿列 4 个间隔 −16px |
+| `.gate-board` | `gap:4px; margin-top:4px` | **`gap:2px; margin-top:2px`** | 两列间隔 −4px + 板顶 −2px |
+| `.gate-col-head` | `padding:4px 8px` | **`padding:2px 8px`** | 三列头各 −4px（共 −12px） |
+| `.gate-decision-item` | `gap:4px` | **`gap:3px`** | 决定卡前缀 2 个间隔 −2px（padding 4px 8px 不变） |
+| `.gd-claim` | `line-height:1.35`（16.2px） | **`line-height:1.25`**（15px） | 涉及主张 3 行 −3.6px |
+
+- **不变**：`gd-head → gd-claim → f-actions` 顺序；`.f-actions .btn` 与表单按钮 `min-height:40px`；列顺序 `claim → review → decision`；DOM 结构、`aria-label` / `aria-describedby` / 文案 / 信息完整（不隐藏任何文本）；320×640 首屏（欢迎块）不受影响；≥421px 全部不变。
+- **模拟实测（本地注入，320×720 与 320×640）**：首动作距 `#gateCard` 顶 **1,169.98px**（≤1,180 目标，距上限余量 **30.02px**）；闸门高 2,513.4 → **2,418.9**；动作 40/40/40；顺序 `gd-head → gd-claim → f-actions`；裁切 0、横向溢出 0。
+- **验收判据**：320×720 / 320×640：`firstAction.top - gateCard.top ≤ 1,200`（目标 ≤1,180，实测 1,169.98）；动作高 ≥40；顺序与 aria 不变；无裁切/溢出；320×640 首屏边界句仍完整（余量 7.41px）。
+
+#### 15.12.2 保留项 2 · 1024–1199px 每栏 ≥260px（当前 224.66px）
+
+- **现状**：1024×768 三栏各 224.66px（gate 764、板 696、gap 12；1024 侧栏 212 + stream padding 24 + 头像/卡片内边距占 68px）；1100×800 三栏 250px；1199×800 三栏 283px；1440 三栏 363.3px。**三栏 260px 在 1024 不可行**（需板 ≥796px，而 1024 中心区仅 812px，减去 stream/卡片/头像开销后最多约 744px；强制 3 栏需隐藏头像 + 零边距，视觉不可接受）。
+- **定稿方案：1024–1199px 采用「两栏 + 决定区整行置顶」**（DOM 顺序与视觉一致）：
+
+| 项 | 规格 |
+|---|---|
+| 布局 | `@media (min-width:1024px) and (max-width:1199px)`：`.gate-board{grid-template-columns:repeat(2,minmax(0,1fr))}`；`.gate-col-decision{grid-column:1 / -1}`；`.gate-col-k{display:none}`（避免 03/01/02 编号错序） |
+| 渲染顺序 | 1024–1199px 渲染 `.gate-col` DOM 顺序为 **decision → claim → review**（与视觉一致；首行决定区整行，第二行主张与审稿两栏）；跨断点（1023/1024、1199/1200）需触发重渲染（与 `narrowGate` 同机制，matchMedia/resize） |
+| DOM / aria | 仅 `.gate-col` 的 DOM 顺序在 1024–1199px 变化；所有 `aria-labelledby`（`gateColClaimTitle` / `gateColReviewTitle` / `gateColDecisionTitle`）与 h2 文案不变；`.gate-col-k` 隐藏；Tab 顺序与视觉一致（决定动作 → 主张摘要 → 审稿发现）；1440 / 768 / 320 的 DOM 顺序与布局不变 |
+| 实测（本地模拟） | **1024×768**：决定区 698px（整行）、主张 343px、审稿 343px（全部 ≥260）；首动作 **229.56px**（原 306.75 → 改善，首屏可见）；决定动作单行 3 个 28px 按钮（不再两行换行）；无裁切/溢出/重叠。**1100×800**：774 / 381 / 381，首动作 229.56。**1199×800**：873 / 430.5 / 430.5，首动作 229.56。**1440×900**：三栏 363.3×3、首动作 278.16、DOM 顺序不变。 |
+| 取舍 | 1024–1199 闸门总高由 1,903 → 约 2,330px（决定区 1,069 + 间隔 + 主张列 1,106）；换取每栏 ≥260、动作不换行、首动作更近。**未采纳**：① 3 栏硬挤（需隐藏头像/零边距，视觉拥挤且 260 临界）；② 两栏「主张 / 审稿」+ 决定区整行置底（首动作被推到约 1,400px+，回归）。 |
+| 验收判据 | 1024×768：三个 `.gate-col` 宽度均 ≥260（决定 698 / 主张 343 / 审稿 343）；`firstAction.top - gateCard.top ≤ 306.75`（实测 229.56）；无裁切/溢出/重叠；`.gate-col` DOM 顺序 `decision, claim, review`；`.gate-col-k` 隐藏；1440 三栏与顺序 `claim, review, decision` 不变；768/320 单列不变。 |
+
+#### 15.12.3 保留项 3 · 导出预览开关上移（不改导出内容/哈希）
+
+- **现状**：`#btnTogglePreview` 在 `renderExportModalIfOpen()` 中位于 `dossierPreview` 之后；打开弹窗 `scrollTop=0` 时不可见（`topFromModal` 3,409px @1440/1024、3,405px @768、5,958px @320×720/640；需在弹窗内滚 2,700–5,552px 才可见）。
+- **规格**：调整 `renderExportModalIfOpen()` 的 `.modal-body` 顺序为：`modal-head → modal-sub → preview-toggle-row → exportPreviewBox → exportReview（§15.12.8）→ manifest → dossierPreview → techDetails`（开关与预览框一起上移，展开即在原处显示；**仅改弹窗 DOM 顺序**）。
+- **不变**：`#btnTogglePreview` 的 `aria-expanded` / `aria-controls="exportPreviewBox"` / 文案（「展开/收起 Markdown 原文预览」）；`#exportPreview` 的 `tabindex="0"` 与 aria-label；下载按钮与 `modal-foot` 不变；焦点顺序仍为「关闭 → 预览开关 →（展开时）预览 pre → 图表滚动区 → 下载按钮 → 关闭」，不新增焦点停靠点；**不改导出 Markdown / run-bundle.json / trace.jsonl 内容与哈希**（DOM 顺序不影响导出字符串）。
+- **实测（本地模拟）**：开关 `topFromModal` **77.1px**（1440/1199/1024）、**73.1px**（768）、**90.2px**（320×720/320×640）；5 视口 `scrollTop=0` 时均 `visible=true`、`hit=true`；点击后 `aria-expanded=true`、`#exportPreviewBox.hidden=false`（高 200px；320 为 180px）、焦点留在开关；再次点击恢复。无横向溢出。
+- **验收判据**：5 视口打开导出弹窗（`scrollTop=0`）开关完整可见且可点；`aria-expanded` 切换 true/false；`aria-controls` 指向存在的 `exportPreviewBox`；展开/收起正常；焦点顺序无新增停靠点；导出 `research-dossier.md` 字节/哈希与改前一致。
+
+#### 15.12.4 保留项 4 · 320 快速画像结果态关闭按钮 sticky
+
+- **现状**：`#newModal .modal` 滚动容器；结果态自动滚到结果标题（320×720/640 `scrollTop=331`），`.modal-head` 随内容滚出，`#btnCloseNew` 不在可视区（需滚回顶部或按 Esc）。
+- **规格（`@media (max-width:420px)`）**：
+  - CSS：`#newModal .modal-head{position:sticky; top:-12px; z-index:3; background:var(--surface); padding:12px 12px 8px; margin:-12px -12px 4px; border-radius:12px 12px 0 0}`（全宽覆盖弹窗顶部含 padding 区，避免内容从上方缝隙露出）。
+  - JS（`renderNewModal()` 结果滚动）：滚动结果标题时按 sticky 头高度偏移——`const head = modal.querySelector('.modal-head'); const offset = head ? head.offsetHeight + 8 : 12; box.scrollTop += titleRect.top - boxRect.top - offset;`（结果标题落在 sticky 头下方，不被遮挡）。
+- **不变**：`#btnCloseNew` 的 `aria-label`（关闭快速画像 / 关闭新建研究）、DOM 位置与点击行为；Esc 关闭与焦点返回 `#btnQuickProfile`；`#localResultTitle` 聚焦；表单态布局（头部高度 42 → 48px，内容 +6px）。
+- **实测（本地模拟，320×720 与 320×640）**：头部 sticky 于弹窗顶（top 65 vs 弹窗 64；左 17 / 右 303 覆盖弹窗内宽）；结果态 `scrollTop=333`、滚到中部/底部时 `#btnCloseNew` 始终 28×28 可见且 `hit=true`；按偏移调整后 `scrollTop=288`、标题 top 121 > 头底 113（可见，间距 8px）；无内容从头部上方露出。
+- **验收判据**：320×720/320×640 结果态在 `scrollTop` 0 / 结果态 / 中部 / 最大时关闭按钮均在弹窗内可见可点；头部背景覆盖全宽（头部上方无内容露出）；自动滚动后 `#localResultTitle` 完整位于头部下方；Esc 关闭并返回焦点 `#btnQuickProfile`；aria-label 不变。
+
+#### 15.12.5 保留项 5 · 桌面按钮 28 → 32–36px 评估（结论：可做，推荐 32px；不排期则登记不修）
+
+| 方案 | 1440×900 | 1024×768 | 768×1024 | 640×900 | 320×720/640 | 溢出/裁切 |
+|---|---|---|---|---|---|---|
+| 现状 28px | 闸门高 1,400.1；首动作 278.16；动作 28 | 高 1,903.0；首动作 306.75；动作 28（两行换行） | 高 2,321.9；首动作 1,382.27；动作 28 | 高 2,348.5；首动作 1,372.86；动作 28 | 高 2,513.4；首动作 1,231.55；动作 40 | 0 / 0 |
+| **32px（推荐）** | 高 **1,412.1（+12）**；首动作 278.16（不变） | 高 **1,927.0（+24，+1.3%）**；首动作 306.75（不变）；每张开放决定卡 +8（两行各 +4） | 高 **2,333.9（+12，+0.5%）**；首动作 1,382.27（不变） | 高 **2,360.5（+12）**；首动作 1,372.86（不变） | 不变（≥421 作用域；320 动作仍 40） | 0 / 0 |
+| 36px | 高 1,424.1（+24）；首动作 278.16 | 高 1,951.0（+48，+2.5%）；首动作 306.75；每张开放决定卡 +16 | 高 2,345.9（+24）；首动作 1,382.27 | 高 2,372.5（+24）；首动作 1,372.86 | 不变 | 0 / 0 |
+
+- **结论**：**可做（P2，推荐 32px）**——规则：`@media (min-width:421px){ .btn.sm{min-height:32px} }`（含闸门动作、表单确认/取消、审稿卡「去人工闸门处理」、导出预览开关、回放等既有 `.btn.sm`；`.modal-close` 28×28 不在本次范围）。**首动作 top 在 320/768/1024/1440 均不变**；密度影响 1024 最大 +24px（+1.3%），无溢出/裁切。**36px 不推荐**（1024 +48px 且窄卡两行动作视觉偏重）。若本轮不排期，**登记不修**：保留 28px 桌面/平板 + 40px ≤420，现状数据如上，不作为缺陷。
+- **验收判据（若采纳 32px）**：≥421px `.f-actions .btn` 与 `.btn.sm` 高 32px；≤420px 闸门动作/表单按钮仍 40px；首动作 278.16 / 306.75（1024 新布局为 229.56）/ 1,382.27 / 1,372.86 / 1,169.98 不回归；无溢出/裁切；对比度不变。
+
+#### 15.12.6 亮点 A · 首屏可核验闭环微示例（`welcome-example`）
+
+- **目标**：首屏 5 秒内看懂「主张 → 证据/复算 → 审稿 → 人工决定 → 研究档案」闭环，且**不加高 320 首屏、不新增按钮/入口/路由**。
+- **位置**：`#welcomeCard` 内、`#welcomeEntries` 之后、`.welcome-mech-heading` 之前。
+- **文案（逐字）**：`可核验闭环微示例：clm-011 → ev-004（演示语料）+ 复算 r=0.098（n=395）→ 审稿拦过度推断 → 你决定 → 研究档案`
+  - 全部来自内置演示真实产物：`clm-011`（学习时间主张，核验 needs_evidence）、`ev-004`（demo_corpus 演示语料）、`r=0.098`（`clm-008` studytime × G3，n=395）、`fnd-003` 过度推断、人工闸门三动作、`research-dossier.md`；不新增数据/结论。
+- **DOM / aria / CSS**：`<p class="welcome-example" id="welcomeExample">…</p>` 纯文本（可含 `.we-step` span 分段，不加 role/link/button/tabindex）；`font-size:12px; line-height:1.35; color:var(--text-2); background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:4px 8px; margin-bottom:4px; overflow-wrap:anywhere`；≤420px `display:none`。
+- **320 / 768 降级**：≤420 隐藏（320×640 边界句余量保持 7.41px、320×720 87.41px，scrollTop=0 不变）；421–767（640）可 2 行；768 起 1 行。
+- **模拟实测**：1440 高 26.2px（1 行）、边界余量 126.55（原 156.73）；**1024 高 26.2px（1 行）、余量 27.55（原 57.73，边界句仍首屏）**；768 余量 270.73；640 高 42.4（2 行）、余量 93.02；320 隐藏、余量不变（7.41 / 87.41）；溢出 0。
+- **验收判据**：≥421 可见且文案逐字一致；≤420 `display:none` 且 320×640 边界句余量 ≥7px、scrollTop=0；1024×768 边界句仍首屏（余量 ≥20px）；不新增可聚焦元素/按钮/链接/路由/请求；无溢出；对比度 ≥4.5。
+
+#### 15.12.7 亮点 B · 证据矩阵（工作台 → 证据与主张）
+
+- **目标**：把真实产物 `12 条主张 × 5 张证据卡 × 复算值 × 审稿发现` 一次摊开，便于评委/用户核对「哪条主张引用了哪张证据卡、缺什么」；只用真实产物，不新增数据。
+- **位置**：`evidencePanelHTML()` 在 `claimsReady` 时，`.wb-summary` 之后、`.wb-list` 之前，新增默认折叠的 `<details class="ev-matrix-details" id="evMatrix">`，summary 文案：**`证据矩阵（12 条主张 × 5 张证据卡）`**（数字动态）。
+- **表格结构**：列 = `主张` / `状态` / `ev-001` / `ev-002` / `ev-003` / `ev-004` / `ev-005` / `复算值` / `审稿发现`；行 = 12 条主张（`snap().claims` 当前顺序）；单元格：
+  - `主张`：`<th scope="row">` 显示 `clm-xxx` + 截断文本（≤24 字，title 全文）；
+  - `状态`：`claimStatusInfo(c).label`（有依据 / 证据较弱 / 需补证据 / 已接受修改 / 已手动改写 / 已写理由覆盖 / 人工覆盖，不算系统通过）；
+  - 证据列：该主张 `evidenceIds` 含该卡 → **`引用`**，否则 **`—`**（文本，不仅靠颜色）；
+  - `复算值`：`(c.numberRefs||[]).length`；`审稿发现`：`findingsForClaim(c.id).length`。
+  - 示例真值：`clm-011` 引用 ev-004、ev-005（复算值 0，审稿发现 1）；`clm-006` 无证据卡（0）但复算值 5；`clm-012` 无证据卡（0）、复算值 0、审稿发现 2。
+- **DOM / aria**：原生 `details/summary`；`<div class="ev-matrix-wrap" tabindex="0" role="region" aria-label="证据矩阵（可横向滚动）">`；`<table class="stat-table ev-matrix" aria-label="证据矩阵：主张 × 证据卡 × 复算值 × 审稿发现">`；`th scope="col"` / `scope="row"`；无新增按钮/链接/数据请求；默认折叠不改变面板初始高度。
+- **320 / 768 降级**：表格 `min-width` 约 720px，在 `ev-matrix-wrap` 内横向滚动（`overflow-x:auto`），首列 `position:sticky; left:0; background:var(--surface)`；320（工作台 294px）与 768（370px）/1440（348px）均不产生面板/页面横向溢出；折叠时无额外长度。
+- **验收判据**：有主张时 summary 存在且默认折叠；展开后 12 行 × 5 证据列 + 2 计数列；`引用` 单元格与 `claims[].evidenceIds` 完全一致（0 伪造）；状态/复算值/审稿发现数与快照一致；320/768/1440 展开可横滚、首列 sticky、无溢出/裁切；折叠不改变 `#wbPanel` 初始 scrollHeight；键盘可聚焦滚动区。
+
+#### 15.12.8 亮点 C · 导出复核清单（导出弹窗顶部，不改导出内容/哈希）
+
+- **目标**：导出前 3 秒确认「这次运行到底产出了什么」，与 §15.12.3 的预览开关上移配套；**只读运行真值，不改导出 Markdown/JSON/trace/哈希**。
+- **位置**：`renderExportModalIfOpen()` 的 `.modal-body` 中 `exportPreviewBox` 之后、`.manifest` 之前：`<section class="export-review" id="exportReview" aria-label="导出复核清单">`。
+- **文案结构**（逐项动态，禁止硬编码演示数字）：标题 `复核清单（来自本次运行真值）`；列表项：
+  - `产物 ${generated}/7`（`uiArtifacts()` 已生成数）
+  - `主张 ${claims.length} 条（${claimVerification 计数}）`（复用 `CLAIM_VERIFY_ZH`：如「有依据 8 · 证据较弱 2 · 需补证据 2」）
+  - `证据卡 ${evidenceCount} 张（${evidenceByCategory 计数}）`（`CATEGORY_ZH`：如「真实公开 3 · 演示语料 2」）
+  - `审稿发现 ${total} 条（${bySeverity 计数}）`（`SEVERITY_ZH`：如「阻断项 3 · 重要项 2」）
+  - `人工决定 ${decisionsCount} 条（${decisionsByAction 计数}）`（`ACTION_ZH`：全接受时「接受修改 3」；含覆盖时「接受修改 2 · 写理由覆盖 1」）
+  - `图表 ${charts.length} 幅`
+  - `证据来源 ${evidenceSources.length} 条`
+  - `回放 ${回放状态}`（`REPLAY_STATUS_ZH`，如「一致」）
+- **DOM / aria / CSS**：`<section aria-label="导出复核清单">` + `<p class="er-title">` + `<ul class="er-list"><li>` 纯文本；无新增按钮/链接/焦点停靠点；`font-size:12px; line-height:1.45; color:var(--text-2); background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:6px 8px; margin-bottom:8px`；`li` 用 `·` 分隔并允许换行。
+- **320 / 768 降级**：列表自然换行（320×640 约 121px 高），开关仍在其上方可见（topFromModal 90.2px）；清单与开关同屏可见；无横向溢出。
+- **模拟实测**：1440 清单高 60.4px、开关 77.1px 可见可点；320×640 清单高 120.8px、开关 90.2px 可见可点、清单 126.2–247.0px 在首屏弹窗内；无溢出。
+- **验收判据**：5 视口打开导出弹窗即可见清单与预览开关；清单每项与 `bundle.verificationSummary` / `uiArtifacts()` / `bundle.charts` / `bundle.evidenceSources` 一致；改变决定（全接受 vs 含写理由覆盖）时清单文字随之变化（无硬编码）；无新增可聚焦元素；导出 Markdown 字节/哈希不变；对比度 ≥4.5。
+
+#### 15.12.9 T-28A 验收与测试同步清单
+
+1. **320 首动作**：320×720/640 首动作 ≤1,200（目标 ≤1,180，实测 1,169.98）；动作 40px；顺序/aria/文案不变；无裁切/溢出；g1 320 阈值 1,240 → **1,200**，320 闸门间距精确断言按 §15.12.1 更新。
+2. **1024–1199**：1024×768 三列宽 ≥260（698/343/343）；首动作 ≤306.75（实测 229.56）；DOM 顺序 `decision, claim, review`、`.gate-col-k` 隐藏；1440 三栏不变；t17a/g1 中 1024 DOM 顺序/列宽断言按 §15.12.2 更新，新增 1024 首动作与列宽断言；跨断点 resize 重渲染测试。
+3. **导出弹窗**：5 视口 `scrollTop=0` 预览开关可见可点（topFromModal ≤100px）；`aria-expanded/aria-controls` 正常；焦点顺序无新增；导出 md 哈希不变；原「滚动到末尾才见开关」断言改为「顶部即可见」。
+4. **320 快速画像**：sticky 头 + 结果滚动偏移；结果态任意滚动位置关闭按钮可见可点；标题不被遮挡；Esc/焦点返回不变；原「关闭按钮随内容滚出」观察关闭。
+5. **桌面按钮**：若采纳 32px：`@media (min-width:421px){.btn.sm{min-height:32px}}`；≤420 保持 40px；320 首动作按 §15.12.1 目标；原「桌面/768 28px」断言同步为 32px；若本轮不排期则保留 28px 并登记不修（不得混改）。
+6. **亮点 A/B/C**：按 §15.12.6–15.12.8 验收；不新增功能/数据/外链/请求/存储；320/768 降级如上；导出哈希不变（C）；T-27C 已关闭项不回归；结构化 5 秒/60 秒/T0-T1 仍 0/0；G1 未签核。
