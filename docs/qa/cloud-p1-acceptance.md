@@ -136,3 +136,13 @@ $ 无 CLOUD_BASE_URL：api/security/evidence → EXIT:0  { ok:null, skipped:true
 - 离线回归：g1 386、t26a 26、t24a 37、t22a 48、t21a 52、t19c 12、t20b 4、t28a 21、Node 290、smoke 73、cloud_smoke 14、check/privacy 218 文件 0 命中（工程单独 213）、离线/云端构建重建一致，离线 release 指纹不变。
 - **真实外网检索、真实模型 Key、真实三问端到端、2C4G 性能未运行、未编造**；部署后需在真实环境补跑并更新本文件。
 - 口径：内部自动化，非真人；G1 Gate 尚未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规」。
+
+## 9. 部署后真实环境记录（2026-12-20，负责人授权部署）
+
+- 环境：阿里云 ECS `47.114.38.125`（Ubuntu 22.04，2 vCPU / 4 GiB，公网 IP），Node **24.24.0**（`/usr/local/bin/node`），systemd `study-agent-cloud`（active/enabled，数据目录 `/var/lib/study-agent`），Caddy 反代 `study.47.114.38.125.sslip.io`（Let's Encrypt 证书签发成功；`/` 离线主站、`/cloud` 云端前端、`/api/*` API/SSE，未知路径 404；`/api/metrics` 无 token 返回 401）。
+- 公开链接：`https://study.47.114.38.125.sslip.io/`（离线主站，699,675 B / `39c4d3fc…13ba`，未变）；`https://study.47.114.38.125.sslip.io/cloud`（云端增强）。
+- 部署后修正（本文件 §8 云端哈希以本节为准）：云端页 `<title>` 旧名「研枢」改为「Study Agent · 云端增强（科研协作 Harness）」；`.reconnect-banner[hidden]{display:none}` 修复初始页误显“连接中断，正在重连…”；新云端产物 **152,313 B / `df90a3ef…06e9`**；Node 290/290、check 通过。
+- 真实外网检索端到端（无 LLM Key）：问题 `How does sleep duration relate to academic performance in university students?` → mode `cloud_retrieval`、6 张证据卡（OpenAlex/Crossref，真实 DOI/摘要/URL）、3 条 blocker；`accept_fix` 人工决定后 `done/FINALIZE`；导出 `research-dossier.md`（47,105 字符，含云端章节）、`run-bundle.json`、`cloud-supplement.json`（6 sources / 4 gaps / degraded `TITLE_ONLY_EVIDENCE` + `NO_LLM_KEY`）。未编造来源或结论。
+- 当前 `llmConfigured=false`（未提供模型 Key，自动降级为确定性检索+证据门控）；真实 LLM 草稿/审稿、2C4G 并发压测、手机网络人工验收尚未运行。
+- 备份：`scripts/cloud_backup.mjs --verify` 手动验证通过（`verified.ok=true`、`integrity=true`），每日 03:30 cron 备份并保留 7 天。
+- 口径不变：内部自动化 + 真实检索记录，非真人测试；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规」。
