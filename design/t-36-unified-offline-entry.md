@@ -25,3 +25,4 @@
 
 - 不编造数据；legacy 数字仅作为仓库兼容附件保留，并明确标注“不对外/仅回归兼容”。
 - 不改 `src/ui/app.js` / `styles.css` / `template.html`，不重建 legacy release。
+- T-37 wave-5 后 Harness 更新为 772,548 B / `d6156fd3…9ce1`，`/study-agent.html` 同步为该版本；落地页 38,607 B / `08fb547e…3777`。

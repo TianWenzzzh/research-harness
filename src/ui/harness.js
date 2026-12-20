@@ -288,7 +288,10 @@
       else if (cur.classList.contains('active')) { state = 'active'; label = '运行中'; }
       else if (cur.classList.contains('ready')) { state = 'ready'; label = '待导出'; }
       else if (cur.classList.contains('done')) { state = 'done'; label = '已完成'; }
-      else if (cur.getAttribute('aria-current') === 'step') { label = '当前阶段'; }
+      else if (cur.getAttribute('aria-current') === 'step') {
+        var chipEl = byId('statusChip');
+        label = (chipEl && chipEl.textContent && chipEl.textContent.indexOf('已暂停') >= 0) ? '已暂停' : '当前阶段';
+      }
       var key = num + '|' + name + '|' + state + '|' + label;
       if (key === lastKey) return;
       lastKey = key;
@@ -359,6 +362,18 @@
     polishExportModal();
     syncGateBar();
     initStageFocus();
+
+    // 让 toast 始终浮在 composer 上方（高度随视口/换行变化）。
+    var composer = byId('composer');
+    function syncComposerHeight() {
+      if (!composer) return;
+      var h = Math.round(composer.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--composer-h', h + 'px');
+    }
+    syncComposerHeight();
+    if (window.ResizeObserver && composer) {
+      try { new ResizeObserver(syncComposerHeight).observe(composer); } catch (e) { /* ignore */ }
+    }
 
     if (stream) stream.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);

@@ -26,7 +26,7 @@
 - `harness-ui-selftest` → **38/38**（最小对比 5.47/5.58；4 视口 0 溢出；320 首动作 1,176 ≤1,200）。
 - `cloud_ui_smoke` → **42/42**；`g3_material_check --strict` → 25/25；`t30b-site-chrome` → exit 0。
 - 真实云端运行复核（2026-12-21，真实环境）：问题 `How does sleep duration relate to academic performance in university students?` → 6 张真实证据卡、3 条 open blocker、接受修改后 `done`、导出三件套可下载；`degraded: TITLE_ONLY_EVIDENCE`（部分证据卡仅有题录），界面如实展示降级卡与未解决缺口。截图：`cloud-run-gate-1440.png`、`cloud-run-sources-1440.png`、`cloud-run-decisions-1440.png`、`cloud-run-export-1440.png`、`cloud-run-done-1440/320.png`。
-- 产物指纹：Harness **770,131 B / `5c4d281e…5d80`**；云端 **168,604 B / `5656e840…3452`**；落地页（T-36 统一入口后）**38,607 B / `be2ff56f…d767`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **770,131 B / `5c4d281e…5d80`**；云端 **168,604 B / `5656e840…3452`**；落地页 **38,607 B / `be2ff56f…d767`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-36/T-37 后最终值见 `design/t-37-harness-wave5.md`。
 
 ## 4. 边界
 
