@@ -1537,7 +1537,8 @@ body::before{
 .artifact-row:hover:not(:disabled){border-color:rgba(255,255,255,.20);background:rgba(255,255,255,.04)}
 .artifact-row[aria-pressed="true"]{border-color:rgba(124,179,255,.40);background:rgba(124,179,255,.10)}
 .artifact-row:disabled{background:rgba(255,255,255,.02);border-color:rgba(255,255,255,.08)}
-.art-ico{background:rgba(255,255,255,.05);border-color:var(--border);color:#A9B8CD;border-radius:7px}
+.art-ico{width:auto;min-width:36px;height:22px;padding:0 6px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font-family:var(--font);font-size:11px;font-weight:700;letter-spacing:.04em;line-height:1;background:rgba(124,179,255,.08);border-color:rgba(124,179,255,.20);color:#A9C8FF}
+.artifact-row:disabled .art-ico{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.10);color:#7F8FA5}
 .artifact-row[aria-pressed="true"] .art-ico{background:rgba(124,179,255,.16);border-color:rgba(124,179,255,.35);color:#BFD9FF}
 .a-name{color:#E4ECF7}
 .a-meta{color:#7F8FA5}

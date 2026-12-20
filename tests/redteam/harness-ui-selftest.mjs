@@ -168,6 +168,8 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     // workbench evidence tab + export modal at 1440
     if (opts.fullFlow) {
       await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(300);
+      await evalVal("(document.querySelector('[data-wb-tab=\"artifacts\"]')||{click(){}}).click(); true"); await sleep(280);
+      metrics.artIcons = await evalVal(`(() => { const icons = Array.from(document.querySelectorAll('.artifact-row .art-ico')); const items = icons.map((el) => { const r = el.getBoundingClientRect(); const range = document.createRange(); range.selectNodeContents(el); const lines = range.getClientRects().length; return { text: el.textContent, w: Math.round(r.width), h: Math.round(r.height), lines, overflow: el.scrollWidth > el.clientWidth + 1 }; }); return { count: items.length, items, bad: items.filter((i) => i.lines !== 1 || i.h > 26 || i.overflow).length }; })()`);
       await evalVal("(document.querySelector('[data-wb-tab=\"evidence\"]')||{click(){}}).click(); true"); await sleep(350);
       const wb = await evalVal(`(() => { const m = document.getElementById('evMatrix'); const wbPanel = document.getElementById('wbPanel'); return { hasMatrix: !!m, rows: m ? m.querySelectorAll('tbody tr').length : 0, cols: m ? m.querySelectorAll('thead th').length : 0, wbOpen: getComputedStyle(document.getElementById('workbench')).display !== 'none' }; })()`);
       metrics.workbench = wb;
@@ -242,6 +244,7 @@ async function main() {
     check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
     check('1440-gate-palette-command', Boolean(v1440.gateCmd?.hasGate && v1440.gateCmd?.count >= 4 && v1440.gateCmd?.filtered?.some((l) => l.includes('处理人工闸门')) && v1440.gateCmd?.closed), v1440.gateCmd);
+    check('1440-artifact-icons-single-line', Boolean(v1440.artIcons?.count >= 7 && v1440.artIcons?.bad === 0), v1440.artIcons && { count: v1440.artIcons.count, bad: v1440.artIcons.bad, sample: v1440.artIcons.items.slice(0, 3) });
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
