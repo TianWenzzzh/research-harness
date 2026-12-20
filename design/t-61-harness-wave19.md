@@ -25,7 +25,7 @@
 - `harness-ui-selftest` → **79/79**；`g3_material_check --strict` → **25/25**；`check.mjs` / `privacy_scan.mjs` 0 命中；Node 292/292；`t30b-site-chrome` exit 0；`t30a-materials --strict --no-network` → 20/21（仅已知非阻断 P2 `site-link-count-zero`）。
 - 线上部署后 curl 核对 `/`、`/harness`、`/study-agent.html`、`/cloud` 状态/字节/哈希与本地一致。
 
-## 4. 产物指纹
+## 4. 产物指纹（本波合并时；T-62 wave-20 已追加窄中间列欢迎卡单列规则，最终指纹见 `design/t-62-harness-wave20.md`）
 
 - Harness **783,187 B / `63b62bd7…2e9f`**；落地页 **39,089 B / `4c73a595…142c`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 
