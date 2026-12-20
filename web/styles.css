@@ -247,6 +247,7 @@ input[readonly] { background: var(--surface2); color: var(--text2); }
 .stream-log .line { display: block; overflow-wrap: anywhere; }
 .stream-log .line.err { color: #fca5a5; }
 .stream-log .line.evt { color: #a6e3c2; }
+.reconnect-banner[hidden] { display: none; }
 .reconnect-banner {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   margin: 6px 0; padding: 8px 10px; border-radius: var(--radius-btn);
