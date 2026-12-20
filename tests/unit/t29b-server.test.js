@@ -134,7 +134,7 @@ async function startTestApp({ env = {}, fetchImpl, dataDir = null, logs = [] } =
     NODE_ENV: 'test',
     CLOUD_ANON_RUNS_PER_WINDOW: '20',
     CLOUD_IP_RUNS_PER_WINDOW: '200',
-    CLOUD_RATE_WINDOW_SECONDS: '60',
+    CLOUD_RATE_WINDOW_SECONDS: '86400',
     CLOUD_DAILY_RUN_BUDGET: '200',
     CLOUD_DAILY_RETRIEVAL_BUDGET: '200',
     CLOUD_DAILY_LLM_BUDGET_USD: '10',
@@ -722,7 +722,7 @@ test('T-29B 服务：匿名限流/全局日预算/请求大小/归属隔离', as
       CLOUD_ANON_RUNS_PER_WINDOW: '2',
       CLOUD_IP_RUNS_PER_WINDOW: '100',
       CLOUD_DAILY_RUN_BUDGET: '100',
-      CLOUD_RATE_WINDOW_SECONDS: '60',
+      CLOUD_RATE_WINDOW_SECONDS: '86400',
       CLOUD_MAX_BODY_BYTES: '400',
       CLOUD_MAX_QUESTION_CHARS: '80'
     },

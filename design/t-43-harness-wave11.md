@@ -22,7 +22,7 @@
 - 在 fullFlow 的闸门阶段新增 `metrics.gateCmd`：打开命令面板 → 断言存在 label 含「处理人工闸门」的命令 → 输入「闸门」过滤 → 断言结果含该命令 → Esc 关闭。
 - 新增检查 `1440-gate-palette-command`：`hasGate && count >= 4 && filtered.some(l => l.includes('处理人工闸门')) && closed`。
 
-### 指纹同步
+### 指纹同步（本波合并时；T-45 wave-12 后的最终指纹见 `design/t-45-harness-wave12.md`）
 
 - `release/study-agent-harness.html` 重建为 **777,382 B / `145291b9…700c`**。
 - `site/index.html` 离线体积/哈希更新为 777,382 B / `145291b9…700c`，重算落地页指纹为 **39,089 B / `d30c9221…9b5a`**。
