@@ -34,12 +34,12 @@ const FILES = {
 const CANON = {
   offlineBytes: 699675,
   offlineSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba',
-  cloudBytes: 152313,
-  cloudSha: 'df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9',
+  cloudBytes: 162885,
+  cloudSha: '0c81a91ed9dd5e4b4df5684367c88303270efc660b8d89c57127ede4e534c894',
   urls: [
     { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 699675, expectSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', expectType: /text\/html/i },
     { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 699675, expectSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', expectType: /text\/html/i },
-    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 152313, expectSha: 'df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9', expectType: /text\/html/i },
+    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 162885, expectSha: '0c81a91ed9dd5e4b4df5684367c88303270efc660b8d89c57127ede4e534c894', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
 };
@@ -103,7 +103,7 @@ if (acceptance) {
     ['unknown=0', /citations\.unknown\s*=\s*0/], ['rejected=0', /rejected\s*=\s*0/], ['3 条 blocker', /3\s*条?\s*blocker/],
     ['13,055ms', /13,?055\s*ms/], ['prompt 1,486', /1,?486/], ['completion 1,497', /1,?497/],
     ['47,344 字符', /47,?344\s*字符/], ['699,675 B', /699,?675\s*B/], ['152,313 B', /152,?313\s*B/],
-    ['离线 hash', /39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba/i], ['云端 hash', /df90a3ef…06e9|df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9/i]
+    ['离线 hash', /39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba/i], ['云端 hash', /0c81a91e…c894|0c81a91ed9dd5e4b4df5684367c88303270efc660b8d89c57127ede4e534c894/i]
   ];
   const missing = canon.filter(([, re]) => !re.test(acceptance)).map(([n]) => n);
   add('acceptance-canonical-values', 'P1', 'docs/qa/cloud-p1-acceptance.md 含真实数据 canonical 值（6 证据卡/6+6/0 unknown/3 blocker/13,055ms/1,486+1,497 tokens/47,344 字符/699,675 B/152,313 B）', missing.length === 0, { missing });
@@ -400,7 +400,7 @@ if (text.shots !== null) {
     const reB = /([\d,]+)\s*B\b/g; while ((m = reB.exec(t))) {
       const val = Number(m[1].replace(/,/g, '')); const c = ctx(t, m.index);
       if (!/release|离线|云端|单文件|附件|字节|HTML/i.test(c)) continue;
-      if (![699675, 152313].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 152313], snippet: snippet(t, m.index, 36) });
+      if (![699675, 162885].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 162885], snippet: snippet(t, m.index, 36) });
     }
   }
   add('materials-metrics-consistency', 'P1', '对外材料真实数据与 docs/qa/cloud-p1-acceptance.md 一致（6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、152,313 B；无旧值 152,271/717b419a）', problems.length === 0, { problems: problems.slice(0, 12), filesChecked: externalPresent.map((k) => FILES[k]) });

@@ -28,9 +28,9 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 152313,
-    sha256: 'df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9',
-    short: 'df90a3ef…06e9'
+    bytes: 162885,
+    sha256: '0c81a91ed9dd5e4b4df5684367c88303270efc660b8d89c57127ede4e534c894',
+    short: '0c81a91e…c894'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -51,7 +51,7 @@ const RAW_FACTS = [
   '320 1,170px',
   '1024 两栏',
   '离线 699,675 B',
-  '云端 152,313 B'
+  '云端 162,885 B'
 ];
 
 function stripTags(html) {
@@ -131,6 +131,8 @@ function main() {
       if (!existsSync(join(root, 'release/study-agent.html'))) badHrefs.push({ href, reason: 'missing-offline-release' });
     } else if (href === '/cloud') {
       if (!existsSync(join(root, 'release/study-agent-cloud.html'))) badHrefs.push({ href, reason: 'missing-cloud-release' });
+    } else if (href === '/harness' || href === '/study-agent-harness.html') {
+      if (!existsSync(join(root, 'release/study-agent-harness.html'))) badHrefs.push({ href, reason: 'missing-harness-release' });
     } else if (ALLOWED_EXTERNAL_URLS.has(href)) {
       const rel = (tag.match(/\brel="([^"]*)"/) || [])[1] || '';
       const target = (tag.match(/\btarget="([^"]*)"/) || [])[1] || '';
@@ -223,7 +225,7 @@ function main() {
   const t28 = existsSync(t28Path) ? readFileSync(t28Path, 'utf8') : '';
   const docTokensAcceptance = [
     '6 张证据卡', 'suggestedClaims=6', 'reviewNotes=6', 'rejected=0', 'citations.unknown=0', '3 条 blocker',
-    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '152,313 B', 'df90a3ef', '39c4d3fc',
+    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '162,885 B', '0c81a91e', '39c4d3fc',
     'How does sleep duration relate to academic performance in university students?'
   ];
   const missingAcceptance = docTokensAcceptance.filter((t) => !acceptance.includes(t));

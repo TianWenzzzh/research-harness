@@ -186,3 +186,11 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 上线验收（2026-12-20）：`/` → **200 21,075 B / `df2506cb…3bb2`**；`/study-agent.html` → **200 699,675 B / `39c4d3fc…13ba`**；`/cloud` → **200 152,313 B / `df90a3ef…06e9`**；`/api/healthz` → 200；`/server/app.js` → 404；`X-Frame-Options: DENY` 生效；真实 Chrome（CDP）320×720 `scrollWidth=320=innerWidth`、无横向溢出，1440×900 正常。
 - 截图（负责人本地）：`d:/AIC智能体互联/输出/study-agent-preview/09-g3-landing-1440.png`、`10-g3-landing-320.png`（320 截图为 CDP 精确视口；Chrome CLI `--window-size=320` 受最小窗口宽度影响会裁切，不代表页面溢出）。
 - 尚未完成：视频与公开 Session ID 仍为「待负责人」；无痕 + 手机网络人工验收、平台附件上传/下载双击、官方最新细则复核仍待负责人；G1 Gate 未签核、结构化 0/0 口径不变。
+
+## 8. T-31 暗色 Harness UI 部署（2026-12-20，负责人执行）
+
+- G3 落地页暗色重设计：`site/index.html` → `/opt/caddy/config/study-agent/index.html`（**36,511 B / `9e8145c0…e9d2`**）；根路径 `/` 返回暗色落地页，主 CTA 指向 `/harness`（经典离线入口 `/study-agent.html` 仍保留）。
+- 新 Harness 离线工作台：`release/study-agent-harness.html` → `/opt/caddy/config/study-agent/study-agent-harness.html`（**735,705 B / `b7995161…6ffa`**）；Caddy 新增 `/harness` 与 `/study-agent-harness.html` 路由；复用同一 Harness 运行时与 `src/ui/app.js`，暗色主题在 `src/ui/harness.css`，构建脚本 `scripts/build_harness.mjs`；29/29 新 Chrome 自检 + build-harness 单测通过。
+- 云端暗色主题：`release/study-agent-cloud.html`（**162,885 B / `0c81a91e…c894`**）→ `/opt/study-agent/release/study-agent-cloud.html`，重启 `study-agent-cloud`；云端 UI smoke 42/42、Node 测试通过。
+- 线上验收（2026-12-20）：`/` 36,511 B / `9e8145c0…e9d2`；`/harness` 与 `/study-agent-harness.html` 735,705 B / `b7995161…6ffa`；`/study-agent.html` 699,675 B / `39c4d3fc…13ba`；`/cloud` 162,885 B / `0c81a91e…c894`；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404；Caddy 已备份（`/opt/caddy/Caddyfile.bak-before-t31-*`）。
+- 说明：legacy `release/study-agent.html` 保持逐字节不变以维持既有 386 项红队/291 项 Node 回归；比赛离线附件建议使用新 `release/study-agent-harness.html`（0 外部请求、双击可用）。
