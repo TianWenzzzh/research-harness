@@ -1,0 +1,138 @@
+# T-29C 云端 P1 红队验收（契约对齐 + 本地真实 server 最终门控）
+
+> 日期：2026-12-20  
+> 口径：**内部自动化（非真人测试；非真实读屏器/语音实测；非无障碍合规）**；不写「通用准确率」「已通过 L3–L4」等未经实测的结论；**G1 Gate 尚未签核**；结构化 5 秒/60 秒/T0–T1 保持 **0/0**；Edge 仅负责人本机记录，团队环境未运行 Edge。  
+> 最终被测工程：PR #90 head **`87ca0aa5c13a6522f865acb436600f356822382e`**（含 T-29A UX 对齐 + P0/P1/P2 修复）；`docs/cloud-p1/contracts.md` **46,750 B / `e9ec13a19ccbe39fa92f81a6b984914b2b429ea92bb8f66313a122515a73c808`**；离线 `release/study-agent.html` **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`** 不变；云端 `release/study-agent-cloud.html` **152,271 B / `717b419a5d1659dd524b336d231e9331d3c3047ea3db9c7402e3c89d3810fd25`**。  
+> 红队分支：`test/t-29c-cloud-p1`（已 rebase 到 `87ca0aa`）；仅改 `tests/redteam/cloud-p1-*.mjs` 与本文档；**未改产品代码、`scripts/`、`release/`、`design/`**。  
+> **最终结论：GO（本地门控全绿；P0=0 / P1=0 / P2=0）**；真实外网检索、真实模型 Key、真实三问端到端、2C4G 性能**未跑、未编造**（见 §6）。
+
+## 1. 环境与模式
+
+- Node **v22.23.4**（`node:sqlite` 实验特性警告，属正常）；Chrome **157.0.8103.38**（离线回归与 UI smoke 用；支持 `CHROME_BIN`）。
+- **service 模式**：设置 `CLOUD_BASE_URL`（可选 `CLOUD_METRICS_TOKEN`）→ 对真实服务跑；当前无部署/外网/Key。
+- **local 模式**（`--local`，别名 `--fixture`）：脚本内启动**真实** `server/app.js`（`createCloudApp` + `loadConfig`，临时 DATA_DIR），仅注入离线检索/模型 fixture（不访问真实外网；`LLM_KEY` 默认空 → `NO_LLM_KEY` 降级；LLM 隔离用例使用显式本地非真实占位 Key + 本地 LLM SSE fixture）。**不是真实外网检索/真实模型/ECS 端到端证据**。
+- **skip 模式**：未设置 `CLOUD_BASE_URL` 且未 `--local` → 输出 `SKIP`，报告 `{ ok: null, skipped: true, mode: 'skip' }`，退出码 0；**不伪造通过**（语义保留，本轮三脚本均复测）。
+- 本轮无真实外网、无真实检索/模型 Key、无 ECS 2C4G 部署；真实三问与 2C4G 明确未跑（见 §6）。
+
+## 2. 离线回归（最终 head `87ca0aa` 实测）
+
+```text
+g1      386/386 exit 0
+t26a    26/26  exit 0（findings 0）
+t24a    37/37  exit 0（findings 0）
+t22a    48/48  exit 0（findings 0）
+t21a    52/52  exit 0（23 node + 28 chrome + release；release 699675/39c4d3fc… 匹配）
+t19c    12/12  exit 0（Edge 本环境不可用，未运行/未编造）
+t20b    4/4    exit 0
+t28a    21/21  exit 0（findings 0）
+npm test        290/290（# tests 290 # pass 290 # fail 0）
+release_smoke   73/73 exit 0
+cloud_smoke     14/14 ok:true exit 0（工程自带脚本）
+check.mjs       218 文件 0 命中，ok:true（工程 head 单独 213 文件；本分支 + 4 脚本 + 本文档 = 218）
+privacy_scan    218 文件 0 命中（工程 head 单独 213 文件 0 命中）
+build.mjs       离线重建逐字节一致：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
+build_cloud.mjs 云端重建逐字节一致：152,271 B / 717b419a5d1659dd524b336d231e9331d3c3047ea3db9c7402e3c89d3810fd25
+```
+
+| 项 | 结果 |
+|---|---|
+| 既有红队 8 套 | 386 / 26 / 37 / 48 / 52 / 12 / 4 / 21 全绿 |
+| Node / smoke / cloud_smoke | **290/290**、**73/73**、14/14（工程自带） |
+| check / privacy | **218 文件 0 命中**（工程 head 单独 213 文件 0 命中；本分支新增 4 脚本 + 文档） |
+| 离线 release / 云端 release / build | 离线 699,675 B / `39c4d3fc…13ba` 不变；云端 152,271 B / `717b419a…0fd25`；两构建重建一致 |
+| 本轮未改既有红队脚本/断言 | 是（仅改 `cloud-p1-*.mjs` 与本文档） |
+
+## 3. 契约对齐（`docs/cloud-p1/contracts.md` cloud-p1/0.1 + T-29A UX 定稿）
+
+- 鉴权：匿名 cookie `sa_anon`（32 hex；`HttpOnly; SameSite=Lax; Path=/`）+ `GET /api/session`；跨源 `Origin` 不匹配 403 `CROSS_ORIGIN_FORBIDDEN`；无 CORS 头；run 归属按 cookie（他会话/无/伪造 → 404）。
+- 端点：`POST /api/runs`、`GET /api/runs/:id`、`GET /api/runs/:id/events`（SSE 首帧 `snapshot`；事件 `status/session/retrieval/llm/degradation/done/error`；重连以 snapshot 完整 session 为准，不依赖 Last-Event-ID）、`POST /api/runs/:id/decisions`（批量 `{decisions:[...]}`）、`POST /api/runs/:id/export`（三文件 + hashes + meta.files；幂等；`GET` 405）、`GET /api/healthz`、`GET /api/metrics`（未配置 404；配置后无/错 token 401 + `WWW-Authenticate: Bearer`；正确 200）。
+- 无 finalize 端点（404）：全部 blocker 处理完自动 `done`；open blocker 时 export 409 `NOT_DONE`；`request_more` 保持 `waiting_human`。
+- 错误码：`INVALID_JSON`/`VALIDATION_ERROR` 400、`BODY_TOO_LARGE` 413、`UNSUPPORTED_MEDIA_TYPE` 415、`NOT_FOUND` 404、`METHOD_NOT_ALLOWED` 405 + Allow、`CROSS_ORIGIN_FORBIDDEN` 403、`RATE_LIMITED` / `BUDGET_EXCEEDED` 429 + `Retry-After`。
+- T-29A UX 定稿配额：`quota.runs` **3 次/24h**、`quota.tokens` **20000 tokens/24h**（`/api/session` 与 `POST /api/runs` 均返回，数字来自服务端）；日运行预算 200、日检索预算 300、日 LLM 成本 1.0 USD。
+- 预算/降级：`RETRIEVAL_BUDGET_EXCEEDED` → `OFFLINE_DEMO_FALLBACK` 或 failed `INSUFFICIENT_EVIDENCE`；`LLM_BUDGET_EXCEEDED` 熔断且 0 上游请求；无 LLM Key → `NO_LLM_KEY`；`OFFLINE_DEMO_FALLBACK` 证据卡全部 `demo_corpus` + `origin=offline_demo_fallback`，相关主张不得 `supported`。
+- 模型建议：dossier 不复述模型建议正文/草稿引用/未命中假引用，仅保留“模型建议（非证据）”声明；明细仅在 `cloud-supplement.json` / `llmCalls` 留痕。
+- 脚本对齐：`cloud-p1-lib.mjs`（cookie 客户端/SSE/真实 server local 模式/skip）、`cloud-p1-api.mjs`（17 项）、`cloud-p1-security.mjs`（16 项）、`cloud-p1-evidence.mjs`（10 项）。
+
+## 4. 本地真实 server 最终门控结果（`87ca0aa`，`--local`）
+
+```text
+$ node tests/redteam/cloud-p1-api.mjs --local        EXIT:0  17/17  openP0=0 openP1=0 openP2=0
+$ node tests/redteam/cloud-p1-security.mjs --local   EXIT:0  16/16  openP0=0 openP1=0 openP2=0
+$ node tests/redteam/cloud-p1-evidence.mjs --local   EXIT:0  10/10  openP0=0 openP1=0 openP2=0
+$ node scripts/cloud_ui_smoke.mjs                    EXIT:0  42/42  failed 0（真实 Chrome/CDP + fixture 注入）
+$ 无 CLOUD_BASE_URL：api/security/evidence → EXIT:0  { ok:null, skipped:true, mode:"skip" }
+```
+
+### 4.1 修复项复验（对照首轮 `492f207` 的 P0/P1/P2）
+
+| 首轮问题 | 最终实测（`87ca0aa`） |
+|---|---|
+| **P0-01** 计数器恒停 2 | 匿名会话限额 3：4 次 → **`[202,202,202,429]`**，`used=[1,2,3,null]`，`Retry-After` 正整数（45018），`details.{limit:3,remaining:0,retryAfterSeconds,resetAt}`；另一会话独立 202；IP 限额 3 → **`[202,202,202,429]`**；日运行预算 3 → **`[202,202,202,429]`** `BUDGET_EXCEEDED`、`budget_exceeded_total=1`、healthz 200；LLM 日预算 0 → `LLM_BUDGET_EXCEEDED`、`llmCalls` 全 degraded、0 上游 LLM 请求。 |
+| **P1-01** 降级卡冒充 real_public | `offline_demo_fallback`：5 张卡全部 `category=demo_corpus`、`origin=offline_demo_fallback`；引用卡片的 `clm-001..005` 全为 `weak`、`clm-011` `needs_evidence`；`supported` 仅剩 `clm-006..010`（`evidenceIds=[]`、`numberRefs` 5/3/3/3/4 的数据分析复算）；`supportedWithEvidence=0`；导出披露 `OFFLINE_DEMO_FALLBACK`。 |
+| **P2-01** null byte 措辞 | `abc\u0000def` → **`abcdef`**（契约 §2.2 一致）；纯 `\u0000` 仍 400。 |
+| **P2-02** dossier 模型正文 | dossier `## 13` **无**“本地 fixture 模型建议”正文、**无** `10.9999/smoke.fake` 假引用；保留 `模型建议（非证据）` + `[模型建议，非证据]` + `untrusted/不进入证据链` 声明；`cloud-supplement.llm.advisory` 仍保留 1 条 grounded 建议 + 1 条被拒假引用；`evidenceCards`/`claims`/`run-bundle` 无模型建议/假 DOI。 |
+
+### 4.2 其他通过的真实 HTTP/SSE/导出证据
+
+- **配额形状**：真实默认配置（`useDefaults`）`/api/session` 与 `POST /api/runs` 返回 `quota.runs={limit:3,windowSeconds:86400}`、`quota.tokens={limit:20000,windowSeconds:86400}`、`quota.daily`；`limits.{runsPerWindow:3,windowSeconds:86400,modelTokenBudget:20000}` 同源。
+- **healthz / metrics**：200 `{ok,service,version,checks,features,limits}`；metrics 未配置 404 / 无 token 401 / 错 token 401 / 正确 token 200；均不含密钥。
+- **cookie/归属/跨源**：`Set-Cookie: sa_anon=<32hex>; HttpOnly; SameSite=Lax; Path=/`；跨源 403 `CROSS_ORIGIN_FORBIDDEN`；同源 200；伪造/他会话/无 cookie → 404；无 CORS 头。
+- **SSE**：真实 live 流 `snapshot`（seq 1..5 连续）→ `session` 事件 id 单调 → `status waiting_human`；session 类型 `run_started → … → gate_waiting`；断线重连 snapshot session seq 连续含 `gate_decided`，随后 `done`。
+- **decisions**：`MISSING_REASON` 400、`NON_HUMAN_OVERRIDE` 400、`INVALID_ACTION` 400、未知 finding 400/404、额外字段 400；`request_more` 保持 open；批量 → `done`、`gate.openBlockers=0`、`gate.canFinalize=true`、`replay='consistent'`；`done` 后再决定 409；并发同 blocker 一成一拒。
+- **门控/导出**：`waiting_human` export 409 `NOT_DONE`；`POST /finalize` 404；`done` 后 export 200 三文件，`hashes` sha256/bytes 与内容/磁盘一致，重复导出幂等；`GET export` 405 `Allow: POST`；他会话 404。
+- **错误码**：坏 JSON 400、空问题 400、问题>1200 400、context>4000 400、体>32KiB 413 `BODY_TOO_LARGE`、非 JSON 415 `UNSUPPORTED_MEDIA_TYPE`、额外字段 400、未知路由 404、`GET /api/runs` 405 + `Allow: POST`；无 5xx。
+- **安全**：离线/云端前端/首页无密钥、无环境变量名；云端前端**无外链资源加载**（`src/href/url()/@import` 0 次；`https://doi.org/` 仅 JS 构造 DOI 跳转前缀，不是外链资源）；离线 release 无云端链接；CSP `connect-src 'self'; default-src 'none'; frame-ancestors 'none'`（header + meta）且无通配；`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`X-Frame-Options: DENY`、`X-Request-Id`；API `Cache-Control: no-store`；错误不回显密钥/堆栈；API 拒绝 7 类 URL 额外字段 400；`assertAllowedUrl` 拒绝 http/evil/127.0.0.1/169.254.169.254/[::1]/10.x/localhost/凭证/非 443/file/协议相对（`SSRF_BLOCKED` 或 `INVALID_URL`）；实际出站主机仅白名单；日志/指标/快照/导出不含密钥；无上传接口 404；控制字符安全清洗。
+- **并发/超时/熔断**：并发 8（maxConcurrency=2）全部 202 到 `waiting_human` 无 5xx；突发 8（限额 2）2×202 + 6×429 + Retry-After；客户端 1ms 超时/SSE 提前中断后 healthz 200、重试 202；LLM 日预算 0 熔断 0 上游请求。
+- **数字复算阻断**：篡改 `art-analysis-v1` 的 `summary.mean`/`G2.r` → `ExportError EXPORT_BLOCKED`（`number_mismatch` clm-005 10.415… ≠ 999.99；另 `artifact_hash_invalid`）；DB 触发器拒绝 `UPDATE events` / `DELETE artifacts` / `DELETE decisions`。
+- **override**：空理由 400；有效 override（`human:redteam` + 理由）→ finding `overridden`（非 resolved）、decision 留痕、session `gate_decided` 含理由/`statusAfter:'overridden'`、`run-bundle.decisions` 含 override 理由、dossier 含“人工覆盖，不算系统通过”+ 理由、`done` 事件正常。
+- **无检索不降级**：`degradeToDemo=0` + 空检索 → `failed INSUFFICIENT_EVIDENCE`，0 证据卡/0 主张/0 产物，export 409。
+- **LLM 建议隔离**：本地 LLM fixture → `llm.status='ok'`、`advisory.advisoryOnly=true`、`suggestedClaims` 仅 grounded 1 条、`rejectedSuggestions` 拒假引用 1 条（`unknown_citation`）；fake 与模型建议不进证据/主张/bundle/dossier；`supplement.llm.advisory.trust='model_output'`。
+
+### 4.3 前端设计对齐 UI smoke（`scripts/cloud_ui_smoke.mjs`，真实 Chrome/CDP + fixture，42/42）
+
+> 说明：42 项为工程脚本 `scripts/cloud_ui_smoke.mjs`（真实 Chrome/CDP、fixture 注入、非真实外网/模型），由红队在本轮实际运行并核对输出；红队另在 `cloud-p1-security.mjs` 独立静态校验入口文案/隐私同句/离线同源链接/模型与覆盖徽标/无外链资源加载（`sec-cloud-ux-entry`、`sec-no-secret-frontend`）。
+
+- **入口/配额**：徽标 `云端增强（P1）`、标题 `Study Agent · 云端增强`、副标与联网提示原文；主操作（无 Key `配置模型 Key` / 有 Key `开始云端研究`）、次操作 `打开离线演示（无需联网/Key）` → `/study-agent.html`（同源，字节 699,675 / `39c4d3fc…` 不变）；`剩余 3/3 次`、`模型预算 0 / 20k tokens`、`role=progressbar` 真实比例；320×640 入口首屏 `actionsBottom=451.39 ≤ 640`、主/次按钮高 40、横向溢出 0；Key 弹窗 `type=password autocomplete=off`、焦点陷阱/Esc 返回、无回显/无 storage、服务端日志无 Key；隐私同句三处（入口/顶栏/Composer）+ 5 条详情 + 焦点返回。
+- **流式/重连**：阶段仅由 `session` seq 驱动（8 阶段，无百分比进度条）；断线横幅 `连接中断，正在重连（已收到至 seq N）…` + `第 x/3 次重连` + `立即重连`（`role=status aria-live=polite`）；自动重连后 seq 去重（before 39 / unique 39 / total 39）、横幅隐藏、状态恢复 `已连接 · 流式`；配额运行后更新 `剩余 2/3 次`。
+- **证据/模型/缺口**：证据卡全字段（缺失显示“未提供…”/“未说明局限”）、DOI/URL `target=_blank rel=noopener noreferrer` + 外部链接 aria-label；模型内容 `role=note` 5 处 + 徽标 `模型建议，非证据`，不进入证据/主张/blocker（`等待人工 · 3 条 open blocker`）；`#unresolvedGaps` / `#gateGaps` / `#exportGaps` 三处同源计数一致（`[4,4,4]`；导出 `未解决缺口 3 项` 与流式计数 3/3 一致）。
+- **闸门响应式/首动作**：1440 三栏（392.66×3、首动作 **276.44** ≤280、按钮 32px）；1024/1199 两栏 + 决定整行置顶（DOM `gateDecision,gateClaims,gateReview`、每栏 ≥260、首动作 ≤308）；768/320×720/320×640 单列（主张/审稿折叠、决定可操作，首动作 **403.59** ≤1,200、按钮高 40px、横向溢出 0）；覆盖/改写表单文案与状态（`已写理由覆盖` / `已手动改写` / `已接受修改`、`人工覆盖，不算系统通过`）；导出三文件 + `导出完成…未解决缺口`。
+- **四类降级卡 + 连接失败**：无 Key / 检索为空 / 预算耗尽（`本次会话额度已用尽`）/ 上游 503 均 `role=alert`、≥2 出口、技术详情（错误码/requestId/最后 seq/重试次数）、非成功文案；阻塞卡焦点到标题；全程 0 外部请求、0 console/page 错误。
+- **降级实测补充（本地三问 fixture，`--local`）**：Q1/Q2/Q3 均 4 证据卡、11/11/12 主张、3 blockers、done + replay consistent + export 200（32k 字符级）、`degraded:true`、`NO_LLM_KEY`；本地耗时 toGate 126–197ms / toDone 671–794ms（仅本地进程内数值，非性能承诺）。
+
+## 5. 问题与修复状态（最终：P0=0 / P1=0 / P2=0）
+
+| 编号 | 首轮问题（`492f207`，红队 `c446ef1`） | 修复（`87ca0aa`） | 复验 |
+|---|---|---|---|
+| P0-01 | `server/store.js` UPSERT `count = excluded.count + 1` 使计数恒停 2，限额/预算上限失效 | 按窗口计算 nextCount 并写入；`server/store.js` | **已关闭**：匿名/IP/日预算 4 次均 `[202,202,202,429]`、used `[1,2,3]`、`BUDGET_EXCEEDED`/`RATE_LIMITED` + `Retry-After`；LLM 预算熔断 0 上游 |
+| P1-01 | `server/jobs/run_job.js` 离线降级复用演示卡仍标 `real_public` | 统一重标 `demo_corpus` + `origin=offline_demo_fallback`；相关主张降为 `weak`/`needs_evidence` | **已关闭**：5 卡全 `demo_corpus`、related claims 无 supported、`supportedWithEvidence=0`、导出披露 |
+| P2-01 | `server/http/validate.js` `\u0000` → 空格（`abc def`）与契约“去除”不符 | 先剥离 NUL 再折叠空白 | **已关闭**：`abc\u0000def` → `abcdef` |
+| P2-02 | `server/harness/cloud_runner.js` dossier 输出模型建议正文/假引用 | dossier 仅保留“模型建议（非证据）”声明，不复述正文/引用；明细留 supplement | **已关闭**：dossier 无摘要/假 DOI、声明与 untrusted 文案保留、supplement 明细完整 |
+
+> 首轮基线详情见 git 历史 `c446ef1` 对应版本本文档；本轮未发现新 P0/P1/P2（观察项仅：Edge 未运行、真实外网/模型/2C4G 未跑）。
+
+## 6. 真实三问 / 真实检索 / 模型 Key / 2C4G 状态（未跑、不编造）
+
+| 项 | 状态 |
+|---|---|
+| 真实外网检索（OpenAlex/Crossref/arXiv） | **未运行**（无外网/真实检索 Key/部署；local 为注入 fixture） |
+| 真实模型 Key / 真实 LLM 调用 | **未运行**（local 默认无 Key → `NO_LLM_KEY`；LLM 隔离用本地 fixture，不是真实模型） |
+| 真实 3 个公开可核验问题端到端 | **未运行**（local fixture 三问见 §4.3，来源 `10.1234/smoke.*`，不是真实检索日期/来源） |
+| 真实延迟/成本/降级次数 | **未测、不编造**；§4.3 仅本地进程内耗时，非 2C4G 性能 |
+| 2C4G ECS 性能 | **未部署、未测、不承诺任何数值** |
+
+## 7. 限制
+
+- 仅内部自动化脚本 + 本地真实 server（注入离线检索/模型 fixture）+ 真实 Chrome UI smoke（fixture）；**非真人测试、非真实云端部署/真实外网检索/真实模型实测、非无障碍合规**；不写「通用准确率」「已通过 L3–L4」。
+- 真实三问、真实检索/模型 Key、2C4G 均未跑；不得把 §4.3 fixture 来源写成真实文献结论或真实检索记录。
+- local fixture 仅覆盖 OpenAlex/Crossref/arXiv/LLM 四条适配器路径的离线响应；真实网络限流/超时/反爬/源站变更未验证。
+- 42 项 UI smoke 为工程脚本（真实 Chrome，fixture 模式）由红队运行核对；红队独立断言覆盖契约/安全/证据与静态入口文案；若工程后续改 UI 文案/结构，需同步复跑并核对。
+- G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0；Edge 仅负责人本机记录。
+
+## 8. 最终结论（`87ca0aa`，2026-12-20）
+
+- **本地门控：GO（可合并 PR #90）**。
+- **P0 = 0，P1 = 0，P2 = 0**（首轮 P0-01/P1-01/P2-01/P2-02 均已在 `87ca0aa` 修复并复验关闭；未发现新增问题）。
+- 云端三套：`cloud-p1-api.mjs --local` **17/17**、`cloud-p1-security.mjs --local` **16/16**、`cloud-p1-evidence.mjs --local` **10/10**，均 exit 0；skip 模式语义保留；UI smoke **42/42**。
+- 离线回归：g1 386、t26a 26、t24a 37、t22a 48、t21a 52、t19c 12、t20b 4、t28a 21、Node 290、smoke 73、cloud_smoke 14、check/privacy 218 文件 0 命中（工程单独 213）、离线/云端构建重建一致，离线 release 指纹不变。
+- **真实外网检索、真实模型 Key、真实三问端到端、2C4G 性能未运行、未编造**；部署后需在真实环境补跑并更新本文件。
+- 口径：内部自动化，非真人；G1 Gate 尚未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规」。
