@@ -94,9 +94,9 @@ test('T-26C 320 闸门前缀压缩：保留涉及主张前置、40px 动作/表�
   assert.ok(decFn.includes('aria-describedby="gd-claim-${esc(f.id)}"'), '决定卡 aria-describedby 保持指向涉及主张');
 });
 
-test('T-26C/A 禁用主按钮对比度：tokens 1.6.0 disabledInk #586172 实测 ≥5.0:1，其余层级不变', () => {
+test('T-26C/A 禁用主按钮对比度：tokens 1.6.1 disabledInk #586172 实测 ≥5.0:1，其余层级不变', () => {
   const tokens = JSON.parse(read('design/tokens.json'));
-  assert.equal(tokens.meta.version, '1.6.0');
+  assert.equal(tokens.meta.version, '1.6.1');
   assert.equal(tokens.color.disabledInk, '#586172');
   assert.ok(/--disabled-ink:#586172/.test(css), ':root 需定义 --disabled-ink:#586172');
   assert.ok(/--muted:#5d6675/.test(css), '--muted 保持 #5d6675 不变');
