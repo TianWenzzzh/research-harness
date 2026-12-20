@@ -11,6 +11,7 @@
     { id: 'quick', label: '快速画像（本地 CSV）', hint: '本地数据画像 · 不上传 · 不调用模型', keys: '画像 csv 本地 profile', selector: '#btnQuickProfile' },
     { id: 'new', label: '新建研究', hint: '本地数据画像（最小能力）', keys: '新建 new 研究', selector: '#btnNew' },
     { id: 'workbench', label: '切换工作台', hint: '产物 / 证据与主张 / 审稿闸门 / 运行轨迹', keys: '工作台 workbench 抽屉 面板', selector: '#btnWbToggle' },
+    { id: 'gate', label: '处理人工闸门', hint: '跳到阻断摘要与你的决定（等待拍板时可用）', keys: '闸门 阻断 审稿 gate 待处理 需要我', selector: '#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]' },
     { id: 'export', label: '打开导出 / 定稿', hint: '查看复核清单并导出研究档案', keys: '导出 export 定稿 finalize', selector: '#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]' },
     { id: 'step', label: '单步推进（演示辅助）', hint: '演示 / 调试辅助：推进一个阶段', keys: '单步 step 调试', selector: '#btnStep' },
     { id: 'reset', label: '重置演示', hint: '重置内置演示任务', keys: '重置 reset 清空', selector: '#btnReset' },
@@ -25,8 +26,16 @@
     if (!cmd.selector) return null;
     var parts = cmd.selector.split(',').map(function (s) { return s.trim(); });
     for (var i = 0; i < parts.length; i += 1) {
-      var el = qsa(parts[i]).filter(function (n) { return n && !n.hidden; })[0];
-      if (el) return el;
+      var list = qsa(parts[i]);
+      for (var j = 0; j < list.length; j += 1) {
+        var n = list[j];
+        if (!n || n.hidden) continue;
+        var st = window.getComputedStyle(n);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        var r = n.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        return n;
+      }
     }
     return null;
   }
