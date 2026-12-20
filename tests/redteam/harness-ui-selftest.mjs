@@ -245,6 +245,19 @@ async function runViewport(cdp, base, viewport, opts = {}) {
         }
         return { has: true, id, sameId, inView, scrollTop: st1, kept };
       })()`);
+      metrics.wbFindingDedupe = await evalVal(`(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const panel = document.getElementById('wbPanel');
+        if (!panel) return { has: false };
+        const sel = panel.querySelector('[data-claim="clm-011"]');
+        if (sel) { sel.click(); await sleep(460); }
+        panel.scrollTop = panel.scrollHeight; await sleep(240);
+        const items = Array.from(panel.querySelectorAll('.fd-item'));
+        const open = items.filter((it) => it.getAttribute('data-status') === 'open');
+        const sevHidden = open.length > 0 && open.every((it) => { const t = it.querySelector('.fd-top > .tag:not(.f-status)'); return t && getComputedStyle(t).display === 'none' && t.textContent.trim().length > 0; });
+        const statusShown = open.length > 0 && open.every((it) => { const s = it.querySelector('.fd-top > .f-status'); return s && getComputedStyle(s).display !== 'none' && /^待处理/.test(s.textContent.trim()); });
+        return { has: items.length > 0, total: items.length, open: open.length, sevHidden, statusShown };
+      })()`);
       // accept all blockers
       for (let guard = 0; guard < 8; guard += 1) {
         const open = await evalVal("Array.from(document.querySelectorAll('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"]')).map((f) => f.getAttribute('data-finding'))");
@@ -346,6 +359,7 @@ async function main() {
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
     check('1440-jump-claim-reveal', Boolean(v1440.jumpClaim?.has && v1440.jumpClaim?.sameId && v1440.jumpClaim?.inView && v1440.jumpClaim?.scrollTop > 0 && v1440.jumpClaim?.kept), v1440.jumpClaim);
+    check('1440-wb-detail-finding-dedupe', Boolean(v1440.wbFindingDedupe?.has && v1440.wbFindingDedupe?.open >= 1 && v1440.wbFindingDedupe?.sevHidden && v1440.wbFindingDedupe?.statusShown), v1440.wbFindingDedupe);
     const c1024 = v1024.gate?.cols || [];
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });

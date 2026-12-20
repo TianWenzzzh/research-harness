@@ -1189,3 +1189,15 @@ body::before{
     border-radius:0 0 16px 16px;
   }
 }
+
+/* ==========================================================================
+   T-77 wave-33 · 工作台主张详情（.fd-item）待处理态状态词去重
+   T-68 只覆盖了闸门审稿列（.finding-head）、工作台审稿闸门页签（.finding-card .fc-top）
+   与对话流审稿卡（.review-row .rr-top）；主张详情里的 .fd-item 在待处理态仍同时显示
+   严重级别标签「建议/阻断」与状态标签「待处理 · 建议/待处理 · 阻断」，同一词出现两次
+   （如「建议 无依据 待处理 · 建议」）。
+   app.js 不给 .fd-item 标状态，harness.js 的 initFindingDedupe() 在每次重渲染后按
+   .f-status 文案标记 data-status="open"/"done"；这里只在 open 时隐藏前一个严重级别标签
+   （DOM 文本与 aria-label 保留；已接受/已改写/已覆盖态仍保留原严重级别）。
+   ========================================================================== */
+.fd-item[data-status="open"] .fd-top > .tag:not(.f-status){display:none}

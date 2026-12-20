@@ -485,10 +485,35 @@
     });
   }
 
+  /* ---------------- T-77 工作台主张详情：待处理审稿发现状态词去重（仅 Harness 单文件） ----------------
+     .fd-item（主张详情里的审稿发现）在待处理态同时渲染严重级别标签「建议/阻断」与状态标签
+     「待处理 · 建议/待处理 · 阻断」，同一词出现两次（T-68 只覆盖 .finding / .finding-card / .review-row）。
+     app.js 不给 .fd-item 标状态，这里用 MutationObserver 在每次重渲染后按 .f-status 文案标记
+     data-status="open"/"done"，配合 harness.css 在 open 时隐藏前一个严重级别标签（DOM 文本保留）。 */
+  function initFindingDedupe() {
+    if (window.__studyAgentFindingDedupe) return;
+    window.__studyAgentFindingDedupe = true;
+    function mark(root) {
+      if (!root || !root.querySelectorAll) return;
+      Array.prototype.forEach.call(root.querySelectorAll('.fd-item'), function (item) {
+        if (item.hasAttribute('data-status')) return;
+        var st = item.querySelector('.fd-top > .f-status');
+        if (!st) return;
+        item.setAttribute('data-status', String(st.textContent || '').indexOf('待处理') === 0 ? 'open' : 'done');
+      });
+    }
+    mark(document);
+    var panel = byId('wbPanel');
+    if (panel && window.MutationObserver) {
+      new MutationObserver(function () { mark(panel); }).observe(panel, { childList: true, subtree: true });
+    }
+  }
+
   function boot() {
     init();
     initEnhancements();
     initClaimJumpReveal();
+    initFindingDedupe();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
