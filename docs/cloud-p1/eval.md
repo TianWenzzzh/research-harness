@@ -30,7 +30,7 @@
 | SSRF/安全 | 非白名单主机、http、用户名密码 URL、重定向、超大体、IP 字面量/私网主机被拒 | 抛 `SSRF_BLOCKED`/`RESPONSE_TOO_LARGE`/`REDIRECT_BLOCKED` 等，不发起危险请求 | `tests/unit/t29b-retrieval.test.js`、`scripts/cloud_smoke.mjs` | 待跑 |
 | 模型适配器 | mock SSE 增量拼接；429/5xx/超时重试；缓存命中；无 Key 降级；预算熔断；输出引用校验 | 流式正确；错误码/attempts/成本/token 留痕；无 Key 不发请求；未知引用被拒绝；日志/错误无密钥 | `tests/unit/t29b-llm.test.js` | 待跑（mock SSE） |
 | 证据门控/反幻觉 | fixture 返回真实样式来源；模型建议附假 DOI/未知 ev ID；`override` 缺理由/非 human；有 open blocker 导出 | 假引用被拒/丢弃；缺理由/非 human 400；open blocker 时 `POST export` 409；override 记 `overridden` 并含理由/事件/导出 | `tests/unit/t29b-server.test.js`、`scripts/cloud_smoke.mjs` | 待跑 |
-| 降级路径 | 检索失败/空 → 离线演示并标 `degraded`/`OFFLINE_DEMO_FALLBACK`；关闭降级 → 422 `INSUFFICIENT_EVIDENCE`；无 Key/LLM 错误/超预算 → `LLM_*`；检索预算耗尽 | 不伪装成功；UI/GET/导出/SSE 一致显示原因与缺口；离线演示卡标 `demo_corpus`；不编造来源 | `tests/unit/t29b-server.test.js`、`scripts/cloud_smoke.mjs` | 待跑 |
+| 降级路径 | 检索失败/空 → 离线演示并标 `degraded`/`OFFLINE_DEMO_FALLBACK`；关闭降级 → run failed `INSUFFICIENT_EVIDENCE`；无 Key/LLM 错误/超预算 → `LLM_*`；检索预算耗尽 | 不伪装成功；UI/GET/导出/SSE 一致显示原因与缺口；离线演示卡标 `demo_corpus`；禁用降级时不生成假证据/假档案 | `tests/unit/t29b-server.test.js`、`scripts/cloud_smoke.mjs` | 待跑 |
 | 限流/预算/并发 | 匿名窗口限流第 N+1 次 429；不同匿名会话独立；全局日预算；队列并发上限与 `QUEUE_FULL`；输入体/token 上限 | 429 带 `Retry-After`/剩余额度；不创建 run；并发 ≤ 配置；超限 413/503 | `tests/unit/t29b-server.test.js`、`tests/unit/t29b-queue.test.js`、`scripts/cloud_smoke.mjs` | 待跑 |
 | 证据卡真实性/导出 | `POST export` 输出 `research-dossier.md`/`run-bundle.json`/`cloud-supplement.json`；检查来源表含 DOI/URL/摘要哈希；真实检索来源不被离线演示数据覆盖 | 导出前独立校验通过；真实来源/缺口/降级/模型 untrusted 声明齐全；文件落盘且 `files` 表/哈希一致；重复导出幂等 | `tests/unit/t29b-server.test.js`、`scripts/cloud_smoke.mjs` | 待跑（fixture） |
 | 持久化/重启/回放 | 关闭并重建服务（同一 `DATA_DIR`）后读取 run、追加决定、导出；`compareRuns` 一致；`events`/`artifacts` 触发器拒绝 UPDATE/DELETE | 旧事件不重写、seq 连续；重建后决定可推进到 done；回放 `consistent`；直接篡改 DB 被触发器拒绝 | `tests/unit/t29b-server.test.js`、`tests/unit/t29b-store.test.js` | 待跑 |
@@ -48,6 +48,9 @@ node --test "tests/unit/t29a-cloud-docs.test.js" "tests/unit/t29b-*.test.js"
 
 # 云 smoke（注入 fixture；不访问真实外网/模型）
 node scripts/cloud_smoke.mjs
+
+# 云端前端真实 Chrome 验收（注入 fixture；需本机 Chrome/Chromium）
+node scripts/cloud_ui_smoke.mjs
 
 # 现有全量（不得回退）
 node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"

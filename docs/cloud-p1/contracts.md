@@ -55,7 +55,7 @@
 | 409 | `RUN_BUSY` | 同一 run 并发决定/导出进行中 | |
 | 413 | `BODY_TOO_LARGE` | 请求体超限 | |
 | 415 | `UNSUPPORTED_MEDIA_TYPE` | 非 JSON Content-Type | |
-| 422 | `INSUFFICIENT_EVIDENCE` | 检索全部失败/空且禁用离线演示降级 | `details.gaps` |
+| 202→failed | `INSUFFICIENT_EVIDENCE` | 检索全部失败/空且禁用离线演示降级（异步 run 终态；HTTP 已返回 202） | run `status=failed`、`error.code`、`gaps`；不生成假证据 |
 | 429 | `RATE_LIMITED` | 匿名/IP 窗口限流 | `details.{limit,remaining,retryAfterSeconds,resetAt}`；`Retry-After` |
 | 429 | `BUDGET_EXCEEDED` | 全局日运行预算耗尽 | 同上 |
 | 401/404 | `UNAUTHORIZED` / `NOT_FOUND` | `/api/metrics` token 缺失/错误（未配置 token 一律 404） | 不泄露内部指标 |
@@ -114,7 +114,7 @@
 }
 ```
 
-说明：`degraded` 初始为 `false`；检索/模型降级在作业执行后通过 `GET run`/SSE 更新并置 `true`。错误：400/403/415/413/429/503。
+说明：`degraded` 初始为 `false`；检索/模型降级在作业执行后通过 `GET run`/SSE 更新并置 `true`。若检索全部失败/空且 `CLOUD_DEGRADE_TO_DEMO=0`，run 作业终态为 `failed` 且 `error.code=INSUFFICIENT_EVIDENCE`（不创建假证据/假档案；创建请求本身仍为 202，错误通过 run/SSE 暴露）。HTTP 同步错误：400/403/415/413/429/503。
 
 ### 2.3 `GET /api/runs/:id`
 
@@ -371,7 +371,7 @@ DB 或存储检查失败：503 `{ ok:false, checks:{db:"error"|..., storage:...}
 | `LLM_BUDGET_EXCEEDED` | LLM 日预算/token 预算耗尽 | 调用前熔断，不发请求 |
 | `LLM_TIMEOUT` / `LLM_ERROR` | 超时/重试耗尽/网络/4xx/5xx | 重试后放弃，记录错误码/attempts/latency；不阻塞运行 |
 | `RETRIEVAL_PARTIAL` | 部分 provider 失败或为空 | 用可用来源继续；`gaps` 记录 provider；`degraded=true` |
-| `RETRIEVAL_EMPTY` | 所有 provider 成功但 0 条 | 默认降级离线演示；否则 422 `INSUFFICIENT_EVIDENCE` |
+| `RETRIEVAL_EMPTY` | 所有 provider 成功但 0 条 | 默认降级离线演示；否则 run failed `INSUFFICIENT_EVIDENCE` |
 | `RETRIEVAL_FAILED` | 所有 provider 失败 | 同上 |
 | `RETRIEVAL_BUDGET_EXCEEDED` | 检索日预算耗尽 | 不请求上游，按上两条处置 |
 | `OFFLINE_DEMO_FALLBACK` | 已降级为离线内置演示 | `evidenceSource=offline_demo_fallback`；强提示演示语料不代表真实文献/不构成回答 |
@@ -552,6 +552,7 @@ CREATE TABLE IF NOT EXISTS decisions (
   gate_id TEXT NOT NULL, finding_id TEXT,
   action TEXT NOT NULL, reason TEXT NOT NULL, actor TEXT NOT NULL,
   edited_text TEXT, at TEXT NOT NULL,
+  batch_no INTEGER NOT NULL DEFAULT 1,  -- 内部提交批次分组：重启重建时按批重放 applyGateDecisions，不改变 GateDecision 语义
   PRIMARY KEY (run_id, seq)
 );
 -- 触发器：decisions BEFORE UPDATE / BEFORE DELETE 禁止

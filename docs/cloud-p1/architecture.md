@@ -133,7 +133,7 @@ POST /api/runs
   → 返回 202 {runId, status:'queued', eventsUrl, quota}
 Job（并发队列）:
   1. 检查检索日预算 → 检索（缓存优先；三源适配器；每源限速/超时/重试）
-     - 全部失败/空：按配置降级离线演示，或标记 insufficient_evidence 并失败返回（不编造证据）
+     - 全部失败/空：按配置降级离线演示；若显式禁用降级，则 run 置为 failed 并记录 `error.code=INSUFFICIENT_EVIDENCE`（不编造证据、不生成假档案）
      - 部分失败：继续使用可用来源，记录 gaps / degraded
   2. 规范化证据卡 → 组装云端 mission（保留 UCI 数据作为内置分析样本，检索来源作为证据集）
   3. 创建 ResearchRuntime，逐步 runNextStep()：
@@ -182,7 +182,7 @@ Job（并发队列）:
 | LLM 超时/5xx/429/网络错误 | 按配置重试后放弃；其他流程不变 | 同上，原因 `LLM_TIMEOUT`/`LLM_ERROR` | `llm_calls` 留痕、用量/重试次数、错误码脱敏 |
 | LLM 日预算耗尽 | 调用前熔断，不发起请求 | 降级提示“模型预算已用完” | `degradeReasons` 含 `LLM_BUDGET_EXCEEDED` |
 | 检索部分来源失败/为空 | 用可用来源继续；每源状态入 `retrieval`/`gaps` | 提示部分来源未返回/仅题录 | `degraded=true`，`gaps[]`、`retrieval.providers[]` |
-| 检索全部失败或 0 条 | 默认降级离线内置演示（`CLOUD_DEGRADE_TO_DEMO=1`）；显式 `0` 时返回 422 `INSUFFICIENT_EVIDENCE` | 强提示“检索不可用，已降级离线演示/证据不足”；演示语料标 `demo_corpus` | `degraded=true`、`OFFLINE_DEMO_FALLBACK` 或缺口语义；导出含局限 |
+| 检索全部失败或 0 条 | 默认降级离线内置演示（`CLOUD_DEGRADE_TO_DEMO=1`）；显式 `0` 时 run 置为 failed 并标 `error.code=INSUFFICIENT_EVIDENCE`（不生成假证据/假档案） | 强提示“检索不可用，已降级离线演示/证据不足”；演示语料标 `demo_corpus` | 降级时 `degraded=true`、`OFFLINE_DEMO_FALLBACK`；禁用降级时 failed + 缺口，导出 409 |
 | 检索日预算耗尽 | 不调用检索；按上一条降级/证据不足 | 提示检索预算已用完 | `RETRIEVAL_BUDGET_EXCEEDED` |
 | 匿名限流 / 全局日运行预算 | 不创建 run，HTTP 429 + `Retry-After` | 显示剩余/重置时间 | 无 run |
 | 队列已满 | HTTP 503 `QUEUE_FULL` + `Retry-After` | 提示稍后重试 | 无 run |
