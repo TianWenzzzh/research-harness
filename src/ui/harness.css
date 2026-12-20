@@ -826,3 +826,22 @@ body::before{
   #exportModal:not([hidden]) ~ .toast.show{transform:translate(-50%,0)}
   .progress-head .ps{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px}
 }
+
+/* ==========================================================================
+   T-35 wave-4 · sidebar state cues / contrast / mobile toast / entrance
+   ========================================================================== */
+.brand-sub{color:#8393A8}
+.side-section-label{color:#8A98AD}
+.side-head .c{color:#8A98AD}
+.agent-row[data-status="running"]{background:linear-gradient(90deg,rgba(103,232,249,.10),rgba(103,232,249,.02));border-color:rgba(103,232,249,.22)}
+.agent-row[data-status="running"] .agent-name{color:#F2F7FF}
+.agent-row[data-status="waiting"]{background:linear-gradient(90deg,rgba(246,193,119,.10),rgba(246,193,119,.02));border-color:rgba(246,193,119,.24)}
+.agent-row[data-status="done"] .agent-name{color:#E9EFF8}
+@keyframes harnessCardIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.welcome,.route-card{animation:harnessCardIn .22s ease-out both}
+@media (max-width:420px){
+  .toast{top:auto;bottom:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .welcome,.route-card{animation:none !important}
+}

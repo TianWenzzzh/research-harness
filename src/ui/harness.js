@@ -273,7 +273,11 @@
     function refresh() {
       var items = qsa('#stages .stage');
       if (items.length === 0) return;
-      var cur = list.querySelector('.stage[aria-current="step"]') || list.querySelector('.stage.active, .stage.waiting, .stage.ready') || items[0];
+      var cur = list.querySelector('.stage[aria-current="step"]') || list.querySelector('.stage.active, .stage.waiting, .stage.ready');
+      if (!cur) {
+        var doneItems = items.filter(function (s) { return s.classList.contains('done'); });
+        cur = doneItems.length ? doneItems[doneItems.length - 1] : items[0];
+      }
       var num = cur.getAttribute('data-stage') || '1';
       if (num.length < 2) num = '0' + num;
       var nameEl = cur.querySelector('.stage-name');

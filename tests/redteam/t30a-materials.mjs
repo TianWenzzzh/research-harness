@@ -34,13 +34,13 @@ const FILES = {
 const CANON = {
   offlineBytes: 699675,
   offlineSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba',
-  cloudBytes: 168342,
-  cloudSha: '03a9888d1051c7273555d1fd0efa7cdd1943e2f8fe82e8f1be25fb41d34691e5',
+  cloudBytes: 168604,
+  cloudSha: '5656e840722bc4c0d6ecd74233c9525d7536761b722c64b3844fb31e73443452',
   urls: [
-    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 38411, expectSha: '6e69b025ced5c08c623d3ab8a9f3cd22c19c83db0212484f7909d9ff73f1dab5', expectType: /text\/html/i },
-    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 768896, expectSha: '51e0312c692808a42421d913b7f9e4ea0d807c340216c9340612903b77f6bce9', expectType: /text\/html/i },
+    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 38411, expectSha: 'b7da757cf9ca6c0f2ec48a990bff637043ca85e08b0759dc3760720f6a1d5524', expectType: /text\/html/i },
+    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 770131, expectSha: '5c4d281e6f865970b3d861fa9caa6b0454a9e3d2cdfcd8b043efc6a9657a5d80', expectType: /text\/html/i },
     { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 699675, expectSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', expectType: /text\/html/i },
-    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 168342, expectSha: '03a9888d1051c7273555d1fd0efa7cdd1943e2f8fe82e8f1be25fb41d34691e5', expectType: /text\/html/i },
+    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 168604, expectSha: '5656e840722bc4c0d6ecd74233c9525d7536761b722c64b3844fb31e73443452', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
 };
@@ -103,8 +103,8 @@ if (acceptance) {
     ['6 张证据卡', /6\s*张?证据卡/], ['suggestedClaims=6', /suggestedClaims\s*=\s*6/], ['reviewNotes=6', /reviewNotes\s*=\s*6/],
     ['unknown=0', /citations\.unknown\s*=\s*0/], ['rejected=0', /rejected\s*=\s*0/], ['3 条 blocker', /3\s*条?\s*blocker/],
     ['13,055ms', /13,?055\s*ms/], ['prompt 1,486', /1,?486/], ['completion 1,497', /1,?497/],
-    ['47,344 字符', /47,?344\s*字符/], ['699,675 B', /699,?675\s*B/], ['168,342 B', /168,?342\s*B/],
-    ['离线 hash', /39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba/i], ['云端 hash', /03a9888d…91e5|03a9888d1051c7273555d1fd0efa7cdd1943e2f8fe82e8f1be25fb41d34691e5/i]
+    ['47,344 字符', /47,?344\s*字符/], ['699,675 B', /699,?675\s*B/], ['168,604 B', /168,?604\s*B/],
+    ['离线 hash', /39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba/i], ['云端 hash', /5656e840…3452|5656e840722bc4c0d6ecd74233c9525d7536761b722c64b3844fb31e73443452/i]
   ];
   const missing = canon.filter(([, re]) => !re.test(acceptance)).map(([n]) => n);
   add('acceptance-canonical-values', 'P1', 'docs/qa/cloud-p1-acceptance.md 含真实数据 canonical 值（6 证据卡/6+6/0 unknown/3 blocker/13,055ms/1,486+1,497 tokens/47,344 字符/699,675 B/152,313 B）', missing.length === 0, { missing });
@@ -401,7 +401,7 @@ if (text.shots !== null) {
     const reB = /([\d,]+)\s*B\b/g; while ((m = reB.exec(t))) {
       const val = Number(m[1].replace(/,/g, '')); const c = ctx(t, m.index);
       if (!/release|离线|云端|单文件|附件|字节|HTML/i.test(c)) continue;
-      if (![699675, 168342, 768488, 38411].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 168342, 768488, 38411], snippet: snippet(t, m.index, 36) });
+      if (![699675, 168604, 770131, 38411].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 168604, 770131, 38411], snippet: snippet(t, m.index, 36) });
     }
   }
   add('materials-metrics-consistency', 'P1', '对外材料真实数据与 docs/qa/cloud-p1-acceptance.md 一致（6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、152,313 B；无旧值 152,271/717b419a）', problems.length === 0, { problems: problems.slice(0, 12), filesChecked: externalPresent.map((k) => FILES[k]) });

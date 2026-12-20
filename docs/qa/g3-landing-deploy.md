@@ -199,5 +199,5 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（部署后以 curl 实测为准）：落地页 `site/index.html` **38,411 B / `6e69b025…dab5`**；Harness `release/study-agent-harness.html` **768,896 B / `51e0312c…bce9`**；云端 `release/study-agent-cloud.html` **168,342 B / `03a9888d…91e5`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变。
-- 线上验收（2026-12-21）：`/` 38,411 B；`/harness` 与 `/study-agent-harness.html` 768,896 B；`/study-agent.html` 699,675 B；`/cloud` 168,342 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-35 wave-4 后，部署后以 curl 实测为准）：落地页 `site/index.html` **38,411 B / `b7da757c…5524`**；Harness `release/study-agent-harness.html` **770,131 B / `5c4d281e…5d80`**；云端 `release/study-agent-cloud.html` **168,604 B / `5656e840…3452`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变。
+- 线上验收（2026-12-21）：`/` 38,411 B；`/harness` 与 `/study-agent-harness.html` 770,131 B；`/study-agent.html` 699,675 B；`/cloud` 168,604 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
