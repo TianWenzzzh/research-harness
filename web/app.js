@@ -1093,7 +1093,7 @@
     metaBlock.setAttribute('role', 'note');
     metaBlock.setAttribute('aria-label', '模型建议，非证据');
     var mh = mk('h3');
-    append(mh, mk('span', 'badge model', '模型建议，非证据'), ' 模型调用状态（untrusted advisory）');
+    append(mh, mk('span', 'badge model', '模型建议，非证据'), ' 模型调用状态（仅作建议，不可作为证据）');
     append(metaBlock, mh);
     append(metaBlock, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持。'));
     append(metaBlock, mk('p', 'meta', '状态：' + llm.status + '；原因：' + (llm.reason || '—') + '；模型：' + (llm.model || '—') + '；缓存：' + (llm.cached ? '是' : '否') + '；尝试：' + (llm.attempts || 0) + ' 次；tokens：' + ((llm.tokens && llm.tokens.prompt) || 0) + '+' + ((llm.tokens && llm.tokens.completion) || 0) + '；估算成本：' + (llm.costUsd || 0) + ' USD（仅留痕）'));
@@ -1256,7 +1256,7 @@
       var nh = mk('h3');
       append(nh, mk('span', 'badge model', '模型建议，非证据'), ' 模型建议 · 待人工判断');
       append(note, nh);
-      append(note, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持；模型建议不进入阻断计数，不自动解决 blocker。'));
+      append(note, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持；模型建议不进入阻断计数，不自动解决阻断项。'));
       var nul = mk('ul');
       (llm.advisory.reviewNotes || []).forEach(function (n) { append(nul, mk('li', null, n)); });
       append(note, nul);
@@ -1362,7 +1362,7 @@
     var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
     var summary = byId('gateSummary');
     if (run.status === 'waiting_human') {
-      summary.textContent = openBlockers.length > 0 ? ('等待人工 · ' + openBlockers.length + ' 条 open blocker') : '等待人工决定';
+      summary.textContent = openBlockers.length > 0 ? ('等待人工 · ' + openBlockers.length + ' 条阻断项待处理') : '等待人工决定';
       summary.className = 'chip warn';
     } else if (run.status === 'done') {
       summary.textContent = '人工闸门已完成';
@@ -1376,7 +1376,7 @@
     }
     if (run.status === 'waiting_human') {
       if (openBlockers.length === 0) {
-        append(box, mk('p', 'meta', '当前没有 open blocker；若状态仍为等待人工，请重新查看运行状态。'));
+        append(box, mk('p', 'meta', '当前没有待处理的阻断项；若状态仍为等待人工，请重新查看运行状态。'));
         return;
       }
       openBlockers.forEach(function (f, index) {

@@ -249,7 +249,7 @@ async function startRunFromUi(question) {
   await click('#btnCloudRun');
 }
 async function waitUiWaiting() {
-  await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('open blocker')", 'gate waiting UI', 20000);
+  await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('阻断项待处理')", 'gate waiting UI', 20000);
 }
 async function decideAllAcceptOrOverride(mode) {
   // mode: 'accept-all' | 'mixed'
@@ -429,7 +429,7 @@ async function main() {
       !Array.from(waitInfo.logLines).some((l) => /即将完成|\d+%/.test(l)),
       { doneSteps, gateStep, latest: waitInfo.latest, seqCount: waitInfo.seqCount, conn: waitInfo.conn });
     check('quota-updated-after-run', waitInfo.quotas === '剩余 2/3 次', waitInfo.quotas);
-    check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('open blocker'), waitInfo.gate);
+    check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('阻断项待处理'), waitInfo.gate);
 
     // 来源字段 / 模型徽标 / 缺口三处同源
     const src = await evaluate(`(() => {
@@ -487,7 +487,7 @@ async function main() {
     check('model-label-note-not-evidence-not-claims',
       model.llmText.includes('模型建议，非证据') && model.noteRoles >= 2 && model.llmBadges.every((b) => b === '模型建议，非证据') &&
       model.reviewNote.includes('模型建议，非证据') && model.reviewNote.includes('模型建议 · 待人工判断') && model.reviewBadges.includes('模型建议，非证据') &&
-      !model.fakeInClaims && !model.fakeInSources && model.blockers.includes('open blocker'),
+      !model.fakeInClaims && !model.fakeInSources && model.blockers.includes('阻断项待处理'),
       { noteRoles: model.noteRoles, reviewBadges: model.reviewBadges, blockers: model.blockers });
 
     // 响应式/闸门阈值

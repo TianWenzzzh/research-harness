@@ -80,6 +80,11 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.ok(html.includes("FINDING_CAT_LABEL = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' }"), '云端前端应含审稿类别中文化映射');
   assert.equal(/mk\('span', 'badge', f\.category \|\| '—'\)/.test(html), false, '决策卡类别徽标不得直接输出英文枚举');
   assert.equal(/\+\s*' · '\s*\+\s*\(f\.category \|\| '—'\)/.test(html), false, '审稿发现徽标不得直接输出英文枚举');
+  // T-76：云端可见文案不混用英文术语（open blocker / untrusted advisory / 单独 blocker）
+  assert.ok(html.includes('存在待处理的阻断项时不得定稿'), '闸门提示应使用中文「待处理的阻断项」');
+  assert.ok(html.includes('条阻断项待处理'), '闸门摘要应使用中文「阻断项待处理」');
+  assert.equal(/open blocker/.test(html), false, '云端前端不得出现 open blocker');
+  assert.equal(/untrusted advisory/.test(html), false, '云端前端不得出现 untrusted advisory');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
