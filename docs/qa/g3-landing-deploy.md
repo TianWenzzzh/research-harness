@@ -199,8 +199,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-62 wave-20 后，部署后以 curl 实测为准）：落地页 `site/index.html` **39,089 B / `2fa446b0…68e2`**；Harness `release/study-agent-harness.html` **783,428 B / `c03091af…8687`**；云端 `release/study-agent-cloud.html` **169,571 B / `8f3eb01c…d2f3`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
-- 线上验收（2026-12-21）：`/` 39,089 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 783,428 B（同一 Harness 文件）；`/cloud` 169,571 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-63 wave-21 后，部署后以 curl 实测为准）：落地页 `site/index.html` **39,089 B / `56d382f4…4cc7`**；Harness `release/study-agent-harness.html` **784,575 B / `a7f4c035…3e76`**；云端 `release/study-agent-cloud.html` **169,571 B / `8f3eb01c…d2f3`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-21）：`/` 39,089 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 784,575 B（同一 Harness 文件）；`/cloud` 169,571 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
 - T-39 wave-7 追加：≤420 阶段读数独占一行不再省略；路线卡/画像标题程序化聚焦不再显示输入框式描边；云端工作区卡片加 `scroll-margin-top`。详见 `design/t-39-harness-wave7.md`。
@@ -217,6 +217,7 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - T-60 wave-18 追加：把 T-59 的视口媒体查询改为 `.center` 容器查询（`container-type:inline-size`，`@container center (360px–540px)`），并钳制桌面网格工作台列 `min(--wb-width, 100vw - 664px)`——修复 1024 下把工作台拖到 560px 时中间列仅 220px、顶栏溢出 66px 的破损（实测钳制后 center 420 / wb 360、topbar 420/420、标题 124px），1280 拖宽到 560 时中间 476px 也会自动启用紧凑规则；selftest 新增 `1024-workbench-width-clamp`（78/78）。详见 `design/t-60-harness-wave18.md`。
 - T-61 wave-19 追加：容器查询阈值 540→580px——1366 下把工作台拖到 560px 时中间 562px，原阈值不触发导致标题仅 92px、阶段名截断、摘要第 3 条被裁；提高后自动启用紧凑规则（标题 266px、步进条、摘要 137/137 完整）；1440 拖到 560（中间 636）不受影响。selftest 1366 流程新增 `wbAtGate` 与 `1366-workbench-max-compact`（79/79）。详见 `design/t-61-harness-wave19.md`。
 - T-62 wave-20 追加：中间列容器查询（≤580px）内把欢迎卡两个入口按钮改为单列堆叠（`.welcome-entries{grid-template-columns:1fr}`、按钮高度 299px→92/75px），修复 1024 空闲态 + 工作台展开时「快速画像（本地 CSV）」等标签竖排挤压；selftest 新增 `wbAtIdle` 与 `1024-idle-welcome-stack`（80/80）。详见 `design/t-62-harness-wave20.md`。
+- T-63 wave-21 追加：① 窄中间列（`@container center (max-width:735px)`，两列时每列 <300px）闸门板改单列并按 主张 → 审稿 → 决定 堆叠——修复 1024 + 工作台展开时两列各 148px（主张列高 2353px、审稿发现卡 122×747）的严重挤压；1024 工作台关闭（center 780，两列 322px）与 1200+ 宽屏三栏不变。② `@media (min-width:1024px) and (max-height:800px)` 下阻断摘要上限 112→220px——修复 1366×768、1280×800 等矮屏第三条阻断被裁切（实测 110/137）；selftest 新增 `1024-gate-workbench-single-col`、`gate-summary-not-clipped`（82/82）。详见 `design/t-63-harness-wave21.md`。
 
 ## 10. T-36 统一离线入口（2026-12-21，修复 /study-agent.html 仍为浅色旧版）
 
