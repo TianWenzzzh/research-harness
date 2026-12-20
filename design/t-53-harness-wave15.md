@@ -36,7 +36,7 @@
 - 截图：`ab-01-palette-groups-1440.png`（四分组一屏完整）、`ab-02-palette-filter-1440.png`（过滤「闸门」命中工作台 hint）、`ab-03-palette-groups-320.png`（320 面板可滚动）。
 - 线上部署后 curl 核对 `/`、`/harness`、`/study-agent.html`、`/cloud` 状态/字节/哈希与本地一致。
 
-## 4. 产物指纹
+## 4. 产物指纹（本波合并时；T-56 wave-16 后的最终指纹见 `design/t-56-harness-wave16.md`）
 
 - Harness **780,685 B / `5149f467…cff7`**；落地页 **39,089 B / `fb0e15a2…c6e5`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 
