@@ -431,9 +431,64 @@
     }
   }
 
+  /* ---------------- T-71 证据链跳转定位（仅 Harness 单文件） ----------------
+     app.selectClaim 每次 renderWorkbench 都会把 #wbPanel.scrollTop 归零，且只 focus({preventScroll:true})：
+     1) 点「查看证据链」跳到工作台主张时，选中的主张（如 clm-011 第 11/12 条）在 y≈1053 处不可见；
+     2) 在列表里点选第 N 条主张后列表滚回顶部，丢失阅读位置。
+     这里在捕获阶段记录列表内点击前的 scrollTop，在 app 处理器重渲染之后恢复；
+     跳转类点击（[data-jump-claim] 或工作台外 [data-claim]）则把选中的主张滚到工作台面板中部。 */
+  function initClaimJumpReveal() {
+    if (window.__studyAgentClaimJumpReveal) return;
+    window.__studyAgentClaimJumpReveal = true;
+    var saved = null;
+    function panelOf(el) {
+      var p = el && el.closest ? el.closest('#wbPanel') : null;
+      return p || byId('wbPanel');
+    }
+    function revealSelected() {
+      var sel = document.querySelector('#wbPanel [data-claim][aria-pressed="true"]');
+      var panel = panelOf(sel);
+      if (!sel || !panel) return;
+      var pr = panel.getBoundingClientRect();
+      var sr = sel.getBoundingClientRect();
+      if (pr.height <= 0) return;
+      if (sr.top >= pr.top + 12 && sr.bottom <= pr.bottom - 12) return;
+      var targetTop = pr.top + Math.max(12, (pr.height - sr.height) / 2);
+      var max = Math.max(0, panel.scrollHeight - panel.clientHeight);
+      var next = Math.max(0, Math.min(max, panel.scrollTop + (sr.top - targetTop)));
+      if (Math.abs(next - panel.scrollTop) > 1) panel.scrollTop = next;
+    }
+    document.addEventListener('click', function (e) {
+      var c = e.target && e.target.closest ? e.target.closest('#wbPanel [data-claim]') : null;
+      saved = c ? panelOf(c).scrollTop : null;
+    }, true);
+    document.addEventListener('click', function (e) {
+      var el = e.target && e.target.closest ? e.target : null;
+      if (!el) return;
+      var jump = el.closest('[data-jump-claim]');
+      var inPanelClaim = el.closest('#wbPanel [data-claim]');
+      var anyClaim = el.closest('[data-claim]');
+      var restore = inPanelClaim ? saved : null;
+      saved = null;
+      if (!jump && !anyClaim) return;
+      var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+      raf(function () {
+        setTimeout(function () {
+          if (restore != null) {
+            var panel = byId('wbPanel');
+            if (panel) panel.scrollTop = restore;
+          } else {
+            revealSelected();
+          }
+        }, 30);
+      });
+    });
+  }
+
   function boot() {
     init();
     initEnhancements();
+    initClaimJumpReveal();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
