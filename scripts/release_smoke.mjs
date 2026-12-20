@@ -5622,6 +5622,7 @@ async function main() {
       const e320Ok = e320.gap === '8px' && e320.q.padding === '4px 12px' && e320.d.padding === '4px 12px' &&
         e320.q.minHeight === '56px' && e320.d.minHeight === '56px' && e320.sameWidth &&
         e320.q.height >= 56 && e320.d.height >= 56 &&
+        Math.abs(e320.q.height - e320.d.height) > 1 &&
         e320.q.scrollH <= e320.q.clientH + 1 && e320.d.scrollH <= e320.d.clientH + 1 &&
         e320.q.scrollW <= e320.q.clientW + 1 && e320.d.scrollW <= e320.d.clientW + 1 &&
         Math.abs(e320.q.width - e320.d.width) <= 1 &&
@@ -5794,7 +5795,7 @@ async function main() {
         idle720.boundaryFs === '12px' && idle720.boundaryLh === '13.2px' &&
         idle720.boundaryPad.split(' ')[0] === '0px' &&
         idle720.boundaryMetrics.scrollH <= idle720.boundaryMetrics.clientH + 1 && idle720.boundaryMetrics.scrollW <= idle720.boundaryMetrics.clientW + 1 &&
-        idle720.boundaryIn && idle720.boundaryGap >= 7 &&
+        idle720.boundaryIn && idle720.boundaryGap >= 80 &&
         idle720.entriesGap === '8px' && idle720.qPadding === '4px 12px' &&
         idle720.qMinHeight === '56px' && idle720.dMinHeight === '56px' && idle720.sameWidth &&
         idle720.qHeight >= 56 && idle720.dHeight >= 56 &&
