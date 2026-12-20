@@ -37,9 +37,9 @@ const CANON = {
   cloudBytes: 168604,
   cloudSha: '5656e840722bc4c0d6ecd74233c9525d7536761b722c64b3844fb31e73443452',
   urls: [
-    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 38607, expectSha: '08fb547eeed21740db7fa02cebe9e5afa24317c89d4ebb800a00c38b4cea3777', expectType: /text\/html/i },
-    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 772548, expectSha: 'd6156fd3d3e43831c3a4fa8953db289d83982ea86c6a7d247668f1f1d8849ce1', expectType: /text\/html/i },
-    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 772548, expectSha: 'd6156fd3d3e43831c3a4fa8953db289d83982ea86c6a7d247668f1f1d8849ce1', expectType: /text\/html/i },
+    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 38607, expectSha: 'fc6e8d733cc271148c2bd1aafd37e90c7826686369cec473c09a72f9f51a1cdf', expectType: /text\/html/i },
+    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 773927, expectSha: '52b7c4c6f36ea5e4fecc297d80fb0f94a61bdb4032292398a43dbb5014986f7b', expectType: /text\/html/i },
+    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 773927, expectSha: '52b7c4c6f36ea5e4fecc297d80fb0f94a61bdb4032292398a43dbb5014986f7b', expectType: /text\/html/i },
     { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 168604, expectSha: '5656e840722bc4c0d6ecd74233c9525d7536761b722c64b3844fb31e73443452', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
@@ -401,7 +401,7 @@ if (text.shots !== null) {
     const reB = /([\d,]+)\s*B\b/g; while ((m = reB.exec(t))) {
       const val = Number(m[1].replace(/,/g, '')); const c = ctx(t, m.index);
       if (!/release|离线|云端|单文件|附件|字节|HTML/i.test(c)) continue;
-      if (![699675, 168604, 772548, 38607].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 168604, 772548, 38607], snippet: snippet(t, m.index, 36) });
+      if (![699675, 168604, 773927, 38607].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 168604, 773927, 38607], snippet: snippet(t, m.index, 36) });
     }
   }
   add('materials-metrics-consistency', 'P1', '对外材料真实数据与 docs/qa/cloud-p1-acceptance.md 一致（6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、152,313 B；无旧值 152,271/717b419a）', problems.length === 0, { problems: problems.slice(0, 12), filesChecked: externalPresent.map((k) => FILES[k]) });

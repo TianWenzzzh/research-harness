@@ -24,7 +24,7 @@
 - `harness-ui-selftest` → **39/39**（4 视口 0 溢出；最小文本对比 5.47/5.58；320 首动作 1,176 ≤ 1,200）。
 - `node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"` → 292/292；`check.mjs` / `privacy_scan.mjs` 通过；`g3_material_check --strict` → 25/25；`t30b-site-chrome` exit 0。
 - 截图：`p-01-step1-1440.png`、`p-02-step2-evidence-1440.png`、`p-03-step4-analysis-1440.png`、`p-04-step5-draft-1440.png`、`p-05-step6-review-1440.png`、`p-06-running-1440.png`、`p-07-draft-320.png`（320 统计表已为堆叠卡片）。
-- 产物指纹：Harness **772,548 B / `d6156fd3…9ce1`**；落地页 **38,607 B / `08fb547e…3777`**；云端 168,604 B / `5656e840…3452`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **772,548 B / `d6156fd3…9ce1`**；落地页 **38,607 B / `08fb547e…3777`**；云端 168,604 B / `5656e840…3452`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-38 后最终值见 `design/t-38-harness-wave6.md`。
 
 ## 4. 边界
 

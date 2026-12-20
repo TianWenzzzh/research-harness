@@ -1987,6 +1987,30 @@ body::before{
   .toast,.toast.show{transition:none !important}
 }
 
+/* ==========================================================================
+   T-38 wave-6 · quick-profile modal / chart legibility / palette footer
+   ========================================================================== */
+@media (min-width:768px){
+  #newModal .modal{width:min(640px,100%)}
+}
+.dossier-chart svg text{font-family:var(--sans)}
+.dossier-chart svg text[fill="#0f172a"]{fill:#E9EFF8}
+.dossier-chart svg text[fill="#475569"]{fill:#A9B8CD}
+.dossier-chart svg rect[fill="#2563eb"]{fill:#60A5FA}
+.dossier-chart svg rect[fill="#b45309"]{fill:#F6C177}
+.dossier-chart svg rect[fill="#0d9488"]{fill:#2DD4BF}
+.dossier-chart svg line[stroke="#cbd5e1"]{stroke:rgba(255,255,255,.32)}
+.dossier-chart svg line[stroke="#94a3b8"]{stroke:rgba(255,255,255,.20)}
+.quick-profile-extras .qp-status{border-left:3px solid #7CB3FF;background:rgba(124,179,255,.08);color:#DCE7F5;font-size:12px;line-height:1.6;padding:8px 10px;border-radius:10px}
+.local-result h3:focus{outline:none}
+.local-result h3:focus-visible{outline:2px solid rgba(124,179,255,.55);outline-offset:3px;border-radius:6px}
+.route-title:focus-visible{outline:2px solid rgba(124,179,255,.50);outline-offset:4px;border-radius:6px}
+@media (max-width:420px){
+  .dp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hp-foot{justify-content:flex-start;font-size:9.5px}
+  .hp-foot>span:first-child{display:none}
+}
+
 </style>
 </head>
 <body tabindex="-1">
