@@ -140,7 +140,8 @@ test('T-17A 中栏保留 finding 折叠/展开与证据摘要，右栏保留三�
   assert.ok(overrideRule, '缺少 .gate-decision-item.is-override 规则');
   assert.match(overrideRule[1], /border-left-color:\s*var\(--warn\)/, 'override 左色条需为警告琥珀');
   assert.ok(overrideRule[1].lastIndexOf('border-left-color') > overrideRule[1].indexOf('border-color'), 'border-left-color 需写在 border-color 简写之后');
-  assert.match(css, /\.btn\.sm\{[^}]*min-height:\s*28px/, 'T-13 小号按钮 min-height 需为 28px');
+  assert.match(css, /\.btn\.sm\{[^}]*min-height:\s*28px/, '基础小号按钮 min-height 保持 28px');
+  assert.match(css, /@media \(min-width:421px\)\{[^}]*\.btn\.sm\{[^}]*min-height:\s*32px/, 'T-28A ≥421px 小号按钮 min-height 需为 32px');
   const nrRule = css.match(/\.gate-claim \.nr-item\{([^}]*)\}/);
   assert.ok(nrRule, '缺少 .gate-claim .nr-item 去边框规则');
   assert.match(nrRule[1], /border:\s*0/, '闸门左栏 nr-item 不得有边框');

@@ -158,6 +158,7 @@ test('T-25B 320 双入口与动作按钮规格：≥421 保持 12px 16px 等高�
   assert.match(media, /\.f-actions \[data-gate-action="ignore"\]\{[^}]*grid-column:\s*1 \/ -1/, '≤420 第三动作需整行');
   assert.match(media, /#gateConfirm,\s*\[data-gate-cancel\]\{[^}]*min-height:\s*40px/, '≤420 确认/取消按钮 min-height 需为 40px');
   const beforeMedia = css.slice(0, mediaStart);
-  assert.match(beforeMedia, /\.btn\.sm\{[^}]*min-height:\s*28px/, '桌面小号按钮保持 28px');
+  assert.match(beforeMedia, /\.btn\.sm\{[^}]*min-height:\s*28px/, '基础小号按钮兜底保持 28px');
+  assert.match(beforeMedia, /@media \(min-width:421px\)\{[^}]*\.btn\.sm\{[^}]*min-height:\s*32px/, 'T-28A 桌面/平板（≥421px）小号按钮为 32px');
   assert.equal(/\.f-actions \.btn\{[^}]*min-height:\s*40px/.test(beforeMedia), false, '桌面动作按钮不得提升到 40px');
 });

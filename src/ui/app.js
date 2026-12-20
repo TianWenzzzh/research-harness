@@ -9,6 +9,7 @@ import { CATEGORY_LABELS } from '../harness/evidence.js';
 import { routeQuestion as routeText } from './routing.js';
 import { buildQuickProfile, renderQuickProfileExtrasHTML } from './quick-profile.js';
 import { renderDossierPreviewHTML } from './dossier-preview.js';
+import { CATEGORY_ZH as EVIDENCE_CATEGORY_ZH, CLAIM_VERIFY_ZH, ACTION_ZH, SEVERITY_ZH, REPLAY_STATUS_ZH } from './dossier-preview.js';
 
 const $ = (sel, root) => (root || document).querySelector(sel);
 const $$ = (sel, root) => Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -86,6 +87,7 @@ const EMPTY_INPUT_HINT = '请先输入研究问题，或选择「快速画像」
 const WELCOME_TITLE = '先选一种研究方式';
 const WELCOME_LEAD = '离线版只有两种本地能力：内置证据链演示跑通 7 阶段；本地 CSV 只做画像与描述统计。其他问题暂不能离线运行。';
 const WELCOME_BOUNDARY = '当前版本：科研协作 Harness + 内置数据分析演示。真实公开证据 3 条 UCI 来源 + 2 条演示语料（demo_corpus）；文献检索、论文全文写作、模型调用不在本版。';
+const WELCOME_EXAMPLE = '可核验闭环微示例：clm-011 → ev-004（演示语料）+ 复算 r=0.098（n=395）→ 审稿拦过度推断 → 你决定 → 研究档案';
 const WELCOME_MECHANISM_HEADING = '内置证据链演示能做什么';
 const WELCOME_ENTRIES = [
   {
@@ -215,7 +217,8 @@ const view = {
   newModalErrorField: null,
   routeResult: null,
   lastMobile: false,
-  lastGateNarrow: false
+  lastGateNarrow: false,
+  lastGateMedium: false
 };
 
 // 运行前“研究任务路由/范围守卫”：纯离线确定性 UI 前置，不创建 runtime、不写事件/产物/导出。
@@ -917,6 +920,7 @@ function welcomeHTML() {
     `<h2 class="welcome-title" id="welcomeTitle">${esc(WELCOME_TITLE)}</h2>` +
     `<p class="welcome-lead" id="welcomeLead">${esc(WELCOME_LEAD)}</p>` +
     `<div class="welcome-entries" id="welcomeEntries">${entries}</div>` +
+    `<p class="welcome-example" id="welcomeExample">${esc(WELCOME_EXAMPLE)}</p>` +
     `<p class="welcome-mech-heading" id="welcomeMechHeading">${esc(WELCOME_MECHANISM_HEADING)}</p>` +
     `<ol class="welcome-mechs" aria-label="内置证据链演示的协作机制">${mechs}</ol>` +
     `<p class="welcome-boundary" id="welcomeBoundary">${esc(WELCOME_BOUNDARY)}</p>` +
@@ -1369,19 +1373,20 @@ function gateCardHTML() {
     ? `<details class="blocker-intro-details" id="blockerIntro"><summary>${esc(BLOCKER_INTRO_TITLE)}</summary><div class="bi-text">${esc(BLOCKER_INTRO_TEXT)}</div></details>`
     : '';
   const gateRule = `<div class="gate-rule"><strong>闸门规则不变：</strong>有阻断不能定稿 / 导出</div>`;
-  const board = `<div class="gate-board" id="gateBoard">` +
-    `<section class="gate-col gate-col-claim" data-gate-col="claim" aria-labelledby="gateColClaimTitle">` +
+  const claimCol = `<section class="gate-col gate-col-claim" data-gate-col="claim" aria-labelledby="gateColClaimTitle">` +
       `<div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>` +
       `<div class="gate-col-body" id="gateColClaim">${gateClaimColumnHTML()}</div>` +
-    `</section>` +
-    `<section class="gate-col gate-col-review" data-gate-col="review" aria-labelledby="gateColReviewTitle">` +
+    `</section>`;
+  const reviewCol = `<section class="gate-col gate-col-review" data-gate-col="review" aria-labelledby="gateColReviewTitle">` +
       `<div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>` +
       `<div class="gate-col-body" id="gateColReview">${findings.map((f) => findingBlockHTML(f)).join('')}${gateRule}</div>` +
-    `</section>` +
-    `<section class="gate-col gate-col-decision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">` +
+    `</section>`;
+  const decisionCol = `<section class="gate-col gate-col-decision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">` +
       `<div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>` +
       `<div class="gate-col-body" id="gateColDecision">${gateDecisionColumnHTML()}</div>` +
-    `</section>` +
+    `</section>`;
+  const board = `<div class="gate-board" id="gateBoard">` +
+    (isGateMedium() ? decisionCol + claimCol + reviewCol : claimCol + reviewCol + decisionCol) +
     `</div>`;
   return `<article class="msg" data-card="gate" id="gateCard"><span class="avatar you" aria-hidden="true">你</span>` +
     `<div class="msg-main"><div class="msg-head"><b id="gateTitle" tabindex="-1">人工闸门</b><span class="role" title="${esc(GATE_RAIL_TECH)}" aria-description="${esc(GATE_RAIL_TECH)}" aria-describedby="gateTechDesc">审稿 → 定稿之间</span><span class="stage-tag">阶段 06 门控</span><span class="spacer"></span>${chip}</div>` +
@@ -1878,6 +1883,28 @@ function claimDetailHTML(c, cardMap) {
   return html;
 }
 
+function evidenceMatrixHTML(claims) {
+  const cards = evidenceCards();
+  const evIds = cards.map((c) => c.id).sort();
+  const head = `<tr><th scope="col">主张</th><th scope="col">状态</th>` +
+    evIds.map((id) => `<th scope="col">${esc(id)}</th>`).join('') +
+    `<th scope="col">复算值</th><th scope="col">审稿发现</th></tr>`;
+  const rows = claims.map((c) => {
+    const info = claimStatusInfo(c);
+    const evSet = new Set(Array.isArray(c.evidenceIds) ? c.evidenceIds : []);
+    const evCells = evIds.map((id) => `<td>${evSet.has(id) ? '引用' : '—'}</td>`).join('');
+    return `<tr><th scope="row" title="${esc(c.text)}"><span class="em-id">${esc(c.id)}</span>${esc(claimSummaryText(c, 24))}</th>` +
+      `<td><span class="claim-flag ${info.cls}">${esc(info.label)}</span></td>` +
+      evCells +
+      `<td class="num">${(c.numberRefs || []).length}</td>` +
+      `<td class="num">${findingsForClaim(c.id).length}</td></tr>`;
+  }).join('');
+  return `<details class="ev-matrix-details" id="evMatrix"><summary>证据矩阵（${claims.length} 条主张 × ${cards.length} 张证据卡）</summary>` +
+    `<div class="ev-matrix-wrap" tabindex="0" role="region" aria-label="证据矩阵（可横向滚动）">` +
+    `<table class="stat-table ev-matrix" aria-label="证据矩阵：主张 × 证据卡 × 复算值 × 审稿发现">` +
+    `<thead>${head}</thead><tbody>${rows}</tbody></table></div></details>`;
+}
+
 function evidencePanelHTML() {
   const s = snap();
   const evidenceSet = latestArtifact('evidence_set');
@@ -1905,6 +1932,7 @@ function evidencePanelHTML() {
     const c = claims.find((x) => x.id === selectedId) || claims[0];
     if (!c) return sub + panelOpen + '<div class="wb-empty">主张尚未生成。</div></div>';
     return sub + panelOpen + `<p class="wb-summary"><span>点击主张查看证据依据、复算值与审稿发现</span><span>${claims.length} 条主张</span></p>` +
+      evidenceMatrixHTML(claims) +
       `<div class="wb-list">${list}</div>${claimDetailHTML(c, cardMap)}` + `</div>`;
   }
   const countText = cards.reduce((acc, c) => { acc[c.category] = (acc[c.category] || 0) + 1; return acc; }, {});
@@ -2094,6 +2122,10 @@ function renderComposer() {
 
 function isMobile() {
   return window.innerWidth <= 1023;
+}
+
+function isGateMedium() {
+  return typeof window !== 'undefined' && window.innerWidth >= 1024 && window.innerWidth <= 1199;
 }
 
 function clampWbWidth(w) {
@@ -2850,6 +2882,14 @@ function openExportModal(kind, triggerEl) {
   }
 }
 
+function countsSummaryText(map, labels) {
+  if (!map || typeof map !== 'object') return '—';
+  const ordered = Object.keys(labels).filter((key) => Number(map[key]) > 0);
+  const extra = Object.keys(map).filter((key) => !Object.prototype.hasOwnProperty.call(labels, key) && Number(map[key]) > 0);
+  const parts = ordered.concat(extra).map((key) => `${labels[key] || key} ${map[key]}`);
+  return parts.length > 0 ? parts.join(' · ') : '—';
+}
+
 function renderExportModalIfOpen() {
   const modal = $('#exportModal');
   if (!modal) return;
@@ -2862,6 +2902,31 @@ function renderExportModalIfOpen() {
   const bundle = data.bundle;
   const traceCount = (bundle.session || []).length;
   const previewOpen = !!view.exportPreviewOpen;
+  const artifactsList = uiArtifacts();
+  const generatedCount = artifactsList.filter((item) => item.ready).length;
+  const artifactTotal = artifactsList.length;
+  const vs = bundle.verificationSummary && typeof bundle.verificationSummary === 'object' ? bundle.verificationSummary : {};
+  const claimTotal = (Array.isArray(bundle.claims) ? bundle.claims.length : null) ?? vs.claimCount ?? 0;
+  const evidenceTotal = vs.evidenceCount ?? (Array.isArray(bundle.evidenceSources) ? bundle.evidenceSources.length : 0);
+  const findingsTotal = vs.findings?.total ?? (Array.isArray(bundle.findings) ? bundle.findings.length : 0);
+  const decisionsTotal = vs.decisionsCount ?? (Array.isArray(bundle.decisions) ? bundle.decisions.length : 0);
+  const chartsTotal = Array.isArray(bundle.charts) ? bundle.charts.length : 0;
+  const sourcesTotal = Array.isArray(bundle.evidenceSources) ? bundle.evidenceSources.length : 0;
+  const replayLabel = REPLAY_STATUS_ZH[vs.replayStatus] || vs.replayStatusLabel || '—';
+  const reviewItems = [
+    `产物 ${generatedCount}/${artifactTotal}`,
+    `主张 ${claimTotal} 条（${countsSummaryText(vs.claimVerification, CLAIM_VERIFY_ZH)}）`,
+    `证据卡 ${evidenceTotal} 张（${countsSummaryText(vs.evidenceByCategory, EVIDENCE_CATEGORY_ZH)}）`,
+    `审稿发现 ${findingsTotal} 条（${countsSummaryText(vs.findings?.bySeverity, SEVERITY_ZH)}）`,
+    `人工决定 ${decisionsTotal} 条（${countsSummaryText(vs.decisionsByAction, ACTION_ZH)}）`,
+    `图表 ${chartsTotal} 幅`,
+    `证据来源 ${sourcesTotal} 条`,
+    `回放 ${replayLabel}`
+  ];
+  const reviewHTML = `<section class="export-review" id="exportReview" aria-label="导出复核清单">` +
+    `<p class="er-title">复核清单（来自本次运行真值）</p>` +
+    `<ul class="er-list">` + reviewItems.map((item, index) => `<li>${esc(item)}${index < reviewItems.length - 1 ? ' ·' : ''}</li>`).join('') + `</ul>` +
+    `</section>`;
   const dossierPreview = renderDossierPreviewHTML({
     idPrefix: 'export-dossier',
     charts: bundle.charts,
@@ -2875,6 +2940,7 @@ function renderExportModalIfOpen() {
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
     `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
     `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
+    reviewHTML +
     `<ul class="manifest">` +
     `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
@@ -3262,12 +3328,8 @@ function renderNewModal() {
       const boxRect = box.getBoundingClientRect();
       const titleRect = titleEl.getBoundingClientRect();
       const headEl = box.querySelector('.modal-head');
-      const headStyle = headEl ? getComputedStyle(headEl) : null;
-      const headRect = headEl ? headEl.getBoundingClientRect() : null;
-      const stickyOffset = headStyle && headStyle.position === 'sticky' && headRect
-        ? (headRect.top - boxRect.top) + headRect.height + 8
-        : 12;
-      const delta = titleRect.top - boxRect.top - stickyOffset;
+      const offset = headEl ? headEl.offsetHeight + 8 : 12;
+      const delta = titleRect.top - boxRect.top - offset;
       if (Math.abs(delta) > 0.5) box.scrollTop += delta;
     } else if (box) {
       box.scrollTop = box.scrollHeight;
@@ -3850,7 +3912,13 @@ function bindEvents() {
       view.lastMobile = nowMobile;
     }
     const nowGateNarrow = window.innerWidth <= 1023;
-    if (nowGateNarrow !== view.lastGateNarrow) {
+    const nowGateMedium = isGateMedium();
+    if (nowGateMedium !== view.lastGateMedium) {
+      view.lastGateMedium = nowGateMedium;
+      view.lastGateNarrow = nowGateNarrow;
+      view.keepScroll = true;
+      renderStream();
+    } else if (nowGateNarrow !== view.lastGateNarrow) {
       view.lastGateNarrow = nowGateNarrow;
       syncGateClaimFolding();
     }
@@ -3890,6 +3958,7 @@ function init() {
   view.snapshot = view.runtime.snapshot();
   view.lastMobile = isMobile();
   view.lastGateNarrow = window.innerWidth <= 1023;
+  view.lastGateMedium = isGateMedium();
   const input = $('#questionInput');
   if (input) input.value = '';
   bindEvents();

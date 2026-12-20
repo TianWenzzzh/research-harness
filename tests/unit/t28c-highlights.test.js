@@ -81,8 +81,10 @@ test('T-28C 320 快速画像结果态：弹窗 header sticky，滚动后关闭�
   assert.ok(head, '缺少 ≤420 快速画像弹窗 header sticky 规则');
   assert.match(head, /position:sticky/, '弹窗 header 需 sticky');
   assert.match(head, /top:-12px/, 'sticky header 贴弹窗顶（抵消 modal 12px 内边距，滚动内容不从上方缝隙露出）');
-  assert.match(head, /padding:4px 12px 4px/, 'sticky header padding 使用间距 token');
-  assert.match(head, /margin:-4px -12px 4px/, 'sticky header 横向铺满弹窗内宽并覆盖顶部内边距');
+  assert.match(head, /z-index:3/, 'sticky header 层级按 T-28A 定稿为 3');
+  assert.match(head, /padding:12px 12px 8px/, 'sticky header padding 按 T-28A 定稿');
+  assert.match(head, /margin:-12px -12px 4px/, 'sticky header 横向铺满弹窗内宽并覆盖顶部内边距');
+  assert.match(head, /border-radius:12px 12px 0 0/, 'sticky header 顶部圆角与弹窗一致');
   assert.match(head, /z-index:\d+/, 'sticky header 需有层级避免被内容覆盖');
   assert.match(head, /background:var\(--surface\)/, 'sticky header 需不透明背景');
   const fn = app.slice(app.indexOf('function renderNewModal()'), app.indexOf('function restoreNewFields('));
@@ -91,5 +93,5 @@ test('T-28C 320 快速画像结果态：弹窗 header sticky，滚动后关闭�
   assert.ok(fn.includes('aria-label="关闭快速画像"'), '关闭按钮 aria-label 保持');
   assert.ok(fn.includes("class=\"modal\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"newTitle\""), '弹窗 dialog/aria 语义保持');
   assert.ok(fn.includes("box.scrollTop += delta"), '结果态仍自动滚动聚焦到结果标题');
-  assert.match(fn, /stickyOffset/, '结果态滚动偏移需计入 sticky header 高度，避免结果标题被 header 遮挡');
+  assert.match(fn, /headEl \? headEl\.offsetHeight \+ 8 : 12/, '结果态滚动偏移按 T-28A 定稿计入 sticky header 高度，避免结果标题被 header 遮挡');
 });
