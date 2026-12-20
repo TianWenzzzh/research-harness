@@ -1201,3 +1201,12 @@ body::before{
    （DOM 文本与 aria-label 保留；已接受/已改写/已覆盖态仍保留原严重级别）。
    ========================================================================== */
 .fd-item[data-status="open"] .fd-top > .tag:not(.f-status){display:none}
+
+/* ==========================================================================
+   T-78 wave-34 · 对话流审稿卡（.review-row）非阻断待处理行状态词去重
+   T-68 只匹配 .review-row.blocker .rr-top；建议级（major/minor）待处理行没有 .blocker
+   类，仍同时显示严重级别标签「建议」与状态标签「待处理 · 建议」。
+   harness.js 的 initFindingDedupe() 现同时给 .review-row 标 data-status="open"/"done"；
+   这里只在 open 时隐藏前一个严重级别标签（已接受/已改写/已覆盖态仍保留）。
+   ========================================================================== */
+.review-row[data-status="open"] .rr-top > .tag:not(.f-status){display:none}
