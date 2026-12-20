@@ -56,7 +56,7 @@
 - **真实外网检索（无 LLM Key）**：问题 `How does sleep duration relate to academic performance in university students?` → 模式 `cloud_retrieval`；**6 张证据卡**（OpenAlex / Crossref，真实 DOI / 摘要 / URL）；3 条 blocker 经 `accept_fix` 人工决定后 `done/FINALIZE`；导出 `research-dossier.md` 47,105 字符（含云端章节）、`run-bundle.json`、`cloud-supplement.json`（6 sources / 4 gaps）。
 - **真实 LLM（DeepSeek `deepseek-flash`，无 fixture）**：首次调用 `13,055ms`；prompt `1,486` tokens + completion `1,497` tokens；模型建议 `suggestedClaims=6`、`reviewNotes=6`、`rejected=0`、`citations.unknown=0`；3 条 blocker 经 `accept_fix` 后 `done/FINALIZE`；导出 `research-dossier.md` **47,344 字符**（含「模型建议（非证据）」标记）、`run-bundle.json`、`cloud-supplement.json`；同问题二次运行命中 LLM 缓存（0ms）。
 - **前端实测**：320 首动作 `1,170px`；1024 两栏 + 决定区整行（698 / 343 / 343，首动作 229.56px）。
-- **构建体积**：离线 `release/study-agent-harness.html` **783,187 B**（0 外部请求，SHA-256 `c815fdaf…0602`）；云端 `release/study-agent-cloud.html` **169,571 B**（SHA-256 `8f3eb01c…d2f3`）；仓库另保留兼容附件 `release/study-agent.html` **699,675 B**（`39c4d3fc…13ba`，仅回归/兼容用，不对外提供主入口）。
+- **构建体积**：离线 `release/study-agent-harness.html` **783,187 B**（0 外部请求，SHA-256 `63b62bd7…2e9f`）；云端 `release/study-agent-cloud.html` **169,571 B**（SHA-256 `8f3eb01c…d2f3`）；仓库另保留兼容附件 `release/study-agent.html` **699,675 B**（`39c4d3fc…13ba`，仅回归/兼容用，不对外提供主入口）。
 
 ### 2.6 边界与验证分级（如实写）
 

@@ -37,9 +37,9 @@ const CANON = {
   cloudBytes: 169571,
   cloudSha: '8f3eb01c370c04e4233f3f5ffa52a8cf1da72c5d783451d5d92cb79bee58d2f3',
   urls: [
-    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 39089, expectSha: '3500e9a373b952e751105062954a0dc0c1ed0f93778fa7ff74506f285929141d', expectType: /text\/html/i },
-    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 783187, expectSha: 'c815fdafd279363f13285b4fde2570b219f9158586263603771117fefd720602', expectType: /text\/html/i },
-    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 783187, expectSha: 'c815fdafd279363f13285b4fde2570b219f9158586263603771117fefd720602', expectType: /text\/html/i },
+    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 39089, expectSha: '4c73a595cfb575a3d462d2badab2fa01dabd6452912a333c2e02a0d6418e142c', expectType: /text\/html/i },
+    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 783187, expectSha: '63b62bd7cbc663f41649d4e60e1cb9559120314afc4e19cfb85fbc42c7972e9f', expectType: /text\/html/i },
+    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 783187, expectSha: '63b62bd7cbc663f41649d4e60e1cb9559120314afc4e19cfb85fbc42c7972e9f', expectType: /text\/html/i },
     { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 169571, expectSha: '8f3eb01c370c04e4233f3f5ffa52a8cf1da72c5d783451d5d92cb79bee58d2f3', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
