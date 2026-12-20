@@ -19,7 +19,7 @@
 - `cloud_ui_smoke` 42/42；`harness-ui-selftest` 70/70；Node 292/292；`g3_material_check --strict` 25/25；`t30b-site-chrome` exit 0；check / privacy 通过。
 - 截图：`c3-gate-1024.png`、`c3-degrade-progress-1440.png`、`c3-llm-1440.png`、`c3-llm-320.png`（重拍后徽标去重）。
 - 真实云端运行复核：真实检索 6 卡、3 blocker、接受后 `done`、`TITLE_ONLY_EVIDENCE` 降级如实展示。
-- 产物指纹：Harness **774,916 B / `b020b50c…7e5d`**；云端 **169,571 B / `8f3eb01c…d2f3`**；落地页 **39,089 B / `56ccceeb…e6dc`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **774,916 B / `b020b50c…7e5d`**；云端 **169,571 B / `8f3eb01c…d2f3`**；落地页 **39,089 B / `56ccceeb…e6dc`**；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-42 后最终值见 `design/t-42-harness-wave10.md`。
 
 ## 4. 边界
 
