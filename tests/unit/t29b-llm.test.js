@@ -240,3 +240,16 @@ test('T-29B 模型建议：untrusted 边界、引用必须命中真实检索证�
   assert.equal(advisory.citations.unknown.some((x) => x.includes('ev-openalex-bbbbbbbbbb')), true);
   assert.equal(advisory.reviewNotes.includes('建议补充局限说明'), true);
 });
+
+test('T-29B LLM：模型 JSON 字符串内未转义双引号容错修复，不绕过引用白名单', async () => {
+  const { processAdvisory } = await import('../../server/adapters/llm/advisory.js');
+  const evidenceCards = [{ id: 'ev-openalex-aaaaaaaaaa', doi: '10.1234/real.1', url: 'https://example.org/real/1' }];
+  const text = '{"summary":"研究关注"睡眠质量—学业表现"的关系","suggestedClaims":[{"text":"已有研究关注该主题","evidenceIds":["ev-openalex-aaaaaaaaaa"]},{"text":"编造引用","evidenceIds":["ev-openalex-bbbbbbbbbb"]}],"reviewNotes":["建议补系统综述"]}';
+  const advisory = processAdvisory({ text, evidenceCards, model: 'mock-model' });
+  assert.equal(advisory.summary, '研究关注"睡眠质量—学业表现"的关系');
+  assert.equal(advisory.suggestedClaims.length, 1);
+  assert.equal(advisory.suggestedClaims[0].evidenceIds[0], 'ev-openalex-aaaaaaaaaa');
+  assert.equal(advisory.rejectedSuggestions.length, 1);
+  assert.equal(advisory.rejectedSuggestions[0].reason, 'unknown_citation');
+  assert.equal(advisory.reviewNotes.includes('建议补系统综述'), true);
+});

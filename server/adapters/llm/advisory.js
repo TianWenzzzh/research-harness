@@ -58,6 +58,41 @@ export function buildAdvisoryMessages({ question = '', context = '', evidenceCar
   ];
 }
 
+// 容错修复：模型偶尔在 JSON 字符串值内输出未转义的 ASCII 双引号（如中文里的"关键词"）。
+// 仅当结构字符位置明确时把内层引号转义；解析后仍走原有证据引用白名单校验，不放宽引用规则。
+function repairInnerQuotes(s) {
+  let out = '';
+  let inStr = false;
+  let esc = false;
+  for (let i = 0; i < s.length; i += 1) {
+    const ch = s[i];
+    if (!inStr) {
+      if (ch === '"') inStr = true;
+      out += ch;
+      continue;
+    }
+    if (esc) { out += ch; esc = false; continue; }
+    if (ch === '\\') { out += ch; esc = true; continue; }
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < s.length && /\s/.test(s[j])) j += 1;
+      const next = s[j];
+      if (next === undefined || next === ',' || next === '}' || next === ']' || next === ':') {
+        out += '"';
+        inStr = false;
+      } else {
+        out += '\\"';
+      }
+      continue;
+    }
+    if (ch === '\n') { out += '\\n'; continue; }
+    if (ch === '\r') { out += '\\r'; continue; }
+    if (ch === '\t') { out += '\\t'; continue; }
+    out += ch;
+  }
+  return out;
+}
+
 function extractJsonCandidate(text) {
   let s = String(text ?? '').trim();
   const fence = s.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
@@ -65,10 +100,15 @@ function extractJsonCandidate(text) {
   const start = s.indexOf('{');
   const end = s.lastIndexOf('}');
   if (start === -1 || end === -1 || end <= start) return null;
+  const candidate = s.slice(start, end + 1);
   try {
-    return JSON.parse(s.slice(start, end + 1));
+    return JSON.parse(candidate);
   } catch {
-    return null;
+    try {
+      return JSON.parse(repairInnerQuotes(candidate));
+    } catch {
+      return null;
+    }
   }
 }
 
