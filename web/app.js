@@ -1,0 +1,2407 @@
+(function () {
+  'use strict';
+
+  var STAGES = [
+    { id: 'frame', phase: 'FRAME', name: '界定问题', role: 'conductor' },
+    { id: 'scout', phase: 'SCOUT', name: '证据侦察', role: 'scout' },
+    { id: 'design', phase: 'DESIGN', name: '研究设计', role: 'methodologist' },
+    { id: 'analyze', phase: 'ANALYZE', name: '数据分析', role: 'analyst' },
+    { id: 'draft', phase: 'DRAFT', name: '草稿与主张', role: 'synthesizer' },
+    { id: 'review', phase: 'REVIEW', name: '审稿', role: 'reviewer' },
+    { id: 'human_gate', phase: null, name: '人工闸门', role: 'human', kind: 'gate' },
+    { id: 'finalize', phase: 'FINALIZE', name: '定稿导出', role: 'conductor' }
+  ];
+  var STEP_STATUS_LABEL = {
+    pending: '待运行', ready: '待运行', running: '运行中', waiting_human: '等待人工', done: '完成', failed: '失败', timeout: '超时', skipped: '未运行'
+  };
+  var RUN_STATUS_LABEL = {
+    queued: '连接中…', running: '运行中', waiting_human: '等待人工决定', done: '已完成', failed: '失败'
+  };
+  var CATEGORY_LABEL = {
+    real_public: '真实公开来源', demo_corpus: '演示语料', synthetic: '合成反例', user_provided: '用户提供', model_generated: '模型生成'
+  };
+  var RELEVANCE_LABEL = { high: '高相关', medium: '中相关', background: '背景', weak: '弱相关' };
+  var VERIFY_LABEL = {
+    supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验'
+  };
+  var SEVERITY_LABEL = { blocker: '阻断', major: '重要', minor: '提示' };
+  var ACTION_LABEL = { accept_fix: '接受修改', edit: '手动改写', override: '写理由覆盖', request_more: '请求补充' };
+  var DEGRADE_LABEL = {
+    NO_LLM_KEY: '未配置模型 Key，已跳过模型建议（确定性流程照常）',
+    LLM_NOT_CONFIGURED: '模型未配置完整，已跳过模型建议',
+    LLM_BUDGET_EXCEEDED: '模型每日预算已耗尽，已熔断模型调用',
+    RETRIEVAL_BUDGET_EXCEEDED: '每日检索预算已耗尽，已跳过上游检索',
+    LLM_TIMEOUT: '模型调用超时，已降级',
+    LLM_ERROR: '模型调用失败，已降级',
+    RETRIEVAL_PARTIAL: '部分检索来源失败或为空，已使用可用来源继续',
+    RETRIEVAL_EMPTY: '所有检索来源均返回空结果',
+    RETRIEVAL_FAILED: '所有检索来源均失败',
+    OFFLINE_DEMO_FALLBACK: '检索不可用：已降级为离线内置演示（演示语料不代表真实文献）',
+    TITLE_ONLY_EVIDENCE: '部分证据卡仅有题录（无摘要），不足以支撑具体结论'
+  };
+
+  var state = {
+    session: null,
+    quota: null,
+    features: { llmConfigured: false, retrievalProviders: [], degradeToDemo: true },
+    keyConfigured: false,
+    view: 'entry',
+    runId: null,
+    snapshot: null,
+    lastQuestion: '',
+    lastContext: '',
+    steps: initialSteps(),
+    lastSeq: 0,
+    seenSeqs: {},
+    eventLog: [],
+    lastEventInfo: null,
+    lastEventAt: 0,
+    runStartedAt: 0,
+    streamAbort: null,
+    streamActive: false,
+    reconnectAttempt: 0,
+    reconnectTimer: null,
+    streamFailed: false,
+    timedOut: false,
+    waitNotice: '',
+    displayPaused: false,
+    refreshTimer: null,
+    refreshInFlight: false,
+    requestId: '',
+    createRequestId: '',
+    decisionDraft: {},
+    focusedAlertIds: {},
+    exportUrls: [],
+    modalTrigger: null,
+    keyBusy: false,
+    entryKeyError: false,
+    entryQuotaShown: false,
+    busy: false,
+    toastTimer: null,
+    privacyTrigger: null,
+    timer: null,
+    tickCount: 0
+  };
+
+  function byId(id) { return document.getElementById(id); }
+  function mk(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+  function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+  function append(parent) {
+    for (var i = 1; i < arguments.length; i += 1) {
+      var child = arguments[i];
+      if (child === null || child === undefined || child === false) continue;
+      if (Array.isArray(child)) { append.apply(null, [parent].concat(child)); continue; }
+      parent.appendChild(typeof child === 'string' ? document.createTextNode(child) : child);
+    }
+    return parent;
+  }
+  function setText(id, text) { var el = byId(id); if (el) el.textContent = text === undefined || text === null ? '' : String(text); }
+  function announce(text) { var el = byId('announcer'); if (el) el.textContent = text; }
+  function toast(text) {
+    var el = byId('toast');
+    if (!el) return;
+    el.textContent = text;
+    el.classList.add('show');
+    if (state.toastTimer) clearTimeout(state.toastTimer);
+    state.toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+  function shortHash(value, keep) {
+    var text = String(value || '');
+    var n = keep || 16;
+    if (text.length <= n + 4) return text;
+    return text.slice(0, n) + '…' + text.slice(-4);
+  }
+  function safeHttpUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    try {
+      var u = new URL(value.trim());
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
+      return u.toString();
+    } catch (e) { return null; }
+  }
+  function extLink(href, text, aria) {
+    var url = safeHttpUrl(href);
+    if (!url) return null;
+    var a = mk('a', null, text || url);
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    if (aria) a.setAttribute('aria-label', aria);
+    return a;
+  }
+  function fmtTime(value) {
+    if (!value) return '—';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return String(value);
+    try { return d.toLocaleString('zh-CN', { hour12: false }); } catch (e) { return d.toISOString(); }
+  }
+  function fmtTokens(n) {
+    var v = Number(n);
+    if (!isFinite(v) || v < 0) v = 0;
+    if (v >= 1000) {
+      var k = v / 1000;
+      var s = k >= 10 ? k.toFixed(0) : k.toFixed(1).replace(/\.0$/, '');
+      return s + 'k';
+    }
+    return String(Math.round(v));
+  }
+  function initialSteps() {
+    return STAGES.map(function (s) {
+      return { id: s.id, phase: s.phase, role: s.role, kind: s.kind || 'phase', status: 'pending' };
+    });
+  }
+  function nowMs() { return Date.now(); }
+
+  function api(path, options) {
+    var opts = options || {};
+    var headers = Object.assign({ 'Accept': 'application/json' }, opts.headers || {});
+    var init = { method: opts.method || 'GET', headers: headers, credentials: 'same-origin', cache: 'no-store' };
+    if (opts.body !== undefined) {
+      headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opts.body);
+    }
+    return fetch(path, init).then(function (res) {
+      var rid = res.headers.get('x-request-id');
+      if (rid) state.requestId = rid;
+      return res.text().then(function (text) {
+        var json = null;
+        try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+        return { ok: res.ok, status: res.status, headers: res.headers, json: json, text: text };
+      });
+    });
+  }
+
+  // ---------------- 入口 / 额度 / Key / 隐私 ----------------
+  function renderQuota() {
+    var q = state.quota;
+    var runsEl = byId('quotaRuns');
+    var tokensEl = byId('quotaTokens');
+    var compEl = byId('composerQuota');
+    var prog = byId('tokenProgress');
+    var fill = byId('tokenProgressFill');
+    if (!q || !q.runs) {
+      setText('quotaRuns', '剩余 --/3 次');
+      setText('quotaTokens', '模型预算 -- / 20k tokens');
+      if (compEl) compEl.textContent = '剩余 --/3 次 · 预算 -- / 20k tokens';
+      return;
+    }
+    var runLimit = q.runs.limit;
+    var runRemain = q.runs.remaining;
+    var tokens = q.tokens || { limit: 20000, used: 0, remaining: 20000, resetAt: q.runs.resetAt };
+    var tokLimit = tokens.limit;
+    var tokUsed = tokens.used || 0;
+    var tokRemain = Math.max(0, tokLimit - tokUsed);
+    if (runsEl) {
+      runsEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次';
+      runsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
+    }
+    if (tokensEl) tokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+    if (compEl) compEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+    var pct = tokLimit > 0 ? Math.max(0, Math.min(100, Math.round((tokRemain / tokLimit) * 100))) : 0;
+    if (prog) {
+      prog.setAttribute('aria-valuenow', String(pct));
+      prog.setAttribute('aria-valuetext', '剩余 ' + fmtTokens(tokRemain) + ' / ' + fmtTokens(tokLimit) + ' tokens');
+      prog.setAttribute('aria-valuemax', '100');
+      prog.setAttribute('aria-valuemin', '0');
+      prog.className = 'token-progress' + (runRemain <= 0 || tokRemain <= 0 ? ' exhausted' : ((runRemain <= 1 || (tokLimit > 0 && tokRemain / tokLimit <= 0.2)) ? ' low' : ''));
+    }
+    if (fill) fill.style.width = pct + '%';
+    var exhausted = runRemain <= 0 || tokRemain <= 0;
+    var low = !exhausted && (runRemain <= 1 || (tokLimit > 0 && tokRemain / tokLimit <= 0.2));
+    var note = byId('quotaExhaustedNote');
+    if (note) {
+      if (exhausted) {
+        note.hidden = false;
+        note.className = 'quota-warning';
+        note.textContent = '本次会话额度已用尽：额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置；按钮已禁用，可打开离线演示或导出已有证据。';
+      } else if (low) {
+        note.hidden = false;
+        note.className = 'quota-warning warn';
+        note.textContent = '剩余次数不足：再运行 1 次后将进入等待。额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置。';
+      } else {
+        note.hidden = true;
+        note.textContent = '';
+      }
+    }
+    var btn = byId('btnCloudRun');
+    if (btn) {
+      var running = state.snapshot && ['queued', 'running', 'waiting_human'].indexOf(state.snapshot.run.status) >= 0;
+      btn.disabled = Boolean(state.busy || exhausted || running || !state.keyConfigured);
+      if (exhausted) btn.setAttribute('aria-describedby', 'quotaExhaustedNote');
+      else btn.removeAttribute('aria-describedby');
+    }
+    if (state.view === 'entry') updateEntryButtons();
+  }
+
+  function updateEntryButtons() {
+    var chip = byId('keyStatusChip');
+    var primary = byId('btnPrimaryAction');
+    var q = state.quota;
+    var exhausted = Boolean(q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0)));
+    if (chip) {
+      chip.textContent = state.keyConfigured ? '已配置 · 服务端会话' : '未配置 Key';
+      chip.className = 'chip ' + (state.keyConfigured ? 'ok' : 'warn');
+    }
+    if (primary) {
+      primary.textContent = state.keyConfigured ? '开始云端研究' : '配置模型 Key';
+      primary.disabled = Boolean(state.keyConfigured && exhausted);
+      if (state.keyConfigured && exhausted) primary.setAttribute('aria-describedby', 'entryQuotaNote');
+      else primary.removeAttribute('aria-describedby');
+    }
+    renderEntryDegrade();
+  }
+
+  function renderPrivacy(open) {
+    var panel = byId('privacyDetails');
+    if (!panel) return;
+    panel.hidden = !open;
+    ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
+      var b = byId(id);
+      if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+  }
+
+  function togglePrivacy(trigger) {
+    var panel = byId('privacyDetails');
+    var isHidden = panel.hidden;
+    if (isHidden) {
+      state.privacyTrigger = trigger || state.privacyTrigger;
+      renderPrivacy(true);
+      var closeBtn = byId('btnPrivacyClose');
+      if (closeBtn) closeBtn.focus();
+    } else {
+      renderPrivacy(false);
+      if (state.privacyTrigger && typeof state.privacyTrigger.focus === 'function') state.privacyTrigger.focus();
+    }
+  }
+
+  function loadSession() {
+    return api('/api/session').then(function (res) {
+      if (!res.ok || !res.json) throw new Error('SESSION_FAILED');
+      state.session = res.json;
+      state.quota = res.json.quota;
+      state.features = res.json.features || state.features;
+      var serverConfigured = Boolean(state.features.llmConfigured);
+      state.keyConfigured = serverConfigured;
+      var banner = byId('cloudUnavailableBanner');
+      if (banner) { banner.hidden = true; clear(banner); }
+      renderQuota();
+      updateEntryButtons();
+      updateWorkspaceKeyState();
+    }).catch(function () {
+      state.keyConfigured = false;
+      var banner = byId('cloudUnavailableBanner');
+      if (banner) {
+        banner.hidden = false;
+        clear(banner);
+        append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 可打开离线演示（无需联网/Key）继续使用；当前不显示成功状态。'));
+      }
+      updateEntryButtons();
+    });
+  }
+
+  function updateWorkspaceKeyState() {
+    if (state.view !== 'workspace') return;
+    if (!state.keyConfigured) {
+      // 服务端未配置 Key 时仍允许进入工作区查看；运行按钮保持禁用并提示。
+    }
+    renderQuota();
+  }
+
+  // ---------------- 配置模型 Key 弹窗 ----------------
+  function modalFocusables() {
+    var modal = byId('keyModal');
+    if (!modal) return [];
+    return Array.prototype.slice.call(modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return !el.disabled && !el.hidden && el.offsetParent !== null; });
+  }
+  function openKeyModal(trigger) {
+    state.modalTrigger = trigger || document.activeElement;
+    var modal = byId('keyModal');
+    var input = byId('keyInput');
+    var err = byId('keyError');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (input) { input.value = ''; input.removeAttribute('aria-invalid'); }
+    modal.hidden = false;
+    state.entryKeyError = false;
+    setTimeout(function () { if (input) input.focus(); }, 0);
+  }
+  function closeKeyModal() {
+    var modal = byId('keyModal');
+    var input = byId('keyInput');
+    if (input) input.value = '';
+    modal.hidden = true;
+    state.entryKeyError = false;
+    var trigger = state.modalTrigger;
+    state.modalTrigger = null;
+    if (trigger && typeof trigger.focus === 'function') trigger.focus();
+  }
+  function saveKey() {
+    if (state.keyBusy) return;
+    var input = byId('keyInput');
+    var err = byId('keyError');
+    if (!input || !err) return;
+    var typed = input.value;
+    input.value = '';
+    state.keyBusy = true;
+    api('/api/session').then(function (res) {
+      state.keyBusy = false;
+      if (res.ok && res.json && res.json.features && res.json.features.llmConfigured) {
+        state.session = res.json;
+        state.quota = res.json.quota;
+        state.features = res.json.features;
+        state.keyConfigured = true;
+        state.entryKeyError = false;
+        err.hidden = true;
+        err.textContent = '';
+        input.removeAttribute('aria-invalid');
+        renderQuota();
+        closeKeyModal();
+        updateEntryButtons();
+        toast('已配置 · 服务端会话');
+        announce('模型 Key 已配置（服务端会话）');
+      } else {
+        state.keyConfigured = false;
+        state.entryKeyError = true;
+        err.hidden = false;
+        err.textContent = 'Key 无效或已过期，请重新配置后重试。';
+        input.setAttribute('aria-invalid', 'true');
+        input.focus();
+        updateEntryButtons();
+        announce('Key 无效或已过期，请重新配置后重试。');
+      }
+      if (typed && /^\s*$/.test(typed)) { /* never store or echo */ }
+    }).catch(function () {
+      state.keyBusy = false;
+      err.hidden = false;
+      err.textContent = 'Key 无效或已过期，请重新配置后重试。';
+      input.setAttribute('aria-invalid', 'true');
+      input.focus();
+    });
+  }
+  function trapModalKeydown(ev) {
+    var modal = byId('keyModal');
+    if (!modal || modal.hidden) return;
+    if (ev.key === 'Escape') {
+      ev.preventDefault();
+      closeKeyModal();
+      return;
+    }
+    if (ev.key !== 'Tab') return;
+    var list = modalFocusables();
+    if (list.length === 0) return;
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    if (ev.shiftKey) {
+      if (active === first || !modal.contains(active)) { ev.preventDefault(); last.focus(); }
+    } else if (active === last) {
+      ev.preventDefault();
+      first.focus();
+    }
+  }
+
+  // ---------------- 降级卡（四类） ----------------
+  function buildDegradeCards(snapshot, opts) {
+    opts = opts || {};
+    var cards = [];
+    var run = snapshot && snapshot.run ? snapshot.run : null;
+    var reasons = run && Array.isArray(run.degradeReasons) ? run.degradeReasons : [];
+    var gaps = run && Array.isArray(run.gaps) ? run.gaps : [];
+    var llm = snapshot ? snapshot.llm : null;
+    var llmCalls = snapshot && Array.isArray(snapshot.llmCalls) ? snapshot.llmCalls : [];
+    var evidenceCards = snapshot && Array.isArray(snapshot.evidenceCards) ? snapshot.evidenceCards : [];
+    var artifacts = snapshot && Array.isArray(snapshot.artifacts) ? snapshot.artifacts : [];
+    var session = snapshot && Array.isArray(snapshot.session) ? snapshot.session : [];
+    var hasContent = artifacts.length > 0 || evidenceCards.length > 0;
+    var hasAny = hasContent || session.length > 0;
+    var lastSeq = state.lastSeq || 0;
+    var retryText = state.reconnectAttempt || 0;
+    var exhausted = Boolean(state.quota && ((state.quota.runs && state.quota.runs.remaining <= 0) || (state.quota.tokens && state.quota.tokens.remaining <= 0)));
+    var errorCode = (run && run.error && run.error.code) || (llm && llm.errorCode) || '';
+    var lastCall = llmCalls.length > 0 ? llmCalls[llmCalls.length - 1] : null;
+    var httpCode = '';
+    if (lastCall && lastCall.errorCode) {
+      var m = String(lastCall.errorCode).match(/HTTP[_-]?(\d{3})/);
+      if (m) httpCode = m[1];
+    }
+    if (!httpCode) {
+      for (var i = 0; i < gaps.length; i += 1) {
+        var gm = String(gaps[i].message || '').match(/HTTP\s*(\d{3})/);
+        if (gm) { httpCode = gm[1]; break; }
+      }
+    }
+    var quotaExhausted = Boolean(opts.quotaExhausted || (exhausted && !(run && ['queued', 'running', 'waiting_human'].indexOf(run.status) >= 0)));
+    var noKey = reasons.indexOf('NO_LLM_KEY') >= 0 || reasons.indexOf('LLM_NOT_CONFIGURED') >= 0 || (llm && llm.status === 'degraded' && (llm.reason === 'NO_LLM_KEY' || llm.reason === 'LLM_NOT_CONFIGURED')) || /HTTP[_-]?401|HTTP[_-]?403/.test(String(errorCode || (llmCalls[0] && llmCalls[0].errorCode) || ''));
+    var retrievalEmpty = (run && run.status === 'failed' && errorCode === 'INSUFFICIENT_EVIDENCE') || reasons.indexOf('RETRIEVAL_EMPTY') >= 0 || reasons.indexOf('RETRIEVAL_BUDGET_EXCEEDED') >= 0;
+    var budget = reasons.indexOf('LLM_BUDGET_EXCEEDED') >= 0 || reasons.indexOf('RETRIEVAL_BUDGET_EXCEEDED') >= 0 || quotaExhausted;
+    var upstream = reasons.indexOf('LLM_ERROR') >= 0 || reasons.indexOf('LLM_TIMEOUT') >= 0 || reasons.indexOf('RETRIEVAL_FAILED') >= 0;
+    var techBase = function (code) {
+      return {
+        errorCode: code || errorCode || '—',
+        requestId: state.requestId || state.createRequestId || '—',
+        seq: lastSeq,
+        attempts: retryText || (lastCall && lastCall.attempts) || 0
+      };
+    };
+    var offlineExit = { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' };
+    var exportExit = {
+      label: '导出已有证据',
+      action: 'export-existing',
+      disabled: !hasContent,
+      description: hasContent ? '' : '暂无可导出的证据'
+    };
+    var retryExit = {
+      label: '重试',
+      action: 'retry-run',
+      disabled: exhausted || !state.keyConfigured,
+      description: exhausted ? '额度已用尽，等待重置后再试' : (!state.keyConfigured ? '需要先配置模型 Key' : '')
+    };
+    var editExit = { label: '修改问题/检索词后重试', action: 'edit-question' };
+    var viewExit = { label: '查看已有证据', action: 'scroll-evidence', disabled: !hasAny, description: hasAny ? '' : '暂无已有证据' };
+    var configKeyExit = { label: '配置模型 Key', action: 'open-key' };
+
+    if (state.entryKeyError || opts.entryKeyError) {
+      cards.push({
+        id: 'degrade-no-key-entry',
+        severity: 'danger',
+        role: 'alert',
+        chip: '已停止',
+        title: '未配置模型 Key',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        retained: '已保留输入/问题；未启动运行，不显示成功。',
+        exits: exhausted ? [offlineExit, { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' }] : [configKeyExit, offlineExit],
+        tech: techBase('NO_LLM_KEY')
+      });
+    }
+    if (quotaExhausted && !state.entryKeyError) {
+      var resetAt = state.quota && state.quota.runs ? state.quota.runs.resetAt : '';
+      cards.push({
+        id: 'degrade-budget-quota',
+        severity: 'danger',
+        role: 'alert',
+        chip: '已停止',
+        title: '本次会话额度已用尽',
+        reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试，或打开离线演示。',
+        retained: hasContent ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段不会标为完成。' : '已保留输入/问题；未启动新的运行，不显示成功。',
+        exits: [
+          { label: '等待重置（' + fmtTime(resetAt) + '）', kind: 'disabled', description: '重置时间以服务端 resetAt 为准' },
+          exportExit,
+          offlineExit,
+          viewExit
+        ],
+        tech: techBase('BUDGET_EXHAUSTED')
+      });
+    } else if (budget) {
+      cards.push({
+        id: 'degrade-budget',
+        severity: 'danger',
+        role: 'alert',
+        chip: '已停止',
+        title: '本次会话额度已用尽',
+        reason: (run && ['running', 'waiting_human'].indexOf(run.status) >= 0 ? '本次运行已停止：模型预算已用尽。已完成的阶段与产物已保留。' : '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + ' 后重试，或打开离线演示。'),
+        retained: hasAny ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段标为未运行（预算耗尽）。' : '已保留输入/问题；不自动重试扣费，不显示成功。',
+        exits: [
+          { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' },
+          exportExit,
+          offlineExit,
+          viewExit
+        ],
+        tech: techBase('LLM_BUDGET_EXCEEDED')
+      });
+    }
+    if (noKey && !state.entryKeyError && !quotaExhausted) {
+      var keyHttpInvalid = /HTTP[_-]?401|HTTP[_-]?403/.test(String(errorCode || (llmCalls[0] && llmCalls[0].errorCode) || ''));
+      cards.push({
+        id: 'degrade-no-key',
+        severity: 'danger',
+        role: 'alert',
+        chip: '已降级',
+        title: keyHttpInvalid ? '模型 Key 无效或已过期' : '未配置模型 Key',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        retained: hasContent ? '已保留输入/问题与已产生的证据；模型未参与证据链，不显示成功。' : '已保留输入/问题；确定性证据门控照常运行，不显示成功。',
+        exits: keyHttpInvalid ? [configKeyExit, exportExit, offlineExit] : [configKeyExit, exportExit, offlineExit],
+        tech: techBase('NO_LLM_KEY')
+      });
+    }
+    if (retrievalEmpty && !quotaExhausted) {
+      cards.push({
+        id: 'degrade-retrieval-empty',
+        severity: 'danger',
+        role: 'alert',
+        chip: '已降级',
+        title: '未检索到可核验来源',
+        reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或打开离线演示，或导出已有内容并明确标注「未解决缺口」。',
+        retained: hasContent ? '检索日志、已有证据卡/产物与未解决缺口已保留；模型建议（如有）标为模型建议，非证据；草稿不得标 supported。' : '已保留问题/检索词；未编造来源，不显示检索成功。',
+        exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), offlineExit, exportExit],
+        tech: techBase(errorCode || 'RETRIEVAL_EMPTY')
+      });
+    }
+    if (upstream && !retrievalEmpty && !quotaExhausted) {
+      var isTimeout = reasons.indexOf('LLM_TIMEOUT') >= 0 || state.timedOut;
+      var title = isTimeout
+        ? '上游响应超时（已等待 90 秒）'
+        : '上游服务暂时不可用' + (httpCode ? '（HTTP ' + httpCode + '）' : '');
+      cards.push({
+        id: 'degrade-upstream',
+        severity: 'danger',
+        role: 'alert',
+        chip: isTimeout ? '未完成' : '已降级',
+        title: title,
+        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        retained: hasContent ? '已收到事件对应的阶段/证据/草稿已保留；未完成阶段标为失败/超时。' : '已保留输入/问题；不把失败阶段标完成，不自动无限重试。',
+        exits: [retryExit, offlineExit, exportExit],
+        tech: techBase(isTimeout ? 'LLM_TIMEOUT' : (httpCode ? 'HTTP_' + httpCode : 'UPSTREAM_ERROR'))
+      });
+    }
+    if (state.streamFailed && !upstream) {
+      cards.push({
+        id: 'degrade-stream-failed',
+        severity: 'danger',
+        role: 'alert',
+        chip: '未完成',
+        title: '连接失败：未能恢复流式进度。已收到的证据与产物已保留。',
+        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
+        exits: [retryExit, offlineExit, exportExit],
+        tech: techBase('STREAM_RECONNECT_FAILED')
+      });
+    }
+    if (state.timedOut && !upstream) {
+      cards.push({
+        id: 'degrade-timeout',
+        severity: 'danger',
+        role: 'alert',
+        chip: '未完成',
+        title: '上游响应超时（已等待 90 秒）',
+        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
+        exits: [retryExit, offlineExit, exportExit],
+        tech: techBase('STAGE_TIMEOUT')
+      });
+    }
+    if (cards.length === 0 && run && run.degraded) {
+      cards.push({
+        id: 'degrade-generic',
+        severity: 'warn',
+        role: 'status',
+        chip: '已降级',
+        title: '已降级：部分检索来源或证据信息受限',
+        reason: (reasons.map(function (r) { return DEGRADE_LABEL[r] || r; }).join('；') || '本次运行存在降级/缺口；未伪装成功。'),
+        retained: hasContent ? '已收到的证据与产物已保留；未解决缺口与降级原因已公开披露。' : '已保留输入/问题；不显示成功。',
+        exits: [retryExit, offlineExit, exportExit],
+        tech: techBase('')
+      });
+    }
+    return cards;
+  }
+
+  function renderDegradeCardsInto(container, cards, opts) {
+    opts = opts || {};
+    if (!container) return;
+    var active = document.activeElement;
+    var activeCard = active && container.contains(active) && active.closest ? active.closest('[data-degrade-id]') : null;
+    var restoreId = activeCard ? activeCard.getAttribute('data-degrade-id') : null;
+    clear(container);
+    var focusEl = null;
+    var restoreEl = null;
+    cards.forEach(function (card) {
+      var section = mk('section', 'degrade-card ' + (card.severity === 'danger' ? 'danger' : ''));
+      section.setAttribute('role', card.role || 'alert');
+      section.setAttribute('aria-labelledby', card.id + '-title');
+      section.setAttribute('data-degrade-id', card.id);
+      var head = mk('div', 'dc-head');
+      append(head, mk('span', 'badge ' + (card.severity === 'danger' ? 'danger' : 'warn'), card.chip || '已降级'));
+      var title = mk('h3', 'dc-title', card.title);
+      title.id = card.id + '-title';
+      title.tabIndex = -1;
+      append(head, title);
+      append(section, head);
+      append(section, mk('p', 'dc-reason', card.reason));
+      append(section, mk('p', 'dc-retained', '已保留内容：' + (card.retained || '—')));
+      var exits = mk('div', 'dc-exits');
+      (card.exits || []).forEach(function (ex) {
+        if (ex.kind === 'link') {
+          var a = mk('a', 'btn small', ex.label);
+          a.href = ex.href;
+          a.setAttribute('data-offline-link', '');
+          append(exits, a);
+        } else if (ex.kind === 'disabled') {
+          var db = mk('button', 'btn small', ex.label);
+          db.type = 'button';
+          db.disabled = true;
+          if (ex.description) db.title = ex.description;
+          append(exits, db);
+        } else {
+          var b = mk('button', 'btn small', ex.label);
+          b.type = 'button';
+          b.setAttribute('data-degrade-action', ex.action || '');
+          b.setAttribute('data-degrade-card', card.id);
+          if (ex.disabled) {
+            b.disabled = true;
+            if (ex.description) {
+              var descId = 'desc-' + card.id + '-' + (ex.action || 'x');
+              b.setAttribute('aria-describedby', descId);
+              var p = mk('span', 'sr-only', ex.description);
+              p.id = descId;
+              append(section, p);
+            }
+          }
+          append(exits, b);
+        }
+      });
+      append(section, exits);
+      var details = mk('details');
+      append(details, mk('summary', null, '技术详情'));
+      var t = card.tech || {};
+      append(details, mk('div', 'dc-tech', '错误码 ' + (t.errorCode || '—') + ' · requestId ' + (t.requestId || '—') + ' · 最后 seq ' + (t.seq === undefined ? '—' : t.seq) + ' · 重试次数 ' + (t.attempts || 0)));
+      append(section, details);
+      container.appendChild(section);
+      if (restoreId && card.id === restoreId) restoreEl = title;
+      if (!focusEl && card.role === 'alert' && opts.focus !== false) focusEl = title;
+    });
+    if (restoreEl) {
+      try { restoreEl.focus(); } catch (e) { /* ignore */ }
+    } else if (focusEl) {
+      var key = opts.focusKey || (cards[0] && cards[0].id) || 'alert';
+      if (!state.focusedAlertIds[key]) {
+        state.focusedAlertIds[key] = true;
+        try { focusEl.focus(); } catch (e) { /* ignore */ }
+      }
+    }
+  }
+
+  function renderEntryDegrade() {
+    var box = byId('entryDegrade');
+    if (!box) return;
+    clear(box);
+    var quota = state.quota;
+    var exhausted = Boolean(quota && ((quota.runs && quota.runs.remaining <= 0) || (quota.tokens && quota.tokens.remaining <= 0)));
+    var cards = buildDegradeCards({ run: null, findings: [], artifacts: [], evidenceCards: [], session: [], llmCalls: [] }, { entryKeyError: state.entryKeyError, quotaExhausted: exhausted });
+    // 入口不自动抢焦点；只有失败卡片可见
+    renderDegradeCardsInto(box, cards, { focus: false });
+    if (exhausted) {
+      var p = mk('p', 'quota-warning');
+      p.id = 'entryQuotaNote';
+      p.textContent = '额度将在 ' + fmtTime(quota.runs ? quota.runs.resetAt : '') + ' 重置。';
+      box.appendChild(p);
+    }
+  }
+
+  // ---------------- 工作区/进度 ----------------
+  function enterWorkspace() {
+    if (!state.keyConfigured) { openKeyModal(byId('btnPrimaryAction')); return; }
+    state.view = 'workspace';
+    byId('entryView').hidden = true;
+    byId('workspaceView').hidden = false;
+    renderQuota();
+    renderSteps();
+    renderProgress();
+    var q = byId('cloudQuestion');
+    if (q) { q.focus(); }
+  }
+  function returnToEntry() {
+    abortStream(true);
+    state.view = 'entry';
+    state.runId = null;
+    state.snapshot = null;
+    state.lastSeq = 0;
+    state.seenSeqs = {};
+    state.eventLog = [];
+    state.lastEventInfo = null;
+    state.steps = initialSteps();
+    state.streamFailed = false;
+    state.timedOut = false;
+    state.waitNotice = '';
+    state.reconnectAttempt = 0;
+    state.decisionDraft = {};
+    byId('workspaceView').hidden = true;
+    byId('entryView').hidden = false;
+    resetWorkspaceRender();
+    updateEntryButtons();
+    renderQuota();
+    var btn = byId('btnPrimaryAction');
+    if (btn) btn.focus();
+  }
+
+  function resetWorkspaceRender() {
+    clear(byId('stepList'));
+    clear(byId('streamLog'));
+    clear(byId('sourcesList'));
+    clear(byId('claimsList'));
+    clear(byId('reviewList'));
+    clear(byId('decisionForm'));
+    clear(byId('exportFiles'));
+    clear(byId('llmAdvisory'));
+    clear(byId('unresolvedGaps'));
+    clear(byId('gateGaps'));
+    clear(byId('exportGaps'));
+    clear(byId('streamDegrade'));
+    clear(byId('entryDegrade'));
+    setText('latestEvent', '尚未开始运行。');
+    setText('composerHint', '');
+    setText('runMeta', '尚未创建运行');
+    setText('sourcesSummary', '0 张');
+    setText('gateSummary', '等待运行');
+    setText('llmChip', '未调用');
+    setText('replayChip', '未校验');
+    setText('decisionMessage', '');
+    setText('exportMessage', '');
+    setText('streamStateChip', '未开始');
+    setText('phaseChip', '未开始');
+    setText('cloudStatus', '空闲');
+    byId('cloudStatus').className = 'chip';
+    var banner = byId('reconnectBanner');
+    banner.hidden = true;
+    var wait = byId('waitNotice');
+    wait.hidden = true;
+    wait.textContent = '';
+    byId('btnCloudExport').disabled = true;
+    renderSteps();
+    renderPrivacy(false);
+  }
+
+  function renderSteps() {
+    var list = byId('stepList');
+    if (!list) return;
+    clear(list);
+    var steps = state.steps && state.steps.length > 0 ? state.steps : initialSteps();
+    var failedIdx = -1;
+    steps.forEach(function (s, i) { if ((s.status === 'failed' || s.status === 'timeout') && failedIdx === -1) failedIdx = i; });
+    var currentId = null;
+    steps.forEach(function (s) {
+      if (s.status === 'running') currentId = s.id;
+      else if (s.status === 'waiting_human' && s.kind === 'gate') currentId = s.id;
+    });
+    var doneCount = steps.filter(function (s) { return s.status === 'done' && s.kind !== 'gate'; }).length;
+    steps.forEach(function (s, idx) {
+      var meta = STAGES.filter(function (x) { return x.id === s.id; })[0] || { name: s.id };
+      var status = s.status || 'pending';
+      if (failedIdx >= 0 && idx > failedIdx && status === 'pending') { status = 'skipped'; s._renderStatus = status; }
+      var li = mk('li', 'step ' + status);
+      li.setAttribute('data-step-id', s.id);
+      var phaseLabel = s.phase || (s.kind === 'gate' ? 'HUMAN_GATE' : s.id);
+      var isGate = s.kind === 'gate';
+      var aria = isGate
+        ? ('人工闸门，' + (status === 'waiting_human' ? '等待人工决定' : (STEP_STATUS_LABEL[status] || status)))
+        : ('阶段 ' + (idx + 1) + '/7：' + phaseLabel + ' ' + meta.name + '，' + (STEP_STATUS_LABEL[status === 'skipped' ? 'skipped' : status] || status));
+      li.setAttribute('aria-label', aria);
+      if (currentId === s.id) li.setAttribute('aria-current', 'step');
+      append(li, mk('span', 's-id', phaseLabel));
+      append(li, mk('span', 's-label', meta.name));
+      var label = status === 'skipped' ? '未运行' : (status === 'waiting_human' ? '等待人工' : (STEP_STATUS_LABEL[status] || status));
+      append(li, mk('span', 's-status', label));
+      list.appendChild(li);
+    });
+    // 确认状态只来自会话 seq 事件/快照中的步骤；不展示百分比
+    state.doneStageCount = doneCount;
+  }
+
+  function applySessionEventToSteps(ev) {
+    if (!ev || !ev.stepId) return;
+    var found = false;
+    state.steps.forEach(function (s) {
+      if (s.id !== ev.stepId) return;
+      found = true;
+      if (ev.type === 'step_started') s.status = 'running';
+      else if (ev.type === 'step_finished') s.status = 'done';
+      else if (ev.type === 'step_failed') s.status = 'failed';
+      else if (ev.type === 'gate_waiting') s.status = 'waiting_human';
+    });
+    if (!found && ev.type === 'gate_waiting') {
+      state.steps.forEach(function (s) { if (s.id === 'human_gate') s.status = 'waiting_human'; });
+    }
+    if (ev.type === 'run_finished' && ev.payload && ev.payload.status === 'failed') {
+      state.steps.forEach(function (s) { if (s.status === 'running') s.status = 'failed'; });
+    }
+  }
+
+  function currentStageInfo() {
+    var steps = state.steps || [];
+    var running = steps.filter(function (s) { return s.status === 'running'; })[0];
+    if (running) {
+      var meta = STAGES.filter(function (x) { return x.id === running.id; })[0] || { name: running.id };
+      return { text: '当前：' + (running.phase || running.id) + ' · ' + meta.name + '（运行中）', phase: running.phase || running.id };
+    }
+    var waiting = steps.filter(function (s) { return s.id === 'human_gate' && s.status === 'waiting_human'; })[0];
+    if (waiting) return { text: '已到达人工闸门（HUMAN_GATE），等待人工决定', phase: 'HUMAN_GATE' };
+    var doneCount = steps.filter(function (s) { return s.status === 'done' && s.kind !== 'gate'; }).length;
+    if (doneCount >= 7) return { text: '已生成研究档案（已确认内容 + 未解决缺口见下方）', phase: 'FINALIZE' };
+    if (state.lastEventInfo) return { text: '已确认阶段 ' + doneCount + ' / 7；等待事件', phase: '' };
+    return { text: '尚未开始运行。', phase: '' };
+  }
+
+  function updateConnStatus(status) {
+    var label = status || '空闲';
+    var cls = 'chip';
+    if (label === '已连接 · 流式') cls += ' ok';
+    else if (label === '重连中') cls += ' warn';
+    else if (label === '已降级' || label === '等待人工决定') cls += ' warn';
+    else if (label === '失败' || label === '已超时') cls += ' danger';
+    else if (label === '已完成') cls += ' ok';
+    var top = byId('cloudStatus');
+    if (top) { top.textContent = label; top.className = cls; }
+    var streamChip = byId('streamStateChip');
+    if (streamChip) { streamChip.textContent = label; streamChip.className = cls; }
+  }
+
+  function renderProgress() {
+    renderSteps();
+    var info = currentStageInfo();
+    setText('phaseChip', info.phase ? ('阶段：' + info.phase) : (state.snapshot ? (RUN_STATUS_LABEL[state.snapshot.run.status] || state.snapshot.run.status) : '未开始'));
+    if (state.lastEventInfo) {
+      var e = state.lastEventInfo;
+      setText('latestEvent', 'seq ' + e.seq + ' · ' + e.type + (e.stepId ? ' [' + e.stepId + ']' : '') + ' · ' + fmtTime(e.at));
+    } else if (state.snapshot && state.snapshot.run) {
+      var st = state.snapshot.run.status;
+      setText('latestEvent', st === 'queued' ? '连接中…' : (info.text || RUN_STATUS_LABEL[st] || st));
+    } else {
+      setText('latestEvent', info.text || '尚未开始运行。');
+    }
+    var wait = byId('waitNotice');
+    if (state.timedOut) {
+      wait.hidden = false;
+      wait.className = 'wait-notice danger';
+      wait.textContent = '上游响应超时（已等待 90 秒）。已收到的证据与产物已保留。';
+    } else if (state.waitNotice) {
+      wait.hidden = false;
+      wait.className = 'wait-notice' + (state.waitNotice.indexOf('响应较慢') >= 0 ? '' : '');
+      wait.textContent = state.waitNotice;
+    } else {
+      wait.hidden = true;
+      wait.textContent = '';
+    }
+    var pauseBtn = byId('btnPauseDisplay');
+    if (pauseBtn) {
+      pauseBtn.textContent = state.displayPaused ? '继续展示' : '暂停展示';
+      pauseBtn.setAttribute('aria-pressed', state.displayPaused ? 'true' : 'false');
+    }
+    setText('pauseNote', state.displayPaused ? '已暂停展示，服务端仍在运行' : '仅暂停前端滚动与播报，不停止服务端');
+    if (state.view === 'workspace') renderQuota();
+  }
+
+  function appendLog(text, kind) {
+    if (state.displayPaused) return;
+    renderLogLine({ text: text, kind: kind || '' }, false);
+  }
+  function renderLogLine(entry, scroll) {
+    var log = byId('streamLog');
+    if (!log) return;
+    var line = mk('span', 'line' + (entry.kind ? ' ' + entry.kind : ''), entry.text);
+    log.appendChild(line);
+    while (log.children.length > 400) log.removeChild(log.firstChild);
+    if (scroll !== false) log.scrollTop = log.scrollHeight;
+  }
+  function rebuildLog() {
+    var log = byId('streamLog');
+    if (!log) return;
+    clear(log);
+    state.eventLog.forEach(function (entry) { renderLogLine(entry, false); });
+    log.scrollTop = log.scrollHeight;
+  }
+  function pushEventLog(seq, text, kind) {
+    state.eventLog.push({ seq: seq, text: text, kind: kind || '' });
+    if (state.eventLog.length > 400) state.eventLog.shift();
+    if (!state.displayPaused) renderLogLine(state.eventLog[state.eventLog.length - 1], true);
+  }
+
+  // ---------------- 来源 / 缺口 / 模型建议 ----------------
+  function renderSources(snapshot) {
+    var list = byId('sourcesList');
+    if (!list) return;
+    clear(list);
+    var cards = Array.isArray(snapshot.evidenceCards) ? snapshot.evidenceCards : [];
+    setText('sourcesSummary', cards.length + ' 张');
+    if (cards.length === 0) {
+      var msg = snapshot.run.status === 'failed' && snapshot.run.error && snapshot.run.error.code === 'INSUFFICIENT_EVIDENCE'
+        ? '未检索到可核验来源：本次没有生成证据卡，也未生成伪造来源或档案。'
+        : '尚无证据卡（检索或运行尚未完成）。';
+      append(list, mk('p', 'meta', msg));
+      return;
+    }
+    cards.forEach(function (card) {
+      var idSafe = String(card.id || 'ev').replace(/[^a-zA-Z0-9_-]/g, '-');
+      var article = mk('article', 'evidence-card');
+      article.id = 'evidence-' + idSafe;
+      var titleId = 'ev-' + idSafe + '-title';
+      article.setAttribute('aria-labelledby', titleId);
+      article.setAttribute('data-evidence-id', card.id || '');
+      var badges = mk('div', 'badge-row');
+      var cat = card.category || '';
+      append(badges, mk('span', 'badge ' + (cat === 'real_public' ? 'real' : 'warn'), CATEGORY_LABEL[cat] || cat || '未提供类别'));
+      append(badges, mk('span', 'badge', RELEVANCE_LABEL[card.relevance] || card.relevance || '相关度未提供'));
+      if (card.provider) append(badges, mk('span', 'badge', card.provider));
+      if (card.origin === 'offline_demo_fallback') append(badges, mk('span', 'badge warn', '离线降级演示'));
+      if (card.quoteType === 'title_only') append(badges, mk('span', 'badge warn', '仅题录'));
+      append(article, badges);
+      var h3 = mk('h3', null, card.title || '未提供标题');
+      h3.id = titleId;
+      append(article, h3);
+      var dl = mk('dl', 'ev-dl');
+      var addRow = function (label, value) {
+        append(dl, mk('dt', null, label), mk('dd', null, value === undefined || value === null || value === '' ? '未提供' : value));
+      };
+      append(dl, mk('dt', null, '作者'), mk('dd', null, card.authors || '未提供作者'));
+      append(dl, mk('dt', null, '年份'), mk('dd', null, card.year || '未提供年份'));
+      append(dl, mk('dt', null, '来源 venue'), mk('dd', null, card.venue || '未提供来源 venue'));
+      var doiDd = mk('dd');
+      if (card.doi) {
+        append(doiDd, 'DOI: ' + card.doi + ' ');
+        var doiLink = extLink('https://doi.org/' + encodeURI(card.doi), '打开 DOI ↗', '在新窗口打开 DOI（外部链接）');
+        if (doiLink) append(doiDd, doiLink); else append(doiDd, '（DOI 非有效链接）');
+      } else append(doiDd, '未提供 DOI');
+      append(dl, mk('dt', null, 'DOI'), doiDd);
+      var urlDd = mk('dd');
+      if (card.url) {
+        var urlLink = extLink(card.url, card.url, '在新窗口打开 URL（外部链接）');
+        if (urlLink) { urlLink.className = 'source-link'; append(urlDd, urlLink); }
+        else append(urlDd, '未提供 URL（仅支持 http/https）');
+      } else append(urlDd, '未提供 URL');
+      append(dl, mk('dt', null, 'URL'), urlDd);
+      append(dl, mk('dt', null, '类别'), mk('dd', null, CATEGORY_LABEL[cat] || cat || '未提供类别'));
+      append(dl, mk('dt', null, '相关度'), mk('dd', null, RELEVANCE_LABEL[card.relevance] || card.relevance || '未提供相关度'));
+      append(dl, mk('dt', null, '局限'), mk('dd', null, card.limitations || '未说明局限'));
+      append(article, dl);
+      var abs = card.abstract || card.quote || '';
+      var absWrap = mk('div', 'ev-abstract');
+      append(absWrap, mk('span', 'meta', '摘要：'));
+      if (abs) {
+        var absId = 'ev-' + idSafe + '-abstract';
+        var absText = mk('div', 'abstract-text', abs);
+        absText.id = absId;
+        append(absWrap, absText);
+        if (abs.length > 180) {
+          var moreBtn = mk('button', 'link-btn ev-more-btn', '展开摘要');
+          moreBtn.type = 'button';
+          moreBtn.setAttribute('aria-expanded', 'false');
+          moreBtn.setAttribute('aria-controls', absId);
+          append(absWrap, ' ', moreBtn);
+        }
+      } else append(absWrap, mk('span', null, '未提供摘要'));
+      append(article, absWrap);
+      var tech = mk('details', 'ev-tech');
+      append(tech, mk('summary', null, '技术详情（sourceHash 短哈希 / 检索时间）'));
+      append(tech, mk('p', 'hash', '检索时间：' + (card.retrievedAt ? fmtTime(card.retrievedAt) : '未提供检索时间')));
+      append(tech, mk('p', 'hash', '来源哈希：' + (card.sourceHash || '未提供来源哈希')));
+      append(tech, mk('p', 'hash', '来源串：' + (card.source || '未提供来源')));
+      if (card.quoteType) append(tech, mk('p', 'hash', '引文类型：' + card.quoteType));
+      append(article, tech);
+      list.appendChild(article);
+    });
+  }
+
+  function clientUnresolvedGaps(snapshot) {
+    if (!snapshot) return [];
+    if (Array.isArray(snapshot.unresolvedGaps)) return snapshot.unresolvedGaps;
+    var out = [];
+    var run = snapshot.run || {};
+    (run.gaps || []).forEach(function (g) {
+      out.push({ id: 'c-gap-' + (out.length + 1), type: '检索缺口', claimId: null, message: (g.provider ? '[' + g.provider + '] ' : '') + (g.message || g.code || ''), handling: '保持公开披露' });
+    });
+    (snapshot.findings || []).forEach(function (f) {
+      if (f.severity === 'minor' || f.status === 'resolved') return;
+      out.push({ id: 'c-gap-' + (out.length + 1), type: f.category === 'no_evidence' ? '缺证据' : (f.severity === 'major' ? '证据较弱' : '未核验'), claimId: f.claimId || null, message: '[' + f.severity + '/' + f.category + '] ' + (f.message || f.id), handling: f.status === 'overridden' ? '已人工覆盖（不算系统通过）' : '待人工决定' });
+    });
+    (snapshot.claims || []).forEach(function (c) {
+      if (['weak', 'needs_evidence', 'unsupported', 'contradicted'].indexOf(c.verification) < 0) return;
+      out.push({ id: 'c-gap-' + (out.length + 1), type: c.verification === 'needs_evidence' ? '缺证据' : '证据较弱', claimId: c.id, message: (c.id + ': ' + (c.text || '')).slice(0, 240), handling: '保持公开披露' });
+    });
+    return out;
+  }
+
+  function gapsListEl(gaps) {
+    var ul = mk('ul', 'gaps-list');
+    gaps.forEach(function (g) {
+      var li = mk('li');
+      li.setAttribute('data-gap-id', g.id || '');
+      li.setAttribute('data-gap-type', g.type || '');
+      append(li, mk('span', 'gap-type', '[' + (g.type || '缺口') + '] '));
+      if (g.claimId) append(li, ' 关联主张 ' + g.claimId + '：');
+      else append(li, ' ');
+      append(li, g.message || '');
+      append(li, '；当前处理：' + (g.handling || '保持公开披露'));
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+
+  function renderGapsInto(container, gaps, opts) {
+    opts = opts || {};
+    if (!container) return;
+    clear(container);
+    container.setAttribute('data-gap-count', String(gaps.length));
+    var headingText = gaps.length > 0
+      ? '未解决缺口（' + gaps.length + '）：以下内容尚未被证据充分支持，已在档案中公开披露。'
+      : '未发现未解决缺口';
+    if (opts.compact) {
+      var details = mk('details');
+      var summary = mk('summary', null, '未解决缺口（' + gaps.length + '）· ' + (gaps.length > 0 ? '点击展开查看' : '未发现未解决缺口'));
+      append(details, summary);
+      if (gaps.length > 0) {
+        var listWrap = mk('div');
+        append(listWrap, mk('p', 'gap-title', headingText));
+        append(listWrap, gapsListEl(gaps));
+        append(details, listWrap);
+      }
+      container.appendChild(details);
+    } else {
+      var wrap = mk('div');
+      append(wrap, mk('p', 'gap-title', headingText));
+      if (gaps.length > 0) append(wrap, gapsListEl(gaps));
+      container.appendChild(wrap);
+    }
+  }
+
+  function renderGapsAll(snapshot) {
+    var gaps = clientUnresolvedGaps(snapshot);
+    state.unresolvedGaps = gaps;
+    renderGapsInto(byId('unresolvedGaps'), gaps, { compact: false });
+    renderGapsInto(byId('gateGaps'), gaps, { compact: true });
+    renderGapsInto(byId('exportGaps'), gaps, { compact: true });
+  }
+
+  function renderLlm(snapshot) {
+    var box = byId('llmAdvisory');
+    if (!box) return;
+    clear(box);
+    var llm = snapshot.llm;
+    var chip = byId('llmChip');
+    if (!llm) {
+      chip.textContent = '未调用';
+      chip.className = 'chip';
+      var p = mk('p', 'meta', '尚无模型建议。模型未配置或失败时会明确标注降级原因。');
+      box.appendChild(p);
+      return;
+    }
+    var statusText = llm.status === 'ok' ? '模型建议已生成（仅建议）' : (llm.status === 'cache_hit' ? '模型建议（缓存命中）' : (llm.status === 'not_run' ? '未调用' : '已降级'));
+    chip.textContent = statusText;
+    chip.className = 'chip ' + (llm.status === 'ok' || llm.status === 'cache_hit' ? 'warn' : (llm.status === 'degraded' ? 'warn' : ''));
+    var metaBlock = mk('div', 'model-block');
+    metaBlock.setAttribute('role', 'note');
+    metaBlock.setAttribute('aria-label', '模型建议，非证据');
+    var mh = mk('h3');
+    append(mh, mk('span', 'badge model', '模型建议，非证据'), ' 模型调用状态（untrusted advisory）');
+    append(metaBlock, mh);
+    append(metaBlock, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持。'));
+    append(metaBlock, mk('p', 'meta', '状态：' + llm.status + '；原因：' + (llm.reason || '—') + '；模型：' + (llm.model || '—') + '；缓存：' + (llm.cached ? '是' : '否') + '；尝试：' + (llm.attempts || 0) + ' 次；tokens：' + ((llm.tokens && llm.tokens.prompt) || 0) + '+' + ((llm.tokens && llm.tokens.completion) || 0) + '；估算成本：' + (llm.costUsd || 0) + ' USD（仅留痕）'));
+    append(metaBlock, mk('p', 'meta', '模型输出不进入证据卡、主张台账、Workspace 或 Gate；引用未命中本轮检索证据的建议已被拒绝，仅作草稿/审稿提示。'));
+    box.appendChild(metaBlock);
+    if (llm.advisory) {
+      var adv = llm.advisory;
+      var sumBlock = mk('div', 'model-block');
+      sumBlock.setAttribute('role', 'note');
+      sumBlock.setAttribute('aria-label', '模型建议，非证据');
+      var sh = mk('h3'); append(sh, mk('span', 'badge model', '模型建议，非证据'), ' 建议摘要');
+      append(sumBlock, sh);
+      append(sumBlock, mk('p', null, adv.summary || '（无摘要）'));
+      box.appendChild(sumBlock);
+      if (Array.isArray(adv.suggestedClaims) && adv.suggestedClaims.length > 0) {
+        var cb = mk('div', 'model-block');
+        cb.setAttribute('role', 'note');
+        cb.setAttribute('aria-label', '模型建议，非证据');
+        var ch = mk('h3'); append(ch, mk('span', 'badge model', '模型建议，非证据'), ' 有检索引用的草稿建议（未写入证据链）');
+        append(cb, ch);
+        var ul = mk('ul');
+        adv.suggestedClaims.forEach(function (c) { append(ul, mk('li', null, c.text + '（引用：' + (c.evidenceIds || []).join(', ') + '）')); });
+        append(cb, ul);
+        box.appendChild(cb);
+      }
+      if (Array.isArray(adv.reviewNotes) && adv.reviewNotes.length > 0) {
+        var nb = mk('div', 'model-block');
+        nb.setAttribute('role', 'note');
+        nb.setAttribute('aria-label', '模型建议，非证据');
+        var nh = mk('h3'); append(nh, mk('span', 'badge model', '模型建议，非证据'), ' 审稿提示（待人工判断）');
+        append(nb, nh);
+        var nul = mk('ul');
+        adv.reviewNotes.forEach(function (n) { append(nul, mk('li', null, n)); });
+        append(nb, nul);
+        box.appendChild(nb);
+      }
+      if (adv.citations && Array.isArray(adv.citations.unknown) && adv.citations.unknown.length > 0) {
+        var rb = mk('div', 'model-block');
+        rb.setAttribute('role', 'note');
+        rb.setAttribute('aria-label', '模型建议，非证据');
+        var rh = mk('h3'); append(rh, mk('span', 'badge model', '模型建议，非证据'), ' 未命中引用（已拒绝）');
+        append(rb, rh);
+        append(rb, mk('p', 'model-note', adv.citations.unknown.join(', ')));
+        if (Array.isArray(adv.rejectedSuggestions)) append(rb, mk('p', 'meta', '拒绝建议数：' + adv.rejectedSuggestions.length));
+        box.appendChild(rb);
+      }
+    }
+    if (Array.isArray(snapshot.llmCalls) && snapshot.llmCalls.length > 0) {
+      var callsBlock = mk('div', 'advisory-block');
+      append(callsBlock, mk('h3', null, '模型调用留痕（llm_calls）'));
+      var cul = mk('ul');
+      snapshot.llmCalls.forEach(function (c) {
+        append(cul, mk('li', null, c.purpose + ' · ' + c.status + (c.errorCode ? ' · ' + c.errorCode : '') + ' · tokens ' + (c.promptTokens || 0) + '+' + (c.completionTokens || 0) + ' · ' + (c.latencyMs || 0) + 'ms'));
+      });
+      append(callsBlock, cul);
+      box.appendChild(callsBlock);
+    }
+  }
+
+  // ---------------- 闸门三栏 ----------------
+  function sortedFindings(findings) {
+    var order = { blocker: 0, major: 1, minor: 2 };
+    return findings.slice().sort(function (a, b) {
+      var sa = order[a.severity] === undefined ? 9 : order[a.severity];
+      var sb = order[b.severity] === undefined ? 9 : order[b.severity];
+      if (sa !== sb) return sa - sb;
+      return String(a.id).localeCompare(String(b.id));
+    });
+  }
+  function findingsOfClaim(snapshot, claimId) {
+    return (snapshot.findings || []).filter(function (f) { return f.claimId === claimId; });
+  }
+  function findingStatusLabel(snapshot, f) {
+    if (f.status === 'overridden') return '已写理由覆盖';
+    if (f.status === 'resolved') {
+      var decs = (snapshot.decisions || []).filter(function (d) { return d.findingId === f.id; });
+      var last = decs.length > 0 ? decs[decs.length - 1] : null;
+      return last && last.action === 'edit' ? '已手动改写' : '已接受修改';
+    }
+    if (f.status === 'dismissed_with_reason') return '已写理由覆盖';
+    return '待处理';
+  }
+  function lastDecisionFor(snapshot, findingId) {
+    var decs = (snapshot.decisions || []).filter(function (d) { return d.findingId === findingId; });
+    return decs.length > 0 ? decs[decs.length - 1] : null;
+  }
+
+  function renderClaims(snapshot) {
+    var box = byId('claimsList');
+    if (!box) return;
+    clear(box);
+    var claims = Array.isArray(snapshot.claims) ? snapshot.claims : [];
+    if (claims.length === 0) {
+      append(box, mk('p', 'meta', '尚无主张台账（DRAFT 阶段后生成）。'));
+      return;
+    }
+    var details = mk('details', 'gate-fold');
+    details.setAttribute('data-gate-fold', 'claim');
+    details.open = window.innerWidth >= 1024;
+    append(details, mk('summary', null, '展开完整主张（' + claims.length + ' 条）'));
+    var body = mk('div', 'gate-fold-body');
+    var ul = mk('ul', 'claim-list');
+    claims.forEach(function (claim) {
+      var li = mk('li', 'claim-item');
+      li.setAttribute('data-claim-id', claim.id || '');
+      append(li, mk('span', 'cl-id', claim.id || '—'), ' ');
+      append(li, mk('span', 'badge ' + (claim.verification === 'supported' ? 'real' : 'warn'), VERIFY_LABEL[claim.verification] || claim.verification || '未核验'));
+      append(li, mk('p', 'cl-text', claim.text || ''));
+      var refs = [].concat(claim.evidenceIds || [], claim.artifactIds || []);
+      var fCount = findingsOfClaim(snapshot, claim.id).length;
+      append(li, mk('p', 'cl-meta', '引用：' + (refs.join(', ') || '无') + (claim.section ? ' · 章节：' + claim.section : '') + ' · 审稿发现 ' + fCount + ' 条'));
+      if (Array.isArray(claim.numberRefs) && claim.numberRefs.length > 0) {
+        append(li, mk('p', 'cl-meta', '复算值：' + claim.numberRefs.map(function (n) { return n.name + '=' + n.value; }).join('；')));
+      }
+      ul.appendChild(li);
+    });
+    append(body, ul);
+    append(details, body);
+    box.appendChild(details);
+  }
+
+  function renderReview(snapshot) {
+    var box = byId('reviewList');
+    if (!box) return;
+    clear(box);
+    var findings = Array.isArray(snapshot.findings) ? snapshot.findings : [];
+    var llm = snapshot.llm;
+    var hasModel = Boolean(llm && llm.advisory && ((llm.advisory.reviewNotes && llm.advisory.reviewNotes.length > 0) || (llm.advisory.suggestedClaims && llm.advisory.suggestedClaims.length > 0)));
+    if (findings.length === 0 && !hasModel) {
+      append(box, mk('p', 'meta', '尚无审稿发现（REVIEW 阶段后生成）。'));
+      return;
+    }
+    var details = mk('details', 'gate-fold');
+    details.setAttribute('data-gate-fold', 'review');
+    details.open = window.innerWidth >= 1024;
+    append(details, mk('summary', null, '展开审稿发现（' + findings.length + ' 条）'));
+    var body = mk('div', 'gate-fold-body');
+    if (findings.length > 0) {
+      var ul = mk('ul', 'finding-list');
+      sortedFindings(findings).forEach(function (f) {
+        var li = mk('li', 'finding-item ' + (f.severity || 'minor'));
+        li.setAttribute('data-finding-id', f.id || '');
+        append(li, mk('span', 'fi-id', f.id || '—'), ' ');
+        append(li, mk('span', 'badge ' + (f.severity === 'blocker' ? 'danger' : (f.severity === 'major' ? 'warn' : '')), (SEVERITY_LABEL[f.severity] || f.severity || '—') + ' · ' + (f.category || '—')));
+        append(li, ' ');
+        var st = mk('span', 'fi-status ' + (f.status || 'open'), findingStatusLabel(snapshot, f));
+        append(li, st);
+        append(li, mk('p', 'fi-message', f.message || ''));
+        if (f.claimId) append(li, mk('p', 'fi-meta', '相关主张：' + f.claimId));
+        if (f.suggestedAction) append(li, mk('p', 'fi-meta', '建议：' + f.suggestedAction));
+        if (f.status === 'overridden') append(li, mk('p', 'gd-override', '人工覆盖，不算系统通过'));
+        ul.appendChild(li);
+      });
+      append(body, ul);
+    }
+    if (hasModel) {
+      var note = mk('div', 'model-block');
+      note.setAttribute('role', 'note');
+      note.setAttribute('aria-label', '模型建议，非证据');
+      var nh = mk('h3');
+      append(nh, mk('span', 'badge model', '模型建议，非证据'), ' 模型建议 · 待人工判断');
+      append(note, nh);
+      append(note, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持；模型建议不进入阻断计数，不自动解决 blocker。'));
+      var nul = mk('ul');
+      (llm.advisory.reviewNotes || []).forEach(function (n) { append(nul, mk('li', null, n)); });
+      append(note, nul);
+      append(body, note);
+    }
+    append(details, body);
+    box.appendChild(details);
+  }
+
+  function actionFormEl(snapshot, f, draft) {
+    var action = draft && draft.action ? draft.action : 'accept';
+    var form = mk('div', 'f-form');
+    form.setAttribute('data-form-for', f.id);
+    var errorId = 'form-error-' + f.id;
+    form.setAttribute('data-form-error-id', errorId);
+    if (action === 'override') {
+      var l1 = mk('label', null, '覆盖理由（必填；记录为人工覆盖，不算系统通过）');
+      l1.setAttribute('for', 'override-reason-' + f.id);
+      var ta = mk('textarea');
+      ta.id = 'override-reason-' + f.id;
+      ta.rows = 2;
+      ta.maxLength = 2000;
+      ta.setAttribute('aria-describedby', 'override-empty-' + f.id + ' ' + errorId);
+      ta.placeholder = '填写覆盖理由；理由不能为空';
+      ta.value = draft && draft.reason ? draft.reason : '';
+      append(form, l1, ta);
+      var hint = mk('p', 'f-form-hint meta', '理由不能为空；人工覆盖，不算系统通过。');
+      hint.id = 'override-empty-' + f.id;
+      append(form, hint);
+      var err = mk('p', 'f-form-error', '');
+      err.id = errorId;
+      append(form, err);
+      var foot = mk('div', 'f-form-foot');
+      var confirm = mk('button', 'btn sm primary', '确认覆盖');
+      confirm.type = 'button';
+      confirm.setAttribute('data-decision-confirm', f.id);
+      confirm.setAttribute('data-decision-action', 'override');
+      confirm.disabled = !(draft && draft.reason && draft.reason.trim());
+      var cancel = mk('button', 'btn sm', '取消');
+      cancel.type = 'button';
+      cancel.setAttribute('data-decision-cancel', f.id);
+      append(foot, confirm, cancel);
+      append(form, foot);
+    } else if (action === 'edit') {
+      var l2 = mk('label', null, '手动改写主张文本（空内容不能保存；保存后生成新草稿版本）');
+      l2.setAttribute('for', 'edit-text-' + f.id);
+      var ta2 = mk('textarea');
+      ta2.id = 'edit-text-' + f.id;
+      ta2.rows = 3;
+      ta2.maxLength = 4000;
+      ta2.setAttribute('aria-describedby', errorId);
+      ta2.placeholder = '填写改写后的主张文本';
+      ta2.value = draft && draft.text ? draft.text : '';
+      append(form, l2, ta2);
+      var err2 = mk('p', 'f-form-error', '');
+      err2.id = errorId;
+      append(form, err2);
+      var foot2 = mk('div', 'f-form-foot');
+      var confirm2 = mk('button', 'btn sm primary', '保存改写');
+      confirm2.type = 'button';
+      confirm2.setAttribute('data-decision-confirm', f.id);
+      confirm2.setAttribute('data-decision-action', 'edit');
+      confirm2.disabled = !(draft && draft.text && draft.text.trim());
+      var cancel2 = mk('button', 'btn sm', '取消');
+      cancel2.type = 'button';
+      cancel2.setAttribute('data-decision-cancel', f.id);
+      append(foot2, confirm2, cancel2);
+      append(form, foot2);
+    } else {
+      var l3 = mk('label', null, '接受修改理由（选填）');
+      l3.setAttribute('for', 'accept-reason-' + f.id);
+      var ta3 = mk('textarea');
+      ta3.id = 'accept-reason-' + f.id;
+      ta3.rows = 2;
+      ta3.maxLength = 2000;
+      ta3.placeholder = '可选：记录接受修改的理由';
+      ta3.value = draft && draft.reason ? draft.reason : '';
+      append(form, l3, ta3);
+      var err3 = mk('p', 'f-form-error', '');
+      err3.id = errorId;
+      append(form, err3);
+      var foot3 = mk('div', 'f-form-foot');
+      var confirm3 = mk('button', 'btn sm primary', '确认接受修改');
+      confirm3.type = 'button';
+      confirm3.setAttribute('data-decision-confirm', f.id);
+      confirm3.setAttribute('data-decision-action', 'accept_fix');
+      var cancel3 = mk('button', 'btn sm', '取消');
+      cancel3.type = 'button';
+      cancel3.setAttribute('data-decision-cancel', f.id);
+      append(foot3, confirm3, cancel3);
+      append(form, foot3);
+    }
+    return form;
+  }
+
+  function renderDecisionForm(snapshot) {
+    var box = byId('decisionForm');
+    if (!box) return;
+    clear(box);
+    var run = snapshot.run;
+    var findings = Array.isArray(snapshot.findings) ? snapshot.findings : [];
+    var decisions = Array.isArray(snapshot.decisions) ? snapshot.decisions : [];
+    var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
+    var summary = byId('gateSummary');
+    if (run.status === 'waiting_human') {
+      summary.textContent = openBlockers.length > 0 ? ('等待人工 · ' + openBlockers.length + ' 条 open blocker') : '等待人工决定';
+      summary.className = 'chip warn';
+    } else if (run.status === 'done') {
+      summary.textContent = '人工闸门已完成';
+      summary.className = 'chip ok';
+    } else if (run.status === 'failed') {
+      summary.textContent = '运行失败';
+      summary.className = 'chip danger';
+    } else {
+      summary.textContent = '等待运行';
+      summary.className = 'chip';
+    }
+    if (run.status === 'waiting_human') {
+      if (openBlockers.length === 0) {
+        append(box, mk('p', 'meta', '当前没有 open blocker；若状态仍为等待人工，请重新查看运行状态。'));
+        return;
+      }
+      openBlockers.forEach(function (f, index) {
+        var draft = state.decisionDraft[f.id] || { action: 'accept' };
+        var item = mk('div', 'decision-item' + (draft.action === 'override' ? ' is-override' : ''));
+        item.setAttribute('data-decision-for', f.id);
+        item.setAttribute('data-finding-id', f.id);
+        item.setAttribute('role', 'group');
+        var headId = 'decision-head-' + f.id;
+        item.setAttribute('aria-labelledby', headId);
+        var claim = (snapshot.claims || []).filter(function (c) { return c.id === f.claimId; })[0] || null;
+        var claimText = claim ? claim.text : '';
+        var claimDescId = 'decision-claim-' + f.id;
+        item.setAttribute('aria-describedby', claimDescId);
+        var head = mk('div', 'di-head');
+        head.id = headId;
+        append(head, mk('span', 'badge danger', SEVERITY_LABEL[f.severity] || f.severity), ' ');
+        append(head, mk('span', 'fi-id', f.id), ' ');
+        append(head, mk('span', 'badge', f.category || '—'), ' ');
+        append(head, mk('span', 'di-status', '待处理'));
+        append(item, head);
+        var claimLine = mk('p', 'gd-claim', (f.claimId ? '涉及主张 ' + f.claimId + '：' : '未关联主张：') + (claimText || '未提供主张文本'));
+        claimLine.id = claimDescId;
+        append(item, claimLine);
+        append(item, mk('p', 'di-message', f.message || ''));
+        var actions = mk('div', 'f-actions');
+        actions.setAttribute('role', 'group');
+        actions.setAttribute('aria-label', '人工决定动作：' + f.id);
+        [['accept', '接受修改', '接受修改：' + (f.claimId || f.id)],
+         ['edit', '手动改写', '手动改写：' + (f.claimId || f.id)],
+         ['override', '写理由覆盖', '写理由覆盖：' + (f.claimId || f.id) + ' · 人工覆盖，不算系统通过']].forEach(function (a) {
+          var btn = mk('button', 'btn sm' + (draft.action === a[0] ? ' primary' : ''), a[1]);
+          btn.type = 'button';
+          btn.setAttribute('data-gate-action', a[0]);
+          btn.setAttribute('data-finding', f.id);
+          btn.setAttribute('aria-label', a[2]);
+          btn.setAttribute('aria-pressed', draft.action === a[0] ? 'true' : 'false');
+          actions.appendChild(btn);
+        });
+        append(item, actions);
+        if (draft.action === 'accept' || draft.action === 'edit' || draft.action === 'override') {
+          append(item, actionFormEl(snapshot, f, draft));
+        }
+        if (draft.action === 'override') {
+          append(item, mk('p', 'gd-override', '人工覆盖，不算系统通过'));
+        }
+        box.appendChild(item);
+      });
+      return;
+    }
+    // 非等待人工：展示决定记录 / 回执
+    var relevant = findings.filter(function (f) { return f.severity === 'blocker' || decisions.some(function (d) { return d.findingId === f.id; }); });
+    if (relevant.length === 0) {
+      append(box, mk('p', 'meta', run.status === 'done' ? '人工闸门已处理。' : '等待运行到达人工闸门。'));
+      return;
+    }
+    var ul = mk('ul', 'decision-list');
+    relevant.forEach(function (f) {
+      var d = lastDecisionFor(snapshot, f.id);
+      var li = mk('li', 'decision-item' + (f.status === 'overridden' ? ' is-override' : ''));
+      li.setAttribute('data-decision-record', f.id);
+      var head = mk('div', 'di-head');
+      append(head, mk('span', 'badge ' + (f.severity === 'blocker' ? 'danger' : 'warn'), SEVERITY_LABEL[f.severity] || f.severity), ' ');
+      append(head, mk('span', 'fi-id', f.id), ' ');
+      append(head, mk('span', 'di-status', findingStatusLabel(snapshot, f)));
+      append(li, head);
+      var recordClaim = (snapshot.claims || []).filter(function (c) { return c.id === f.claimId; })[0] || null;
+      append(li, mk('p', 'gd-claim', '涉及主张 ' + (f.claimId || '—') + '：' + (recordClaim && recordClaim.text ? recordClaim.text : '未提供主张文本')));
+      if (d) {
+        append(li, mk('p', 'di-message', '动作：' + (ACTION_LABEL[d.action] || d.action) + ' · actor ' + d.actor + ' · ' + fmtTime(d.at)));
+        append(li, mk('p', 'di-message', '理由：' + (d.reason || '（未填写）')));
+        if (d.editedText) append(li, mk('p', 'di-message', '手动改写文本：' + d.editedText));
+      } else {
+        append(li, mk('p', 'di-message', '尚未提交决定。'));
+      }
+      if (f.status === 'overridden') append(li, mk('p', 'gd-override', '人工覆盖，不算系统通过'));
+      ul.appendChild(li);
+    });
+    append(box, ul);
+  }
+
+  function updateDecisionDraftFromDom(findingId, extra) {
+    var draft = state.decisionDraft[findingId] || { action: 'accept', reason: '', text: '' };
+    var item = document.querySelector('[data-decision-for="' + findingId + '"]');
+    if (!item) return draft;
+    var ta = item.querySelector('textarea');
+    if (ta) {
+      if (draft.action === 'edit') draft.text = ta.value;
+      else draft.reason = ta.value;
+    }
+    if (extra) Object.assign(draft, extra);
+    state.decisionDraft[findingId] = draft;
+    return draft;
+  }
+
+  function submitDecision(findingId, action, reason, editedText) {
+    if (!state.runId) return;
+    var msg = byId('decisionMessage');
+    var payload = { findingId: findingId, action: action, actor: 'human:anonymous', reason: reason || '' };
+    if (action === 'edit') {
+      if (!editedText || !String(editedText).trim()) {
+        var item = document.querySelector('[data-decision-for="' + findingId + '"]');
+        var err = item ? item.querySelector('.f-form-error') : null;
+        if (err) err.textContent = '内容不能为空：请填写手动改写文本后保存。';
+        return;
+      }
+      payload.editedText = String(editedText);
+    }
+    if (msg) msg.textContent = '正在提交人工决定…';
+    var buttons = document.querySelectorAll('[data-decision-confirm="' + findingId + '"]');
+    buttons.forEach(function (b) { b.disabled = true; });
+    api('/api/runs/' + encodeURIComponent(state.runId) + '/decisions', { method: 'POST', body: { decisions: [payload] } }).then(function (res) {
+      if (!res.ok) {
+        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '提交失败' };
+        if (msg) msg.textContent = '提交失败：' + err.code + ' — ' + err.message;
+        var item = document.querySelector('[data-decision-for="' + findingId + '"]');
+        var ferr = item ? item.querySelector('.f-form-error') : null;
+        if (ferr) ferr.textContent = err.message || err.code;
+        buttons.forEach(function (b) { b.disabled = false; });
+        refreshRun();
+        return;
+      }
+      delete state.decisionDraft[findingId];
+      var done = res.json && res.json.status === 'done';
+      var label = action === 'override' ? '已记录为人工覆盖，不算系统通过' : (action === 'edit' ? '已手动改写' : '已接受修改');
+      toast(label);
+      if (msg) msg.textContent = label + (done ? '；人工闸门已完成' : '；仍有待处理阻断项');
+      pushEventLog(-1, '人工决定：' + findingId + ' · ' + (ACTION_LABEL[action] || action) + (action === 'override' ? ' · 人工覆盖，不算系统通过' : ''), 'evt');
+      if (res.json && Array.isArray(res.json.findings)) {
+        state.snapshot.findings = res.json.findings;
+      }
+      if (res.json && Array.isArray(res.json.decisions)) {
+        state.snapshot.decisions = res.json.decisions;
+      }
+      if (res.json && res.json.replay) state.snapshot.replay = res.json.replay;
+      refreshRun();
+    }).catch(function () {
+      if (msg) msg.textContent = '提交失败（网络错误）。';
+      buttons.forEach(function (b) { b.disabled = false; });
+    });
+  }
+
+  function handleDecisionClick(ev) {
+    var target = ev.target.closest ? ev.target.closest('[data-gate-action], [data-decision-confirm], [data-decision-cancel]') : null;
+    if (!target || !state.snapshot || !state.snapshot.run) return;
+    var findingId = target.getAttribute('data-finding') || target.getAttribute('data-decision-confirm') || target.getAttribute('data-decision-cancel');
+    if (!findingId) return;
+    if (target.hasAttribute('data-gate-action')) {
+      var action = target.getAttribute('data-gate-action');
+      var draft = state.decisionDraft[findingId] || { action: 'accept', reason: '', text: '' };
+      updateDecisionDraftFromDom(findingId);
+      draft.action = action;
+      state.decisionDraft[findingId] = draft;
+      // 保留现有输入值再重渲染
+      var prevItem = document.querySelector('[data-decision-for="' + findingId + '"]');
+      var prevTa = prevItem ? prevItem.querySelector('textarea') : null;
+      if (prevTa) { if (draft.action === 'edit') draft.text = prevTa.value; else draft.reason = prevTa.value; }
+      renderDecisionForm(state.snapshot);
+      var newItem = document.querySelector('[data-decision-for="' + findingId + '"]');
+      var focusable = newItem ? newItem.querySelector('textarea, [data-decision-confirm]') : null;
+      if (focusable) focusable.focus();
+      return;
+    }
+    if (target.hasAttribute('data-decision-cancel')) {
+      if (state.decisionDraft[findingId]) state.decisionDraft[findingId].action = 'accept';
+      renderDecisionForm(state.snapshot);
+      var cancelBtn = document.querySelector('[data-gate-action="accept"][data-finding="' + findingId + '"]');
+      if (cancelBtn) cancelBtn.focus();
+      return;
+    }
+    if (target.hasAttribute('data-decision-confirm')) {
+      var act = target.getAttribute('data-decision-action');
+      var item = target.closest('.decision-item');
+      var ta = item ? item.querySelector('textarea') : null;
+      var value = ta ? ta.value : '';
+      if (act === 'override' && !value.trim()) {
+        var err = item ? item.querySelector('.f-form-error') : null;
+        if (err) err.textContent = '内容不能为空：请填写覆盖理由后确认。';
+        if (ta) ta.focus();
+        return;
+      }
+      if (act === 'edit' && !value.trim()) {
+        var err2 = item ? item.querySelector('.f-form-error') : null;
+        if (err2) err2.textContent = '内容不能为空：请填写手动改写文本后保存。';
+        if (ta) ta.focus();
+        return;
+      }
+      submitDecision(findingId, act, act === 'edit' ? '' : value, act === 'edit' ? value : undefined);
+    }
+  }
+
+  function handleDecisionInput(ev) {
+    if (!ev.target || ev.target.tagName !== 'TEXTAREA') return;
+    var item = ev.target.closest ? ev.target.closest('.decision-item') : null;
+    if (!item) return;
+    var findingId = item.getAttribute('data-finding-id');
+    var confirm = item.querySelector('[data-decision-confirm]');
+    var action = confirm ? confirm.getAttribute('data-decision-action') : '';
+    if (confirm) confirm.disabled = Boolean((action === 'override' || action === 'edit') && !ev.target.value.trim());
+    var draft = state.decisionDraft[findingId] || { action: 'accept', reason: '', text: '' };
+    if (action === 'edit') draft.text = ev.target.value; else draft.reason = ev.target.value;
+    state.decisionDraft[findingId] = draft;
+    if (ev.target.value.trim()) {
+      var err = item.querySelector('.f-form-error');
+      if (err) err.textContent = '';
+    }
+  }
+
+  function syncGateFolds() {
+    var open = window.innerWidth >= 1024;
+    var folds = document.querySelectorAll('[data-gate-fold]');
+    folds.forEach(function (d) { d.open = open; });
+  }
+
+  // ---------------- 导出 / 回放 ----------------
+  function renderReplayExport(snapshot) {
+    var chip = byId('replayChip');
+    var summary = byId('replaySummary');
+    var btn = byId('btnCloudExport');
+    var run = snapshot.run;
+    var replay = snapshot.replay;
+    if (replay) {
+      chip.textContent = replay.status === 'consistent' ? '回放一致' : (replay.status === 'inconsistent' ? '回放不一致' : replay.status);
+      chip.className = 'chip ' + (replay.status === 'consistent' ? 'ok' : 'warn');
+      summary.textContent = '回放状态：' + replay.status + '；对比产物 ' + (replay.comparedArtifacts || 0) + '、事件 ' + (replay.comparedEvents || 0) + '、主张 ' + (replay.comparedClaims || 0) + '、发现 ' + (replay.comparedFindings || 0) + '、决定 ' + (replay.comparedDecisions || 0) + '、checkpoint ' + (replay.checkpointsChecked || 0) + '。' + (replay.note || '');
+    } else {
+      chip.textContent = '未校验';
+      chip.className = 'chip';
+      summary.textContent = '完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。';
+    }
+    btn.disabled = !(run.status === 'done');
+    btn.setAttribute('aria-describedby', 'exportGaps');
+    if (snapshot.export) {
+      var box = byId('exportFiles');
+      if (box && box.children.length === 0) {
+        append(box, mk('p', 'meta', '上次导出：' + fmtTime(snapshot.export.exportedAt) + (snapshot.export.degraded ? '（含降级说明）' : '')));
+      }
+    }
+  }
+
+  function exportExistingEvidence() {
+    if (!state.snapshot) return;
+    var snap = state.snapshot;
+    var payload = {
+      notice: '已有证据快照（未定稿；仅导出当前已有证据与未解决缺口，不替代 final dossier；人工覆盖不算系统通过）',
+      runId: snap.run.id,
+      status: snap.run.status,
+      degraded: snap.run.degraded,
+      degradeReasons: snap.run.degradeReasons || [],
+      gaps: snap.run.gaps || [],
+      unresolvedGaps: clientUnresolvedGaps(snap),
+      evidenceCards: snap.evidenceCards || [],
+      artifacts: snap.artifacts || [],
+      claims: snap.claims || [],
+      findings: snap.findings || [],
+      decisions: snap.decisions || [],
+      llmAdvisory: snap.llm && snap.llm.advisory ? { label: '模型建议，非证据', trust: 'model_output', advisoryOnly: true, advisory: snap.llm.advisory } : null,
+      exportNotice: '模型建议为模型建议，非证据；未解决缺口已公开披露。'
+    };
+    var name = 'existing-evidence-' + snap.run.id + '.json';
+    downloadTextFile(name, JSON.stringify(payload, null, 2) + '\n');
+    setText('exportMessage', '已导出已有证据快照（未定稿，含未解决缺口 ' + payload.unresolvedGaps.length + ' 项）；final dossier 需完成人工闸门后在完成态导出。');
+    toast('已导出已有证据（未定稿快照）');
+  }
+
+  function downloadTextFile(name, content) {
+    var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    state.exportUrls.push(url);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
+  }
+
+  function onExport() {
+    if (!state.runId) return;
+    if (!state.snapshot || state.snapshot.run.status !== 'done') {
+      exportExistingEvidence();
+      return;
+    }
+    var btn = byId('btnCloudExport');
+    var msg = byId('exportMessage');
+    btn.disabled = true;
+    msg.textContent = '正在导出并复核…';
+    api('/api/runs/' + encodeURIComponent(state.runId) + '/export', { method: 'POST', body: {} }).then(function (res) {
+      if (!res.ok) {
+        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '导出失败' };
+        msg.textContent = '导出失败：' + err.code + ' — ' + err.message;
+        pushEventLog(-1, '导出失败：' + err.code, 'err');
+        btn.disabled = false;
+        return;
+      }
+      state.exportUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
+      state.exportUrls = [];
+      var box = byId('exportFiles');
+      clear(box);
+      var gapCount = clientUnresolvedGaps(state.snapshot).length;
+      msg.textContent = '导出完成：' + res.json.exportedAt + '（未解决缺口 ' + gapCount + ' 项，来源/降级见补充文件' + (res.json.degraded ? '，本次为降级运行' : '') + '）';
+      pushEventLog(-1, '导出完成：3 个文件', 'evt');
+      append(box, mk('p', 'meta', '已通过导出前独立复核；文件已落盘并登记哈希。未解决缺口与模型建议标注随导出披露。'));
+      Object.keys(res.json.files || {}).forEach(function (name) {
+        var info = (res.json.hashes && res.json.hashes[name]) || {};
+        var card = mk('div', 'export-file');
+        var row = mk('div', 'ef-row');
+        append(row, mk('span', 'ef-name', name), mk('span', 'ef-meta', (info.bytes || 0) + ' B · sha256 ' + shortHash(info.sha256, 16)));
+        append(card, row);
+        var dl = mk('button', 'btn small', '下载 ' + name);
+        dl.type = 'button';
+        dl.addEventListener('click', function () { downloadTextFile(name, res.json.files[name]); });
+        append(card, dl);
+        append(box, card);
+      });
+      refreshRun();
+      btn.disabled = false;
+    }).catch(function () {
+      msg.textContent = '导出失败（网络错误）。';
+      btn.disabled = false;
+    });
+  }
+
+  // ---------------- 快照渲染 ----------------
+  function applySnapshot(snapshot, opts) {
+    opts = opts || {};
+    if (!snapshot || !snapshot.run) return;
+    state.snapshot = snapshot;
+    state.runId = snapshot.run.id;
+    if (snapshot.quota) state.quota = snapshot.quota;
+    state.steps = Array.isArray(snapshot.run.steps) && snapshot.run.steps.length > 0 ? snapshot.run.steps : initialSteps();
+    if (opts.seedSeqs && Array.isArray(snapshot.session)) {
+      var maxSeq = state.lastSeq;
+      snapshot.session.forEach(function (ev) {
+        if (!ev || !Number.isInteger(ev.seq)) return;
+        if (!state.seenSeqs[ev.seq]) {
+          state.seenSeqs[ev.seq] = true;
+          pushEventLog(ev.seq, formatSessionEventText(ev), '');
+          if (!state.lastEventInfo || ev.seq > state.lastEventInfo.seq) {
+            state.lastEventInfo = { seq: ev.seq, type: ev.type, at: ev.at, stepId: ev.stepId || null };
+          }
+        }
+        if (ev.seq > maxSeq) maxSeq = ev.seq;
+      });
+      if (maxSeq > state.lastSeq) state.lastSeq = maxSeq;
+    }
+    if (snapshot.run.id) {
+      if (state.view !== 'workspace') {
+        state.view = 'workspace';
+        byId('entryView').hidden = true;
+        byId('workspaceView').hidden = false;
+      }
+    }
+    var run = snapshot.run;
+    setText('runMeta', '运行 ' + run.id + ' · 创建于 ' + fmtTime(run.createdAt) + ' · 证据来源：' + (run.evidenceSource || '—') + ' · 状态：' + (RUN_STATUS_LABEL[run.status] || run.status));
+    renderQuota();
+    updateKeyUiForRun();
+    renderProgress();
+    var cards = buildDegradeCards(snapshot, {});
+    renderDegradeCardsInto(byId('streamDegrade'), cards, { focus: opts.focusAlerts !== false, focusKey: cards.length > 0 ? cards[0].id : '' });
+    renderGapsAll(snapshot);
+    renderSources(snapshot);
+    renderClaims(snapshot);
+    renderReview(snapshot);
+    renderDecisionForm(snapshot);
+    renderLlm(snapshot);
+    renderReplayExport(snapshot);
+    // 状态与连接 chip
+    if (run.status === 'done') {
+      updateConnStatus('已完成');
+      setText('composerHint', '已完成；可查看/导出档案（已确认内容 + 未解决缺口）');
+      closeStream(true);
+    } else if (run.status === 'failed') {
+      updateConnStatus(run.degraded ? '已降级' : '失败');
+      setText('composerHint', '运行失败或证据不足；未显示成功');
+      closeStream(true);
+    } else if (run.status === 'waiting_human') {
+      updateConnStatus(state.streamActive ? '已连接 · 流式' : (state.reconnectAttempt > 0 ? '重连中' : '等待人工决定'));
+      setText('composerHint', '已到达 HUMAN_GATE：请处理审稿阻断项');
+    } else if (state.streamFailed || state.timedOut) {
+      updateConnStatus(state.timedOut ? '已超时' : '已降级');
+    } else if (state.reconnectAttempt > 0) {
+      updateConnStatus('重连中');
+    } else {
+      updateConnStatus(state.streamActive ? '已连接 · 流式' : '连接中…');
+    }
+    // 防止 SSE 已结束但状态未终态：读取 run 状态后保持
+    if (run.status === 'done' || run.status === 'failed') state.terminal = true;
+    renderConnectionBanner();
+    syncGateFolds();
+  }
+
+  function updateKeyUiForRun() {
+    // 运行中若服务端未配置 Key，Key chip 仍准确显示；不影响已有证据。
+    updateEntryButtons();
+  }
+
+  function renderConnectionBanner() {
+    var banner = byId('reconnectBanner');
+    if (!banner) return;
+    if (state.reconnectAttempt > 0 && !state.terminal && !state.streamFailed && !state.timedOut) {
+      banner.hidden = false;
+      setText('reconnectText', '连接中断，正在重连（已收到至 seq ' + state.lastSeq + '）…');
+      setText('reconnectCount', '第 ' + state.reconnectAttempt + '/3 次重连');
+    } else {
+      banner.hidden = true;
+      setText('reconnectCount', '');
+    }
+  }
+
+  function refreshRun() {
+    if (!state.runId) return Promise.resolve();
+    if (state.refreshInFlight) return Promise.resolve();
+    state.refreshInFlight = true;
+    return api('/api/runs/' + encodeURIComponent(state.runId)).then(function (res) {
+      state.refreshInFlight = false;
+      if (res.ok && res.json) applySnapshot(res.json, { seedSeqs: false });
+      else if (res.status === 404) {
+        updateConnStatus('失败');
+        setText('composerHint', '运行不存在');
+      }
+    }).catch(function () {
+      state.refreshInFlight = false;
+    });
+  }
+  function scheduleRefresh() {
+    if (state.refreshTimer || state.refreshInFlight) return;
+    state.refreshTimer = setTimeout(function () {
+      state.refreshTimer = null;
+      refreshRun();
+    }, 80);
+  }
+
+  // ---------------- SSE 手动流 + 重连 + 超时 ----------------
+  function abortStream(intentional) {
+    if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+    if (state.streamAbort) {
+      try { state.streamAbort.__intentional = Boolean(intentional); state.streamAbort.abort(); } catch (e) { /* ignore */ }
+      state.streamAbort = null;
+    }
+    state.streamActive = false;
+  }
+  function closeStream(intentional) {
+    abortStream(true);
+    var banner = byId('reconnectBanner');
+    if (banner) banner.hidden = true;
+  }
+
+  function showReconnectScheduled() {
+    state.reconnectAttempt += 1;
+    if (state.reconnectAttempt > 3) {
+      failStreamConnection();
+      return;
+    }
+    renderConnectionBanner();
+    updateConnStatus('重连中');
+    var delay = state.reconnectAttempt === 1 ? 1000 : (state.reconnectAttempt === 2 ? 2000 : 4000);
+    state.reconnectTimer = setTimeout(function () {
+      state.reconnectTimer = null;
+      connectStream({ isReconnect: true });
+    }, delay);
+    appendLogOnly('连接中断，正在重连（已收到至 seq ' + state.lastSeq + '）… 第 ' + state.reconnectAttempt + '/3 次重连', 'err');
+  }
+  function appendLogOnly(text, kind) {
+    // 重连横幅信息也进入轨迹，不重复 seq；仅在未暂停展示时显示
+    if (state.displayPaused) return;
+    renderLogLine({ text: text, kind: kind || '' }, true);
+  }
+  function failStreamConnection() {
+    state.streamFailed = true;
+    state.reconnectAttempt = 0;
+    closeStream(true);
+    updateConnStatus('已降级');
+    var banner = byId('reconnectBanner');
+    if (banner) banner.hidden = true;
+    if (state.snapshot) applySnapshot(state.snapshot, { seedSeqs: false, focusAlerts: true });
+    else {
+      renderDegradeCardsInto(byId('streamDegrade'), buildDegradeCards({ run: { status: 'failed', degradeReasons: [], gaps: [] } }, {}), { focus: true });
+    }
+    appendLogOnly('连接失败：未能恢复流式进度（3 次重连失败）', 'err');
+  }
+  function reconnectNow() {
+    if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
+    if (state.reconnectAttempt === 0) state.reconnectAttempt = 1;
+    if (state.reconnectAttempt > 3) {
+      failStreamConnection();
+      return;
+    }
+    abortStream(true);
+    renderConnectionBanner();
+    updateConnStatus('重连中');
+    connectStream({ isReconnect: true });
+  }
+
+  function handleSseFrame(frame) {
+    var ev = frame.event;
+    var data = frame.data;
+    if (ev === 'snapshot') {
+      if (state.reconnectAttempt > 0) {
+        state.reconnectAttempt = 0;
+        renderConnectionBanner();
+        appendLogOnly('已重新连接，已收到至 seq ' + (data && data.session ? data.session.length : state.lastSeq) + '；继续按 seq 去重续接', 'evt');
+      }
+      state.lastEventAt = nowMs();
+      state.streamFailed = false;
+      applySnapshot(data, { seedSeqs: true, focusAlerts: true });
+      return;
+    }
+    if (ev === 'session') {
+      handleSessionEvent(data);
+      return;
+    }
+    if (ev === 'status') {
+      if (data && data.status === 'waiting_human' && state.snapshot && state.snapshot.run) {
+        state.snapshot.run.status = 'waiting_human';
+        scheduleRefresh();
+      } else if (data && (data.status === 'done' || data.status === 'failed')) {
+        scheduleRefresh();
+      } else if (data && data.status === 'running') {
+        setText('composerHint', '运行中 · 已连接流式');
+      }
+      return;
+    }
+    if (ev === 'retrieval' || ev === 'llm') {
+      scheduleRefresh();
+      return;
+    }
+    if (ev === 'degradation') {
+      state.lastEventAt = nowMs();
+      scheduleRefresh();
+      return;
+    }
+    if (ev === 'done') {
+      state.terminal = true;
+      closeStream(true);
+      scheduleRefresh();
+      return;
+    }
+    if (ev === 'error') {
+      state.lastEventAt = nowMs();
+      scheduleRefresh();
+      return;
+    }
+  }
+
+  function formatSessionEventText(ev) {
+    var summary = '';
+    var p = ev.payload || {};
+    if (ev.type === 'artifact_created') summary = '产物 ' + (p.artifactId || '') + '（' + (p.type || '') + '）';
+    else if (ev.type === 'gate_waiting') summary = '到达人工闸门（等待人工决定）';
+    else if (ev.type === 'gate_decided') summary = '人工决定 ' + (p.action || '') + ' · ' + (p.findingId || '');
+    else if (ev.type === 'finding_created') summary = '审稿发现 ' + (p.findingId || '') + ' · ' + (p.severity || '');
+    else if (ev.type === 'step_finished' || ev.type === 'step_started' || ev.type === 'step_failed') summary = '阶段 ' + (ev.stepId || '');
+    else if (ev.type === 'run_finished') summary = '运行结束：' + (p.status || '');
+    else if (ev.type === 'tool_called') summary = '工具调用';
+    else if (ev.type === 'run_started') summary = '运行开始';
+    return 'seq ' + ev.seq + ' · ' + ev.type + (ev.stepId ? ' [' + ev.stepId + ']' : '') + (summary ? ' · ' + summary : '') + ' · ' + fmtTime(ev.at);
+  }
+
+  function handleSessionEvent(ev) {
+    if (!ev || !Number.isInteger(ev.seq)) return;
+    if (state.seenSeqs[ev.seq]) return;
+    state.seenSeqs[ev.seq] = true;
+    if (ev.seq > state.lastSeq) state.lastSeq = ev.seq;
+    state.lastEventAt = nowMs();
+    state.lastEventInfo = { seq: ev.seq, type: ev.type, at: ev.at, stepId: ev.stepId || null };
+    applySessionEventToSteps(ev);
+    var text = formatSessionEventText(ev);
+    pushEventLog(ev.seq, text, '');
+    if (!state.displayPaused) {
+      var now = nowMs();
+      if (!state.lastLiveAt || now - state.lastLiveAt >= 500) {
+        state.lastLiveAt = now;
+        setText('latestEvent', text);
+        var info = currentStageInfo();
+        setText('phaseChip', info.phase ? ('阶段：' + info.phase) : '运行中');
+      }
+      renderSteps();
+    }
+    if (ev.type === 'step_finished' || ev.type === 'step_started' || ev.type === 'gate_waiting' || ev.type === 'run_finished' || ev.type === 'artifact_created') {
+      scheduleRefresh();
+    }
+  }
+
+  function connectStream(opts) {
+    opts = opts || {};
+    if (!state.runId) return;
+    abortStream(true);
+    var controller = new AbortController();
+    controller.__intentional = false;
+    state.streamAbort = controller;
+    state.streamActive = true;
+    if (!opts.isReconnect) {
+      state.lastEventAt = nowMs();
+      if (!state.runStartedAt) state.runStartedAt = nowMs();
+    }
+    var headers = { 'Accept': 'text/event-stream' };
+    if (state.lastSeq > 0) headers['Last-Event-ID'] = String(state.lastSeq);
+    fetch('/api/runs/' + encodeURIComponent(state.runId) + '/events', {
+      method: 'GET', headers: headers, credentials: 'same-origin', cache: 'no-store', signal: controller.signal
+    }).then(function (res) {
+      if (!res.ok || !res.body) {
+        var err = new Error('SSE_HTTP_' + res.status);
+        err.status = res.status;
+        throw err;
+      }
+      setText('composerHint', '已连接 · 流式');
+      if (!state.terminal && !(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human')) updateConnStatus('已连接 · 流式');
+      var reader = res.body.getReader();
+      var decoder = new TextDecoder();
+      var buffer = '';
+      function pump() {
+        return reader.read().then(function (chunk) {
+          if (chunk.done) {
+            handleStreamEnd(controller);
+            return;
+          }
+          buffer += decoder.decode(chunk.value, { stream: true });
+          var idx;
+          while ((idx = buffer.indexOf('\n\n')) >= 0) {
+            var block = buffer.slice(0, idx);
+            buffer = buffer.slice(idx + 2);
+            var event = 'message';
+            var dataText = '';
+            var id = null;
+            block.split('\n').forEach(function (line) {
+              if (line.startsWith('event:')) event = line.slice(6).trim();
+              else if (line.startsWith('data:')) dataText += line.slice(5).trim();
+              else if (line.startsWith('id:')) id = line.slice(3).trim();
+            });
+            if (dataText) {
+              var parsed = dataText;
+              try { parsed = JSON.parse(dataText); } catch (e) { /* keep text */ }
+              handleSseFrame({ event: event, data: parsed, id: id });
+            }
+            // 心跳/注释不更新最近事件时间：阶段等待/超时只由真实 seq 事件驱动
+          }
+          if (controller.signal.aborted) return;
+          return pump();
+        });
+      }
+      return pump();
+    }).catch(function (err) {
+      if (controller.__intentional || controller.signal.aborted) return;
+      if (state.terminal || state.timedOut || state.streamFailed) return;
+      if (err && err.status === 404) {
+        state.streamFailed = true;
+        state.streamActive = false;
+        updateConnStatus('失败');
+        applySnapshot(state.snapshot || { run: { id: state.runId, status: 'failed', degradeReasons: [], gaps: [], steps: initialSteps(), evidenceSource: null } }, { seedSeqs: false, focusAlerts: true });
+        return;
+      }
+      state.streamActive = false;
+      showReconnectScheduled();
+    });
+  }
+
+  function handleStreamEnd(controller) {
+    if (controller.__intentional || controller.signal.aborted) return;
+    state.streamActive = false;
+    if (state.terminal || state.timedOut || state.streamFailed) return;
+    // 可能服务端已终态；先刷新一次，再决定是否重连
+    api('/api/runs/' + encodeURIComponent(state.runId)).then(function (res) {
+      if (res.ok && res.json && (res.json.run.status === 'done' || res.json.run.status === 'failed')) {
+        state.terminal = true;
+        applySnapshot(res.json, { seedSeqs: false });
+        return;
+      }
+      showReconnectScheduled();
+    }).catch(function () {
+      showReconnectScheduled();
+    });
+  }
+
+  function tickTimers() {
+    state.tickCount += 1;
+    if (state.view !== 'workspace' || !state.runId) return;
+    var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
+    if (!run) return;
+    if (['done', 'failed', 'waiting_human'].indexOf(run.status) >= 0) {
+      if (state.waitNotice) {
+        state.waitNotice = '';
+        var w = byId('waitNotice');
+        if (w) { w.hidden = true; w.textContent = ''; }
+      }
+      return;
+    }
+    if (state.timedOut || state.streamFailed) return;
+    var now = nowMs();
+    var sinceEvent = state.lastEventAt > 0 ? now - state.lastEventAt : now - state.runStartedAt;
+    var total = state.runStartedAt > 0 ? now - state.runStartedAt : 0;
+    if (total >= 90000 || sinceEvent >= 90000) {
+      state.timedOut = true;
+      closeStream(true);
+      updateConnStatus('已超时');
+      state.waitNotice = '';
+      var waitEl = byId('waitNotice');
+      if (waitEl) { waitEl.hidden = true; waitEl.textContent = ''; }
+      renderProgress();
+      var cards = buildDegradeCards(state.snapshot, {});
+      renderDegradeCardsInto(byId('streamDegrade'), cards, { focus: true, focusKey: 'timeout' });
+      pushEventLog(-1, '客户端流式超时（90 秒无事件/总超时）：已收到的证据与产物已保留', 'err');
+      return;
+    }
+    if (sinceEvent >= 30000) {
+      state.waitNotice = '该阶段响应较慢，仍在等待（已等待 ' + Math.floor(sinceEvent / 1000) + 's）';
+      renderProgress();
+    } else if (sinceEvent >= 15000) {
+      state.waitNotice = '仍在等待服务端事件（已等待 ' + Math.floor(sinceEvent / 1000) + 's）';
+      renderProgress();
+    } else if (state.waitNotice) {
+      state.waitNotice = '';
+      renderProgress();
+    }
+    // 更新运行中实时文本（不改变阶段状态）
+    if (!state.displayPaused && run.status === 'running' && state.lastEventInfo && byId('latestEvent')) {
+      var info = currentStageInfo();
+      var base = byId('latestEvent').textContent;
+      var stale = byId('latestEvent').getAttribute('data-stale') === '1';
+      // 仅在超时提示时显示等待秒数，普通事件文本不变
+      if (sinceEvent >= 15000) setText('phaseChip', info.phase ? ('阶段：' + info.phase + '（等待事件）') : '等待事件');
+    }
+  }
+
+  function startRun() {
+    if (!state.keyConfigured) { openKeyModal(byId('btnCloudRun')); return; }
+    if (state.busy) return;
+    var q = byId('cloudQuestion').value || '';
+    var question = q.trim();
+    var context = (byId('cloudContext').value || '').trim();
+    if (!question) {
+      setText('composerHint', '请先输入研究问题。');
+      byId('cloudQuestion').focus();
+      return;
+    }
+    var quota = state.quota;
+    if (quota && ((quota.runs && quota.runs.remaining <= 0) || (quota.tokens && quota.tokens.remaining <= 0))) {
+      renderDegradeCardsInto(byId('streamDegrade'), buildDegradeCards(state.snapshot, { quotaExhausted: true }), { focus: true, focusKey: 'quota' });
+      return;
+    }
+    state.busy = true;
+    state.lastQuestion = question;
+    state.lastContext = context;
+    byId('btnCloudRun').disabled = true;
+    setText('composerHint', '正在连接…');
+    closeStream(true);
+    resetRunStateForNewRun();
+    updateConnStatus('连接中…');
+    var body = { question: question };
+    if (context) body.context = context;
+    api('/api/runs', { method: 'POST', body: body }).then(function (res) {
+      if (!res.ok) {
+        state.busy = false;
+        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '请求失败' };
+        setText('composerHint', '创建失败：' + err.code + ' — ' + err.message);
+        pushEventLog(-1, '创建失败：' + err.code + ' ' + err.message, 'err');
+        if (res.status === 429) loadSession().then(function () { refreshRun(); });
+        renderDegradationForStartError(err);
+        renderQuota();
+        return;
+      }
+      state.busy = false;
+      state.runId = res.json.runId;
+      state.createRequestId = res.headers.get('x-request-id') || '';
+      state.requestId = state.createRequestId;
+      state.terminal = false;
+      state.streamFailed = false;
+      state.timedOut = false;
+      state.reconnectAttempt = 0;
+      state.lastSeq = 0;
+      state.seenSeqs = {};
+      state.lastEventInfo = null;
+      state.runStartedAt = nowMs();
+      state.lastEventAt = nowMs();
+      state.eventLog = [];
+      state.steps = initialSteps();
+      state.decisionDraft = {};
+      state.focusedAlertIds = {};
+      state.displayPaused = false;
+      if (res.json.quota) state.quota = res.json.quota;
+      renderQuota();
+      resetWorkspaceRenderExceptQuota();
+      setText('runMeta', '运行 ' + state.runId + ' · 已创建，正在连接流式事件…');
+      renderSteps();
+      renderProgress();
+      updateConnStatus('连接中…');
+      connectStream();
+      refreshRun();
+    }).catch(function () {
+      state.busy = false;
+      setText('composerHint', '创建运行失败（网络错误）。');
+      renderQuota();
+    });
+  }
+
+  function resetRunStateForNewRun() {
+    state.snapshot = null;
+    state.runId = null;
+    state.terminal = false;
+    state.streamFailed = false;
+    state.timedOut = false;
+    state.reconnectAttempt = 0;
+    state.lastSeq = 0;
+    state.seenSeqs = {};
+    state.eventLog = [];
+    state.lastEventInfo = null;
+    state.lastEventAt = 0;
+    state.runStartedAt = 0;
+    state.waitNotice = '';
+    state.decisionDraft = {};
+    state.focusedAlertIds = {};
+    state.displayPaused = false;
+    state.steps = initialSteps();
+    resetWorkspaceRender();
+  }
+  function resetWorkspaceRenderExceptQuota() {
+    clear(byId('streamLog'));
+    clear(byId('sourcesList'));
+    clear(byId('claimsList'));
+    clear(byId('reviewList'));
+    clear(byId('decisionForm'));
+    clear(byId('exportFiles'));
+    clear(byId('llmAdvisory'));
+    clear(byId('unresolvedGaps'));
+    clear(byId('gateGaps'));
+    clear(byId('exportGaps'));
+    clear(byId('streamDegrade'));
+    setText('latestEvent', '连接中…');
+    setText('decisionMessage', '');
+    setText('exportMessage', '');
+    setText('replayChip', '未校验');
+    setText('replaySummary', '完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。');
+    setText('gateSummary', '等待运行');
+    setText('sourcesSummary', '0 张');
+    setText('llmChip', '未调用');
+    byId('btnCloudExport').disabled = true;
+  }
+
+  function renderDegradationForStartError(err) {
+    var fake = {
+      run: { status: 'failed', degradeReasons: [], gaps: [], error: { code: err.code, message: err.message } },
+      findings: [], evidenceCards: [], artifacts: [], session: [], llmCalls: []
+    };
+    var cards = buildDegradeCards(fake, {});
+    if (err.code === 'BUDGET_EXCEEDED' || err.code === 'RATE_LIMITED') {
+      cards = buildDegradeCards(fake, { quotaExhausted: true });
+    } else if (!cards.length) {
+      cards.push({
+        id: 'degrade-start-error', severity: 'danger', role: 'alert', chip: '未完成',
+        title: '运行未创建：' + err.code,
+        reason: err.message || '请求失败；未启动运行，不显示成功。',
+        retained: '已保留输入/问题；未消耗新的模型调用。',
+        exits: [{ label: '重试', action: 'retry-run' }, { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' }],
+        tech: { errorCode: err.code, requestId: state.requestId || '—', seq: state.lastSeq, attempts: 0 }
+      });
+    }
+    renderDegradeCardsInto(byId('streamDegrade'), cards, { focus: true, focusKey: 'start-error' });
+  }
+
+  function retryRun() {
+    if (!state.lastQuestion) {
+      var q = byId('cloudQuestion');
+      if (q && q.value.trim()) state.lastQuestion = q.value.trim();
+    }
+    if (!state.lastQuestion) {
+      setText('decisionMessage', '没有可重试的问题；请先输入研究问题。');
+      byId('cloudQuestion').focus();
+      return;
+    }
+    var q = state.quota;
+    if (q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0))) {
+      renderDegradeCardsInto(byId('streamDegrade'), buildDegradeCards(state.snapshot, { quotaExhausted: true }), { focus: true, focusKey: 'quota' });
+      return;
+    }
+    if (!state.keyConfigured) { openKeyModal(byId('btnCloudRun')); return; }
+    var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
+    if (run && ['queued', 'running', 'waiting_human'].indexOf(run.status) >= 0 && (state.streamFailed || state.timedOut || !state.streamActive)) {
+      state.streamFailed = false;
+      state.timedOut = false;
+      state.reconnectAttempt = 0;
+      state.terminal = false;
+      state.waitNotice = '';
+      pushEventLog(-1, '重试：从最后 seq ' + state.lastSeq + ' 重新连接流式事件', 'evt');
+      toast('正在从最后 seq 重新连接（保留已有证据）');
+      renderDegradeCardsInto(byId('streamDegrade'), buildDegradeCards(state.snapshot, {}), { focus: false });
+      connectStream({ isReconnect: true });
+      return;
+    }
+    toast('将重新开始运行；已产生证据保留在上一运行记录');
+    var qEl = byId('cloudQuestion');
+    if (qEl) qEl.value = state.lastQuestion;
+    var cEl = byId('cloudContext');
+    if (cEl) cEl.value = state.lastContext || '';
+    startRun();
+  }
+
+  function handleDegradeAction(action, trigger) {
+    if (action === 'open-key') { openKeyModal(trigger || byId('btnOpenKeyFromStatus')); return; }
+    if (action === 'retry-run') { retryRun(); return; }
+    if (action === 'edit-question') {
+      closeStream(true);
+      state.snapshot = null;
+      state.runId = null;
+      byId('workspaceView').hidden = false;
+      byId('entryView').hidden = true;
+      byId('cloudQuestion').focus();
+      setText('composerHint', '请修改问题/检索词后重新运行；输入已保留。');
+      return;
+    }
+    if (action === 'export-existing') { exportExistingEvidence(); return; }
+    if (action === 'scroll-evidence') {
+      var target = byId('sourcesSection');
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+  }
+
+  // ---------------- 事件绑定 ----------------
+  function onDecisionContainerClick(ev) {
+    handleDecisionClick(ev);
+  }
+
+  function init() {
+    // 入口 / 主次操作
+    var primary = byId('btnPrimaryAction');
+    if (primary) primary.addEventListener('click', function () {
+      if (!state.keyConfigured) openKeyModal(primary);
+      else {
+        var q = state.quota;
+        if (q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0))) {
+          renderEntryDegrade();
+          toast('额度已用尽：等待重置或打开离线演示');
+          return;
+        }
+        enterWorkspace();
+      }
+    });
+    var openKey = byId('btnOpenKeyFromStatus');
+    if (openKey) openKey.addEventListener('click', function () { openKeyModal(openKey); });
+    // Key 弹窗
+    var modal = byId('keyModal');
+    if (modal) {
+      modal.addEventListener('mousedown', function (ev) { if (ev.target === modal) closeKeyModal(); });
+    }
+    ['btnKeyClose', 'btnKeyCancel'].forEach(function (id) {
+      var b = byId(id);
+      if (b) b.addEventListener('click', closeKeyModal);
+    });
+    var keySave = byId('btnKeySave');
+    if (keySave) keySave.addEventListener('click', saveKey);
+    var keyInput = byId('keyInput');
+    if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); } });
+    document.addEventListener('keydown', trapModalKeydown, true);
+    // 隐私展开
+    ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
+      var b = byId(id);
+      if (b) b.addEventListener('click', function () { togglePrivacy(b); });
+    });
+    var closeP = byId('btnPrivacyClose');
+    if (closeP) closeP.addEventListener('click', function () { togglePrivacy(closeP); });
+
+    // 工作区
+    var runBtn = byId('btnCloudRun');
+    if (runBtn) runBtn.addEventListener('click', startRun);
+    var newBtn = byId('btnNewRun');
+    if (newBtn) newBtn.addEventListener('click', returnToEntry);
+    var pauseBtn = byId('btnPauseDisplay');
+    if (pauseBtn) pauseBtn.addEventListener('click', function () {
+      state.displayPaused = !state.displayPaused;
+      if (state.displayPaused) {
+        setText('pauseNote', '已暂停展示，服务端仍在运行');
+      } else {
+        rebuildLog();
+        if (state.lastEventInfo) {
+          setText('latestEvent', 'seq ' + state.lastEventInfo.seq + ' · ' + state.lastEventInfo.type + (state.lastEventInfo.stepId ? ' [' + state.lastEventInfo.stepId + ']' : '') + ' · ' + fmtTime(state.lastEventInfo.at));
+        }
+      }
+      renderProgress();
+      announce(state.displayPaused ? '已暂停展示，服务端仍在运行' : '已继续展示');
+    });
+    var reconnectBtn = byId('btnReconnectNow');
+    if (reconnectBtn) reconnectBtn.addEventListener('click', reconnectNow);
+
+    // 证据摘要展开
+    var sourcesList = byId('sourcesList');
+    if (sourcesList) sourcesList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('.ev-more-btn') : null;
+      if (!btn) return;
+      var id = btn.getAttribute('aria-controls');
+      var abs = id ? document.getElementById(id) : null;
+      if (!abs) return;
+      var expanded = abs.classList.toggle('expanded');
+      btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      btn.textContent = expanded ? '收起摘要' : '展开摘要';
+    });
+
+    // 闸门
+    var decisionForm = byId('decisionForm');
+    if (decisionForm) {
+      decisionForm.addEventListener('click', onDecisionContainerClick);
+      decisionForm.addEventListener('input', handleDecisionInput);
+    }
+    // 降级卡出口（事件委托到 main）
+    var main = byId('main');
+    if (main) main.addEventListener('click', function (ev) {
+      var btn = ev.target.closest ? ev.target.closest('[data-degrade-action]') : null;
+      if (!btn || btn.disabled) return;
+      handleDegradeAction(btn.getAttribute('data-degrade-action'), btn);
+    });
+    var exportBtn = byId('btnCloudExport');
+    if (exportBtn) exportBtn.addEventListener('click', onExport);
+
+    window.addEventListener('resize', function () {
+      syncGateFolds();
+      renderQuota();
+    });
+    window.addEventListener('online', function () {
+      if (state.reconnectAttempt > 0 && !state.terminal) reconnectNow();
+    });
+
+    resetWorkspaceRender();
+    renderPrivacy(false);
+    loadSession().then(function () {
+      // 首焦点主按钮（仅入口状态；不抢弹窗焦点）
+      if (state.view === 'entry' && document.activeElement === document.body) {
+        var p = byId('btnPrimaryAction');
+        if (p && !p.disabled) { try { p.focus(); } catch (e) { /* ignore */ } }
+      }
+    });
+    state.timer = setInterval(tickTimers, 1000);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
