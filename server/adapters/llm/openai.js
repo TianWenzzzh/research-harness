@@ -299,7 +299,9 @@ export function createOpenAIAdapter({
           inc('llm_errors_total');
           return result;
         }
-        const rawBody = await readResponseTextLimited(response, Math.max(64 * 1024, maxTokens * 16));
+        // 推理型 OpenAI 兼容模型（如 DeepSeek Flash）会流式输出较长 reasoning_content；
+        // 64KB 上限会误判 RESPONSE_TOO_LARGE，这里放宽到 1MB（仍受 maxTokens 与超时约束）。
+        const rawBody = await readResponseTextLimited(response, Math.max(1024 * 1024, maxTokens * 64));
         const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase();
         let parsed;
         const trimmed = rawBody.trim();
