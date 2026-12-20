@@ -250,7 +250,9 @@ function spacingDeclScanFn() {
       if (!m) { offenders.push({ selector, prop, val, ctx, note: 'nonpx ' + p }); continue; }
       const n = Math.abs(parseFloat(m[1]));
       const isGateRail = String(selector).includes('.gate-rail') && prop === 'margin-top' && (n === 6 || n === 5);
-      if (!allowed.includes(n) && !isGateRail) offenders.push({ selector, prop, val, ctx });
+      // T-28A §15.12.1：仅 ≤420 闸门压缩使用 2px/3px（.gate-board/.gate-col-head/.gate-claim-summary/.gate-decision-item）
+      const isT28GateCompress = ctx.includes('420px') && /^\.gate-(board|col-head|claim-summary|decision-item)$/.test(String(selector).trim()) && (n === 2 || n === 3);
+      if (!allowed.includes(n) && !isGateRail && !isT28GateCompress) offenders.push({ selector, prop, val, ctx });
     }
   };
   const walk = (rules, ctx) => {
@@ -711,8 +713,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
 const T18B_BASELINE_SECTIONS1_9_SHA = '67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 691985;
-const T18B_RELEASE_SHA = 'de26d17fb49793638fad48635c8a2535196d067dca7e51965496c865a582ec65';
+const T18B_RELEASE_BYTES = 699675;
+const T18B_RELEASE_SHA = '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -1083,7 +1085,7 @@ try {
   const expectedMechs = ['7 阶段接力：6 个科研 Agent 分工，从问题走到研究档案', '证据链可追溯：数字与主张点开就能看到依据', '审稿拦截 → 人工拍板：被拦下的内容，处理前不能定稿'];
   const expectedRouteNote = '提交前先判断：仅内置 UCI 示例可跑 7 阶段；本地 CSV 请用「快速画像」；其他科研问题当前离线不可运行。';
   const expectedNewInputPlaceholder = '输入研究问题，提交后先判断能否离线运行…';
-  const welcomeOrderOk = idle.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary';
+  const welcomeOrderOk = idle.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeExample|welcomeMechHeading|welcome-mechs|welcomeBoundary';
   const entriesOk = idle.entries && idle.entries.wrap && idle.entries.wrap.display === 'grid' &&
     idle.entries.order.join('|') === 'btnQuickProfile|btnLoadDemo' &&
     idle.entries.quick && idle.entries.demo &&
@@ -1145,7 +1147,7 @@ try {
     anchor1440.animationName === 'none' && anchor1440.animNodes === 0 &&
     anchor1440.aboveTitle && anchor1440.leftAligned && anchor1440.marginBottom === '12px' &&
     anchor1440.parentId === 'welcomeCard' &&
-    anchor1440.parentTextChildren.join('|') === 'welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary',
+    anchor1440.parentTextChildren.join('|') === 'welcomeTitle|welcomeLead|welcomeEntries|welcomeExample|welcomeMechHeading|welcome-mechs|welcomeBoundary',
     anchor1440);
   const spacing1440Idle = await evaluate(`(() => {
     const get = (sel, props) => { const el = document.querySelector(sel); if (!el) return null; const st = getComputedStyle(el); const o = {}; for (const p of props) o[p] = st[p]; return o; };
@@ -2378,7 +2380,7 @@ try {
   })()`);
   check('B.wg104-1366-compact-welcome-first-screen', compactIdle.overflow <= 0 && compactIdle.cardPadding === '16px 24px' &&
     compactIdle.titleSize === '18px' && compactIdle.mechPadding === '4px 0px' &&
-    compactIdle.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
+    compactIdle.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeExample|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
     compactIdle.stream.scrollTop === 0 && compactIdle.btnInStream && compactIdle.quickInStream && compactIdle.boundaryInStream &&
     compactIdle.btnText === '证据链研究（内置演示）' && compactIdle.btnHint === '载入内置示例任务：仅运行 UCI 数学成绩影响因素示例 · 7 阶段 · 离线 · 0 模型调用' &&
     compactIdle.quickLabel === '快速画像（本地 CSV）' && compactIdle.entriesGap === '12px' &&
@@ -2549,7 +2551,7 @@ try {
     idle320.quickBtn && idle320.quickBtn.w > 0 && idle320.quickBtn.h > 0 && idle320.quickBtn.right <= 321 && idle320.quickBtn.text === '快速画像（本地 CSV）' &&
     idle320.inputValue === '' && idle320.planCards === 0 && idle320.resizerDisplay === 'none' && idle320.storageKeys === 0, idle320);
   check('C.wg104-320-welcome-first-screen-order-and-entry-visible', idle320.stream.scrollTop === 0 &&
-    idle320.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
+    idle320.order.join('|') === 'welcome-anchor|welcomeTitle|welcomeLead|welcomeEntries|welcomeExample|welcomeMechHeading|welcome-mechs|welcomeBoundary' &&
     // T-25 文案/规格：≤420 双入口 padding 4px 12px、gap 8px、min-height 56px、同宽、自然高度（无固定 height/无裁切）
     // T-26A 定稿：≤420 欢迎块压缩为 padding 4px 12px / 标题 16px / 引导 13px / 边界 12px（320×720 与 320×640 同规则；≥421 保持 12px 16px 由 t26a 覆盖）
     idle320.cardPadding === '4px 12px' && idle320.titleSize === '16px' && idle320.leadSize === '13px' && idle320.boundarySize === '12px' &&
@@ -2581,7 +2583,7 @@ try {
     anchor320.ariaHidden === 'true' && anchor320.focusable === 'false' && anchor320.tabindexAttr === null && anchor320.tabIndex < 0 &&
     anchor320.animationName === 'none' && anchor320.animNodes === 0 && anchor320.marginBottom === '0px' &&
     anchor320.parentId === 'welcomeCard' &&
-    anchor320.parentTextChildren.join('|') === 'welcomeTitle|welcomeLead|welcomeEntries|welcomeMechHeading|welcome-mechs|welcomeBoundary',
+    anchor320.parentTextChildren.join('|') === 'welcomeTitle|welcomeLead|welcomeEntries|welcomeExample|welcomeMechHeading|welcome-mechs|welcomeBoundary',
     anchor320);
   const spacing320Idle = await evaluate(`(() => {
     const get = (sel, props) => { const el = document.querySelector(sel); const st = getComputedStyle(el); const o = {}; for (const p of props) o[p] = st[p]; return o; };
@@ -4134,7 +4136,7 @@ try {
     const actsOk = isOpenBlocker
       ? d.actions.length === 3 && d.actions.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
         d.actions.map((a) => a.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
-        d.actions.every((a) => a.finding === t.id && a.tag === 'BUTTON' && Math.abs(a.height - 28) <= 0.6 && a.minHeight === '28px')
+        d.actions.every((a) => a.finding === t.id && a.tag === 'BUTTON' && Math.abs(a.height - 32) <= 0.6 && a.minHeight === '32px')
       : d.actions.length === 0 && d.note.includes('提示项不阻断定稿');
     return d.for === t.id && d.sev === t.severity && d.status === t.status && d.aria.startsWith('处理 ') &&
       d.statusText.length > 0 && actsOk;
@@ -4188,7 +4190,7 @@ try {
     Math.abs(t17_1366.cols[0].rect.top - t17_1366.cols[2].rect.top) <= 1 &&
     t17_1366.title.visible && t17_1366.title.text === '过度推断' && t17_1366.title.scrollWidth <= t17_1366.title.clientWidth + 1 &&
     t17_1366.acts.length === 3 && t17_1366.acts.map((a) => a.action).join('|') === 'accept|rewrite|ignore' &&
-    t17_1366.acts.every((a) => a.visible && Math.abs(a.height - 28) <= 0.6 && a.minHeight === '28px') &&
+    t17_1366.acts.every((a) => a.visible && Math.abs(a.height - 32) <= 0.6 && a.minHeight === '32px') &&
     t17_1366.gdClaims.length === t17Findings.length &&
     t17_1366.gdClaims.every((g, i) => g.text === `涉及主张：${truthClaimMap[t17Findings[i].claimId].text}` &&
       g.scrollWidth <= g.clientWidth + 1 && (g.lineClamp === 'none' || g.lineClamp === '') && g.height > 20);
@@ -4196,7 +4198,7 @@ try {
   await contrast('t17-gate-1366');
   await scanTypo('1366-t17-gate'); await scanSpacing('1366-t17-gate'); await scanIcons('1366-t17-gate'); await scanGlyphs('1366-t17-gate'); await scanNesting('1366-t17-gate');
 
-  // ---- T17.C 320×640：单列堆叠、决定区可达、320 距离 ≤1240（T-27B：由 1280 收紧）、override 文案/色条、折叠/hit-test/accept ----
+  // ---- T17.C 320×640：单列堆叠、决定区可达、320 距离 ≤1200（T-28A：由 1240 收紧）、override 文案/色条、折叠/hit-test/accept ----
   await load(320, 640);
   await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T17 320 闸门'); await sleep(200);
   const t17_320 = await evaluate(`(() => {
@@ -4228,8 +4230,8 @@ try {
     // T-25C：≤420px 闸门动作按钮 ≥40px（桌面/768 保持 28px）
     t17_320.acts.every((a) => a.finding === t17_320.fid && a.height >= 40 && parseFloat(a.minHeight) >= 40) &&
     t17_320.allActs.length >= 9 && t17_320.allActs.every((a) => a.height >= 40 && parseFloat(a.minHeight) >= 40) &&
-    // T-27B：320 首动作阈值 1,280 → 1,240（其它视口口径保持）
-    t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1240 &&
+    // T-28A：320 首动作阈值 1,240 → 1,200（其它视口口径保持）
+    t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1200 &&
     t17_320.callout.includes('人工覆盖') && t17_320.callout.includes('不算系统通过') &&
     t17_320.legend.join('|') === '接受修改|手动改写|写理由覆盖' && t17_320.anchors === 0;
   check('T17.320-single-column-stacked-no-overflow-decision-present', t17_320ColsOk, { ...t17_320, cols: t17_320.cols.map((c) => ({ key: c.key, heading: c.heading, rect: c.rect, scrollOverflow: c.scrollOverflow })) });
@@ -4396,7 +4398,7 @@ try {
   })()`);
   check('T17.320-action-hit-test-and-accept-resolved-badge2', !t17Hit.missing && t17Hit.fid === t17Findings[0].id && t17Hit.action === 'accept' && t17Hit.text === '接受修改' &&
     t17Hit.disabled === false && t17Hit.height >= 40 && parseFloat(t17Hit.minHeight) >= 40 && t17Hit.inView && t17Hit.hitSelf === true && t17Hit.hitTag === 'BUTTON' &&
-    t17Hit.fromGate > 0 && t17Hit.fromGate <= 1240 &&
+    t17Hit.fromGate > 0 && t17Hit.fromGate <= 1200 &&
     t17AfterAccept.findingStatus === 'resolved' && t17AfterAccept.decisionStatus === 'resolved' &&
     t17AfterAccept.badge === '2' && t17AfterAccept.chip === '等你拍板 · 2 项' &&
     t17AfterAccept.summaryTitle === '阻断摘要 · 2 条待处理' && t17AfterAccept.summaryItems === 2 && t17AfterAccept.openBlockers === 2 &&
@@ -4450,7 +4452,7 @@ try {
       c.summaryDisplay === 'flex' && c.summaryHeight >= 32 && c.summaryHeight <= 60 && c.bodyHeight === 0 &&
       c.articleHeight >= c.summaryHeight - 1 && c.articleHeight <= c.summaryHeight + 6 &&
       c.visibleText.includes('证据卡') && c.visibleText.includes('复算值') && !/clm-\\d+|fnd-\\d+|P0-5|技术详情/.test(c.visibleText)) &&
-    s.fid === t17Findings[0].id && s.firstActionText === '接受修改' && s.firstActionDist > 0 && s.firstActionDist <= 1240 &&
+    s.fid === t17Findings[0].id && s.firstActionText === '接受修改' && s.firstActionDist > 0 && s.firstActionDist <= 1200 &&
     s.firstActionH >= 28 && s.firstFindingBodyH > 100 && s.openBlockers === 3 && s.chip === '等你拍板 · 3 项';
   const resizeOpenWide = (s) => resizeNoOverflow(s) && s.claims.length === t17ClaimIds.length &&
     s.claims.every((c, i) => c.id === t17ClaimIds[i] && c.open === true && c.summaryDisplay === 'none' &&
@@ -4537,7 +4539,7 @@ try {
   check('T17.m05-close-claim-restores-320-summary-and-distance', t17M05Close.open === false && t17M05Close.summaryDisplay === 'flex' && t17M05Close.headDisplay !== 'none' && t17M05Close.textDisplay !== 'none' && t17M05Close.collapseDisplay === 'none' &&
     t17M05Close.summaryVisibleText.includes('证据卡 2') && t17M05Close.summaryVisibleText.includes('复算值 0') && t17M05Close.summaryVisibleText.includes(truthClaimMap[t17ClaimIds[0]].text.slice(0, 6)) &&
     t17M05Close.bodyVisible === false && t17M05Close.bodyHeight === 0 && t17M05Close.evOpen === true &&
-    t17M05Close.dist > 0 && t17M05Close.dist <= 1240 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
+    t17M05Close.dist > 0 && t17M05Close.dist <= 1200 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
 
   // ================= T-18A：闸门键盘/焦点收尾、可访问名称、移动抽屉 focus trap 独立复验 =================
   const T18_CAT_ZH = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
@@ -4731,7 +4733,7 @@ try {
     t18IgnoreOpen.confirmDisabled === true && t18IgnoreOpen.confirmText === '确认覆盖' && t18IgnoreOpen.confirmAttr === 'ignore' &&
     t18IgnoreOpen.formInDecision && t18IgnoreOpen.taVisible && t18IgnoreOpen.formVisible &&
     t18IgnoreOpen.decisionStatus === 'open' && t18IgnoreOpen.statusOpen === 'open' && t18IgnoreOpen.recordCount === 0 &&
-    t18IgnoreOpen.buttons.length === 2 && t18IgnoreOpen.buttons.every((b) => Math.abs(b.height - 28) <= 0.6 && b.minHeight === '28px') &&
+    t18IgnoreOpen.buttons.length === 2 && t18IgnoreOpen.buttons.every((b) => Math.abs(b.height - 32) <= 0.6 && b.minHeight === '32px') &&
     t18IgnoreSpaces.disabled && t18IgnoreTextEntered.enabled && t18IgnoreTextEntered.hintVisible &&
     t18IgnoreTextEntered.hint === '理由不能为空；人工覆盖，不算系统通过。' &&
     t18IgnoreTaAx && !t18IgnoreTaAx.ignored && t18IgnoreTaAx.role === 'textbox' &&

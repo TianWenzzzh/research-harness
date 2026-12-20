@@ -307,7 +307,7 @@ try {
   const realCsvSha = sha256(realCsv);
   const relBuf = readFileSync(args.html);
   const relSha = createHash('sha256').update(relBuf).digest('hex');
-  const releaseExpected = { bytes: 691985, sha256: 'de26d17fb49793638fad48635c8a2535196d067dca7e51965496c865a582ec65' };
+  const releaseExpected = { bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' };
   report.release = { bytes: relBuf.length, sha256: relSha, expectBytes: releaseExpected.bytes, expectSha: releaseExpected.sha256, ok: relBuf.length === releaseExpected.bytes && relSha === releaseExpected.sha256 };
   const fixedClock = () => '2026-12-18T00:00:00.000Z';
   const fixed1 = runBuiltInDemo({ root, clock: fixedClock });
