@@ -1,0 +1,168 @@
+// T-31 Harness 暗色主题离线单文件自检（真实 Chrome/CDP，只读 release/study-agent-harness.html）。
+// 检查：零外部请求/零页面错误、4 视口无横向溢出、文本对比度 ≥4.5:1、核心流程（欢迎→演示→三栏闸门→人工决定→导出弹窗）、
+// 工作台证据矩阵、1024 两栏+决定整行、320 首动作 ≤1,200、320 首屏双入口可见。非真人测试、非读屏器人工走查。
+// 用法：node tests/redteam/harness-ui-selftest.mjs [--report path]（支持 CHROME_BIN）
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '../..');
+const htmlPath = join(root, 'release/study-agent-harness.html');
+let reportPath = join(root, 'private/harness-ui/report.json');
+for (let i = 2; i < process.argv.length; i += 1) if (process.argv[i] === '--report') reportPath = resolve(process.argv[++i]);
+if (!existsSync(htmlPath)) { console.error('缺少 release/study-agent-harness.html'); process.exit(1); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function findBrowser() {
+  const cands = [process.env.CHROME_BIN, 'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
+  for (const p of cands) if (existsSync(p)) return p;
+  throw new Error('未找到 Chrome/Chromium（可用 CHROME_BIN 指定）');
+}
+
+class CDP {
+  constructor(url) { this.ws = new WebSocket(url); this.id = 1; this.pending = new Map(); this.handlers = new Map(); }
+  async open() { await new Promise((res, rej) => { this.ws.addEventListener('open', res); this.ws.addEventListener('error', () => rej(new Error('CDP 连接失败'))); }); this.ws.addEventListener('message', (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } if (m.id) { const p = this.pending.get(m.id); if (!p) return; this.pending.delete(m.id); clearTimeout(p.t); if (m.error) p.reject(new Error(`${p.method}: ${m.error.message}`)); else p.resolve(m.result); return; } for (const fn of (this.handlers.get(m.method) || [])) { try { fn(m.params); } catch { /* ignore */ } } }); }
+  send(method, params = {}, sessionId) { const id = this.id++; const msg = { id, method, params }; if (sessionId) msg.sessionId = sessionId; return new Promise((resolve, reject) => { const t = setTimeout(() => { this.pending.delete(id); reject(new Error(method + ' 超时')); }, 30000); this.pending.set(id, { resolve, reject, t }); this.ws.send(JSON.stringify(msg)); }); }
+  on(method, fn) { const a = this.handlers.get(method) || []; a.push(fn); this.handlers.set(method, a); }
+  close() { try { this.ws.close(); } catch { /* ignore */ } }
+}
+
+const CONTRAST_FN = `function contrastScanFn() {
+  function parse(s) { const m = String(s || '').match(/rgba?\\(([^)]+)\\)/); if (!m) return null; const p = m[1].split(/[,\\s/]+/).filter(Boolean).map(Number); if (p.length < 3 || p.some((n) => !isFinite(n))) return null; return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+  function over(f, b) { const a = f.a + b.a * (1 - f.a); if (a <= 0) return { r: 0, g: 0, b: 0, a: 0 }; return { r: (f.r * f.a + b.r * b.a * (1 - f.a)) / a, g: (f.g * f.a + b.g * b.a * (1 - f.a)) / a, b: (f.b * f.a + b.b * b.a * (1 - f.a)) / a, a }; }
+  function lum(c) { const f = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+  function ratio(a, b) { const la = lum(a), lb = lum(b); return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05); }
+  function visible(el) { if (!el || el.nodeType !== 1) return false; if (el.closest('[hidden]') || el.closest('.sr-only')) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false; const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false; return true; }
+  function effBg(el) { const layers = []; let n = el; while (n && n.nodeType === 1) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a > 0) layers.push(c); if (c && c.a >= 1) break; n = n.parentElement; } let bg = parse(getComputedStyle(document.body).backgroundColor) || { r: 9, g: 13, b: 19, a: 1 }; for (let i = layers.length - 1; i >= 0; i -= 1) bg = over(layers[i], bg); return bg; }
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let nodes = 0, min = Infinity, minText = ''; const bad = []; let cur;
+  while ((cur = walker.nextNode())) { const t = String(cur.nodeValue || '').replace(/\\s+/g, ' ').trim(); if (!t) continue; const el = cur.parentElement; if (!el || ['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) continue; if (!visible(el)) continue; const st = getComputedStyle(el); const fg = parse(st.color); if (!fg) continue; const bg = effBg(el); const r = ratio(over(fg, bg), bg); nodes += 1; if (r < min) { min = r; minText = t.slice(0, 50); } const size = parseFloat(st.fontSize) || 13, weight = parseInt(st.fontWeight, 10) || 400; const large = size >= 24 || (size >= 18.66 && weight >= 700); const th = large ? 3 : 4.5; if (r + 1e-6 < th) bad.push({ text: t.slice(0, 60), ratio: +r.toFixed(2), threshold: th, color: st.color, size, weight }); }
+  return { nodes, minRatio: +(Number.isFinite(min) ? min : 0).toFixed(2), minText, violations: bad.slice(0, 8), violationCount: bad.length };
+}`;
+
+const checks = [];
+const details = {};
+function check(id, ok, detail) { checks.push({ id, ok: Boolean(ok), detail: detail === undefined ? null : detail }); }
+
+async function runViewport(cdp, base, viewport, opts = {}) {
+  const { id, w, h } = viewport;
+  const errors = []; const external = []; const requests = [];
+  const onConsole = (p) => { if (p.type === 'error') errors.push('console:' + String(p.args?.map((a) => a.value ?? a.description ?? '').join(' ') || '').slice(0, 200)); };
+  const onException = (p) => errors.push('exception:' + String(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').slice(0, 200));
+  const onReq = (p) => { const u = String(p.request?.url || ''); requests.push(u); if (!u.startsWith('file:') && !u.startsWith('data:')) external.push(u); };
+  cdp.on('Runtime.consoleAPICalled', onConsole); cdp.on('Runtime.exceptionThrown', onException); cdp.on('Network.requestWillBeSent', onReq);
+  await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+  await cdp.send('Page.navigate', { url: pathToFileURL(htmlPath).href });
+  for (let i = 0; i < 80; i += 1) {
+    const r = await cdp.send('Runtime.evaluate', { expression: "Boolean(document.readyState === 'complete' && document.getElementById('welcomeCard'))", returnByValue: true });
+    if (r.result?.value) break;
+    await sleep(80);
+  }
+  await sleep(350);
+  const evalVal = async (expression) => { const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text || 'evaluate failed'); return r.result?.value; };
+  const metrics = await evalVal(`(() => ({
+    title: document.title,
+    overflowDoc: document.documentElement.scrollWidth - innerWidth,
+    overflowBody: document.body.scrollWidth - innerWidth,
+    welcomeVisible: (() => { const el = document.getElementById('welcomeCard'); if (!el) return false; const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; })(),
+    entries: Array.from(document.querySelectorAll('.welcome-entry-btn')).map((el) => { const r = el.getBoundingClientRect(); const st = getComputedStyle(el); return { text: el.textContent.trim().slice(0, 40), visible: st.display !== 'none' && r.width > 0 && r.height > 0, bottom: Math.round(r.bottom), height: Math.round(r.height) }; }),
+    contrast: (${CONTRAST_FN})(),
+    oldName: document.documentElement.outerHTML.includes('研枢'),
+    externalRequests: 0
+  }))()`);
+  metrics.externalRequests = external.length; metrics.requestCount = requests.length;
+  if (opts.flow) {
+    await evalVal("document.getElementById('btnLoadDemo').click(); true");
+    let gate = false;
+    for (let i = 0; i < 200; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('等你拍板')"); if (ok) { gate = true; break; } await sleep(100); }
+    await sleep(350);
+    const gateInfo = await evalVal(`(() => {
+      const board = document.querySelector('.gate-board'); const cols = Array.from(document.querySelectorAll('.gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { cls: el.className, w: Math.round(r.width), top: Math.round(r.top) }; });
+      const boardSt = board ? getComputedStyle(board) : null;
+      const firstAction = document.querySelector('#gateCard [data-gate-action="accept"]');
+      const gateCard = document.getElementById('gateCard');
+      const d = firstAction && gateCard ? Math.round(firstAction.getBoundingClientRect().top - gateCard.getBoundingClientRect().top) : null;
+      const summaries = Array.from(document.querySelectorAll('.gate-claim-summary')).filter((el) => getComputedStyle(el).display !== 'none').length;
+      return { gateBoardVisible: !!board && getComputedStyle(board).display !== 'none', cols, gridCols: boardSt ? boardSt.gridTemplateColumns.split(' ').filter(Boolean).length : 0, firstActionDistance: d, visibleSummaries: summaries, contrast: (${CONTRAST_FN})() };
+    })()`);
+    metrics.gate = gateInfo;
+    // workbench evidence tab + export modal at 1440
+    if (opts.fullFlow) {
+      await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(300);
+      await evalVal("(document.querySelector('[data-wb-tab=\"evidence\"]')||{click(){}}).click(); true"); await sleep(350);
+      const wb = await evalVal(`(() => { const m = document.getElementById('evMatrix'); const wbPanel = document.getElementById('wbPanel'); return { hasMatrix: !!m, rows: m ? m.querySelectorAll('tbody tr').length : 0, cols: m ? m.querySelectorAll('thead th').length : 0, wbOpen: getComputedStyle(document.getElementById('workbench')).display !== 'none' }; })()`);
+      metrics.workbench = wb;
+      // accept all blockers
+      for (let guard = 0; guard < 8; guard += 1) {
+        const open = await evalVal("Array.from(document.querySelectorAll('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"]')).map((f) => f.getAttribute('data-finding'))");
+        if (!open.length) break;
+        const fid = open[0];
+        const hasBody = await evalVal(`Boolean(document.querySelector('.finding[data-finding="${fid}"] .finding-body'))`);
+        if (!hasBody) { await evalVal(`(document.querySelector('.finding[data-finding="${fid}"] .finding-head')||{click(){}}).click(); true`); await sleep(150); }
+        await evalVal(`(document.querySelector('[data-gate-action="accept"][data-finding="${fid}"]')||{click(){}}).click(); true`); await sleep(250);
+      }
+      let ready = false;
+      for (let i = 0; i < 120; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('可定稿')"); if (ok) { ready = true; break; } await sleep(100); }
+      await evalVal("(document.querySelector('[data-export=\"finalize\"]')||{click(){}}).click(); true"); await sleep(500);
+      const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length }; })()`);
+      exp.ready = ready; metrics.export = exp;
+    }
+  }
+  cdp.handlers.delete('Runtime.consoleAPICalled'); cdp.handlers.delete('Runtime.exceptionThrown'); cdp.handlers.delete('Network.requestWillBeSent');
+  return { id, metrics, errors, external, requests: requests.length };
+}
+
+async function main() {
+  const browser = findBrowser();
+  const profileDir = mkdtempSync(join(tmpdir(), 'harness-ui-'));
+  const proc = spawn(browser, ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--remote-debugging-port=0', '--no-first-run', '--disable-background-networking', '--disable-component-update', '--disable-sync', `--user-data-dir=${profileDir}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let cdp;
+  try {
+    const portFile = join(profileDir, 'DevToolsActivePort');
+    const t0 = Date.now();
+    while (!existsSync(portFile)) { if (Date.now() - t0 > 20000) throw new Error('Chrome 启动超时'); await sleep(50); }
+    const [port, wsPath] = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+    cdp = new CDP(`ws://127.0.0.1:${Number(port)}${wsPath}`);
+    await cdp.open();
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await cdp.send('Target.attachToTarget', { targetId, flatten: true });
+    const rawSend = cdp.send.bind(cdp);
+    cdp.send = (method, params = {}) => rawSend(method, params, sessionId);
+    await cdp.send('Page.enable'); await cdp.send('Runtime.enable'); await cdp.send('Network.enable');
+    const results = [];
+    results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
+    results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '320x720', w: 320, h: 720 }, { flow: true }));
+    details.results = results;
+    for (const r of results) {
+      check(`no-errors:${r.id}`, r.errors.length === 0, r.errors);
+      check(`no-external:${r.id}`, r.external.length === 0, r.external);
+      check(`no-overflow:${r.id}`, r.metrics.overflowDoc <= 0 && r.metrics.overflowBody <= 0, { doc: r.metrics.overflowDoc, body: r.metrics.overflowBody });
+      check(`contrast:${r.id}`, r.metrics.contrast.violationCount === 0, { minRatio: r.metrics.contrast.minRatio, minText: r.metrics.contrast.minText, violations: r.metrics.contrast.violations });
+      check(`welcome-visible:${r.id}`, r.metrics.welcomeVisible && r.metrics.entries.length === 2 && r.metrics.entries.every((e) => e.visible), r.metrics.entries);
+      check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
+    }
+    const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
+    check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
+    const c1024 = v1024.gate?.cols || [];
+    check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
+    check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });
+    check('320-first-action-1200', v320.gate?.firstActionDistance != null && v320.gate.firstActionDistance <= 1200, v320.gate && { firstActionDistance: v320.gate.firstActionDistance });
+    check('320-first-screen-entries', v320.entries.every((e) => e.bottom <= 720), v320.entries);
+  } catch (err) {
+    check('run', false, String(err?.stack || err));
+  } finally {
+    try { cdp?.close(); } catch { /* ignore */ }
+    try { proc.kill(); } catch { /* ignore */ }
+  }
+  const failed = checks.filter((c) => !c.ok);
+  const report = { ok: failed.length === 0, total: checks.length, passed: checks.length - failed.length, failed: failed.length, failedChecks: failed, checks, details };
+  mkdirSync(dirname(reportPath), { recursive: true });
+  writeFileSync(reportPath, JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ ok: report.ok, total: report.total, passed: report.passed, failed: report.failed, failedChecks: failed.map((c) => ({ id: c.id, detail: c.detail })) }, null, 2));
+  process.exit(report.ok ? 0 : 1);
+}
+main();

@@ -89,12 +89,13 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   const appSource = fs.readFileSync(path.join(root, 'web/app.js'), 'utf8');
   assert.equal(/\.innerHTML\s*=/.test(appSource), false, '不可信内容不得用 innerHTML 拼接');
 
-  // 沿用 tokens 1.7.0 颜色（不换皮）
+  // 沿用 Harness 暗色主题色板（与 src/ui/harness.css 一致）
   const css = fs.readFileSync(path.join(root, 'web/styles.css'), 'utf8');
-  for (const token of ['#f4f5f7', '#ffffff', '#101828', '#475467', '#1d4ed8', '#067647', '#b54708', '#b42318', '#e9edf3', '#586172']) {
-    assert.ok(css.includes(token), `styles.css 应使用 tokens 1.7.0 颜色 ${token}`);
+  for (const token of ['#090D13', '#111722', '#0D131C', '#E9EFF8', '#B3BFD1', '#8A98AD', '#7CB3FF', '#3B82F6', '#5EEAD4', '#F6C177', '#FF8A8A', '#95A2B6']) {
+    assert.ok(css.includes(token), `styles.css 应使用 Harness 暗色主题色 ${token}`);
   }
-  assert.equal(css.includes('#0f766e'), false, '不得保留旧云端口径主色，应沿用 tokens 1.7.0');
+  assert.equal(css.includes('#0f766e'), false, '不得保留旧云端口径主色');
+  assert.equal(css.includes('#f4f5f7'), false, '不得保留旧浅色主题背景');
 
   // 仓库内 release/study-agent-cloud.html 必须与当前源构建结果一致
   const releaseCloudPath = path.join(root, 'release/study-agent-cloud.html');
