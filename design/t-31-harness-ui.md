@@ -26,12 +26,13 @@
 - 云端前端：`web/styles.css` 重写为暗色 Harness 主题，`web/template.html` 仅改 color-scheme/theme-color；`release/study-agent-cloud.html` 重建。
 - G3 落地页：`site/index.html` 暗色重设计（纯 HTML/CSS、零 JS、零外链、严格 CSP），主 CTA `/harness`，保留 `/study-agent.html` 经典入口与 `/cloud`。
 - 校验：`tests/redteam/harness-ui-selftest.mjs`（29/29）、`tests/unit/build-harness.test.js`、`tests/unit/t29b-web-build.test.js`、`g3_material_check.mjs --strict`（25/25）、`t30b-site-chrome.mjs`（exit 0）、全量 Node 292/292。
+- Wave 2（2026-12-20）：工作台展开时闸门容器查询自动两栏+决定整行；320 composer 重排/欢迎区行高；1440 编辑级字阶；`⌘K` 命令面板（`src/ui/harness.js`，11 条命令/键盘导航/焦点陷阱）；G3 落地页双 CTA 与标题断行修复；harness-ui-selftest 30/30。
 - 兼容：legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 逐字节不变，既有 386 项红队/73 项 smoke 回归继续针对 legacy 运行。
 
 ## 4. 线上部署（2026-12-20）
 
-- 落地页：`https://study.47.114.38.125.sslip.io/` → 36,511 B / `9e8145c0…e9d2`。
-- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`）→ 735,705 B / `b7995161…6ffa`。
+- 落地页：`https://study.47.114.38.125.sslip.io/` → 36,360 B / `1a5f337d…3db7`。
+- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`）→ 752,107 B / `c0258be8…21b5`。
 - 经典离线版：`https://study.47.114.38.125.sslip.io/study-agent.html` → 699,675 B / `39c4d3fc…13ba`。
 - 云端增强：`https://study.47.114.38.125.sslip.io/cloud` → 162,885 B / `0c81a91e…c894`；`llmConfigured=true`（DeepSeek `deepseek-flash`）。
 - Caddy 备份：`/opt/caddy/Caddyfile.bak-before-t31-*`；`/opt/caddy/config/study-agent/.backup/`。

@@ -151,9 +151,10 @@ function main() {
   const { bundle, moduleIds, inputs } = buildBundle();
 
   const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
+  const harnessJs = normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8')).replace(/<\/script/gi, '<\\/script');
   let html = template
     .replace('/*__STYLES__*/', () => css)
-    .replace('<!--__APP_SCRIPT__-->', () => `<script>\n${scriptSafe}\n</script>`);
+    .replace('<!--__APP_SCRIPT__-->', () => `<script>\n${scriptSafe}\n</script>\n<script>\n${harnessJs}\n</script>`);
   if (html.includes('<!--__APP_SCRIPT__-->') || html.includes('/*__STYLES__*/')) {
     throw new Error('模板占位符替换失败');
   }
