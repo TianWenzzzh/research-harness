@@ -105,6 +105,10 @@
   .btn.danger:hover:not(:disabled){background:var(--danger-hover);border-color:var(--danger-hover)}
   .btn.ghost{border-color:transparent;background:transparent;color:var(--text-2)}
   .btn.ghost:hover:not(:disabled){background:var(--surface-3);color:var(--text)}
+  .btn:active:not(:disabled){background:#e7ebf1;border-color:var(--border-strong);box-shadow:inset 0 1px 2px rgba(16,24,40,.12);transform:translateY(1px)}
+  .btn.primary:active:not(:disabled){background:#17347d;border-color:#17347d;box-shadow:inset 0 2px 4px rgba(16,24,40,.28);transform:translateY(1px)}
+  .btn.danger:active:not(:disabled){background:#7a1a14;border-color:#7a1a14;box-shadow:inset 0 2px 4px rgba(16,24,40,.28);transform:translateY(1px)}
+  .btn.ghost:active:not(:disabled){background:#e7ebf1;color:var(--text);box-shadow:inset 0 1px 2px rgba(16,24,40,.12);transform:translateY(1px)}
   .btn.sm{padding:4px 8px;font-size:12px;min-height:28px}
   .btn.block{width:100%}
   .btn:disabled{color:var(--disabled-ink);background:var(--surface-3);border-color:var(--border)}
@@ -319,6 +323,7 @@
     min-width:0;white-space:normal;
   }
   .welcome-entry-btn:hover:not(:disabled){background:var(--primary-soft)}
+  .welcome-entry-btn:active:not(:disabled){background:var(--primary-soft);border-color:var(--primary-hover);box-shadow:inset 0 1px 2px rgba(16,24,40,.14);transform:translateY(1px)}
   .welcome-entry-btn .we-label{font-size:13px;font-weight:600;line-height:1.35;color:var(--primary)}
   .welcome-entry-btn .we-hint{font-size:12px;font-weight:400;line-height:1.45;color:var(--muted);overflow-wrap:anywhere}
   .welcome-mech-heading{font-size:12px;font-weight:600;color:var(--text-2);line-height:1.4;margin-bottom:8px}
@@ -361,8 +366,10 @@
     text-align:left;white-space:normal;
   }
   .route-btn:hover:not(:disabled){background:var(--primary-soft)}
+  .route-btn:active:not(:disabled){background:#dbeafe;border-color:var(--primary-hover);box-shadow:inset 0 1px 2px rgba(16,24,40,.12);transform:translateY(1px)}
   .route-btn.btn{border-color:var(--border-strong);color:var(--text);min-height:36px}
   .route-btn.btn:hover:not(:disabled){background:var(--surface-3)}
+  .route-btn.btn:active:not(:disabled){background:#e7ebf1;border-color:var(--border-strong);color:var(--text);box-shadow:inset 0 1px 2px rgba(16,24,40,.12);transform:translateY(1px)}
   .route-card .tech-details{margin-top:8px}
 
   /* ---------- chat messages ---------- */
@@ -938,6 +945,11 @@
     .gate-claim-collapse{display:none}
     .gate-claim-details[open] > .gate-claim-summary .gate-ev-caret{transform:rotate(180deg)}
   }
+  /* T-27C：421–767 紧凑单列（640×900）收紧板/列头间距，使首动作 ≤1,400px；折叠摘要 36px / 列序 / DOM / aria 不变 */
+  @media (min-width:421px) and (max-width:767px){
+    .gate-board{gap:8px;margin-top:8px}
+    .gate-col-head{padding:8px 12px}
+  }
   @media (max-width:420px){
     .stream-inner{padding-top:4px}
     .gate-board{gap:4px;margin-top:4px}
@@ -1019,7 +1031,7 @@
     .welcome-mechs{gap:0}
     .welcome-mech{font-size:12px;line-height:1.1;padding:0;gap:4px}
     .welcome-mech .mech-idx{width:18px;height:18px}
-    .welcome-boundary{font-size:12px;line-height:1.1;margin-top:0;padding-top:4px}
+    .welcome-boundary{font-size:12px;line-height:1.1;margin-top:0;padding-top:0;padding-bottom:4px}
     .route-actions{flex-direction:column;align-items:stretch}
     .route-btn{width:100%;min-height:40px}
     .route-btn.btn{min-height:40px}
@@ -1062,12 +1074,9 @@
     .preview-toggle-row{margin-bottom:8px}
     .toast{top:84px}
   }
-  /* T-26D P2-2：短视口（如 320×640）边界句内部 scrollHeight 溢出修复；保持 1.1 行高 / 盒高 / 首屏余量不变，仅将 4px 上内边距移至下内边距 */
-  @media (max-width:420px) and (max-height:680px){
-    .welcome-boundary{padding-top:0;padding-bottom:4px}
-  }
   @media (prefers-reduced-motion:reduce){
     *,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important}
+    .btn:active,.btn.primary:active,.btn.danger:active,.btn.ghost:active,.welcome-entry-btn:active,.route-btn:active,.route-btn.btn:active{transform:none !important}
   }
 
 </style>

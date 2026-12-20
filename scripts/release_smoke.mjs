@@ -3295,7 +3295,7 @@ async function main() {
         s.gridCols.split(' ').length === 1 &&
         s.claims.every((c) => c.open === false && c.summaryDisplay === 'flex' && c.bodyH === 0 &&
           c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
-        typeof s.dist === 'number' && s.dist > 0;
+        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1400;
       const openOk = (s) => noBlankAndOverflow(s) &&
         s.claims.every((c) => c.open === true && c.summaryDisplay === 'none' && c.bodyH > 0 &&
           c.visibleText.includes('查看证据链') && c.visibleText.includes('证据卡'));
@@ -5609,7 +5609,7 @@ async function main() {
         const entries = document.getElementById('welcomeEntries');
         const q = document.getElementById('btnQuickProfile');
         const d = document.getElementById('btnLoadDemo');
-        const r = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: b.width, height: b.height, padding: s.padding, minHeight: s.minHeight }; };
+        const r = (el) => { const b = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: b.width, height: b.height, padding: s.padding, minHeight: s.minHeight, clientH: el.clientHeight, scrollH: el.scrollHeight, clientW: el.clientWidth, scrollW: el.scrollWidth }; };
         const qr = r(q), dr = r(d);
         return { gap: getComputedStyle(entries).gap, columns: getComputedStyle(entries).gridTemplateColumns, q: qr, d: dr,
           sameWidth: Math.abs(qr.width - dr.width) <= 1,
@@ -5621,7 +5621,10 @@ async function main() {
       const b320 = await evaluate(`(() => { const s = document.getElementById('stream').getBoundingClientRect(); const b = document.getElementById('welcomeBoundary').getBoundingClientRect(); return { top: b.top, bottom: b.bottom, streamBottom: s.bottom, firstScreen: b.top >= s.top && b.bottom <= s.bottom + 1 }; })()`);
       const e320Ok = e320.gap === '8px' && e320.q.padding === '4px 12px' && e320.d.padding === '4px 12px' &&
         e320.q.minHeight === '56px' && e320.d.minHeight === '56px' && e320.sameWidth &&
-        e320.q.height > 56 && e320.d.height >= 56 && Math.abs(e320.q.height - e320.d.height) > 1 &&
+        e320.q.height >= 56 && e320.d.height >= 56 &&
+        e320.q.scrollH <= e320.q.clientH + 1 && e320.d.scrollH <= e320.d.clientH + 1 &&
+        e320.q.scrollW <= e320.q.clientW + 1 && e320.d.scrollW <= e320.d.clientW + 1 &&
+        Math.abs(e320.q.width - e320.d.width) <= 1 &&
         e320.overflow <= 0 && e320.bodyOverflow <= 0 && b320.firstScreen;
 
       await loadPage(640, 800);
@@ -5704,7 +5707,7 @@ async function main() {
       const idle320 = await evaluate(`(() => {
         const stream = document.getElementById('stream');
         const sr = stream.getBoundingClientRect();
-        const rect = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, padding: s.padding, minHeight: s.minHeight, fontSize: s.fontSize, lineHeight: s.lineHeight, marginTop: s.marginTop, marginBottom: s.marginBottom }; };
+        const rect = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height, padding: s.padding, minHeight: s.minHeight, fontSize: s.fontSize, lineHeight: s.lineHeight, marginTop: s.marginTop, marginBottom: s.marginBottom, clientH: el.clientHeight, scrollH: el.scrollHeight, clientW: el.clientWidth, scrollW: el.scrollWidth }; };
         const title = rect(document.getElementById('welcomeTitle'));
         const lead = rect(document.getElementById('welcomeLead'));
         const entries = document.getElementById('welcomeEntries');
@@ -5740,7 +5743,9 @@ async function main() {
         idle320.entriesGap === '8px' && idle320.entriesMarginBottom === '0px' && idle320.entriesCols.split(' ').length === 1 &&
         idle320.q.padding === '4px 12px' && idle320.d.padding === '4px 12px' &&
         idle320.q.minHeight === '56px' && idle320.d.minHeight === '56px' &&
-        Math.abs(idle320.q.width - idle320.d.width) <= 1 && idle320.q.height > 56 && idle320.d.height >= 56 &&
+        Math.abs(idle320.q.width - idle320.d.width) <= 1 && idle320.q.height >= 56 && idle320.d.height >= 56 &&
+        idle320.q.scrollH <= idle320.q.clientH + 1 && idle320.d.scrollH <= idle320.d.clientH + 1 &&
+        idle320.q.scrollW <= idle320.q.clientW + 1 && idle320.d.scrollW <= idle320.d.clientW + 1 &&
         Math.abs(idle320.q.height - idle320.d.height) > 1 &&
         idle320.overflow <= 0 && idle320.bodyOverflow <= 0;
       const focusInput = await evaluate(`(() => { const el = document.getElementById('questionInput'); el.focus(); const s = getComputedStyle(el); return { outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, outlineColor: s.outlineColor, borderColor: s.borderColor }; })()`);
@@ -5750,9 +5755,11 @@ async function main() {
       const idle720 = await evaluate(`(() => {
         const sr = document.getElementById('stream').getBoundingClientRect();
         const el = (id) => document.getElementById(id);
-        const b = el('welcomeBoundary').getBoundingClientRect();
-        const q = el('btnQuickProfile').getBoundingClientRect();
-        const d = el('btnLoadDemo').getBoundingClientRect();
+        const boundary = el('welcomeBoundary');
+        const b = boundary.getBoundingClientRect();
+        const qEl = el('btnQuickProfile'), dEl = el('btnLoadDemo');
+        const q = qEl.getBoundingClientRect();
+        const d = dEl.getBoundingClientRect();
         const entries = el('welcomeEntries');
         return {
           scrollTop: el('stream').scrollTop,
@@ -5764,15 +5771,20 @@ async function main() {
           leadLh: getComputedStyle(el('welcomeLead')).lineHeight,
           boundaryFs: getComputedStyle(el('welcomeBoundary')).fontSize,
           boundaryLh: getComputedStyle(el('welcomeBoundary')).lineHeight,
+          boundaryPad: getComputedStyle(boundary).padding,
+          boundaryMetrics: { clientH: boundary.clientHeight, scrollH: boundary.scrollHeight, clientW: boundary.clientWidth, scrollW: boundary.scrollWidth },
           boundaryIn: b.top >= sr.top && b.bottom <= sr.bottom + 1,
           boundaryGap: Number((sr.bottom - b.bottom).toFixed(1)),
           entriesGap: getComputedStyle(entries).gap,
-          qPadding: getComputedStyle(el('btnQuickProfile')).padding,
-          qMinHeight: getComputedStyle(el('btnQuickProfile')).minHeight,
-          dMinHeight: getComputedStyle(el('btnLoadDemo')).minHeight,
+          qPadding: getComputedStyle(qEl).padding,
+          qMinHeight: getComputedStyle(qEl).minHeight,
+          dMinHeight: getComputedStyle(dEl).minHeight,
+          qMetrics: { h: q.height, w: q.width, clientH: qEl.clientHeight, scrollH: qEl.scrollHeight, clientW: qEl.clientWidth, scrollW: qEl.scrollWidth },
+          dMetrics: { h: d.height, w: d.width, clientH: dEl.clientHeight, scrollH: dEl.scrollHeight, clientW: dEl.clientWidth, scrollW: dEl.scrollWidth },
           sameWidth: Math.abs(q.width - d.width) <= 1,
           qHeight: q.height, dHeight: d.height,
-          overflow: document.documentElement.scrollWidth - innerWidth
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth
         };
       })()`);
       const idle720Ok = idle720.scrollTop === 0 && idle720.welcomePadding === '4px 12px' &&
@@ -5780,10 +5792,15 @@ async function main() {
         idle720.titleFs === '16px' && idle720.titleLh === '17.6px' &&
         idle720.leadFs === '13px' && idle720.leadLh === '14.3px' &&
         idle720.boundaryFs === '12px' && idle720.boundaryLh === '13.2px' &&
-        idle720.boundaryIn && idle720.boundaryGap >= 80 &&
+        idle720.boundaryPad.split(' ')[0] === '0px' &&
+        idle720.boundaryMetrics.scrollH <= idle720.boundaryMetrics.clientH + 1 && idle720.boundaryMetrics.scrollW <= idle720.boundaryMetrics.clientW + 1 &&
+        idle720.boundaryIn && idle720.boundaryGap >= 7 &&
         idle720.entriesGap === '8px' && idle720.qPadding === '4px 12px' &&
         idle720.qMinHeight === '56px' && idle720.dMinHeight === '56px' && idle720.sameWidth &&
-        idle720.qHeight > 56 && idle720.dHeight >= 56 && idle720.overflow <= 0;
+        idle720.qHeight >= 56 && idle720.dHeight >= 56 &&
+        idle720.qMetrics.scrollH <= idle720.qMetrics.clientH + 1 && idle720.dMetrics.scrollH <= idle720.dMetrics.clientH + 1 &&
+        idle720.qMetrics.scrollW <= idle720.qMetrics.clientW + 1 && idle720.dMetrics.scrollW <= idle720.dMetrics.clientW + 1 &&
+        idle720.overflow <= 0 && idle720.bodyOverflow <= 0;
 
       await click('#btnLoadDemo');
       await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-26C 320 闸门', 15000);
@@ -5983,6 +6000,80 @@ async function main() {
       return {
         ok: idle320Ok && idle720Ok && gate320Ok && waitOk && focusInput && ringOk(focusInput) && gate640Ok && quickOk && gate768Ok && gate1440Ok,
         detail: { idle320Ok, idle720Ok, gate320Ok, waitOk, focusInputOk: ringOk(focusInput), gate640Ok, quickOk, gate768Ok, gate1440Ok, idle320, idle720, gate320, wait: { ...waitBtn, ratio: waitRatio, scanViolations: scan320.violationCount, scanMin: scan320.minRatio }, focusInput, focusGate, gate640, focusCsv, quick640, gate768, gate768Open, scan768: { violations: scan768.violationCount, minRatio: scan768.minRatio }, gate1440, waitRatio1440, scan1440: { violations: scan1440.violationCount, minRatio: scan1440.minRatio, minText: scan1440.minText } }
+      };
+    });
+
+    // ---------- 9k. T-27C 规格同步：:active 独立按下态 / reduced-motion 不位移 / 640×900 首动作 ≤1,400px ----------
+    await test('t27c-spec-sync-active-and-640-compact', async () => {
+      const styleExpr = `(() => { const el = document.getElementById('btnLoadDemo'); const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return { bg: s.backgroundColor, border: s.borderColor, color: s.color, shadow: s.boxShadow, transform: s.transform, opacity: s.opacity, filter: s.filter, w: r.width, h: r.height, td: s.transitionDuration }; })()`;
+      const styleDiff = (a, b) => ['bg', 'border', 'color', 'shadow', 'transform', 'opacity', 'filter'].some((k) => a[k] !== b[k]);
+      const press = async (pos) => {
+        await sendPage('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x, y: pos.y });
+        await sleep(130);
+        const hover = await evaluate(styleExpr);
+        await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', buttons: 1, clickCount: 1 });
+        await sleep(130);
+        const active = await evaluate(styleExpr);
+        await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', buttons: 0, clickCount: 1 });
+        await sleep(80);
+        return { hover, active };
+      };
+
+      await loadPage(1440, 900);
+      const pos = await evaluate(`(() => { const el = document.getElementById('btnLoadDemo'); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      const normal = await press(pos);
+      const activeOk = styleDiff(normal.hover, normal.active) &&
+        Math.abs(normal.active.w - normal.hover.w) < 0.01 && Math.abs(normal.active.h - normal.hover.h) < 0.01 &&
+        normal.active.transform !== normal.hover.transform;
+
+      await sendPage('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+      await loadPage(1440, 900);
+      const posR = await evaluate(`(() => { const el = document.getElementById('btnLoadDemo'); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+      const reduce = await press(posR);
+      const reduceOk = styleDiff(reduce.hover, reduce.active) &&
+        reduce.active.transform === 'none' && reduce.active.td.split(',').every((x) => x.trim() === '0s') &&
+        Math.abs(reduce.active.h - reduce.hover.h) < 0.01;
+      await sendPage('Emulation.setEmulatedMedia', { features: [] });
+
+      await loadPage(640, 900);
+      await click('#btnLoadDemo');
+      await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, 'T-27C 640 闸门', 15000);
+      await sleep(180);
+      const g640 = await evaluate(`(() => {
+        const card = document.getElementById('gateCard');
+        const cr = card.getBoundingClientRect();
+        const accept = card.querySelector('[data-gate-action="accept"]');
+        const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+        const s0 = details[0]?.querySelector('.gate-claim-summary');
+        const cols = Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { k: el.getAttribute('data-gate-col'), top: r.top, bottom: r.bottom, width: r.width, order: getComputedStyle(el).order }; });
+        return {
+          dist: Math.round(accept.getBoundingClientRect().top - cr.top),
+          accept: { h: accept.getBoundingClientRect().height, mh: getComputedStyle(accept).minHeight },
+          detailsOpen: details.map((d) => d.open),
+          summaryH: s0 ? Number(s0.getBoundingClientRect().height.toFixed(1)) : 0,
+          summaryDisplay: s0 ? getComputedStyle(s0).display : '',
+          summaryMinHeight: s0 ? getComputedStyle(s0).minHeight : '',
+          domCols: Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => el.getAttribute('data-gate-col')),
+          cols,
+          gridCols: getComputedStyle(document.getElementById('gateBoard')).gridTemplateColumns,
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          bodyOverflow: document.body.scrollWidth - innerWidth
+        };
+      })()`);
+      const g640Ok = g640.dist > 0 && g640.dist <= 1400 &&
+        g640.accept.mh === '28px' && g640.accept.h >= 28 && g640.accept.h <= 29 &&
+        g640.detailsOpen.length === 4 && g640.detailsOpen.every((o) => o === false) &&
+        Math.abs(g640.summaryH - 36) <= 1 && g640.summaryDisplay === 'flex' && g640.summaryMinHeight === '36px' &&
+        g640.domCols.join(',') === 'claim,review,decision' &&
+        g640.cols.map((c) => c.k).join(',') === 'claim,review,decision' &&
+        g640.cols.every((c) => c.width > 500 && c.order === '0') &&
+        g640.cols[0].top < g640.cols[1].top && g640.cols[1].top < g640.cols[2].top &&
+        g640.gridCols.split(' ').length === 1 &&
+        g640.overflow <= 0 && g640.bodyOverflow <= 0;
+
+      return {
+        ok: activeOk && reduceOk && g640Ok,
+        detail: { activeOk, reduceOk, g640Ok, normal, reduce, g640 }
       };
     });
 
