@@ -26,7 +26,7 @@
 
 它有两轨：
 
-- **离线演示（无需联网/Key）**：单文件网页，`796,373 B`，0 外部请求；内置演示走 7 阶段，证据卡与复算值来自真实公开的 UCI 学生数据与演示语料（演示语料明确标注，不冒充真实文献）。
+- **离线演示（无需联网/Key）**：单文件网页，`797,673 B`，0 外部请求；内置演示走 7 阶段，证据卡与复算值来自真实公开的 UCI 学生数据与演示语料（演示语料明确标注，不冒充真实文献）。
 - **云端增强（真实检索+模型建议）**：独立云端前端，需要联网与模型 Key；真实检索 OpenAlex / Crossref 元数据，模型只给建议并标注「模型建议，非证据」，不进入证据链。
 
 ### 2.2 两个体验链接（发布前由负责人确认可用）
@@ -56,7 +56,7 @@
 - **真实外网检索（无 LLM Key）**：问题 `How does sleep duration relate to academic performance in university students?` → 模式 `cloud_retrieval`；**6 张证据卡**（OpenAlex / Crossref，真实 DOI / 摘要 / URL）；3 条 blocker 经 `accept_fix` 人工决定后 `done/FINALIZE`；导出 `research-dossier.md` 47,105 字符（含云端章节）、`run-bundle.json`、`cloud-supplement.json`（6 sources / 4 gaps）。
 - **真实 LLM（DeepSeek `deepseek-flash`，无 fixture）**：首次调用 `13,055ms`；prompt `1,486` tokens + completion `1,497` tokens；模型建议 `suggestedClaims=6`、`reviewNotes=6`、`rejected=0`、`citations.unknown=0`；3 条 blocker 经 `accept_fix` 后 `done/FINALIZE`；导出 `research-dossier.md` **47,344 字符**（含「模型建议（非证据）」标记）、`run-bundle.json`、`cloud-supplement.json`；同问题二次运行命中 LLM 缓存（0ms）。
 - **前端实测**：320 首动作 `1,170px`；1024 两栏 + 决定区整行（698 / 343 / 343，首动作 229.56px）。
-- **构建体积**：离线 `release/study-agent-harness.html` **796,373 B**（0 外部请求，SHA-256 `f1cf1bb2…ab14`）；云端 `release/study-agent-cloud.html` **169,571 B**（SHA-256 `8f3eb01c…d2f3`）；仓库另保留兼容附件 `release/study-agent.html` **699,675 B**（`39c4d3fc…13ba`，仅回归/兼容用，不对外提供主入口）。
+- **构建体积**：离线 `release/study-agent-harness.html` **797,673 B**（0 外部请求，SHA-256 `4f46f01c…77d9`）；云端 `release/study-agent-cloud.html` **169,571 B**（SHA-256 `8f3eb01c…d2f3`）；仓库另保留兼容附件 `release/study-agent.html` **699,675 B**（`39c4d3fc…13ba`，仅回归/兼容用，不对外提供主入口）。
 
 ### 2.6 边界与验证分级（如实写）
 
@@ -108,7 +108,7 @@
 - [ ] 两个体验链接与仓库链接可打开；临时域名/HTTPS 状态已确认；离线演示断网可运行。
 - [ ] 视频已录制/上传并替换占位；视频内容与 `g3-demo-script.md` 一致，无 Key/Cookie/Session/真实姓名/本机路径（含 `d:/`）。
 - [ ] 完整 Session ID ≥3 已由负责人填写并核对；未写入公开仓库。
-- [ ] 真实数据与来源/日期一致（6 张证据卡、13,055ms、1,486+1,497 tokens、6+6、0/0、47,344 字符、1,170px、1024 两栏+决定整行、796,373 B、169,571 B）；未写成准确率承诺。
+- [ ] 真实数据与来源/日期一致（6 张证据卡、13,055ms、1,486+1,497 tokens、6+6、0/0、47,344 字符、1,170px、1024 两栏+决定整行、797,673 B、169,571 B）；未写成准确率承诺。
 - [ ] 边界/验证分级已保留（L0–L2、真实实测、未做 L3/L4、真实反馈 1 位、结构化 0/0、G1 未签核、未做真人/读屏器人工走查）。
 - [ ] 无夸大/禁用表述；无截图/示意图替代真实运行；隐私说明保留。
 - [ ] 发帖/提交仅由负责人本人操作；发布后保存离线备份与链接快照。

@@ -1169,3 +1169,23 @@ body::before{
   .control-left{grid-column:2;grid-row:1;display:flex;flex-wrap:nowrap;gap:6px;width:auto}
   .control-left .btn{width:auto;min-height:32px}
 }
+
+/* ==========================================================================
+   T-74 wave-30 · 矮视口（≤600px 高，≥421px 宽）新建 / 快速画像弹窗底部操作条吸底
+   844×390：弹窗 max-height = calc(100vh − 72px) = 318px，而「快速画像」表单内容
+   364px —— 底部「生成基础画像（本地） / 取消」整行落在折叠线以下（foot.top 382
+   > modal.bottom 382），首屏看不到主操作、也没有滚动提示；667×375 同样（382 > 367）。
+   #newModal 的结构是「整块 .modal 滚动」，因此让 .modal-foot 在矮视口 sticky 吸底：
+   bottom:-16px 配合 26px 底内边距（被裁掉 16px 后仍留 10px 视觉留白），负外边距
+   与弹窗 16px 内边距对齐；背景取弹窗渐变底部，保持圆角。仅 ≥421 宽生效
+   （≤420 时 footer 为两行全宽按钮，不占矮屏空间）。
+   ========================================================================== */
+@media (max-height:600px) and (min-width:421px){
+  #newModal .modal-foot{
+    position:sticky;bottom:-16px;z-index:3;
+    background:linear-gradient(180deg,rgba(16,23,34,.98),#0D131C);
+    padding:10px 16px 26px;margin:10px -16px -16px;
+    border-top:1px solid rgba(255,255,255,.08);
+    border-radius:0 0 16px 16px;
+  }
+}
