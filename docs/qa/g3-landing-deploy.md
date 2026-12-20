@@ -1,0 +1,180 @@
+# G3 落地页部署与验收说明（T-30B）
+
+> 状态：G3 落地页静态实现与部署说明；**本任务不执行任何服务器部署、不改 Caddy 配置、不写密钥、不发帖**。以下命令由负责人在其云主机上按需执行；当前页面是**无图片、无外链资源**版本，演示视频与公开 Session ID 明确标注「待负责人」。
+> 口径：G1 Gate 未签核；1 位用户自由反馈（非结构化、未计时）；结构化 5 秒 / 60 秒 / T0–T1 = 0/0；验证级别 L0–L2（同环境回放），未做 L3/L4；真实三问端到端、2C4G 并发/性能压测未跑，不写成通过。
+
+## 1. 部署包文件清单
+
+| 路径 | 作用 | 部署要求 |
+|---|---|---|
+| `site/index.html` | G3 落地页（纯 HTML/CSS，零脚本、零外链字体/图片/统计、CSP 禁连接；首屏 `/study-agent.html`、`/cloud`、GitHub；3 亮点、真实数据、边界/验证、隐私、视频/材料、页脚） | 部署到服务器 `/config/study-agent/index.html`，只读静态文件，权限 `644` |
+| `scripts/g3_material_check.mjs` | 静态材料校验：链接/路径、无外链资源、无密钥、无旧名、无夸大词、占位符限制、真实数据与 QA 记录/ release 指纹一致 | 在仓库目录执行：`node scripts/g3_material_check.mjs`；失败退出 1 |
+| `docs/qa/g3-landing-deploy.md` | 本部署/验收/备份/回滚说明 | 仅文档，不参与静态站点路由 |
+| `release/study-agent.html`（只读） | `/study-agent.html` 目标；699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba` | **不得被本任务改写**；部署验收时核对字节与 SHA-256 不变 |
+| `release/study-agent-cloud.html`（只读） | `/cloud` 目标；152,313 B / `df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9` | **不得被本任务改写**；由现有云端服务/Caddy 路由提供，不在本任务改 |
+| `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md`（只读） | 真实数据来源：真实单问云端记录与环境指标、离线响应式实测 | 仅作为页面数字口径依据；页面已写明来源路径 |
+
+不包含、也不应随本页部署：`server/`、`design/`、云端/离线构建源码、任何 Key、`/etc/study-agent/cloud.env`、Caddy 配置、截图或视频文件。
+页面明确不使用 `d:/` 截图路径、不嵌入 `<img>`/`<video>`/`<iframe>` 或 CSS `url()`/`@import`；视频区域为文字占位并标注「待负责人」。
+
+## 2. 目标路径与 Caddy 路由建议（由负责人执行）
+
+目标文件：`/config/study-agent/index.html`。按 `design/g3-landing-spec.md` §8/§9，落地页部署在 `/`；既有 `/study-agent.html`（离线单文件）、`/cloud`（云端前端）、`/api/*`（API/SSE）保持原行为。负责人需先备份现网 Caddyfile，确认 `/` 从离线主站切换为 G3 落地页后 `/study-agent.html` 仍可直达离线单文件：
+
+```caddyfile
+# 示例片段：domain / TLS / header 沿用现有站点；按 T-30A 规格把 / 指向 G3 落地页
+example.invalid {
+    # 1) G3 落地页：/ → /config/study-agent/index.html
+    handle / {
+        root * /config/study-agent
+        rewrite * /index.html
+        file_server
+    }
+
+    # 2) 既有路由保持：
+    #    /study-agent.html → 离线单文件（release/study-agent.html，699,675 B）
+    #    /cloud            → 云端前端（release/study-agent-cloud.html，152,313 B）
+    #    /api/*            → 云端 API/SSE；未知路径仍 404
+    #    不要在本任务中改写这些既有 handle。
+
+    header {
+        X-Content-Type-Options nosniff
+        Referrer-Policy no-referrer
+        X-Frame-Options DENY
+        -Server
+    }
+
+    # 其余既有 handle 块保持
+}
+```
+
+说明：
+
+- 规格取舍：T-30A 规格把落地页定在 `/`，因此部署后 `/` 由离线主站切换为 G3 落地页，离线工作台入口改为 `/study-agent.html`（与落地页主 CTA 一致）。上线前必须确认 `/study-agent.html` 仍返回原离线单文件且指纹不变。
+- 若负责人希望零改动现有 `/` 离线主站，可临时改用 `/g3/` 独立入口（`handle /g3/ { root * /config/study-agent; rewrite * /index.html; file_server }`）；这会偏离设计规格的根路径约定，需在发布记录中注明并由负责人确认。
+- 页面内的 `/study-agent.html`、`/cloud` 是绝对同源路径，放在 `/` 或 `/g3/` 下均指向同源入口；页面顶部/页脚锚点仅页内 `#id`（`#top`/`#highlights`/`#real-data`/`#boundary`/`#privacy`/`#submission`）。
+- 页面 CSP 已写在 `<meta http-equiv="Content-Security-Policy">`：`default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`。如 Caddy 额外加 CSP header，需保持同等或更严格，不能放宽 `connect-src` / `script-src`。
+- 本任务不修改 Caddy 配置、不执行 reload；任何路由切换由负责人执行并留档。
+- 若后续加入真实视频/截图，必须来自真实运行、完成脱敏并由负责人确认公开范围；不得用示意图/合成图冒充产品画面。
+
+## 3. 部署步骤（负责人执行；本任务未执行）
+
+前置：确认当前分支已合并并经红队材料检查；在仓库根执行 `node scripts/g3_material_check.mjs` 通过；确认服务器 `/config/study-agent/` 存在且可写。
+
+```bash
+# 1) 本地/仓库校验（在部署主机仓库目录）
+node scripts/g3_material_check.mjs
+sha256sum site/index.html \
+  release/study-agent.html release/study-agent-cloud.html
+# 期望离线 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
+# 期望云端 152,313 B / df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9
+
+# 2) 备份现有目标（若已存在）
+sudo mkdir -p /config/study-agent /config/study-agent/.backup
+STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
+if [ -f /config/study-agent/index.html ]; then
+  sudo cp -a /config/study-agent/index.html "/config/study-agent/.backup/index.${STAMP}.html"
+  sha256sum "/config/study-agent/.backup/index.${STAMP}.html" | sudo tee "/config/study-agent/.backup/index.${STAMP}.sha256"
+fi
+
+# 3) 原子替换目标文件（静态文件；不改 server/release/Caddy 配置）
+sudo install -m 644 -o root -g root site/index.html /config/study-agent/index.html.new
+sudo mv /config/study-agent/index.html.new /config/study-agent/index.html
+sha256sum site/index.html /config/study-agent/index.html
+# 两者应一致
+
+# 4) 如负责人已按第 2 节更新 Caddy 路由（/ → G3 落地页），先备份 Caddyfile、校验再 reload
+# sudo cp -a /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.${STAMP}"
+# sudo caddy validate --config /etc/caddy/Caddyfile
+# sudo systemctl reload caddy
+```
+
+> 注意：不要修改 `release/study-agent.html`、`release/study-agent-cloud.html`、`server/` 或 `/etc/study-agent/cloud.env`；本落地页只新增静态文件与（由负责人决定的）根路由切换。密钥/环境变量仍只在服务器上，不进入本页或仓库。
+
+## 4. 验收步骤
+
+### 4.1 静态与仓库校验（离线可重复）
+
+```bash
+node scripts/g3_material_check.mjs
+# 期望 ok true；检查项覆盖链接/路径一致、零外链资源、无密钥、无旧名、无夸大词、占位符限制、真实数据与 QA/release 一致
+
+node scripts/check.mjs
+node scripts/privacy_scan.mjs
+node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"
+node scripts/release_smoke.mjs
+sha256sum release/study-agent.html release/study-agent-cloud.html
+```
+
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 699,675 B · 云端 152,313 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 离线/云端指纹必须保持：699,675 B / `39c4d3fc…13ba`；152,313 B / `df90a3ef…06e9`。
+- 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
+
+### 4.2 线上 HTTP 验收（负责人执行）
+
+```bash
+# 以负责人域名/入口替换 <HOST> 与 <G3_PATH>
+curl -fsSI https://<HOST>/<G3_PATH> | sed -n '1,12p'
+curl -fsS https://<HOST>/<G3_PATH> | sha256sum
+# 应与仓库 site/index.html 的 SHA-256 一致；CSP meta/安全头存在；无外链资源
+
+curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
+curl -fsS https://<HOST>/study-agent.html | wc -c
+curl -fsS https://<HOST>/study-agent.html | sha256sum
+# 期望 699675 与 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
+
+curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
+curl -fsS https://<HOST>/cloud | wc -c
+curl -fsS https://<HOST>/cloud | sha256sum
+# 期望 152313 与 df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9
+```
+
+- 浏览器打开落地页（Chrome/Edge 手动走查）：320×640、320×720、768×1024、1024×768、1440×900 均无横向滚动；320×640 首屏可见 H1/副标/双 CTA/GitHub 链接；键盘 Tab 可见焦点环；跳转链接 `/study-agent.html`、`/cloud`、GitHub 正常；页面网络面板无外部字体/图片/脚本/统计请求；控制台无报错。
+- 页面内检查：首屏 H1 `Study Agent · 科研协作 Harness`、副标 `可核验、可复算、人工拍板的科研协作工作台`、双 CTA（`/study-agent.html`、`/cloud`）+ GitHub；3 个亮点；真实数据区（检索、DeepSeek、前端体验、构建体积四项 + 来源日期）；边界/验证分级（L0–L2、未做 L3/L4、1 位自由反馈、结构化 0/0、G1 Gate 未签核）；隐私与数据去向六条；视频占位（待负责人）与提交材料入口；页脚。
+- 视频/Session ID 验收：当前允许显示「待负责人」占位；负责人录制真实操作视频并完成脱敏/公开范围确认后，再替换视频区域与公开 Session ID，并重新跑 `g3_material_check.mjs`（更新允许字段时需保留标注与隐私检查）。
+- 未跑项保持未跑口径：真实三问端到端、2C4G 并发/性能压测未跑，不写成通过；G1 Gate 未签核。
+
+### 4.3 本地截图/尺寸自测记录（不入库）
+
+- 本任务在本地用真实 Chrome（headless/CDP）对 `320×720`、`768×1024`、`1440×900` 做尺寸与截图自测：
+  - 记录 `document.documentElement.scrollWidth - window.innerWidth`（三视口应为 0）；
+  - 截图保存本地临时目录（如 `/tmp/g3-landing-shots/`，**不提交仓库**、不放入 `site/`、不引用 `d:/` 路径）；
+  - 自测仅证明静态页布局/无外链资源/无控制台错误，不等于真人可用性、无障碍合规或 G1 Gate 签核。
+- 复跑自测时可临时在仓库根启动静态服务或直接由 Caddy 测试环境访问；不把服务器地址、IP、Session ID 写入本页或仓库。
+
+## 5. 备份与回滚
+
+### 5.1 备份
+
+- 部署前已按第 3 节把旧 `/config/study-agent/index.html` 复制到 `/config/study-agent/.backup/index.<UTC>.html` 并保存 `.sha256`。
+- 若旧站点不存在（首次部署），记录 `无旧 index.html` 与本次 `site/index.html` 的 SHA-256 即可。
+- 备份目录权限按服务器最小权限管理；不要把备份文件提交到仓库或公开目录。
+
+### 5.2 回滚
+
+```bash
+# 1) 恢复上一版落地页（把 <STAMP> 替换为实际备份时间）
+sudo cp -a /config/study-agent/.backup/index.<STAMP>.html /config/study-agent/index.html
+sha256sum /config/study-agent/index.html
+
+# 2) 如果本次新增了 Caddy 路由，回滚时移除对应 @g3/handle 片段（恢复原 Caddyfile 备份）；未改 Caddy 则跳过
+# sudo caddy validate --config /etc/caddy/Caddyfile
+# sudo systemctl reload caddy
+
+# 3) 回滚验收
+curl -fsSI https://<HOST>/<G3_PATH> | sed -n '1,8p'
+curl -fsSI https://<HOST>/study-agent.html | sed -n '1,8p'
+curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
+```
+
+- 若旧 `index.html` 不存在，则删除 `/config/study-agent/index.html` 并恢复原 Caddyfile 备份（把 `/` 还原为离线主站，或移除新增 `/g3/` 路由），确保 `/`、`/study-agent.html`、`/cloud`、`/api/*` 保持既有行为。
+- 回滚不得修改离线/云端 release、`server/` 或密钥环境文件；回滚后核对两个 release 指纹不变并重跑 `node scripts/g3_material_check.mjs`（仓库版本不受影响）。
+
+## 6. 负责人执行清单
+
+- [ ] `node scripts/g3_material_check.mjs`、`check.mjs`、`privacy_scan.mjs` 通过；离线/云端 release 指纹与上表一致。
+- [ ] 部署目标 `/config/study-agent/index.html` SHA-256 与仓库 `site/index.html` 一致。
+- [ ] 按 T-30A 规格切换 `/` 为 G3 落地页（或经负责人确认的 `/g3/` 临时代理），并确认 `/study-agent.html`、`/cloud`、`/api/*` 行为不变；原 Caddyfile 已备份。
+- [ ] 线上 320/768/1440 无横向溢出、无外部资源请求、控制台无报错；外部 GitHub 链接 `rel="noopener noreferrer"`、`target="_blank"`、带外部链接 aria-label。
+- [ ] 视频与公开 Session ID 仍为「待负责人」或被真实、已脱敏、经负责人确认的材料替换；不嵌入假图/示意图或 `d:/` 路径。
+- [ ] 备份已生成、回滚路径已确认；未改密钥/环境文件；未把部署记录写成 G1 Gate 签核或三问/2C4G 已通过。
