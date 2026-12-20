@@ -1031,7 +1031,7 @@ function evaluateChrome(rep) {
   checks.a11yRegionNamesConcise = deepVps.length === 2 && deepVps.every((v) => (v.states.gate?.ax?.longRegions || []).length === 0);
   checks.a11yHeadingFontSizesUnchanged = four && vps.every((v) => {
     const d = v.states.gate?.a11yDetails; if (!d) return false;
-    // T-26C：≤420 闸门列标题 h2 压缩为 13px（1440/1366/640 保持 14px）；其余标题字号与标签不变
+    // T-26A §15.11.2 / T-26C：≤420 闸门列标题 h2=13px（320×640）；≥421（1440/1366/640）保持 14px；实现未变，断言保持
     const expectedGateColH2 = parseInt(v.id, 10) <= 420 ? 13 : 14;
     return d.fonts.routeTitle === 16 && d.fonts.planQ === 16 && d.fonts.evMiniH3 === 13 && d.fonts.gateColH2 === expectedGateColH2 && d.fonts.legendH3 === 13 &&
       d.tags.routeTitle === 'H2' && d.tags.planQ === 'H2' && d.tags.evMini === 'H3';

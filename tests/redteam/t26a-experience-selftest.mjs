@@ -25,6 +25,7 @@ const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
   { id: '768x1024', w: 768, h: 1024 },
+  { id: '640x900', w: 640, h: 900 },
   { id: '320x720', w: 320, h: 720 },
   { id: '320x640', w: 320, h: 640 }
 ];
@@ -421,8 +422,8 @@ function headingOk(headings) {
 function evaluateAll(chromeRep) {
   const checks = {}; const C = (name, val) => { checks[name] = !!val; };
   const vps = Object.values(chromeRep.viewports).filter((v) => !v.error);
-  const five = vps.length === 5;
-  const all = (fn) => five && vps.every(fn);
+  const six = vps.length === 6;
+  const all = (fn) => six && vps.every(fn);
   const byId = (id) => vps.find((v) => v.id === id);
   const mobile = (v) => v.viewport[0] <= 420;
   const scansOf = (v) => [v.states.initial?.scan, v.states.initial?.routeScan, v.states.quick?.quickScan, v.states.quick?.wideScan, v.states.gate?.gateScan, v.states.gate?.expScan, v.states.gate?.wbScan, v.states.global].filter(Boolean);
@@ -525,6 +526,15 @@ function evaluateAll(chromeRep) {
   C('ctaPositionOk', all((v) => { const w = v.states.initial?.welcome; const q = v.states.quick?.quick; const e = v.states.gate?.exp; if (!w || !q || !e) return false;
     return w.title?.inStream && w.entriesInStream && q.download && q.download.w > 0 && q.download.h > 0 && e.buttons.length >= 5 && e.buttons.every((b) => b.visible || mobile(v)); }));
 
+  // T-27B 新增待定口径断言（工程若采纳则转门控；未采纳前仅记录不门控）
+  const v720 = byId('320x720'); const v640 = byId('640x900');
+  const b720 = v720?.states.initial?.welcome?.boundary;
+  const first640 = v640?.states.gate?.gate?.firstActionDistance ?? null;
+  const pendingAssertions = [
+    { id: 'P-T27-01', name: 'welcome320x720BoundaryInternal', viewport: '320x720', expected: 'scrollHeight === clientHeight', actual: { scrollHeight: b720?.scrollH ?? null, clientHeight: b720?.clientH ?? null, marginBottom: b720?.marginBottom ?? null, inStream: b720?.inStream ?? null }, pass: !!(b720 && b720.scrollH === b720.clientH), gating: false, note: '工程若将 padding-bottom 规则扩到 ≤420 则应通过；未采纳前记录不门控' },
+    { id: 'P-T27-02', name: 'gate640FirstAction', viewport: '640x900', expected: '<= 1400', actual: first640, pass: typeof first640 === 'number' && first640 <= 1400, gating: false, note: '工程若采纳 640×900 首动作 ≤1,400 则门控；未采纳前记录不门控' }
+  ];
+
   // 设计 T-26A 定稿后 768 首动作已转为硬门控（见 gate768FirstActionOk / gate768ClaimFoldingOk），不再作为 provisional 观察项
   const details = {
     release: chromeRep.release || null,
@@ -535,9 +545,10 @@ function evaluateAll(chromeRep) {
     scans: vps.map((v) => ({ id: v.id, scans: scansOf(v).map((s) => ({ minRatio: s.contrast?.minRatio, minText: s.contrast?.minText, violationCount: s.contrast?.violationCount, violations: s.contrast?.violations, overflow: s.overflow, clip: s.clip?.items?.length ?? -1, typo: s.typo?.offenders?.length ?? -1, headings: s.headings })) })),
     longContent: vps.map((v) => ({ id: v.id, longQ: v.states.initial?.longQ || null, route: v.states.initial?.route || null, quickTitle: v.states.quick?.quick?.resultTitle || null, quickTables: v.states.quick?.quick?.tables?.length ?? null, quickWraps: v.states.quick?.quick?.wraps?.length ?? null, quickDownload: v.states.quick?.quick?.download || null, detailsOpen: v.states.quick?.detailsOpen || null, detailsClosed: v.states.quick?.detailsClosed || null, wide: v.states.quick?.wide || null, longClaim: v.states.gate?.gate?.longClaim || null })),
     errors: vps.map((v) => ({ id: v.id, errors: v.errors || null })),
+    pendingAssertions,
     observations: []
   };
-  return { checks, details, observations: [] };
+  return { checks, details, observations: [], pendingAssertions };
 }
 
 function buildFindings(checks, details) {
@@ -555,7 +566,11 @@ function buildFindings(checks, details) {
   if (!checks.zeroErrorsExternalOk) add('F-T26-10', 'P1', '运行期 console/page/log 错误或外部请求', ['src/ui/app.js'], '5 视口监听 CDP 错误与外部请求。', '0 运行时错误、0 外部请求。', JSON.stringify(details.errors), '修复错误/外链。', 'T26.zero-errors');
   if (!checks.focusVisibleOk) add('F-T26-11', 'P1', '键盘焦点环缺失（按钮/标签/输入框 2px solid 主色，设计 F-T26-06）', ['src/ui/styles.css:48,489-490,524-525,722-723'], 'Tab 键盘模态下聚焦首屏/快速画像/闸门/工作台目标并读取 computed outline。', '所有目标（含 #questionInput / #newCsv / #gateText）outline-style solid 且 outline-width ≥2px。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, focusInitial: x.focusInitial, focusQuick: x.focusQuick, focusGate: x.focusGate, focusForm: x.focusForm, focusWb: x.focusWb }))), '统一 2px solid 主色焦点环。', 'T26.focus-visible');
   if (!checks.hoverFeedbackOk) add('F-T26-12', 'P2', 'hover 无可感知反馈', ['src/ui/styles.css'], 'CDP mouseMoved 到 #btnLoadDemo 并比较 computed 样式。', 'hover 样式与基础态有可感知差异。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '为交互控件添加 hover 反馈。', 'T26.hover-feedback');
-  if (!checks.activeFeedbackOk) add('F-T26-13', 'P2', 'active 按下态无独立反馈（设计 F-T26-07，记录不修）', ['src/ui/styles.css'], 'CDP mousePressed 到 #btnLoadDemo 并比较 computed 样式。', 'active 按下态与基础/hover 有可感知差异（如背景/边框/位移/阴影）。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '设计 T-26A F-T26-07 已记录不修；保留为 P2 记录项。', 'T26.active-feedback');
+  if (!checks.activeFeedbackOk) add('F-T26-13', 'P1', 'active 按下态无独立反馈（T-27B 门控关闭项；设计 F-T26-07 由记录改为需修复）', ['src/ui/styles.css:88-102'], 'CDP mousePressed 到 #btnLoadDemo 并比较 computed 样式。', 'active 按下态与基础/hover 有可感知差异（如背景/边框/位移/阴影）。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '为按钮/交互控件增加独立 :active 反馈并遵守 reduced-motion。', 'T26.active-feedback');
+  const pend = details.pendingAssertions || [];
+  const pend01 = pend.find((x) => x.id === 'P-T27-01'); const pend02 = pend.find((x) => x.id === 'P-T27-02');
+  if (pend01 && !pend01.pass) add('F-T27-P01', 'P2', '320×720 边界句内部 scrollHeight > clientHeight（待工程采纳 padding-bottom 扩至 ≤420；未采纳前记录不门控）', ['src/ui/styles.css:1013 (≤420 .welcome-boundary)'], '320×720 初始页读取 #welcomeBoundary 的 scrollHeight/clientHeight 与余量。', 'scrollHeight === clientHeight（与 320×640 修复一致）。', JSON.stringify(pend01), '将 ≤420 短视口 padding-bottom:4px 规则扩到 ≤420（或等价消除内部溢出）。', 'T26.welcome-320x720-boundary-internal');
+  if (pend02 && !pend02.pass) add('F-T27-P02', 'P2', '640×900 首动作距离 > 1,400px（待工程采纳；未采纳前记录不门控）', ['src/ui/styles.css (@media 421–1023 主张折叠)'], '640×900 人工闸门测量首动作距 #gateCard 顶部距离。', '≤1,400px（若设计/工程采纳 640 口径）。', JSON.stringify(pend02), '若采纳：进一步压缩 421–1023 前缀或调整折叠摘要；若未采纳：保留记录不门控。', 'T26.gate-640-first-action');
   if (!checks.gate768FirstActionOk) add('F-T26-768a', 'P1', '768 单列首动作距离超过 1,400px（T-26A 定稿口径）', ['src/ui/styles.css (@media 421–1023 主张折叠)', 'src/ui/app.js (narrowGate ≤1023)'], '768×1024 闸门测量首动作距 #gateCard 顶部距离。', '≤1,400px。', JSON.stringify((details.gate || []).filter((x) => x.id === '768x1024').map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '按 T-26A §15.11.3 折叠单列平板主张摘要。', 'T26.gate-768-first-action');
   if (!checks.gate768ClaimFoldingOk) add('F-T26-768b', 'P1', '768 单列平板主张默认折叠/36px 摘要/可展开/列序异常', ['src/ui/styles.css:917-935', 'src/ui/app.js:1249,2185,3846,3886'], '768×1024 闸门读取 4 条主张 details open/摘要高度、点击摘要展开收起、列 DOM/视觉顺序。', '4 条默认折叠、摘要 36px、点击可展开（body>40）、收起恢复、列序 claim→review→decision 且单列 order 0。', JSON.stringify((details.gate || []).filter((x) => x.id === '768x1024').map((x) => ({ id: x.id, colsDom: x.colsDom, claimFold: x.claimFold, claim768: x.claim768 }))), '按 T-26A §15.11.3 修正折叠与列序。', 'T26.gate-768-claim-folding');
   if (!checks.quickDownloadForwardOk) add('F-T26-26', 'P2', '快速画像下载按钮未前移到摘要/图表/数据表之前或 320×640 不可见（设计 F-T26-05）', ['src/ui/quick-profile.js:490-505'], '快速画像真实 CSV 结果态读取 [data-profile-download] 与 dp-grid/charts/data-tables/columns/stats 的文档顺序与视口位置。', '下载按钮在 dp-grid/图表/等价表/字段概览/描述统计之前；320×640 结果态立即可见。', JSON.stringify((details.longContent || []).map((x) => ({ id: x.id, download: x.quickDownload }))), '将 qp-actions 移到 dp-grid/图表之前。', 'T26.quick-download-forward');
@@ -571,7 +586,7 @@ function buildFindings(checks, details) {
   return F;
 }
 
-const report = { ok: false, policy: 'P0/P1 failures exit 1; P2 recorded as findings and exit 0', auditComplete: false, startedAt: new Date().toISOString(), release: null, browser: null, viewports: {}, checks: {}, failedChecks: [], findings: [], observations: [], details: {} };
+const report = { ok: false, policy: 'P0/P1 failures exit 1; P2 recorded as findings and exit 0', auditComplete: false, startedAt: new Date().toISOString(), release: null, browser: null, viewports: {}, checks: {}, failedChecks: [], findings: [], observations: [], pendingAssertions: [], details: {} };
 try {
   const relBuf = readFileSync(args.html); const relSha = sha256(relBuf);
   const releaseOk = relBuf.length === EXPECT_RELEASE_BYTES && relSha === EXPECT_RELEASE_SHA;
@@ -579,14 +594,14 @@ try {
   const chromeRep = await auditChrome(); chromeRep.release = report.release;
   report.browser = chromeRep.browser; report.viewports = chromeRep.viewports;
   const ev = evaluateAll(chromeRep); const allChecks = { releaseConstantMatches: releaseOk, ...ev.checks };
-  report.checks = allChecks; report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k); report.details = ev.details; report.observations = ev.observations;
+  report.checks = allChecks; report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k); report.details = ev.details; report.observations = ev.observations; report.pendingAssertions = ev.pendingAssertions || [];
   const raw = buildFindings(allChecks, ev.details); const rank = { P0: 0, P1: 1, P2: 2 };
   raw.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.id.localeCompare(b.id)); raw.forEach((f, i) => { f.id = `F-T26-${String(i + 1).padStart(2, '0')}`; });
   report.findings = raw; const p0 = raw.filter((f) => f.severity === 'P0'), p1 = raw.filter((f) => f.severity === 'P1'), p2 = raw.filter((f) => f.severity === 'P2');
   report.gating = { policy: report.policy, openP0: p0.length, openP1: p1.length, openP2: p2.length, openP0P1: p0.length + p1.length };
   report.auditComplete = true; report.ok = p0.length + p1.length === 0; report.finishedAt = new Date().toISOString();
   mkdirSync(dirname(args.report), { recursive: true }); writeFileSync(args.report, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ ok: report.ok, auditComplete: true, policy: report.policy, browser: report.browser, release: report.release, checksPassed: `${Object.values(allChecks).filter(Boolean).length}/${Object.keys(allChecks).length}`, failedChecks: report.failedChecks, gating: report.gating, observations: report.observations, findings: report.findings.map((f) => ({ id: f.id, severity: f.severity, title: f.title })), report: args.report }, null, 2));
+  console.log(JSON.stringify({ ok: report.ok, auditComplete: true, policy: report.policy, browser: report.browser, release: report.release, checksPassed: `${Object.values(allChecks).filter(Boolean).length}/${Object.keys(allChecks).length}`, failedChecks: report.failedChecks, gating: report.gating, pendingAssertions: report.pendingAssertions, observations: report.observations, findings: report.findings.map((f) => ({ id: f.id, severity: f.severity, title: f.title })), report: args.report }, null, 2));
   process.exitCode = report.ok ? 0 : 1;
 } catch (err) {
   report.error = String(err && err.stack ? err.stack : err);
