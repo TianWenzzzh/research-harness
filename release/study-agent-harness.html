@@ -2199,6 +2199,22 @@ body::before{
   .welcome-entries{grid-template-columns:1fr;gap:8px}
 }
 
+/* ==========================================================================
+   T-67 wave-25 · 581–740 中间列边界：顶栏让位研究问题标题
+   1180×800 + 工作台展开（center 588）时顶栏右侧四项占 430px（⌘K 命令 75 +
+   LOCAL·HARNESS 125 + 状态 chip 108 + 工作台 98 + 间距 24），研究问题标题
+   只剩 118px（39 字标题仅显示约 7 字「在葡萄牙两所…」）、副标题 177px 被截；
+   1280 展开（center 688）标题也仅 218px（约 13 字）。
+   ≤580 已有紧凑顶栏（隐藏环境徽标与「命令」文字、内边距 10px），581–740 沿用
+   同口径：右侧缩至约 265px，标题可用 291–443px（1180 展开 291、1280 展开 391）。
+   741+ 恢复完整顶栏（1366 展开 center 774 标题 304px，四项完整）。
+   ========================================================================== */
+@container center (min-width:581px) and (max-width:740px){
+  .topbar{padding-left:10px;padding-right:10px;gap:6px}
+  .topbar .harness-env{display:none}
+  .topbar .hcmd-label{display:none}
+}
+
 </style>
 </head>
 <body tabindex="-1">
