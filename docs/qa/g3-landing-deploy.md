@@ -19,21 +19,23 @@
 
 ## 2. 目标路径与 Caddy 路由建议（由负责人执行）
 
-目标文件：`/config/study-agent/index.html`。建议保留现有 `/`（离线主站）、`/study-agent.html`（离线单文件）、`/cloud`（云端前端）、`/api/*`（API/SSE）不动，仅为落地页新增独立入口（例如 `/g3/`；入口路径由负责人最终决定）：
+目标文件：`/config/study-agent/index.html`。按 `design/g3-landing-spec.md` §8/§9，落地页部署在 `/`；既有 `/study-agent.html`（离线单文件）、`/cloud`（云端前端）、`/api/*`（API/SSE）保持原行为。负责人需先备份现网 Caddyfile，确认 `/` 从离线主站切换为 G3 落地页后 `/study-agent.html` 仍可直达离线单文件：
 
 ```caddyfile
-# 示例片段：domain / TLS 配置沿用现有站点；只新增 G3 落地页路由
+# 示例片段：domain / TLS / header 沿用现有站点；按 T-30A 规格把 / 指向 G3 落地页
 example.invalid {
-    # 现有路由保持：/ → 离线主站；/study-agent.html → 离线单文件；
-    # /cloud → 云端前端；/api/* → 云端 API/SSE。不要在本任务中改写。
-
-    @g3 path /g3 /g3/
-    handle @g3 {
+    # 1) G3 落地页：/ → /config/study-agent/index.html
+    handle / {
         root * /config/study-agent
         rewrite * /index.html
         file_server
     }
-    redir /g3 /g3/ 308
+
+    # 2) 既有路由保持：
+    #    /study-agent.html → 离线单文件（release/study-agent.html，699,675 B）
+    #    /cloud            → 云端前端（release/study-agent-cloud.html，152,313 B）
+    #    /api/*            → 云端 API/SSE；未知路径仍 404
+    #    不要在本任务中改写这些既有 handle。
 
     header {
         X-Content-Type-Options nosniff
@@ -48,9 +50,11 @@ example.invalid {
 
 说明：
 
-- 页面内的 `/study-agent.html`、`/cloud` 为绝对同源路径，因此放在 `/g3/` 下可直接跳转到现有入口；页面顶部/页脚锚点仅页内 `#id`。
+- 规格取舍：T-30A 规格把落地页定在 `/`，因此部署后 `/` 由离线主站切换为 G3 落地页，离线工作台入口改为 `/study-agent.html`（与落地页主 CTA 一致）。上线前必须确认 `/study-agent.html` 仍返回原离线单文件且指纹不变。
+- 若负责人希望零改动现有 `/` 离线主站，可临时改用 `/g3/` 独立入口（`handle /g3/ { root * /config/study-agent; rewrite * /index.html; file_server }`）；这会偏离设计规格的根路径约定，需在发布记录中注明并由负责人确认。
+- 页面内的 `/study-agent.html`、`/cloud` 是绝对同源路径，放在 `/` 或 `/g3/` 下均指向同源入口；页面顶部/页脚锚点仅页内 `#id`（`#top`/`#highlights`/`#real-data`/`#boundary`/`#privacy`/`#submission`）。
 - 页面 CSP 已写在 `<meta http-equiv="Content-Security-Policy">`：`default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; img-src data:; font-src 'none'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`。如 Caddy 额外加 CSP header，需保持同等或更严格，不能放宽 `connect-src` / `script-src`。
-- 若负责人决定把落地页放到其他路径（如 `/` 或 `/landing`），需同步确认现有离线主站 `/` 路由不被破坏，并重新执行第 4 节验收；本任务不修改 Caddy 配置。
+- 本任务不修改 Caddy 配置、不执行 reload；任何路由切换由负责人执行并留档。
 - 若后续加入真实视频/截图，必须来自真实运行、完成脱敏并由负责人确认公开范围；不得用示意图/合成图冒充产品画面。
 
 ## 3. 部署步骤（负责人执行；本任务未执行）
@@ -79,12 +83,13 @@ sudo mv /config/study-agent/index.html.new /config/study-agent/index.html
 sha256sum site/index.html /config/study-agent/index.html
 # 两者应一致
 
-# 4) 如负责人已按第 2 节更新 Caddy 路由，先校验再 reload（未改 Caddy 时跳过）
+# 4) 如负责人已按第 2 节更新 Caddy 路由（/ → G3 落地页），先备份 Caddyfile、校验再 reload
+# sudo cp -a /etc/caddy/Caddyfile "/etc/caddy/Caddyfile.bak.${STAMP}"
 # sudo caddy validate --config /etc/caddy/Caddyfile
 # sudo systemctl reload caddy
 ```
 
-> 注意：不要修改 `release/study-agent.html`、`release/study-agent-cloud.html`、`server/`、`/etc/study-agent/cloud.env` 或现有 Caddy 路由；本落地页只新增静态文件与可选独立路由。密钥/环境变量仍只在服务器上，不进入本页或仓库。
+> 注意：不要修改 `release/study-agent.html`、`release/study-agent-cloud.html`、`server/` 或 `/etc/study-agent/cloud.env`；本落地页只新增静态文件与（由负责人决定的）根路由切换。密钥/环境变量仍只在服务器上，不进入本页或仓库。
 
 ## 4. 验收步骤
 
@@ -124,8 +129,8 @@ curl -fsS https://<HOST>/cloud | sha256sum
 # 期望 152313 与 df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9
 ```
 
-- 浏览器打开落地页（Chrome/Edge 手动走查）：320×720、768×1024、1440×900 均无横向滚动；键盘 Tab 可见焦点环；跳转链接 `/study-agent.html`、`/cloud`、GitHub 正常；页面网络面板无外部字体/图片/脚本/统计请求；控制台无报错。
-- 页面内检查：首屏标题/副标/双 CTA（`/study-agent.html`、`/cloud`）+ GitHub；3 个亮点；真实数据区数字与来源；边界/验证分级（L0–L2、未做 L3/L4、1 位自由反馈、结构化 0/0、G1 Gate 未签核）；隐私说明；视频占位（待负责人）与材料入口；页脚。
+- 浏览器打开落地页（Chrome/Edge 手动走查）：320×640、320×720、768×1024、1024×768、1440×900 均无横向滚动；320×640 首屏可见 H1/副标/双 CTA/GitHub 链接；键盘 Tab 可见焦点环；跳转链接 `/study-agent.html`、`/cloud`、GitHub 正常；页面网络面板无外部字体/图片/脚本/统计请求；控制台无报错。
+- 页面内检查：首屏 H1 `Study Agent · 科研协作 Harness`、副标 `可核验、可复算、人工拍板的科研协作工作台`、双 CTA（`/study-agent.html`、`/cloud`）+ GitHub；3 个亮点；真实数据区（检索、DeepSeek、前端体验、构建体积四项 + 来源日期）；边界/验证分级（L0–L2、未做 L3/L4、1 位自由反馈、结构化 0/0、G1 Gate 未签核）；隐私与数据去向六条；视频占位（待负责人）与提交材料入口；页脚。
 - 视频/Session ID 验收：当前允许显示「待负责人」占位；负责人录制真实操作视频并完成脱敏/公开范围确认后，再替换视频区域与公开 Session ID，并重新跑 `g3_material_check.mjs`（更新允许字段时需保留标注与隐私检查）。
 - 未跑项保持未跑口径：真实三问端到端、2C4G 并发/性能压测未跑，不写成通过；G1 Gate 未签核。
 
@@ -162,14 +167,14 @@ curl -fsSI https://<HOST>/study-agent.html | sed -n '1,8p'
 curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 ```
 
-- 若旧 `index.html` 不存在，则删除 `/config/study-agent/index.html` 并移除新增 Caddy 路由（如有），确保 `/`、`/study-agent.html`、`/cloud`、`/api/*` 保持既有行为。
+- 若旧 `index.html` 不存在，则删除 `/config/study-agent/index.html` 并恢复原 Caddyfile 备份（把 `/` 还原为离线主站，或移除新增 `/g3/` 路由），确保 `/`、`/study-agent.html`、`/cloud`、`/api/*` 保持既有行为。
 - 回滚不得修改离线/云端 release、`server/` 或密钥环境文件；回滚后核对两个 release 指纹不变并重跑 `node scripts/g3_material_check.mjs`（仓库版本不受影响）。
 
 ## 6. 负责人执行清单
 
 - [ ] `node scripts/g3_material_check.mjs`、`check.mjs`、`privacy_scan.mjs` 通过；离线/云端 release 指纹与上表一致。
 - [ ] 部署目标 `/config/study-agent/index.html` SHA-256 与仓库 `site/index.html` 一致。
-- [ ] Caddy 路由仅新增独立落地页入口（或由负责人决定），未破坏 `/`、`/study-agent.html`、`/cloud`、`/api/*`。
+- [ ] 按 T-30A 规格切换 `/` 为 G3 落地页（或经负责人确认的 `/g3/` 临时代理），并确认 `/study-agent.html`、`/cloud`、`/api/*` 行为不变；原 Caddyfile 已备份。
 - [ ] 线上 320/768/1440 无横向溢出、无外部资源请求、控制台无报错；外部 GitHub 链接 `rel="noopener noreferrer"`、`target="_blank"`、带外部链接 aria-label。
 - [ ] 视频与公开 Session ID 仍为「待负责人」或被真实、已脱敏、经负责人确认的材料替换；不嵌入假图/示意图或 `d:/` 路径。
 - [ ] 备份已生成、回滚路径已确认；未改密钥/环境文件；未把部署记录写成 G1 Gate 签核或三问/2C4G 已通过。
