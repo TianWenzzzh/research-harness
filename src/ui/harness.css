@@ -896,3 +896,14 @@ body::before{
   .hp-foot{justify-content:flex-start;font-size:9.5px}
   .hp-foot>span:first-child{display:none}
 }
+
+/* ==========================================================================
+   T-39 wave-7 · 320 stage readout priority / programmatic heading focus
+   ========================================================================== */
+.route-title:focus,.route-title:focus-visible{outline:none}
+.local-result h3:focus,.local-result h3:focus-visible{outline:none}
+@media (max-width:420px){
+  .progress-head{position:relative}
+  .progress-head .ps{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .progress-head .stage-now{justify-content:flex-start;flex:1 1 auto;font-size:10.5px;color:#C9D6E8}
+}

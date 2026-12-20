@@ -31,10 +31,10 @@
 
 ## 4. 线上部署（2026-12-20）
 
-- 落地页：`https://study.47.114.38.125.sslip.io/` → T-38 后 38,607 B / `fc6e8d73…1cdf`（T-31 时为 36,360 B）。
-- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`、`/study-agent.html`）→ T-38 wave-6 后 773,927 B / `52b7c4c6…6f7b`（T-31 时为 752,107 B）。
-- 经典离线版：`https://study.47.114.38.125.sslip.io/study-agent.html` → T-36 起统一为 Harness（T-38 后 773,927 B / `52b7c4c6…6f7b`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 仅保留仓库作回归/兼容附件。
-- 云端增强：`https://study.47.114.38.125.sslip.io/cloud` → T-35 wave-4 后 168,604 B / `5656e840…3452`（T-31 时为 162,885 B）；`llmConfigured=true`（DeepSeek `deepseek-flash`）。
+- 落地页：`https://study.47.114.38.125.sslip.io/` → T-39 后 38,607 B / `d1bbdf3d…655d`（T-31 时为 36,360 B）。
+- Harness 离线工作台：`https://study.47.114.38.125.sslip.io/harness`（及 `/study-agent-harness.html`、`/study-agent.html`）→ T-39 wave-7 后 774,569 B / `f85a29d9…fef6`（T-31 时为 752,107 B）。
+- 经典离线版：`https://study.47.114.38.125.sslip.io/study-agent.html` → T-36 起统一为 Harness（T-39 后 774,569 B / `f85a29d9…fef6`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 仅保留仓库作回归/兼容附件。
+- 云端增强：`https://study.47.114.38.125.sslip.io/cloud` → T-39 wave-7 后 168,806 B / `9f009a5d…bf11`（T-31 时为 162,885 B）；`llmConfigured=true`（DeepSeek `deepseek-flash`）。
 - Caddy 备份：`/opt/caddy/Caddyfile.bak-before-t31-*`；`/opt/caddy/config/study-agent/.backup/`。
 
 ## 5. 后续自主迭代建议（T-32+，供 Agent Team 继续）

@@ -26,7 +26,7 @@
 
 - `harness-ui-selftest` → **40/40**；Node 292/292；`check.mjs` / `privacy_scan.mjs` 通过；`g3_material_check --strict` 25/25；`t30b-site-chrome` exit 0。
 - 截图：`q-01-palette-1440.png`、`q-02-palette-320.png`、`q-03-quickprofile-result-1440.png`、`q-04-quickprofile-result-320.png`、`q-05-route-1440.png`、`q-06-route-320.png`、`q-07-export-preview-1440.png`。
-- 产物指纹：Harness **773,927 B / `52b7c4c6…6f7b`**；落地页 **38,607 B / `fc6e8d73…1cdf`**；云端 168,604 B / `5656e840…3452`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 产物指纹（本波合并时）：Harness **773,927 B / `52b7c4c6…6f7b`**；落地页 **38,607 B / `fc6e8d73…1cdf`**；云端 168,604 B / `5656e840…3452`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 不变。T-39 后最终值见 `design/t-39-harness-wave7.md`。
 
 ## 4. 边界
 

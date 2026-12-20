@@ -704,6 +704,10 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
   .top-status { gap: 5px 8px; }
 }
 
+/* ---------- T-39 wave-7: scroll margin under sticky topbar ---------- */
+.workspace > .card { scroll-margin-top: 96px; }
+@media (max-width: 480px) { .workspace > .card { scroll-margin-top: 16px; } }
+
 </style>
 </head>
 <body>
