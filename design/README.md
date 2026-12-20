@@ -18,6 +18,11 @@
 | [t-28-review.md](t-28-review.md) | **T-28A 亮点方案与保留项规格走查报告**（5 视口） | 基线实测（320 首动作 1,231.55 / 1024 三栏 224.66 / 导出开关 3,409·5,958 / 快速画像关闭滚出）；P0=0 / P1=4 / P2=2；5 个保留项规格与模拟验证、3 个亮点（A/B/C）文案与验收、DOM/aria 变化、限制 |
 | [t-28-notes.md](t-28-notes.md) | **T-28A 亮点与保留项规格说明**（设计评审） | 保留项数值/取舍、亮点 A/B/C 规格、DOM/aria 变化清单、旧→新映射、测试同步清单、验证实际输出 |
 | [cloud-p1/ux.md](cloud-p1/ux.md) | **云端 P1 体验设计规格（T-29A；独立云端前端，未实现）** | 云端入口与离线关系、匿名会话/限额/隐私、流式 7 阶段+人工闸门与重连/失败/超时、真实来源证据卡与未解决缺口、`模型建议，非证据`、四类降级与出口、三栏闸门与 5 视口降级、tokens/aria/验收判据；不改离线 §1–§15 数值 |
+| [g3-landing-spec.md](g3-landing-spec.md) | **G3 落地页规格与文案（T-30A）** | 首屏 `Study Agent · 科研协作 Harness` + 副标 + 双 CTA（`/study-agent.html`、`/cloud`）+ GitHub；3 亮点；真实数据（6 证据卡/DeepSeek 13,055ms·1,486+1,497 tokens/6+6 建议/47,344 字符/1,170px/1024 两栏+决定整行/699,675 B·152,313 B）；边界与 L0–L2、隐私、视频占位与提交入口、5 视口与验收判据 |
+| [g3-landing-draft.html](g3-landing-draft.html) | **G3 落地页静态视觉稿（T-30A）** | 单文件、内联 CSS、0 外部资源、不依赖图片/字体/统计；首屏/亮点/真实数据/边界/隐私/视频与提交入口/页脚；静态草案未上线 |
+| [g3-demo-script.md](g3-demo-script.md) | **G3 3 分钟演示分镜与旁白（T-30A）** | 0:00–0:20 定位 / 0:20–0:50 离线演示 / 0:50–1:30 云端真实检索+DeepSeek 建议非证据+闸门+导出 / 1:30–2:10 亮点 / 2:10–2:40 真实 E2E 数据与边界 / 2:40–3:00 价值与链接；含字幕、操作、离线兜底与脱敏规范 |
+| [g3-post-draft.md](g3-post-draft.md) | **G3 提交帖文草稿（T-30A）** | 标题三选一、正文、两个体验链接、视频占位、TRAE 实践、Session ID ≥3 占位（负责人提供）、真实数据/边界/隐私、发布前检查清单；未发布 |
+| [g3-screenshot-list.md](g3-screenshot-list.md) | **G3 截图清单（T-30A）** | 已有 8 张真实截图（01-idle-1440…08-cloud-public-live，负责人提供/2026-12-20）+ ≥3 张开发过程截图（待负责人提供）；来源/日期/状态/脱敏规则；不用示意图替代、不写 `d:/` 路径 |
 | [t-27-notes.md](t-27-notes.md) | **T-27A 规格回填（as-built）说明**（设计评审） | 回填清单与逐项证据（styles.css/app.js 行号 + CDP 实测）、旧→新映射、未修/观察登记（640×900 目标 ≤1,400 与 `:active` 方案）、验证实际输出与限制 |
 | [t-26-notes.md](t-26-notes.md) | **T-26A 走查结论与规格增量说明**（设计评审） | 4 项观察方案与红队判据、c2-spec v1.6 §15.11 / tokens 1.6.0 增量、旧→新变更映射、测试同步清单、验证与限制 |
 | [t-25-notes.md](t-25-notes.md) | **T-25A 术语与规格例外说明**（设计评审） | 术语表（三动作/三状态/override 唯一主文案/导出说明/表单/Toast/导出动作）、320 双入口紧凑例外、首条 finding 口径、≤420px 闸门按钮 40px、保留不修项、旧→新变更映射、与 main `48b85c5` 的并行工程对齐清单、验证输出 |
@@ -78,7 +83,14 @@
 
 ## 4. 本地验证记录（历史 T-02R / T-07A + 本轮 T-13A）
 
-### 4.0 本轮 T-29A（云端 P1 体验设计；独立云端前端，仅 `design/`）
+### 4.0 本轮 T-30A（G3/G4 材料设计：落地页/分镜/帖文/截图清单；仅 `design/`）
+
+- 基线 main `3d71af1`；新增 `design/g3-landing-spec.md`、`design/g3-demo-script.md`、`design/g3-post-draft.md`、`design/g3-screenshot-list.md`；重写 `design/g3-landing-draft.html`（静态视觉稿，0 外部资源、不依赖图片）；旧 `g3-landing-narrative-draft.md` 标注历史；`design/README.md` 索引；未改产品代码/测试/release/服务器。
+- 真实数据（2026-12-20，来源 `docs/qa/cloud-p1-acceptance.md §9`、`docs/qa/t28-highlights.md`）：真实检索 6 张证据卡（OpenAlex/Crossref）；DeepSeek `deepseek-flash` 13,055ms、1,486+1,497 tokens；6 suggestedClaims、6 reviewNotes、0 rejected/unknown；3 blocker `accept_fix` → done/FINALIZE；导出 47,344 字符含「模型建议（非证据）」；320 首动作 1,170px、1024 两栏+决定整行；离线 699,675 B、云端 152,313 B。
+- 边界：L0–L2 + 真实检索/LLM 已实测（无 fixture）；未做 L3/L4；真实反馈 1 位（自由反馈）；结构化 5 秒/60 秒/T0–T1 = 0/0；G1 Gate 未签核；未做真人测试/读屏器人工走查；视频占位、Session ID ≥3 与开发过程截图待负责人提供；无外链字体/图片/统计、无 `d:/` 路径。
+- 口径：设计草案未上线；发布/部署/发帖仅由负责人本人执行。
+
+### 4.0（历史）T-29A（云端 P1 体验设计；独立云端前端，仅 `design/`）
 
 - 基线 main `2b4906f`；新增 `design/cloud-p1/ux.md`（云端入口与离线关系、匿名会话/限额/隐私、流式进度与重连/失败/超时、真实来源证据卡与未解决缺口、模型建议标注、四类降级、三栏闸门 5 视口降级、tokens/aria/验收判据）；`design/c2-spec.md` 追加 §16 云端附注（**不改变 §1–§15 离线规格数值**）；`design/README.md` 索引；未改产品代码/测试/tokens/离线 release。
 - 口径：云端 P1 未实现（设计规格）；不新增功能/页面/路由（云端前端本身除外）；不编造数据/来源/进度；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 仍 0/0；演示/G3 冻结。
