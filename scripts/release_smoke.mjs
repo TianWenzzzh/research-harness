@@ -3199,7 +3199,7 @@ async function main() {
         mobile.decActions.every((a) => a.width > 0 && a.height >= 40 && a.minHeight === '40px' && a.right <= 321) &&
         mobileActionsTwoColOk;
       const scrollDistanceOk = typeof mobile.firstActionTopFromGate === 'number' &&
-        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1240;
+        mobile.firstActionTopFromGate > 0 && mobile.firstActionTopFromGate <= 1200;
       const mobileEvidenceOk = mobile.evCount === truthEvIds.length && mobile.evOpenCount === 0;
       const mobileClaimSummaryOk = mobile.claimDetails.length === truthClaims.length &&
         mobile.claimDetails.every((d, i) => {
@@ -3290,7 +3290,7 @@ async function main() {
         s.gridCols.split(' ').length === 1 &&
         s.claims.every((c) => c.open === false && c.summaryDisplay !== 'none' && c.bodyH === 0 &&
           c.visibleText.includes('证据卡') && c.visibleText.includes('复算值')) &&
-        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1240;
+        typeof s.dist === 'number' && s.dist > 0 && s.dist <= 1200;
       const narrowTabletOk = (s) => noBlankAndOverflow(s) &&
         s.gridCols.split(' ').length === 1 &&
         s.claims.every((c) => c.open === false && c.summaryDisplay === 'flex' && c.bodyH === 0 &&
@@ -5655,7 +5655,7 @@ async function main() {
         ga.every((x) => x.minHeight === '40px' && x.height >= 40) &&
         Math.abs(ga[0].top - ga[1].top) <= 1 && Math.abs(ga[0].width - ga[1].width) <= 2 &&
         Math.abs(ga[2].left - ga[0].left) <= 1 && ga[2].top >= ga[0].bottom && ga[2].width >= ga[0].width * 2 - 2 &&
-        gate320.dist <= 1240 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
+        gate320.dist <= 1200 && gate320.forbidden.length === 0 && gate320.overflow <= 0 && gate320.bodyOverflow <= 0;
 
       await click('#gateCard [data-gate-action="ignore"]');
       await waitFor(`Boolean(document.getElementById('gateText'))`, 'T-25B 320 覆盖表单');
@@ -5852,7 +5852,7 @@ async function main() {
       const focusGate = await evaluate(`(() => { const el = document.getElementById('gateText'); el.focus(); const s = getComputedStyle(el); return { active: document.activeElement === el, outlineWidth: s.outlineWidth, outlineStyle: s.outlineStyle, outlineColor: s.outlineColor, borderColor: s.borderColor }; })()`);
       await click('#gateForm [data-gate-cancel]');
       await sleep(90);
-      const gate320Ok = gate320.dist > 0 && gate320.dist <= 1240 &&
+      const gate320Ok = gate320.dist > 0 && gate320.dist <= 1200 &&
         gate320.buttons.length === 3 && gate320.buttons.map((b) => b.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
         gate320.buttons.every((b) => b.minHeight === '40px' && b.height >= 40) &&
         gate320.beforeClaim && gate320.claimBeforeActions && gate320.claimText.startsWith('涉及主张：') &&
@@ -5880,7 +5880,7 @@ async function main() {
         const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
         return { dist: Math.round(accept.getBoundingClientRect().top - cr.top), acts, detailsOpen: details.map((d) => d.open), overflow: document.documentElement.scrollWidth - innerWidth, bodyOverflow: document.body.scrollWidth - innerWidth };
       })()`);
-      const gate640Ok = gate640.dist > 0 && gate640.dist <= 1240 && gate640.acts.length === 3 &&
+      const gate640Ok = gate640.dist > 0 && gate640.dist <= 1200 && gate640.acts.length === 3 &&
         gate640.acts.every((a) => a.mh === '40px' && a.h >= 40) &&
         gate640.detailsOpen.length === 4 && gate640.detailsOpen.every((o) => o === false) &&
         gate640.overflow <= 0 && gate640.bodyOverflow <= 0;
@@ -6075,6 +6075,217 @@ async function main() {
       return {
         ok: activeOk && reduceOk && g640Ok,
         detail: { activeOk, reduceOk, g640Ok, normal, reduce, g640 }
+      };
+    });
+
+    // ---------- 9l. T-28C 亮点与边界：320 首动作 ≤1,200 / 导出预览开关上移 / 320 快速画像 sticky 关闭 ----------
+    await test('t28c-highlights-mobile-export-sticky', async () => {
+      // 1) 320×720 & 320×640：首动作 ≤1,200px，前缀压缩但结构/按钮/列序/文案保持；首屏欢迎块与边界句不回归
+      const gateChecks = {};
+      for (const [w, h] of [[320, 720], [320, 640]]) {
+        await loadPage(w, h);
+        const welcome = await evaluate(`(() => {
+          const sr = document.getElementById('stream').getBoundingClientRect();
+          const bEl = document.getElementById('welcomeBoundary');
+          const b = bEl.getBoundingClientRect();
+          return {
+            scrollTop: document.getElementById('stream').scrollTop,
+            boundaryIn: b.top >= sr.top - 1 && b.bottom <= sr.bottom + 1 && b.left >= -1 && b.right <= innerWidth + 1,
+            boundaryGap: Number((sr.bottom - b.bottom).toFixed(1)),
+            boundaryScrollOk: bEl.scrollHeight <= bEl.clientHeight + 1 && bEl.scrollWidth <= bEl.clientWidth + 1,
+            boundaryLh: getComputedStyle(bEl).lineHeight,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            bodyOverflow: document.body.scrollWidth - innerWidth
+          };
+        })()`);
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-28C ${w}x${h} 闸门`, 15000);
+        await sleep(180);
+        const g = await evaluate(`(() => {
+          const card = document.getElementById('gateCard');
+          const cr = card.getBoundingClientRect();
+          const act = card.querySelector('[data-gate-action="accept"]');
+          const item = act.closest('.gate-decision-item');
+          const claim = item?.querySelector('.gd-claim');
+          const head = item?.querySelector('.gd-head');
+          const details = Array.from(card.querySelectorAll('#gateColClaim .gate-claim-details'));
+          const s0 = details[0]?.querySelector('.gate-claim-summary');
+          const colHeads = Array.from(card.querySelectorAll('.gate-col-head')).map((el) => ({ visible: el.getBoundingClientRect().height > 0, h: getComputedStyle(el.querySelector('h2')).fontSize }));
+          const buttons = Array.from(card.querySelectorAll('.f-actions .btn')).slice(0, 3).map((b) => ({ text: b.textContent.trim(), minHeight: getComputedStyle(b).minHeight, height: b.getBoundingClientRect().height }));
+          return {
+            dist: Math.round(act.getBoundingClientRect().top - cr.top),
+            beforeClaim: !!item && item.firstElementChild === head && !!(head?.compareDocumentPosition(claim) & Node.DOCUMENT_POSITION_FOLLOWING),
+            claimBeforeActions: !!claim && !!(claim.compareDocumentPosition(act) & Node.DOCUMENT_POSITION_FOLLOWING),
+            claimText: claim?.textContent || '',
+            descId: item?.getAttribute('aria-describedby') || '',
+            descHasClaim: (document.getElementById(item?.getAttribute('aria-describedby') || '')?.textContent || '').includes('涉及主张'),
+            itemLabel: item?.getAttribute('aria-label') || '',
+            buttons,
+            detailCount: details.length,
+            detailsOpen: details.map((d) => d.open),
+            summaryH: s0 ? Number(s0.getBoundingClientRect().height.toFixed(1)) : 0,
+            summaryDisplay: s0 ? getComputedStyle(s0).display : '',
+            colOrder: Array.from(card.querySelectorAll('#gateBoard > .gate-col')).map((el) => el.getAttribute('data-gate-col')),
+            colHeads,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            bodyOverflow: document.body.scrollWidth - innerWidth
+          };
+        })()`);
+        gateChecks[`${w}x${h}`] = { welcome, gate: g };
+      }
+      const gateOkAll = Object.values(gateChecks).every(({ welcome, gate }) =>
+        welcome.scrollTop === 0 && welcome.boundaryIn && welcome.boundaryGap >= 6 && welcome.boundaryScrollOk &&
+        welcome.boundaryLh === '13.2px' && welcome.overflow <= 0 && welcome.bodyOverflow <= 0 &&
+        gate.dist > 0 && gate.dist <= 1200 &&
+        gate.buttons.length === 3 && gate.buttons.map((b) => b.text).join('|') === '接受修改|手动改写|写理由覆盖' &&
+        gate.buttons.every((b) => b.minHeight === '40px' && b.height >= 40) &&
+        gate.beforeClaim && gate.claimBeforeActions && gate.claimText.startsWith('涉及主张：') &&
+        gate.descHasClaim && gate.itemLabel.startsWith('处理 ') &&
+        gate.detailCount === 4 && gate.detailsOpen.every((o) => o === false) &&
+        gate.summaryDisplay === 'flex' && gate.summaryH > 36 &&
+        gate.colOrder.join(',') === 'claim,review,decision' &&
+        gate.colHeads.length === 3 && gate.colHeads.every((c) => c.visible && c.h === '13px') &&
+        gate.overflow <= 0 && gate.bodyOverflow <= 0);
+
+      // 2) 导出预览开关上移到弹窗顶部：4 视口无需滚到末尾即可见可点，aria/sticky 行为保持
+      const exportChecks = {};
+      for (const [w, h] of [[1440, 900], [1024, 768], [640, 900], [320, 640]]) {
+        await loadPage(w, h);
+        await click('#btnLoadDemo');
+        await waitFor(`document.getElementById('statusChip').textContent.includes('等你拍板')`, `T-28C ${w}x${h} 导出前置闸门`, 15000);
+        const blockers = await evaluate(`Array.from(document.querySelectorAll('#gateCard .finding[data-severity="blocker"][data-status="open"]')).map((f) => f.getAttribute('data-finding'))`);
+        for (const id of blockers) {
+          await expandFinding(id);
+          await click(`[data-gate-action="accept"][data-finding="${id}"]`);
+          await waitFor(`document.querySelector('.finding[data-finding="${id}"]')?.getAttribute('data-status') === 'resolved'`, `T-28C ${w}x${h} accept ${id}`, 8000);
+        }
+        await waitFor(`document.getElementById('statusChip').textContent.includes('可定稿')`, `T-28C ${w}x${h} 可定稿`, 15000);
+        await sleep(160);
+        await click('#btnRun');
+        await waitFor(`!document.getElementById('exportModal').hidden`, `T-28C ${w}x${h} 导出弹窗`, 8000);
+        await sleep(140);
+        const info = await evaluate(`(() => {
+          const modal = document.querySelector('#exportModal .modal');
+          const body = modal.querySelector('.modal-body');
+          const mr = modal.getBoundingClientRect();
+          const toggle = document.getElementById('btnTogglePreview');
+          const tr = toggle.getBoundingClientRect();
+          const manifest = modal.querySelector('.manifest');
+          const dossier = modal.querySelector('.dossier-preview');
+          const hit = document.elementFromPoint(tr.left + tr.width / 2, tr.top + tr.height / 2);
+          return {
+            bodyScrollTop: body.scrollTop,
+            visible: tr.width > 0 && tr.height > 0 && tr.top >= mr.top - 1 && tr.bottom <= mr.bottom + 1 && tr.left >= mr.left - 1 && tr.right <= mr.right + 1 && tr.top >= 0 && tr.bottom <= innerHeight + 1,
+            hitSelf: hit === toggle || toggle.contains(hit),
+            toggleBeforeManifest: !!(toggle.compareDocumentPosition(manifest) & Node.DOCUMENT_POSITION_FOLLOWING),
+            toggleBeforeDossier: !!(toggle.compareDocumentPosition(dossier) & Node.DOCUMENT_POSITION_FOLLOWING),
+            aria: toggle.getAttribute('aria-expanded'),
+            controls: toggle.getAttribute('aria-controls'),
+            text: toggle.textContent.trim(),
+            overflow: document.documentElement.scrollWidth - innerWidth
+          };
+        })()`);
+        await click('#btnTogglePreview');
+        await waitFor(`!document.getElementById('exportPreviewBox').hidden`, `T-28C ${w}x${h} 展开预览`, 8000);
+        await sleep(90);
+        const exp = await evaluate(`(() => {
+          const modal = document.querySelector('#exportModal .modal');
+          const body = modal.querySelector('.modal-body');
+          const box = document.getElementById('exportPreviewBox');
+          const r = box.getBoundingClientRect();
+          const btn = document.getElementById('btnTogglePreview');
+          const pre = document.getElementById('exportPreview');
+          return {
+            hidden: box.hidden,
+            aria: btn.getAttribute('aria-expanded'),
+            text: btn.textContent.trim(),
+            visibleNow: r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1,
+            bodyScrollTop: body.scrollTop,
+            previewOk: pre.textContent.includes('# Study Agent 研究档案') && pre.getAttribute('tabindex') === '0'
+          };
+        })()`);
+        exportChecks[`${w}x${h}`] = { info, exp };
+        await keyTap('Escape', 'Escape', 27);
+        await waitFor(`document.getElementById('exportModal').hidden`, `T-28C ${w}x${h} 关闭导出弹窗`, 8000);
+      }
+      const exportOkAll = Object.values(exportChecks).every(({ info, exp }) =>
+        info.bodyScrollTop === 0 && info.visible && info.hitSelf &&
+        info.toggleBeforeManifest && info.toggleBeforeDossier &&
+        info.aria === 'false' && info.controls === 'exportPreviewBox' && info.text === '展开 Markdown 原文预览' &&
+        info.overflow <= 0 &&
+        exp.hidden === false && exp.aria === 'true' && exp.text === '收起 Markdown 原文预览' &&
+        exp.visibleNow && exp.bodyScrollTop === 0 && exp.previewOk);
+
+      // 3) 320 快速画像结果态：modal header sticky，滚动到底关闭按钮仍可见可点；结果标题不被遮挡；关闭后焦点返回触发按钮
+      const stickyChecks = {};
+      const uciCsv = readFileSync(join(root, 'src/data/uci-student-performance/student-mat.csv'), 'utf8');
+      for (const [w, h] of [[320, 640], [320, 720]]) {
+        await loadPage(w, h);
+        await click('#btnQuickProfile');
+        await waitFor(`!document.getElementById('newModal').hidden`, `T-28C ${w}x${h} 快速画像弹窗`, 8000);
+        await setTextArea('#newCsv', uciCsv);
+        await setTextArea('#newQuestion', '本地 CSV 学习时间与数学成绩观察性关系');
+        await click('#newSubmit');
+        await waitFor(`document.querySelector('#localResult .quick-profile-extras') !== null`, `T-28C ${w}x${h} 快速画像结果`, 15000);
+        await sleep(240);
+        const initial = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const mr = modal.getBoundingClientRect();
+          const head = modal.querySelector('.modal-head');
+          const hr = head.getBoundingClientRect();
+          const hs = getComputedStyle(head);
+          const close = document.getElementById('btnCloseNew');
+          const cr = close.getBoundingClientRect();
+          const title = document.getElementById('localResultTitle');
+          const tr = title.getBoundingClientRect();
+          return {
+            scrollTop: modal.scrollTop,
+            scrollable: modal.scrollHeight > modal.clientHeight + 1,
+            head: { pos: hs.position, z: Number(hs.zIndex) || 0, bg: hs.backgroundColor, top: hr.top, bottom: hr.bottom, h: hr.height },
+            close: { label: close.getAttribute('aria-label'), visible: cr.width > 0 && cr.height > 0 && cr.top >= mr.top - 1 && cr.bottom <= mr.bottom + 1 && cr.left >= mr.left - 1 && cr.right <= mr.right + 1 },
+            title: { top: tr.top, bottom: tr.bottom, belowHead: tr.top >= hr.bottom - 1 },
+            activeId: document.activeElement?.id,
+            overflow: document.documentElement.scrollWidth - innerWidth,
+            bodyOverflow: document.body.scrollWidth - innerWidth
+          };
+        })()`);
+        const scrolled = await evaluate(`(() => {
+          const modal = document.querySelector('#newModal .modal');
+          const mr = modal.getBoundingClientRect();
+          modal.scrollTop = modal.scrollHeight;
+          const head = modal.querySelector('.modal-head');
+          const hr = head.getBoundingClientRect();
+          const close = document.getElementById('btnCloseNew');
+          const cr = close.getBoundingClientRect();
+          const hit = document.elementFromPoint(cr.left + cr.width / 2, cr.top + cr.height / 2);
+          return {
+            scrollTop: modal.scrollTop,
+            headTop: hr.top,
+            headPinned: Math.abs(hr.top - (mr.top + 1)) <= 1.5,
+            close: { top: cr.top, bottom: cr.bottom, left: cr.left, right: cr.right, x: cr.left + cr.width / 2, y: cr.top + cr.height / 2, visible: cr.width > 0 && cr.height > 0 && cr.top >= mr.top - 1 && cr.bottom <= mr.bottom + 1 && cr.top >= 0 && cr.bottom <= innerHeight + 1 },
+            hitSelf: hit === close || close.contains(hit)
+          };
+        })()`);
+        await sendPage('Input.dispatchMouseEvent', { type: 'mouseMoved', x: scrolled.close.x, y: scrolled.close.y });
+        await sendPage('Input.dispatchMouseEvent', { type: 'mousePressed', x: scrolled.close.x, y: scrolled.close.y, button: 'left', buttons: 1, clickCount: 1 });
+        await sendPage('Input.dispatchMouseEvent', { type: 'mouseReleased', x: scrolled.close.x, y: scrolled.close.y, button: 'left', buttons: 0, clickCount: 1 });
+        await waitFor(`document.getElementById('newModal').hidden`, `T-28C ${w}x${h} 滚到底点击关闭`, 8000);
+        await sleep(80);
+        const after = await evaluate(`document.activeElement?.id || ''`);
+        stickyChecks[`${w}x${h}`] = { initial, scrolled, after };
+      }
+      const stickyOkAll = Object.values(stickyChecks).every(({ initial, scrolled, after }) =>
+        initial.scrollTop > 0 && initial.scrollable &&
+        initial.head.pos === 'sticky' && initial.head.z >= 1 && initial.head.bg === 'rgb(255, 255, 255)' &&
+        initial.close.label === '关闭快速画像' && initial.close.visible &&
+        initial.title.belowHead && initial.activeId === 'localResultTitle' &&
+        initial.overflow <= 0 && initial.bodyOverflow <= 0 &&
+        scrolled.scrollTop > initial.scrollTop && scrolled.headPinned &&
+        scrolled.close.visible && scrolled.hitSelf && after === 'btnQuickProfile');
+
+      return {
+        ok: gateOkAll && exportOkAll && stickyOkAll,
+        detail: { flags: { gateOkAll, exportOkAll, stickyOkAll }, gateChecks, exportChecks, stickyChecks }
       };
     });
 

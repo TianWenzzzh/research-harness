@@ -711,6 +711,7 @@
   .modal-head h2{font-size:16px;font-weight:700;line-height:1.4}
   .modal-close{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);line-height:1;flex:none;display:inline-flex;align-items:center;justify-content:center}
   .modal-close:hover{background:var(--surface-3)}
+  .modal-close .ico{pointer-events:none}
   .modal-sub{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:8px}
   .manifest{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
   .manifest li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);font-size:12px;min-width:0}
@@ -957,12 +958,12 @@
     .gate-col-head h2{font-size:13px;line-height:1.25}
     .gate-col-head p{margin-top:0;line-height:1.25}
     .gate-col-k{display:none}
-    .gate-col-body{padding:4px 8px;gap:0}
+    .gate-col-body{padding:0 8px;gap:0}
     .gate-rule{padding:4px 8px}
     .gate-claim{padding:0}
-    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 24px 4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 24px 0 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
     .gate-claim-summary::-webkit-details-marker{display:none}
-    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:4px;margin-left:0}
+    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:2px;margin-left:0}
     .gate-claim-summary-head{display:flex;flex:1 1 100%;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
     .gate-claim-counts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
     .gate-claim-summary-text{flex:1 1 100%;min-width:0;font-size:12px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1066,6 +1067,7 @@
     .manifest .tag{order:1}
     .manifest .m-desc{order:2;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
     .preview-box{max-height:min(180px,28vh)}
+    #newModal .modal-head{position:sticky;top:-12px;z-index:6;background:var(--surface);padding:4px 12px 4px;margin:-4px -12px 4px;border-bottom:1px solid var(--border)}
     .modal-foot{flex-direction:column;align-items:stretch}
     .modal-foot .btn{width:100%;flex:none}
     .modal-foot .spacer{display:none}
@@ -4086,14 +4088,14 @@ function renderExportModalIfOpen() {
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
+    `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
+    `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     `<ul class="manifest">` +
     `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
     dossierPreview +
-    `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
-    `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     techDetailsHTML([
       `schemaVersion ${bundle.schemaVersion}`,
       `engine ${bundle.engineVersion}`,
@@ -4469,13 +4471,19 @@ function renderNewModal() {
     const box = modal.querySelector('.modal');
     const titleEl = modal.querySelector('#localResultTitle');
     if (box && titleEl) {
-      const boxRect = box.getBoundingClientRect();
-      const titleRect = titleEl.getBoundingClientRect();
-      const delta = titleRect.top - boxRect.top - 12;
-      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
       if (typeof titleEl.focus === 'function') {
         try { titleEl.focus({ preventScroll: true }); } catch { titleEl.focus(); }
       }
+      const boxRect = box.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const headEl = box.querySelector('.modal-head');
+      const headStyle = headEl ? getComputedStyle(headEl) : null;
+      const headRect = headEl ? headEl.getBoundingClientRect() : null;
+      const stickyOffset = headStyle && headStyle.position === 'sticky' && headRect
+        ? (headRect.top - boxRect.top) + headRect.height + 8
+        : 12;
+      const delta = titleRect.top - boxRect.top - stickyOffset;
+      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
     } else if (box) {
       box.scrollTop = box.scrollHeight;
     }

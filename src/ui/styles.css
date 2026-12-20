@@ -702,6 +702,7 @@
   .modal-head h2{font-size:16px;font-weight:700;line-height:1.4}
   .modal-close{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);line-height:1;flex:none;display:inline-flex;align-items:center;justify-content:center}
   .modal-close:hover{background:var(--surface-3)}
+  .modal-close .ico{pointer-events:none}
   .modal-sub{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:8px}
   .manifest{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
   .manifest li{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius-xs);background:var(--surface-2);font-size:12px;min-width:0}
@@ -948,12 +949,12 @@
     .gate-col-head h2{font-size:13px;line-height:1.25}
     .gate-col-head p{margin-top:0;line-height:1.25}
     .gate-col-k{display:none}
-    .gate-col-body{padding:4px 8px;gap:0}
+    .gate-col-body{padding:0 8px;gap:0}
     .gate-rule{padding:4px 8px}
     .gate-claim{padding:0}
-    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 24px 4px 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
+    .gate-claim-summary{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:0 24px 0 8px;min-height:32px;cursor:pointer;font-size:12px;line-height:1.45;color:var(--text-2);list-style:none}
     .gate-claim-summary::-webkit-details-marker{display:none}
-    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:4px;margin-left:0}
+    .gate-claim-summary .gate-ev-caret{position:absolute;right:8px;top:2px;margin-left:0}
     .gate-claim-summary-head{display:flex;flex:1 1 100%;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
     .gate-claim-counts{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
     .gate-claim-summary-text{flex:1 1 100%;min-width:0;font-size:12px;line-height:1.45;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1057,6 +1058,7 @@
     .manifest .tag{order:1}
     .manifest .m-desc{order:2;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
     .preview-box{max-height:min(180px,28vh)}
+    #newModal .modal-head{position:sticky;top:-12px;z-index:6;background:var(--surface);padding:4px 12px 4px;margin:-4px -12px 4px;border-bottom:1px solid var(--border)}
     .modal-foot{flex-direction:column;align-items:stretch}
     .modal-foot .btn{width:100%;flex:none}
     .modal-foot .spacer{display:none}

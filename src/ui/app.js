@@ -2873,14 +2873,14 @@ function renderExportModalIfOpen() {
     `<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>` +
     `<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">${icon('close')}</button></div>` +
     `<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>` +
+    `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
+    `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     `<ul class="manifest">` +
     `<li><span class="m-name">research-dossier.md</span><span class="m-desc">研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">run-bundle.json</span><span class="m-desc">结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希</span>${tagHtml('真实导出', 'ok')}</li>` +
     `<li><span class="m-name">trace.jsonl</span><span class="m-desc">运行轨迹：${traceCount} 条事件，按顺序记录</span>${tagHtml('真实导出', 'ok')}</li>` +
     `</ul>` +
     dossierPreview +
-    `<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="${previewOpen ? 'true' : 'false'}" aria-controls="exportPreviewBox">${previewOpen ? '收起' : '展开'} Markdown 原文预览</button></div>` +
-    `<div class="preview-box" id="exportPreviewBox"${previewOpen ? '' : ' hidden'}><pre id="exportPreview" tabindex="0" aria-label="研究档案预览">${esc(data.markdown)}</pre></div>` +
     techDetailsHTML([
       `schemaVersion ${bundle.schemaVersion}`,
       `engine ${bundle.engineVersion}`,
@@ -3256,13 +3256,19 @@ function renderNewModal() {
     const box = modal.querySelector('.modal');
     const titleEl = modal.querySelector('#localResultTitle');
     if (box && titleEl) {
-      const boxRect = box.getBoundingClientRect();
-      const titleRect = titleEl.getBoundingClientRect();
-      const delta = titleRect.top - boxRect.top - 12;
-      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
       if (typeof titleEl.focus === 'function') {
         try { titleEl.focus({ preventScroll: true }); } catch { titleEl.focus(); }
       }
+      const boxRect = box.getBoundingClientRect();
+      const titleRect = titleEl.getBoundingClientRect();
+      const headEl = box.querySelector('.modal-head');
+      const headStyle = headEl ? getComputedStyle(headEl) : null;
+      const headRect = headEl ? headEl.getBoundingClientRect() : null;
+      const stickyOffset = headStyle && headStyle.position === 'sticky' && headRect
+        ? (headRect.top - boxRect.top) + headRect.height + 8
+        : 12;
+      const delta = titleRect.top - boxRect.top - stickyOffset;
+      if (Math.abs(delta) > 0.5) box.scrollTop += delta;
     } else if (box) {
       box.scrollTop = box.scrollHeight;
     }
