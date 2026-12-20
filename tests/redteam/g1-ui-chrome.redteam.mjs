@@ -711,8 +711,8 @@ const T18B_EXPECT_BUNDLE_BYTES = 317644;
 const T18B_EXPECT_DOSSIER_HASH = 'fnv1a64:fbab2020f58f1630';
 const T18B_BASELINE_SECTIONS1_9_SHA = '67b6ab0e605c90ca27e18e7bb17f1e7163035d4389ae96eee77939d7258d9350';
 const T18B_BASELINE_CONTRACTS_SHA = 'cb251ad7d88dcc2e748a5ef210b98900018b4554e730175f15ee0da005f54f6c';
-const T18B_RELEASE_BYTES = 690692;
-const T18B_RELEASE_SHA = 'acc39e9a82fc5f826b4c77c0773a3c950a2b5c59d9524d924d9144d4ac3a6b40';
+const T18B_RELEASE_BYTES = 691985;
+const T18B_RELEASE_SHA = 'de26d17fb49793638fad48635c8a2535196d067dca7e51965496c865a582ec65';
 function t19aPreviewCaptureExpr(rootSel) {
   return `(() => {
     const root = document.querySelector(${JSON.stringify(rootSel)});
@@ -4196,7 +4196,7 @@ try {
   await contrast('t17-gate-1366');
   await scanTypo('1366-t17-gate'); await scanSpacing('1366-t17-gate'); await scanIcons('1366-t17-gate'); await scanGlyphs('1366-t17-gate'); await scanNesting('1366-t17-gate');
 
-  // ---- T17.C 320×640：单列堆叠、决定区可达、320 距离 ≤1280、override 文案/色条、折叠/hit-test/accept ----
+  // ---- T17.C 320×640：单列堆叠、决定区可达、320 距离 ≤1240（T-27B：由 1280 收紧）、override 文案/色条、折叠/hit-test/accept ----
   await load(320, 640);
   await click('#btnLoadDemo'); await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'T17 320 闸门'); await sleep(200);
   const t17_320 = await evaluate(`(() => {
@@ -4228,7 +4228,8 @@ try {
     // T-25C：≤420px 闸门动作按钮 ≥40px（桌面/768 保持 28px）
     t17_320.acts.every((a) => a.finding === t17_320.fid && a.height >= 40 && parseFloat(a.minHeight) >= 40) &&
     t17_320.allActs.length >= 9 && t17_320.allActs.every((a) => a.height >= 40 && parseFloat(a.minHeight) >= 40) &&
-    t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1280 &&
+    // T-27B：320 首动作阈值 1,280 → 1,240（其它视口口径保持）
+    t17_320.firstActionTopFromGate > 0 && t17_320.firstActionTopFromGate <= 1240 &&
     t17_320.callout.includes('人工覆盖') && t17_320.callout.includes('不算系统通过') &&
     t17_320.legend.join('|') === '接受修改|手动改写|写理由覆盖' && t17_320.anchors === 0;
   check('T17.320-single-column-stacked-no-overflow-decision-present', t17_320ColsOk, { ...t17_320, cols: t17_320.cols.map((c) => ({ key: c.key, heading: c.heading, rect: c.rect, scrollOverflow: c.scrollOverflow })) });
@@ -4395,7 +4396,7 @@ try {
   })()`);
   check('T17.320-action-hit-test-and-accept-resolved-badge2', !t17Hit.missing && t17Hit.fid === t17Findings[0].id && t17Hit.action === 'accept' && t17Hit.text === '接受修改' &&
     t17Hit.disabled === false && t17Hit.height >= 40 && parseFloat(t17Hit.minHeight) >= 40 && t17Hit.inView && t17Hit.hitSelf === true && t17Hit.hitTag === 'BUTTON' &&
-    t17Hit.fromGate > 0 && t17Hit.fromGate <= 1280 &&
+    t17Hit.fromGate > 0 && t17Hit.fromGate <= 1240 &&
     t17AfterAccept.findingStatus === 'resolved' && t17AfterAccept.decisionStatus === 'resolved' &&
     t17AfterAccept.badge === '2' && t17AfterAccept.chip === '等你拍板 · 2 项' &&
     t17AfterAccept.summaryTitle === '阻断摘要 · 2 条待处理' && t17AfterAccept.summaryItems === 2 && t17AfterAccept.openBlockers === 2 &&
@@ -4449,7 +4450,7 @@ try {
       c.summaryDisplay === 'flex' && c.summaryHeight >= 32 && c.summaryHeight <= 60 && c.bodyHeight === 0 &&
       c.articleHeight >= c.summaryHeight - 1 && c.articleHeight <= c.summaryHeight + 6 &&
       c.visibleText.includes('证据卡') && c.visibleText.includes('复算值') && !/clm-\\d+|fnd-\\d+|P0-5|技术详情/.test(c.visibleText)) &&
-    s.fid === t17Findings[0].id && s.firstActionText === '接受修改' && s.firstActionDist > 0 && s.firstActionDist <= 1280 &&
+    s.fid === t17Findings[0].id && s.firstActionText === '接受修改' && s.firstActionDist > 0 && s.firstActionDist <= 1240 &&
     s.firstActionH >= 28 && s.firstFindingBodyH > 100 && s.openBlockers === 3 && s.chip === '等你拍板 · 3 项';
   const resizeOpenWide = (s) => resizeNoOverflow(s) && s.claims.length === t17ClaimIds.length &&
     s.claims.every((c, i) => c.id === t17ClaimIds[i] && c.open === true && c.summaryDisplay === 'none' &&
@@ -4536,7 +4537,7 @@ try {
   check('T17.m05-close-claim-restores-320-summary-and-distance', t17M05Close.open === false && t17M05Close.summaryDisplay === 'flex' && t17M05Close.headDisplay !== 'none' && t17M05Close.textDisplay !== 'none' && t17M05Close.collapseDisplay === 'none' &&
     t17M05Close.summaryVisibleText.includes('证据卡 2') && t17M05Close.summaryVisibleText.includes('复算值 0') && t17M05Close.summaryVisibleText.includes(truthClaimMap[t17ClaimIds[0]].text.slice(0, 6)) &&
     t17M05Close.bodyVisible === false && t17M05Close.bodyHeight === 0 && t17M05Close.evOpen === true &&
-    t17M05Close.dist > 0 && t17M05Close.dist <= 1280 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
+    t17M05Close.dist > 0 && t17M05Close.dist <= 1240 && t17M05Close.overflow <= 0 && t17M05Close.bodyOverflow <= 0, t17M05Close);
 
   // ================= T-18A：闸门键盘/焦点收尾、可访问名称、移动抽屉 focus trap 独立复验 =================
   const T18_CAT_ZH = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' };
