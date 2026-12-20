@@ -33,7 +33,13 @@ const EXPECTED = {
     short: 'df90a3ef…06e9'
   }
 };
-const GITHUB_URL = 'https://github.com/TianWenzzzh/research-harness';
+const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
+const ALLOWED_EXTERNAL_URLS = new Set([
+  GITHUB_REPO,
+  'https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-demo-script.md',
+  'https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-post-draft.md',
+  'https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-screenshot-list.md'
+]);
 const RAW_FACTS = [
   '6 证据卡',
   '6+6 建议/备注',
@@ -125,12 +131,12 @@ function main() {
       if (!existsSync(join(root, 'release/study-agent.html'))) badHrefs.push({ href, reason: 'missing-offline-release' });
     } else if (href === '/cloud') {
       if (!existsSync(join(root, 'release/study-agent-cloud.html'))) badHrefs.push({ href, reason: 'missing-cloud-release' });
-    } else if (href === GITHUB_URL) {
+    } else if (ALLOWED_EXTERNAL_URLS.has(href)) {
       const rel = (tag.match(/\brel="([^"]*)"/) || [])[1] || '';
       const target = (tag.match(/\btarget="([^"]*)"/) || [])[1] || '';
       const aria = (tag.match(/\baria-label="([^"]*)"/) || [])[1] || '';
       if (!target.includes('_blank') || !rel.includes('noopener') || !rel.includes('noreferrer') || !aria.includes('外部链接')) {
-        badHrefs.push({ href, reason: 'github-anchor-rel-target-aria' });
+        badHrefs.push({ href, reason: 'external-anchor-rel-target-aria' });
       }
       externalAnchors.push(tag);
     } else {
@@ -140,11 +146,11 @@ function main() {
   const otherLinkHrefs = linkHrefs.filter((h) => h !== 'data:,');
   if (otherLinkHrefs.length > 0) badHrefs.push(...otherLinkHrefs.map((href) => ({ href, reason: 'non-icon-link' })));
   add('links-and-paths-consistent', badHrefs.length === 0 && duplicateIds.length === 0, { badHrefs, duplicateIds });
-  add('required-ctas-present', hrefs.includes('/study-agent.html') && hrefs.includes('/cloud') && hrefs.includes(GITHUB_URL), { counts: { offline: hrefs.filter((h) => h === '/study-agent.html').length, cloud: hrefs.filter((h) => h === '/cloud').length, github: hrefs.filter((h) => h === GITHUB_URL).length } });
+  add('required-ctas-present', hrefs.includes('/study-agent.html') && hrefs.includes('/cloud') && hrefs.includes(GITHUB_REPO), { counts: { offline: hrefs.filter((h) => h === '/study-agent.html').length, cloud: hrefs.filter((h) => h === '/cloud').length, github: hrefs.filter((h) => h === GITHUB_REPO).length } });
   const allHttp = [...html.matchAll(/https?:\/\/[^\s"'<>`)]*/g)].map((m) => m[0]);
-  const badHttp = allHttp.filter((u) => u !== GITHUB_URL);
-  add('only-github-external-url', badHttp.length === 0 && allHttp.length > 0, { externalUrls: [...new Set(allHttp)], bad: badHttp });
-  add('nav-and-sections', ['highlights', 'real-data', 'boundaries', 'privacy', 'video'].every((id) => ids.has(id)), ['highlights', 'real-data', 'boundaries', 'privacy', 'video'].filter((id) => !ids.has(id)));
+  const badHttp = allHttp.filter((u) => !ALLOWED_EXTERNAL_URLS.has(u));
+  add('only-allowed-external-urls', badHttp.length === 0 && allHttp.length > 0, { externalUrls: [...new Set(allHttp)], bad: badHttp });
+  add('nav-and-sections', ['highlights', 'real-data', 'boundary', 'privacy', 'submission'].every((id) => ids.has(id)), ['highlights', 'real-data', 'boundary', 'privacy', 'submission'].filter((id) => !ids.has(id)));
 
   // 4) 旧名 / 夸大 / 未验证口径
   const oldNameHits = (html.match(/研枢|对证/g) || []);
@@ -193,15 +199,22 @@ function main() {
   const missingText = RAW_FACTS.filter((token) => !text.includes(token));
   add('raw-data-facts-present', missingRaw.length === 0 && missingText.length === 0, { missingRaw, missingText });
   const requiredText = [
-    'Study Agent', 'HARNESS', '证据门控', '审稿对抗', '人工闸门', '离线', '云端增强',
-    '隐私与数据流向', '不写入公开仓库', '模型 Key 仅保存在服务端', 'localStorage', 'HttpOnly Cookie', '脱敏',
-    'L0–L2', '未做 L3/L4', '1 位用户自由反馈', '0/0', 'G1 Gate 未签核', '结构化 5 秒 / 60 秒 / T0–T1',
-    '模型建议，非证据', '人工覆盖，不算系统通过', '演示视频（待负责人）', 'GitHub', '视频与材料入口'
+    'Study Agent · 科研协作 Harness', '可核验、可复算、人工拍板的科研协作工作台',
+    '打开离线演示（无需联网/Key）', '打开云端增强（真实检索+模型建议）',
+    '证据门控', '审稿对抗 + 人工闸门', '离线可复现 + 云端增强双轨',
+    '真实运行与实测数据（2026-12-20）', 'DeepSeek deepseek-flash', '6 张证据卡', '13,055ms', '1,486 + 1,497 tokens',
+    '47,344 字符', '47,105 字符', '320 首动作 1,170px', '1024 两栏 + 决定整行',
+    '边界与验证分级', 'L0–L2', '未做 L3/L4', '1 位用户自由反馈', '0/0', 'G1 Gate 未签核', '结构化 5 秒 / 60 秒 / T0–T1',
+    '隐私与数据去向', '不写入公开仓库', '模型 Key 仅保存在服务端', 'HttpOnly Cookie', 'sa_anon', '不会写入公开仓库',
+    '模型建议，非证据', '人工覆盖，不算系统通过',
+    '3 分钟演示视频（占位：待负责人录制/上传）', 'GitHub', '视频与提交材料',
+    'L3 独立实现重跑', 'L4 外部专家复核'
   ];
   const missingRequired = requiredText.filter((s) => !text.includes(s));
   add('required-copy-and-boundaries', missingRequired.length === 0, missingRequired);
-  add('three-highlights', text.includes('证据门控：主张必须挂接证据或产物') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线 + 云端双轨'));
-  add('boundaries-and-validation', text.includes('未做 L3/L4') && text.includes('G1 Gate 未签核') && text.includes('0/0') && text.includes('1 位用户自由反馈'));
+  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 699,675 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
+  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('blocker 未处理不得定稿') && text.includes('离线单文件 699,675 B'));
+  add('boundaries-and-validation', text.includes('未做 L3/L4') && text.includes('G1 Gate 未签核') && text.includes('0/0') && text.includes('1 位用户自由反馈') && text.includes('L0–L2：确定性校验 + 同环境回放（已做）'));
 
   // 8) 真实数据与 QA 记录 / release 指纹一致（防写死/防漂移）
   const acceptancePath = join(root, 'docs/qa/cloud-p1-acceptance.md');
@@ -218,7 +231,7 @@ function main() {
   const t28Tokens = ['1,169.98', '1024', '两栏', '229.56'];
   const missingT28 = t28Tokens.filter((t) => !t28.includes(t));
   add('qa-t28-responsive-source-consistent', t28.length > 0 && missingT28.length === 0, { file: 'docs/qa/t28-highlights.md', missing: missingT28 });
-  add('page-cites-sources', html.includes('docs/qa/cloud-p1-acceptance.md') && html.includes('docs/qa/t28-highlights.md') && html.includes('1,169.98') && html.includes('229.56'));
+  add('page-cites-sources', html.includes('docs/qa/cloud-p1-acceptance.md') && html.includes('docs/qa/t28-highlights.md') && html.includes('1,170px') && html.includes('229.56'));
 
   const releaseChecks = {};
   for (const [name, expected, rel] of [['offline', EXPECTED.offline, 'release/study-agent.html'], ['cloud', EXPECTED.cloud, 'release/study-agent-cloud.html']]) {
@@ -227,14 +240,14 @@ function main() {
     const buf = readFileSync(abs);
     const info = { exists: true, bytes: buf.length, sha256: sha256(buf) };
     info.expectedOk = info.bytes === expected.bytes && info.sha256 === expected.sha256;
-    info.inPage = html.includes(expected.sha256) && html.includes(expected.short) && html.includes(String(expected.bytes).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
+    info.inPage = html.includes(expected.short) && html.includes(String(expected.bytes).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
     releaseChecks[name] = info;
   }
   add('release-fingerprints-unchanged-and-in-page', Object.values(releaseChecks).every((r) => r.exists && r.expectedOk && r.inPage), releaseChecks);
 
   // 9) 响应式静态结构与可访问性
-  const cssOk = /@media\s*\(max-width: 640px\)/.test(styleBlocks) && /@media\s*\(max-width: 1023px\)/.test(styleBlocks) && /overflow-wrap:\s*anywhere/.test(styleBlocks) && /min-width:\s*0/.test(styleBlocks) && /focus-visible/.test(styleBlocks);
-  add('responsive-a11y-static', cssOk, { media640: /@media\s*\(max-width: 640px\)/.test(styleBlocks), media1023: /@media\s*\(max-width: 1023px\)/.test(styleBlocks) });
+  const cssOk = /@media\s*\(max-width:\s*1023px\)/.test(styleBlocks) && /@media\s*\(max-width:\s*767px\)/.test(styleBlocks) && /@media\s*\(max-width:\s*420px\)/.test(styleBlocks) && /overflow-wrap:\s*anywhere/.test(styleBlocks) && /min-width:\s*0/.test(styleBlocks) && /focus-visible/.test(styleBlocks);
+  add('responsive-a11y-static', cssOk, { media1023: /@media\s*\(max-width:\s*1023px\)/.test(styleBlocks), media767: /@media\s*\(max-width:\s*767px\)/.test(styleBlocks), media420: /@media\s*\(max-width:\s*420px\)/.test(styleBlocks) });
   add('no-d-screenshot-paths', !/\bd:\//i.test(html) && !/file:\/\//i.test(html) && !/screenshots-local/i.test(html));
 
   const failed = checks.filter((c) => !c.ok);
