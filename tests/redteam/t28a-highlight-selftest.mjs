@@ -31,7 +31,8 @@ const VIEWPORTS = [
 ];
 // T-28A 定稿口径
 const DESIGN4 = ['1440x900', '1024x768', '768x1024', '320x720']; // 导出预览开关 4 设计视口
-const FIRST_ACTION_320_MAX = 1200; // T-28A：≤1,200（目标 ≤1,180）
+const FIRST_ACTION_320_MAX = 1200; // T-28A：上限 ≤1,200
+const FIRST_ACTION_320_TARGET = 1180; // T-28A：目标 ≤1,180（门控按目标）
 const GATE_COL_1024_MIN = 260; // 1024–1199 每栏 ≥260
 const FIRST_ACTION_1024_MAX = 308; // 基线 306.75，不回归（容差 ≤1.25px）
 const FIRST_ACTION_1440_MAX = 280; // 基线 278.16，不变
@@ -501,8 +502,8 @@ function evaluateAll(chromeRep) {
   const mobile = (v) => v.viewport[0] <= 420;
   const scansOf = (v) => Object.values(v.scans || {}).filter(Boolean);
 
-  // 1) 320 首动作 ≤1,200px（T-28A；目标 ≤1,180）
-  C('gateFirstAction320Ok', all((v) => { if (!mobile(v)) return true; const d = v.states.gate?.firstActionDistance; return typeof d === 'number' && d <= FIRST_ACTION_320_MAX; }));
+  // 1) 320 首动作 ≤1,180px 目标（上限 ≤1,200；T-28A）
+  C('gateFirstAction320Ok', all((v) => { if (!mobile(v)) return true; const d = v.states.gate?.firstActionDistance; return typeof d === 'number' && d <= FIRST_ACTION_320_TARGET && d <= FIRST_ACTION_320_MAX; }));
 
   // 2) 1024×768：两栏 + 决定区整行置顶、DOM decision→claim→review、每栏 ≥260、首动作不回归、无裁切/溢出/重叠
   C('gate1024ColsOk', (() => {
@@ -516,7 +517,8 @@ function evaluateAll(chromeRep) {
     const scan = v.scans.gate; const formScan = v.scans.form;
     const clean = g.pageOverflow.doc <= 0 && g.pageOverflow.body <= 0 && scan.overflow.doc <= 0 && scan.overflow.body <= 0 && scan.clip.items.length === 0 && formScan && formScan.overflow.doc <= 0 && formScan.overflow.body <= 0 && formScan.clip.items.length === 0;
     const firstOk = typeof g.firstActionDistance === 'number' && g.firstActionDistance <= FIRST_ACTION_1024_MAX;
-    return orderOk && widthsOk && layoutOk && kickerOk && overlapOk && clean && firstOk;
+    const exactOk = !!d && !!c && !!r && Math.abs(d.width - 698) <= 1 && Math.abs(c.width - 343) <= 1 && Math.abs(r.width - 343) <= 1 && typeof g.firstActionDistance === 'number' && Math.abs(g.firstActionDistance - 229.56) <= 1;
+    return orderOk && widthsOk && layoutOk && kickerOk && overlapOk && clean && firstOk && exactOk;
   })());
 
   // 1440 三栏不变（宽度/间距/顺序/首动作/无重叠）
@@ -726,7 +728,7 @@ function buildFindings(checks, details) {
   const byId = (id) => (details.gate || []).find((x) => x.id === id);
   const esc = (s) => JSON.stringify(s);
   if (!checks.releaseConstantMatches) add('F-T28-00', 'P1', 'release 常量与产物字节/SHA-256 不一致', ['tests/redteam/t28a-highlight-selftest.mjs'], '读取 release/study-agent.html 与 EXPECT_RELEASE_BYTES/SHA 比较。', 'release 字节与 SHA-256 与门控 head 一致。', esc(details.release || {}), '同步真实新 release 常量后复验。', 'T28.release-constant');
-  if (!checks.gateFirstAction320Ok) add('F-T28-01', 'P1', '320 首动作距离超过 1,200px（T-28A 收紧口径）', ['src/ui/styles.css (gate-board / ≤420)', 'src/ui/app.js (闸门列顺序/前置信息)'], '320×720 与 320×640 进入人工闸门，测量首个 [data-gate-action="accept"] 相对 #gateCard 顶部距离。', '≤1,200px（目标 ≤1,180px）。', esc((details.gate || []).filter((x) => x.id.startsWith('320')).map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '压缩 320 闸门前置信息/间距使首动作 ≤1,200px，不弱化主张顺序与可读性。', 'T28.gate-first-action-320');
+  if (!checks.gateFirstAction320Ok) add('F-T28-01', 'P1', '320 首动作距离超过 1,180px 目标（上限 1,200px；T-28A 收紧口径）', ['src/ui/styles.css (gate-board / ≤420)', 'src/ui/app.js (闸门列顺序/前置信息)'], '320×720 与 320×640 进入人工闸门，测量首个 [data-gate-action="accept"] 相对 #gateCard 顶部距离。', '≤1,180px 目标（上限 1,200px）。', esc((details.gate || []).filter((x) => x.id.startsWith('320')).map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '压缩 320 闸门前置信息/间距使首动作 ≤1,180px（上限 1,200px），不弱化主张顺序与可读性。', 'T28.gate-first-action-320');
   if (!checks.gate1024ColsOk) add('F-T28-02', 'P1', '1024×768 未满足两栏+决定整行、每栏 ≥260px 或首动作/溢出/重叠回归', ['src/ui/styles.css (1024–1199 两栏/决定整行/kicker 隐藏)', 'src/ui/app.js (isGateMedium decision→claim→review)'], '1024×768 进入人工闸门，读取 #gateBoard > .gate-col 顺序/宽度/位置、首动作、重叠与扫描结果。', '1024–1199 两栏 + 决定区整行置顶（DOM decision→claim→review）、每栏 ≥260px、首动作 ≤308px、无裁切/溢出/重叠。', esc(byId('1024x768') || {}), '按 T-28A §15.12.2 在 1024–1199 采用两栏+决定整行并跨断点重渲染。', 'T28.gate-1024-cols');
   if (!checks.gate1440ColsUnchangedOk) add('F-T28-03', 'P1', '1440×900 三栏/间距/顺序/首动作回归', ['src/ui/styles.css (gate-board 桌面)', 'src/ui/app.js'], '1440×900 进入人工闸门，读取三栏宽度/顺序/gap/margin/首动作与重叠/溢出。', '1440 三栏不变：顺序 claim→review→decision、3 栏 362–365px、gap 12px、首动作 ≤280px、无裁切/溢出/重叠。', esc(byId('1440x900') || {}), '保持 1440 桌面三栏既有规格，修复 1024 时不得改变 1440。', 'T28.gate-1440-unchanged');
   if (!checks.resizeSequenceOk) add('F-T28-04', 'P1', '跨断点 resize 序列布局/DOM 顺序/溢出回归', ['src/ui/app.js (resize 监听 / isGateMedium)', 'src/ui/styles.css (1024–1199 媒体查询)'], '1440 闸门态依次 resize 1024→1100→1199→1200→1023→1024→1440，读取 DOM 顺序/列宽/kicker/溢出。', '1024–1199 两栏+决定整行 decision→claim→review；1200/1440 三栏 claim→review→decision；1023 单列；返回 1440 与初始一致；无溢出/重叠。', esc(details.resizeSeq || []), '修正 resize 跨断点重渲染与断点判定。', 'T28.resize-sequence');

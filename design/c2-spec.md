@@ -1394,7 +1394,7 @@
 | 布局 | `@media (min-width:1024px) and (max-width:1199px)`：`.gate-board{grid-template-columns:repeat(2,minmax(0,1fr))}`；`.gate-col-decision{grid-column:1 / -1}`；`.gate-col-k{display:none}`（避免 03/01/02 编号错序） |
 | 渲染顺序 | 1024–1199px 渲染 `.gate-col` DOM 顺序为 **decision → claim → review**（与视觉一致；首行决定区整行，第二行主张与审稿两栏）；跨断点（1023/1024、1199/1200）需触发重渲染（与 `narrowGate` 同机制，matchMedia/resize） |
 | DOM / aria | 仅 `.gate-col` 的 DOM 顺序在 1024–1199px 变化；所有 `aria-labelledby`（`gateColClaimTitle` / `gateColReviewTitle` / `gateColDecisionTitle`）与 h2 文案不变；`.gate-col-k` 隐藏；Tab 顺序与视觉一致（决定动作 → 主张摘要 → 审稿发现）；1440 / 768 / 320 的 DOM 顺序与布局不变 |
-| 实测（本地模拟） | **1024×768**：决定区 698px（整行）、主张 343px、审稿 343px（全部 ≥260）；首动作 **229.56px**（原 306.75 → 改善，首屏可见）；决定动作单行 3 个 28px 按钮（不再两行换行）；无裁切/溢出/重叠。**1100×800**：774 / 381 / 381，首动作 229.56。**1199×800**：873 / 430.5 / 430.5，首动作 229.56。**1440×900**：三栏 363.3×3、首动作 278.16、DOM 顺序不变。 |
+| 实测（本地模拟） | **1024×768**：决定区 698px（整行）、主张 343px、审稿 343px（全部 ≥260）；首动作 **229.56px**（原 306.75 → 改善，首屏可见）；决定动作单行 3 个 32px 按钮（T-28C 最终桌面按钮 32px；不再两行换行）；无裁切/溢出/重叠。**1100×800**：774 / 381 / 381，首动作 229.56。**1199×800**：873 / 430.5 / 430.5，首动作 229.56。**1440×900**：三栏 363.3×3、首动作 278.16、DOM 顺序不变。 |
 | 取舍 | 1024–1199 闸门总高由 1,903 → 约 2,330px（决定区 1,069 + 间隔 + 主张列 1,106）；换取每栏 ≥260、动作不换行、首动作更近。**未采纳**：① 3 栏硬挤（需隐藏头像/零边距，视觉拥挤且 260 临界）；② 两栏「主张 / 审稿」+ 决定区整行置底（首动作被推到约 1,400px+，回归）。 |
 | 验收判据 | 1024×768：三个 `.gate-col` 宽度均 ≥260（决定 698 / 主张 343 / 审稿 343）；`firstAction.top - gateCard.top ≤ 306.75`（实测 229.56）；无裁切/溢出/重叠；`.gate-col` DOM 顺序 `decision, claim, review`；`.gate-col-k` 隐藏；1440 三栏与顺序 `claim, review, decision` 不变；768/320 单列不变。 |
 
@@ -1465,7 +1465,7 @@
   - `图表 ${charts.length} 幅`
   - `证据来源 ${evidenceSources.length} 条`
   - `回放 ${回放状态}`（`REPLAY_STATUS_ZH`，如「一致」）
-- **DOM / aria / CSS**：`<section aria-label="导出复核清单">` + `<p class="er-title">` + `<ul class="er-list"><li>` 纯文本；无新增按钮/链接/焦点停靠点；`font-size:12px; line-height:1.45; color:var(--text-2); background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:6px 8px; margin-bottom:8px`；`li` 用 `·` 分隔并允许换行。
+- **DOM / aria / CSS**：`<section aria-label="导出复核清单">` + `<p class="er-title">` + `<ul class="er-list"><li>` 纯文本；无新增按钮/链接/焦点停靠点；`font-size:12px; line-height:1.45; color:var(--text-2); background:var(--surface-2); border:1px solid var(--border); border-radius:6px; padding:4px 8px; margin-bottom:8px`；`li` 用 `·` 分隔并允许换行。
 - **320 / 768 降级**：列表自然换行（320×640 约 121px 高），开关仍在其上方可见（topFromModal 90.2px）；清单与开关同屏可见；无横向溢出。
 - **模拟实测**：1440 清单高 60.4px、开关 77.1px 可见可点；320×640 清单高 120.8px、开关 90.2px 可见可点、清单 126.2–247.0px 在首屏弹窗内；无溢出。
 - **验收判据**：5 视口打开导出弹窗即可见清单与预览开关；清单每项与 `bundle.verificationSummary` / `uiArtifacts()` / `bundle.charts` / `bundle.evidenceSources` 一致；改变决定（全接受 vs 含写理由覆盖）时清单文字随之变化（无硬编码）；无新增可聚焦元素；导出 Markdown 字节/哈希不变；对比度 ≥4.5。
