@@ -210,6 +210,31 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       await evalVal("(document.querySelector('[data-wb-tab=\"evidence\"]')||{click(){}}).click(); true"); await sleep(350);
       const wb = await evalVal(`(() => { const m = document.getElementById('evMatrix'); const wbPanel = document.getElementById('wbPanel'); return { hasMatrix: !!m, rows: m ? m.querySelectorAll('tbody tr').length : 0, cols: m ? m.querySelectorAll('thead th').length : 0, wbOpen: getComputedStyle(document.getElementById('workbench')).display !== 'none' }; })()`);
       metrics.workbench = wb;
+      metrics.jumpClaim = await evalVal(`(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const panel = document.getElementById('wbPanel');
+        const btn = document.querySelector('#gateCard [data-jump-claim]');
+        if (!btn || !panel) return { has: false };
+        const id = btn.getAttribute('data-jump-claim');
+        panel.scrollTop = 0;
+        btn.click();
+        await sleep(420);
+        const sel = document.querySelector('#wbPanel [data-claim][aria-pressed="true"]');
+        const pr = panel.getBoundingClientRect();
+        const sr = sel ? sel.getBoundingClientRect() : null;
+        const inView = Boolean(sel && sr && pr.height > 0 && sr.top >= pr.top - 1 && sr.bottom <= pr.bottom + 1);
+        const st1 = Math.round(panel.scrollTop);
+        const sameId = Boolean(sel && sel.getAttribute('data-claim') === id);
+        let kept = false;
+        if (sel) {
+          sel.click();
+          await sleep(360);
+          const sel2 = document.querySelector('#wbPanel [data-claim][aria-pressed="true"]');
+          const sr2 = sel2 ? sel2.getBoundingClientRect() : null;
+          kept = Boolean(sel2 && sel2.getAttribute('data-claim') === id && panel.scrollTop > 0 && sr2 && sr2.top >= pr.top - 1 && sr2.bottom <= pr.bottom + 1);
+        }
+        return { has: true, id, sameId, inView, scrollTop: st1, kept };
+      })()`);
       // accept all blockers
       for (let guard = 0; guard < 8; guard += 1) {
         const open = await evalVal("Array.from(document.querySelectorAll('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"]')).map((f) => f.getAttribute('data-finding'))");
@@ -303,6 +328,7 @@ async function main() {
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
+    check('1440-jump-claim-reveal', Boolean(v1440.jumpClaim?.has && v1440.jumpClaim?.sameId && v1440.jumpClaim?.inView && v1440.jumpClaim?.scrollTop > 0 && v1440.jumpClaim?.kept), v1440.jumpClaim);
     const c1024 = v1024.gate?.cols || [];
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });
