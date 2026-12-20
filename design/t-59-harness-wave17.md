@@ -43,7 +43,7 @@
 - 截图：`af-01-gate-1024.png`、`af-02-gate-wb-1024.png`（修复后）、`af-01-gate-768.png`、`af-02-gate-wb-768.png`（抽屉不受影响）。
 - 线上部署后 curl 核对 `/`、`/harness`、`/study-agent.html`、`/cloud` 状态/字节/哈希与本地一致。
 
-## 4. 产物指纹
+## 4. 产物指纹（本波合并时；T-60 wave-18 已把本波的视口媒体查询升级为容器查询 + 宽度钳制，最终指纹见 `design/t-60-harness-wave18.md`）
 
 - Harness **782,905 B / `e198b220…7d6d`**；落地页 **39,089 B / `02bfb547…a3c0`**；云端 169,571 B / `8f3eb01c…d2f3`（未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 

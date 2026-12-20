@@ -74,7 +74,7 @@ body::before{
 /* ---------- shell ---------- */
 .app{background:transparent}
 @media (min-width:1024px){
-  .app{grid-template-columns:244px minmax(0,1fr) var(--wb-width,348px)}
+  .app{grid-template-columns:244px minmax(0,1fr) min(var(--wb-width,348px), calc(100vw - 664px))}
   .app.wb-closed{grid-template-columns:244px minmax(0,1fr)}
 }
 .sidebar{
@@ -990,22 +990,28 @@ body::before{
 }
 
 /* ==========================================================================
-   T-59 wave-17 · 1024–1180 + 工作台展开：中间列变窄时的头部与闸门适配
-   1024 视口三栏（244 + 348）时中间仅 432px：topbar 右侧 430px 把标题压到 0 宽并溢出 22px；
+   T-60 wave-18 · 中间列容器查询（取代 T-59 的视口媒体查询）
+   1024 三栏（244 + 348）时中间仅 432px：topbar 右侧 430px 把标题压到 0 宽并溢出 22px；
    阻断摘要 3 行换行后超出 148px 上限被内部裁切（scrollHeight 137 > clientHeight 110）；
-   阶段名被截成「界定… 证据…」。仅在「≥1024px 且工作台展开且视口 ≤1180px」时收紧：
+   阶段名被截成「界定… 证据…」。此外 1024 下把工作台拖到 560px 时中间仅 220px，顶栏溢出 66px。
+   因此：
+   1) 桌面网格把工作台列钳制为 min(--wb-width, 100vw - 664px)，中间列永不低于 420px；
+   2) 以 .center 为 inline-size 容器：中间列 421–540px 时启用紧凑规则（不再依赖视口宽度，
+      1280 拖宽工作台到 560 等组合也会自动适配）。
    - 隐藏 LOCAL · HARNESS 与「命令」文字，只保留 ⌘K 与状态/工作台按钮，标题恢复可见；
+   - 进度头隐藏「研究流程 · 7 阶段」，让 #stageNow 完整显示；
    - 阻断摘要上限提高到 220px，3 条阻断完整显示；
    - 阶段轨复用编号步进条（完整名称由 #stageNow 显示）。
    ========================================================================== */
-@media (min-width:1024px) and (max-width:1180px){
-  .app:not(.wb-closed) .topbar{padding-left:10px;padding-right:10px;gap:6px}
-  .app:not(.wb-closed) .topbar .harness-env{display:none}
-  .app:not(.wb-closed) .topbar .hcmd-label{display:none}
-  .app:not(.wb-closed) .progress-head .pt{display:none}
-  .app:not(.wb-closed) #blockerSummary{max-height:220px}
-  .app:not(.wb-closed) .stages{min-width:0;gap:4px}
-  .app:not(.wb-closed) .stage .stage-top{justify-content:center;gap:0}
-  .app:not(.wb-closed) .stage .stage-name{display:none}
-  .app:not(.wb-closed) .stage .stage-dot{width:100%;height:20px;border-radius:6px;font-size:10px;letter-spacing:0}
+.center{container-type:inline-size;container-name:center}
+@container center (min-width:360px) and (max-width:540px){
+  .topbar{padding-left:10px;padding-right:10px;gap:6px}
+  .topbar .harness-env{display:none}
+  .topbar .hcmd-label{display:none}
+  .progress-head .pt{display:none}
+  #blockerSummary{max-height:220px}
+  .stages{min-width:0;gap:4px}
+  .stage .stage-top{justify-content:center;gap:0}
+  .stage .stage-name{display:none}
+  .stage .stage-dot{width:100%;height:20px;border-radius:6px;font-size:10px;letter-spacing:0}
 }
