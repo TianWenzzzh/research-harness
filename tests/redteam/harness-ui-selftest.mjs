@@ -107,7 +107,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       return { opened, optionsBefore, groupsBefore, listFits, groupsFiltered, hitsFiltered, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
     })()`);
   }
-  if (opts.fullFlow) {
+  if (opts.fullFlow || opts.quick) {
     metrics.quick = await evalVal(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btnQuickProfile').click(); await sleep(220);
@@ -126,10 +126,18 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const chartOverflow = scrollers.filter((el) => el.scrollWidth > el.clientWidth + 1).length;
       const chartMarginLeft = (() => { const c = document.querySelector('#newModal .dossier-chart'); return c ? getComputedStyle(c).marginLeft : null; })();
       const modalWidth = modal ? Math.round(modal.getBoundingClientRect().width) : 0;
+      const headEl = modal ? modal.querySelector('.modal-head') : null;
+      const closeEl = modal ? modal.querySelector('.modal-close') : null;
+      const mr = modal ? modal.getBoundingClientRect() : null;
+      const cr = closeEl ? closeEl.getBoundingClientRect() : null;
+      const headSticky = headEl ? getComputedStyle(headEl).position : null;
+      const headPinned = Boolean(headEl && mr && headEl.getBoundingClientRect().top >= mr.top - 1 && headEl.getBoundingClientRect().top <= mr.top + 24);
+      const closeVisible = Boolean(cr && mr && cr.width > 0 && cr.height > 0 && cr.top >= mr.top - 1 && cr.bottom <= mr.bottom + 1);
+      const scrollTop = modal ? Math.round(modal.scrollTop) : 0;
       const contrast = (${CONTRAST_FN})();
       const closeBtn = document.querySelector('#newModal .modal-close'); if (closeBtn) closeBtn.click();
       await sleep(260);
-      return { hasResult: Boolean(res), charts, chartScrollers: scrollers.length, chartOverflow, chartMarginLeft, svgTextCount: svgTexts.length, darkText, modalWidth, contrast, closed: document.getElementById('newModal').hidden };
+      return { hasResult: Boolean(res), charts, chartScrollers: scrollers.length, chartOverflow, chartMarginLeft, svgTextCount: svgTexts.length, darkText, modalWidth, headSticky, headPinned, closeVisible, scrollTop, contrast, closed: document.getElementById('newModal').hidden };
     })()`);
   }
   if (opts.fullFlow) {
@@ -242,7 +250,7 @@ async function main() {
     results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1366x768', w: 1366, h: 768 }, { flow: true, wbAtGate: true }));
     results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true, wbAtGate: true, wbAtIdle: true }));
-    results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true, fullFlow: true }));
     results.push(await runViewport(cdp, null, { id: '320x720', w: 320, h: 720 }, { flow: true }));
     details.results = results;
     for (const r of results) {
@@ -280,6 +288,9 @@ async function main() {
     check('1024-idle-welcome-stack', Boolean(v1024.idleWb?.cols === 1 && v1024.idleWb?.btnHeights?.length === 2 && v1024.idleWb?.maxBtnH <= 140 && v1024.idleWb?.overflowDoc <= 0), v1024.idleWb);
     check('1024-gate-workbench-single-col', Boolean(v1024.gateWb?.boardCols === 1 && v1024.gateWb?.boardW >= 300 && v1024.gateWb?.colW?.length === 3 && Math.min(...v1024.gateWb.colW) >= 280 && v1024.gateWbMax?.boardCols === 1 && Math.min(...(v1024.gateWbMax?.colW || [0])) >= 270 && v1366.gateWbMax?.boardCols === 1), { wb: v1024.gateWb && { boardW: v1024.gateWb.boardW, boardCols: v1024.gateWb.boardCols, colW: v1024.gateWb.colW }, wbMax: v1024.gateWbMax && { boardW: v1024.gateWbMax.boardW, boardCols: v1024.gateWbMax.boardCols, colW: v1024.gateWbMax.colW }, v1366MaxCols: v1366.gateWbMax?.boardCols });
     check('gate-summary-not-clipped', Boolean([v1440, v1280, v1366, v1024].every((m) => m.gate?.sumSH > 0 && m.gate.sumSH <= m.gate.sumCH + 1) && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1366.gateWbMax?.sumSH <= v1366.gateWbMax?.sumCH + 1), { v1440: v1440.gate && { sh: v1440.gate.sumSH, ch: v1440.gate.sumCH }, v1280: v1280.gate && { sh: v1280.gate.sumSH, ch: v1280.gate.sumCH }, v1366: v1366.gate && { sh: v1366.gate.sumSH, ch: v1366.gate.sumCH }, v1024: v1024.gate && { sh: v1024.gate.sumSH, ch: v1024.gate.sumCH } });
+    check('768-quick-charts-fit', Boolean(v768.quick?.hasResult && v768.quick?.charts >= 2 && v768.quick?.chartScrollers >= 2 && v768.quick?.chartOverflow === 0 && v768.quick?.modalWidth >= 700 && v768.quick?.darkText === 0 && v768.quick?.closeVisible === true), v768.quick && { hasResult: v768.quick.hasResult, charts: v768.quick.charts, scrollers: v768.quick.chartScrollers, overflow: v768.quick.chartOverflow, modalWidth: v768.quick.modalWidth, darkText: v768.quick.darkText, closeVisible: v768.quick.closeVisible, headSticky: v768.quick.headSticky });
+    check('768-export-charts-fit', Boolean(v768.export?.modalOpen && v768.export?.chartScrollers >= 2 && v768.export?.chartOverflow === 0 && v768.export?.modalWidth >= 700 && v768.export?.manifestCols === 3), v768.export && { modalOpen: v768.export.modalOpen, scrollers: v768.export.chartScrollers, overflow: v768.export.chartOverflow, modalWidth: v768.export.modalWidth, manifestCols: v768.export.manifestCols });
+    check('1440-quick-header-pinned', Boolean(v1440.quick?.headSticky === 'sticky' && v1440.quick?.headPinned && v1440.quick?.closeVisible === true && v1440.quick?.scrollTop > 0), { headSticky: v1440.quick?.headSticky, headPinned: v1440.quick?.headPinned, closeVisible: v1440.quick?.closeVisible, scrollTop: v1440.quick?.scrollTop });
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
