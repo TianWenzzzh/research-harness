@@ -96,6 +96,27 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     })()`);
   }
   if (opts.fullFlow) {
+    metrics.quick = await evalVal(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      document.getElementById('btnQuickProfile').click(); await sleep(220);
+      const csv = 'student,studytime,score\\nA,2,65\\nB,4,78\\nC,6,88\\nD,3,70\\nE,5,82';
+      const t = document.getElementById('newCsv'); t.value = csv; t.dispatchEvent(new Event('input', { bubbles: true }));
+      const q = document.getElementById('newQuestion'); q.value = '学习时间与成绩分布'; q.dispatchEvent(new Event('input', { bubbles: true }));
+      document.getElementById('newSubmit').click();
+      for (let i = 0; i < 60; i += 1) { if (document.getElementById('localResult')) break; await sleep(100); }
+      await sleep(320);
+      const res = document.getElementById('localResult');
+      const modal = document.querySelector('#newModal .modal');
+      const svgTexts = Array.from(document.querySelectorAll('#newModal .dossier-chart svg text'));
+      const darkText = svgTexts.filter((el) => { const f = getComputedStyle(el).fill; const m = /rgb\\((\\d+), (\\d+), (\\d+)\\)/.exec(f); if (!m) return false; return (0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3])) < 120; }).length;
+      const charts = document.querySelectorAll('#newModal .dossier-chart').length;
+      const modalWidth = modal ? Math.round(modal.getBoundingClientRect().width) : 0;
+      const closeBtn = document.querySelector('#newModal .modal-close'); if (closeBtn) closeBtn.click();
+      await sleep(260);
+      return { hasResult: Boolean(res), charts, svgTextCount: svgTexts.length, darkText, modalWidth, closed: document.getElementById('newModal').hidden };
+    })()`);
+  }
+  if (opts.fullFlow) {
     metrics.paused = await evalVal(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const t = document.getElementById('questionInput');
@@ -200,6 +221,7 @@ async function main() {
     const v1440 = results[0].metrics; const v1024 = results[1].metrics; const v768 = results[2].metrics; const v320 = results[3].metrics;
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
     check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
+    check('1440-quick-profile-dark-charts', Boolean(v1440.quick?.hasResult && v1440.quick?.charts >= 2 && v1440.quick?.svgTextCount > 0 && v1440.quick?.darkText === 0 && v1440.quick?.modalWidth >= 600 && v1440.quick?.closed), v1440.quick);
     check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
     check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
