@@ -84,8 +84,13 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const p = document.getElementById('harnessPalette'); const input = document.getElementById('hpInput');
       const opened = Boolean(p && !p.hidden && document.activeElement === input && document.getElementById('app').hasAttribute('inert'));
       const optionsBefore = document.querySelectorAll('#hpList .hp-item').length;
+      const groupsBefore = document.querySelectorAll('#hpList .hp-group').length;
+      const listEl = document.getElementById('hpList');
+      const listFits = listEl.scrollHeight <= listEl.clientHeight + 2;
       input.value = '聚焦'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70);
       const filtered = document.querySelectorAll('#hpList .hp-item');
+      const groupsFiltered = document.querySelectorAll('#hpList .hp-group').length;
+      const hitsFiltered = document.querySelectorAll('#hpList .hp-hit').length;
       const label = filtered[0] ? filtered[0].querySelector('.hp-item-label').textContent : '';
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(90);
       const afterRun = Boolean(p.hidden && btn.getAttribute('aria-expanded') === 'false' && document.activeElement && document.activeElement.id === 'questionInput' && !document.getElementById('app').hasAttribute('inert'));
@@ -93,7 +98,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const reopened = !p.hidden;
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
       const closedByEsc = p.hidden;
-      return { opened, optionsBefore, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
+      return { opened, optionsBefore, groupsBefore, listFits, groupsFiltered, hitsFiltered, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
     })()`);
   }
   if (opts.fullFlow) {
@@ -243,7 +248,7 @@ async function main() {
     check('1280-gate-board', Boolean(v1280.gate?.gateBoardVisible && v1280.gate.cols.length === 3 && v1280.gate.contrast.violationCount === 0), { cols: v1280.gate?.cols?.length, first: v1280.gate?.firstActionDistance });
     check('1366-gate-board', Boolean(v1366.gate?.gateBoardVisible && v1366.gate.cols.length === 3 && v1366.gate.contrast.violationCount === 0), { cols: v1366.gate?.cols?.length, first: v1366.gate?.firstActionDistance });
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
-    check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
+    check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.groupsBefore >= 3 && v1440.palette?.listFits && v1440.palette?.groupsFiltered === 0 && v1440.palette?.hitsFiltered >= 1 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
     check('1440-quick-profile-dark-charts', Boolean(v1440.quick?.hasResult && v1440.quick?.charts >= 2 && v1440.quick?.svgTextCount > 0 && v1440.quick?.darkText === 0 && v1440.quick?.modalWidth >= 600 && v1440.quick?.closed), v1440.quick);
     check('1440-quick-profile-contrast', Boolean(v1440.quick?.contrast?.violationCount === 0), v1440.quick?.contrast);
     check('1440-export-modal-contrast', Boolean(v1440.export?.contrast?.violationCount === 0), v1440.export?.contrast);
