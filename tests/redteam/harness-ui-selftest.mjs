@@ -112,6 +112,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     metrics.quick = await evalVal(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       document.getElementById('btnQuickProfile').click(); await sleep(220);
+      const formFoot = (() => { const m = document.querySelector('#newModal .modal'); const f = m ? m.querySelector('.modal-foot') : null; const s = document.getElementById('newSubmit'); if (!m || !f || !s) return null; const mr = m.getBoundingClientRect(); const fr = f.getBoundingClientRect(); const sr = s.getBoundingClientRect(); return { sticky: getComputedStyle(f).position, inView: fr.top >= mr.top - 1 && fr.top <= mr.bottom && fr.bottom <= mr.bottom + 20 && sr.top >= mr.top - 1 && sr.bottom <= mr.bottom + 1 && sr.width > 0, modalCh: m.clientHeight, modalSh: m.scrollHeight }; })();
       const csv = 'student,studytime,score\\nA,2,65\\nB,4,78\\nC,6,88\\nD,3,70\\nE,5,82';
       const t = document.getElementById('newCsv'); t.value = csv; t.dispatchEvent(new Event('input', { bubbles: true }));
       const q = document.getElementById('newQuestion'); q.value = '学习时间与成绩分布'; q.dispatchEvent(new Event('input', { bubbles: true }));
@@ -135,10 +136,17 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const headPinned = Boolean(headEl && mr && headEl.getBoundingClientRect().top >= mr.top - 1 && headEl.getBoundingClientRect().top <= mr.top + 24);
       const closeVisible = Boolean(cr && mr && cr.width > 0 && cr.height > 0 && cr.top >= mr.top - 1 && cr.bottom <= mr.bottom + 1);
       const scrollTop = modal ? Math.round(modal.scrollTop) : 0;
+      const footEl = modal ? modal.querySelector('.modal-foot') : null;
+      const submitEl = document.getElementById('newSubmit');
+      const fr = footEl ? footEl.getBoundingClientRect() : null;
+      const sbr = submitEl ? submitEl.getBoundingClientRect() : null;
+      const footSticky = footEl ? getComputedStyle(footEl).position : null;
+      const footInView = Boolean(fr && mr && sbr && fr.top >= mr.top - 1 && fr.top <= mr.bottom && fr.bottom <= mr.bottom + 20 && sbr.top >= mr.top - 1 && sbr.bottom <= mr.bottom + 1 && sbr.width > 0);
+      const modalCh = modal ? modal.clientHeight : 0; const modalSh = modal ? modal.scrollHeight : 0;
       const contrast = (${CONTRAST_FN})();
       const closeBtn = document.querySelector('#newModal .modal-close'); if (closeBtn) closeBtn.click();
       await sleep(260);
-      return { hasResult: Boolean(res), charts, chartScrollers: scrollers.length, chartOverflow, chartMarginLeft, svgTextCount: svgTexts.length, darkText, modalWidth, headSticky, headPinned, closeVisible, scrollTop, contrast, closed: document.getElementById('newModal').hidden };
+      return { hasResult: Boolean(res), charts, chartScrollers: scrollers.length, chartOverflow, chartMarginLeft, svgTextCount: svgTexts.length, darkText, modalWidth, headSticky, headPinned, closeVisible, scrollTop, footSticky, footInView, modalCh, modalSh, formFoot, contrast, closed: document.getElementById('newModal').hidden };
     })()`);
   }
   if (opts.fullFlow) {
@@ -278,7 +286,7 @@ async function main() {
     const results = [];
     results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
     results.push(await runViewport(cdp, null, { id: '1920x1080', w: 1920, h: 1080 }, { flow: true }));
-    results.push(await runViewport(cdp, null, { id: '844x390', w: 844, h: 390 }, { flow: true }));
+    results.push(await runViewport(cdp, null, { id: '844x390', w: 844, h: 390 }, { flow: true, quick: true }));
     results.push(await runViewport(cdp, null, { id: '320x568', w: 320, h: 568 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true, wbAtGate: true }));
     results.push(await runViewport(cdp, null, { id: '1180x800', w: 1180, h: 800 }, { flow: true, wbAtGate: true, wbAtIdle: true }));
@@ -317,6 +325,7 @@ async function main() {
     check('1440-gate-summary-covers-board', Boolean(v1440.gate?.boardW > 0 && v1440.gate?.summaryW >= v1440.gate?.boardW), { summaryW: v1440.gate?.summaryW, boardW: v1440.gate?.boardW });
     check('1920-gate-measure-capped', Boolean(v1920.gate?.gateBoardVisible && v1920.gate?.cols?.length === 3 && v1920.gate?.summaryW >= 1136 && v1920.gate?.summaryW <= 1142 && v1920.gate?.boardW >= 1066 && v1920.gate?.boardW <= 1082 && v1920.gate.cols.every((c) => c.w >= 330 && c.w <= 370) && v1920.overflowDoc <= 0), { summaryW: v1920.gate?.summaryW, boardW: v1920.gate?.boardW, cols: v1920.gate?.cols, overflowDoc: v1920.overflowDoc });
     check('844x390-landscape-compact', Boolean(v844.chrome?.stream >= 200 && v844.chrome?.composer <= 70 && v844.chrome?.gateRail === 0 && v844.chrome?.inlineControls && v844.gateChrome?.stream >= 160 && v844.gateChrome?.composer <= 70 && v844.gateChrome?.sumPos === 'static' && v844.gateChrome?.inlineControls && v844.overflowDoc <= 0), { idle: v844.chrome, gate: v844.gateChrome, overflowDoc: v844.overflowDoc });
+    check('844x390-quick-footer-sticky', Boolean(v844.quick?.hasResult && v844.quick?.charts >= 2 && v844.quick?.chartOverflow === 0 && v844.quick?.headSticky === 'sticky' && v844.quick?.closeVisible && v844.quick?.footSticky === 'sticky' && v844.quick?.footInView && v844.quick?.modalSh > v844.quick?.modalCh && v844.quick?.formFoot?.sticky === 'sticky' && v844.quick?.formFoot?.inView && v844.quick?.formFoot?.modalSh > v844.quick?.formFoot?.modalCh && v844.quick?.closed), { hasResult: v844.quick?.hasResult, charts: v844.quick?.charts, chartOverflow: v844.quick?.chartOverflow, headSticky: v844.quick?.headSticky, closeVisible: v844.quick?.closeVisible, footSticky: v844.quick?.footSticky, footInView: v844.quick?.footInView, modalCh: v844.quick?.modalCh, modalSh: v844.quick?.modalSh, formFoot: v844.quick?.formFoot, closed: v844.quick?.closed });
     check('320x568-portrait-compact', Boolean(v320s.chrome?.stream >= 300 && v320s.chrome?.composer <= 115 && v320s.chrome?.gateRail === 0 && v320s.gateChrome?.stream >= 240 && v320s.gateChrome?.composer <= 115 && v320s.gateChrome?.sumPos === 'static' && v320s.overflowDoc <= 0), { idle: v320s.chrome, gate: v320s.gateChrome, overflowDoc: v320s.overflowDoc });
     check('stage-rail-responsive', Boolean(v1440.stageRail?.count === 7 && v1440.stageRail?.namesVisible === 7 && v320.stageRail?.count === 7 && v320.stageRail?.namesVisible === 0 && v320.stageRail?.scrollW <= v320.stageRail?.clientW + 2 && v320.stageRail?.dotsMinW >= 24), { v1440: v1440.stageRail, v320: v320.stageRail });
     check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 0 && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
