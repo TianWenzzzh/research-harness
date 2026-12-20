@@ -712,6 +712,9 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
 /* ---------- T-40 wave-8: press feedback ---------- */
 .btn:not(:disabled):active { transform: translateY(1px); }
 
+/* ---------- T-41 wave-9: de-duplicate repeated advisory badge on LLM cards ---------- */
+#llmAdvisory .model-block ~ .model-block .badge.model { display: none; }
+
 </style>
 </head>
 <body>
