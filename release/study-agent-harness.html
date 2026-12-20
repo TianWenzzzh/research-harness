@@ -2215,6 +2215,19 @@ body::before{
   .topbar .hcmd-label{display:none}
 }
 
+/* ==========================================================================
+   T-68 wave-26 · 发现头状态词去重（待处理态）
+   闸门审稿列 / 工作台「审稿闸门」页签的 .finding-head，以及对话流审稿卡的
+   .review-row.blocker .rr-top，同时渲染严重级别标签（阻断/建议）与状态标签
+   （待处理 · 阻断 / 待处理 · 建议）：同一词「阻断」在首屏出现两次（如
+   「阻断 fnd-003 clm-011 过度推断 待处理 · 阻断」）。待处理态两者同色同词，
+   隐藏前一个严重级别标签即可（DOM 文本与 aria-label 保持不变，已处理/已覆盖态
+   仍保留原严重级别标签，便于区分「阻断 → 已接受修改」）。
+   ========================================================================== */
+.finding[data-status="open"] .finding-head > .tag:not(.f-status),
+.finding-card[data-status="open"] .fc-top > .tag:not(.f-status),
+.review-row.blocker .rr-top > .tag:not(.f-status){display:none}
+
 </style>
 </head>
 <body tabindex="-1">
