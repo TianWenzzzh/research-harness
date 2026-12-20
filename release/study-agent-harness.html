@@ -2152,6 +2152,31 @@ body::before{
   .blocker-summary{max-height:220px}
 }
 
+/* ==========================================================================
+   T-64 wave-22 · 768–1023 平板弹窗与内联图表适配
+   768×1024 下快速画像弹窗 640px、导出弹窗 720px，图表卡内容宽仅 588/694px，
+   而内联 SVG 固定 width=760 且 styles.css 设 max-width:none → 右侧刻度/标注被裁切，
+   只能横向滚动（截图中「r = 0.905 · n=39…」「不代…」被切掉一半）。
+   1) 768–1023 把两个弹窗放宽到 820px（768 视口实际 736px，占满可用宽度）；
+   2) 同区间允许 SVG 等比缩放到卡片宽度（768 时 680/760 ≈ 0.9，字号约 10.8px）。
+   ≥1024 仍为 880px 弹窗 + 760px 原尺寸图表（T-47）；≤767 手机端保持可横向滚动。
+   ========================================================================== */
+@media (min-width:768px) and (max-width:1023px){
+  #newModal .modal{width:min(820px,100%)}
+  #exportModal .modal{width:min(820px,100%)}
+  .dossier-chart-scroll svg{max-width:100%;height:auto}
+}
+/* 快速画像生成结果后 app.js 会把弹窗滚到结果标题（scrollTop≈271），桌面端 .modal-head 非 sticky，
+   标题与 ✕ 关闭按钮被滚出视口（实测 head.top=-190、closeVisible=false），只剩输入框 textarea 的
+   resize 手柄残角露在弹窗右上角。≥421 与 ≤420 移动端同口径固定标题栏（背景取弹窗渐变顶部 #131B28）。 */
+@media (min-width:421px){
+  #newModal .modal-head{
+    position:sticky;top:-16px;z-index:3;background:#131B28;
+    padding:16px 16px 8px;margin:-16px -16px 4px;border-radius:16px 16px 0 0;
+    box-shadow:0 1px 0 rgba(255,255,255,.06);
+  }
+}
+
 </style>
 </head>
 <body tabindex="-1">
