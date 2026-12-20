@@ -77,6 +77,11 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     externalRequests: 0
   }))()`);
   metrics.externalRequests = external.length; metrics.requestCount = requests.length;
+  if (opts.wbAtIdle) {
+    await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(340);
+    metrics.idleWb = await evalVal(`(() => { const e = document.querySelector('.welcome-entries'); const btns = Array.from(document.querySelectorAll('.welcome-entry-btn')).map((b) => Math.round(b.getBoundingClientRect().height)); return { cols: e ? getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean).length : 0, btnHeights: btns, maxBtnH: btns.length ? Math.max(...btns) : 0, overflowDoc: document.documentElement.scrollWidth - innerWidth }; })()`);
+    await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(320);
+  }
   if (opts.fullFlow) {
     metrics.palette = await evalVal(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -236,7 +241,7 @@ async function main() {
     results.push(await runViewport(cdp, null, { id: '1440x900', w: 1440, h: 900 }, { flow: true, fullFlow: true }));
     results.push(await runViewport(cdp, null, { id: '1280x800', w: 1280, h: 800 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '1366x768', w: 1366, h: 768 }, { flow: true, wbAtGate: true }));
-    results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true, wbAtGate: true }));
+    results.push(await runViewport(cdp, null, { id: '1024x768', w: 1024, h: 768 }, { flow: true, wbAtGate: true, wbAtIdle: true }));
     results.push(await runViewport(cdp, null, { id: '768x1024', w: 768, h: 1024 }, { flow: true }));
     results.push(await runViewport(cdp, null, { id: '320x720', w: 320, h: 720 }, { flow: true }));
     details.results = results;
@@ -272,6 +277,7 @@ async function main() {
     check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 0 && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
     check('1024-workbench-width-clamp', Boolean(v1024.gateWbMax?.centerW >= 420 && v1024.gateWbMax?.wbW <= 360 && v1024.gateWbMax?.topbarSw <= v1024.gateWbMax?.topbarCw + 1 && v1024.gateWbMax?.titleW >= 40 && v1024.gateWbMax?.envVisible === false && v1024.gateWbMax?.namesVisible === 0 && v1024.gateWbMax?.overflowDoc <= 0), v1024.gateWbMax);
     check('1366-workbench-max-compact', Boolean(v1366.gateWbMax?.wbW >= 560 && v1366.gateWbMax?.centerW >= 540 && v1366.gateWbMax?.topbarSw <= v1366.gateWbMax?.topbarCw + 1 && v1366.gateWbMax?.titleW >= 40 && v1366.gateWbMax?.envVisible === false && v1366.gateWbMax?.sumSH <= v1366.gateWbMax?.sumCH + 1 && v1366.gateWbMax?.namesVisible === 0 && v1366.gateWbMax?.overflowDoc <= 0), v1366.gateWbMax);
+    check('1024-idle-welcome-stack', Boolean(v1024.idleWb?.cols === 1 && v1024.idleWb?.btnHeights?.length === 2 && v1024.idleWb?.maxBtnH <= 140 && v1024.idleWb?.overflowDoc <= 0), v1024.idleWb);
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
     check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
