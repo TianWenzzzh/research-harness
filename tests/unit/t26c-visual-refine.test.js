@@ -75,17 +75,18 @@ test('T-26C/A 320×640 欢迎块二次压缩：≤420 设计参数对齐并保�
 test('T-26C 320 闸门前缀压缩：保留涉及主张前置、40px 动作/表单按钮与 aria 语义', () => {
   const base420 = mediaBlock('@media (max-width:420px){');
   const board = rule(base420, '.gate-board');
-  assert.ok(board && /margin-top:4px/.test(board), '≤420 闸门列顶距需压缩到 4px');
+  assert.ok(board && /gap:2px/.test(board) && /margin-top:2px/.test(board), 'T-28A ≤420 闸门板 gap 2px / margin-top 2px');
   const colHead = rule(base420, '.gate-col-head');
-  assert.ok(colHead && /padding:4px 8px/.test(colHead), '≤420 列头 padding 保持 token 4px 8px');
+  assert.ok(colHead && /padding:2px 8px/.test(colHead), 'T-28A ≤420 列头 padding 2px 8px');
   const h2 = rule(base420, '.gate-col-head h2');
   assert.ok(h2 && /font-size:13px/.test(h2) && /line-height:1\.25/.test(h2), '≤420 列标题需压缩');
   const p = rule(base420, '.gate-col-head p');
   assert.ok(p && /margin-top:0/.test(p) && /line-height:1\.25/.test(p), '≤420 列摘要需压缩');
   const item = rule(base420, '.gate-decision-item');
-  assert.ok(item && /padding:4px 8px/.test(item) && /gap:4px/.test(item), '≤420 决定卡内边距需压缩');
+  assert.ok(item && /padding:4px 8px/.test(item) && /gap:3px/.test(item), 'T-28A ≤420 决定卡 padding 4px 8px / gap 3px');
   const claim = rule(base420, '.gd-claim');
-  assert.ok(claim && /line-height:1\.35/.test(claim), '≤420 涉及主张摘要行高需压缩');
+  assert.ok(claim && /line-height:1\.25/.test(claim), 'T-28A ≤420 涉及主张摘要行高 1.25');
+  assert.match(base420, /#gateCard \.finding \+ \.finding\{margin-top:4px\}/, 'T-28A ≤420 审稿发现间距 4px');
   assert.match(base420, /\.f-actions \.btn\{[^}]*min-height:40px/, '≤420 动作按钮保持 40px');
   assert.match(base420, /#gateConfirm,\[data-gate-cancel\]\{[^}]*min-height:40px/, '≤420 表单按钮保持 40px');
   const decFn = app.slice(app.indexOf('function gateDecisionColumnHTML()'), app.indexOf('function gateCardHTML()'));
