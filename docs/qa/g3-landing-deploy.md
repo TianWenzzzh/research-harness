@@ -218,3 +218,13 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 修复：服务器将 `/opt/caddy/config/study-agent/study-agent.html` 备份为 `study-agent.html.legacy-bak-20261221T000434Z` 后，替换为 Harness 构建（770,131 B / `5c4d281e…5d80`）；`/harness`、`/study-agent-harness.html`、`/study-agent.html` 与 `/study-agent/*` 现在全部提供同一暗色 Harness 工作台。
 - 仓库内 legacy `release/study-agent.html` 仍保持 699,675 B / `39c4d3fc…13ba` 逐字节不变（供既有回归与兼容附件使用），不对外提供。
 - 落地页同步更新：主离线体积/哈希改为 Harness 770,131 B / `5c4d281e…5d80`，并在构建体积卡注明 legacy 兼容附件 699,675 B / `39c4d3fc…13ba` 仅用于回归测试；`g3_material_check`、`t30a-materials`、提交清单与验收记录同步更新。
+
+## 11. T-52 静态 HTML `Cache-Control: no-cache`（2026-12-21）
+
+- 问题：Study Agent 站点块此前未设置 `Cache-Control`，浏览器可对 `/study-agent.html` 等单文件 HTML 采用启发式缓存；用户浏览器若仍持有 T-36 之前的 legacy 浅色页缓存，刷新时可能继续显示旧界面（服务端实际已是暗色 Harness，curl 实测 `b8215808…c385`）。
+- 改动（`/opt/caddy/Caddyfile`，先备份 `Caddyfile.bak-20261221T*`，`caddy validate` 通过后 `caddy reload`）：
+  - 在 `study.47.114.38.125.sslip.io` 站点块新增 `@static not path /api/*` 与 `header @static Cache-Control "no-cache, must-revalidate"`；
+  - 在 IP 备用路径 `handle_path /study-agent/*` 内新增 `header Cache-Control "no-cache, must-revalidate"`；
+  - `/api/*` 保持服务端自身 `Cache-Control: no-store`（不重复叠加）。
+- 验证（2026-12-21）：`GET /`、`/harness`、`/study-agent.html`、`/cloud` 均返回 `Cache-Control: no-cache, must-revalidate`；带 `If-None-Match` 重校验返回 **304 Not Modified**；`/api/healthz` 仅返回 `no-store`；`http://47.114.38.125/study-agent/` 返回 779,082 B 同一 Harness 文件；四个入口内容哈希与 T-51 部署一致（`/` `abc17fea…428c`、`/harness` 与 `/study-agent.html` `b8215808…c385`、`/cloud` `8f3eb01c…d2f3`）。
+- 说明：此后每次部署新 HTML，浏览器重新校验即可拿到最新构建，不再出现“服务端已更新但浏览器显示旧版”的情况。
