@@ -1,5 +1,5 @@
 // T-26B 体验与微交互红队自动化基线（真实 Chrome/CDP；支持 CHROME_BIN）
-// 视口：1440x900 / 1024x768 / 768x1024 / 320x720 / 320x640；输出 private/t26a/report.json。
+// 视口：1440x900 / 1024x768 / 768x1024 / 640x900 / 320x720 / 320x640；输出 private/t26a/report.json。
 // 口径：内部自动化走查（非真人测试；非真实读屏器/语音实测）。P0/P1 失败退出码 1；P2 记为 findings 可退出 0（见 report.policy）。
 // 只读 release/study-agent.html、src/data 真实 UCI CSV；不改产品代码。
 import { spawn } from 'node:child_process';
@@ -18,9 +18,9 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
-// T-26B 门控复验：工程 PR #80 head 2cb47aa 的 release 常量（后续按真实新值同步）
-const EXPECT_RELEASE_BYTES = 690692;
-const EXPECT_RELEASE_SHA = 'acc39e9a82fc5f826b4c77c0773a3c950a2b5c59d9524d924d9144d4ac3a6b40';
+// T-27D 门控复验：工程 T-27C PR #83 head 0cd8ad8 的 release 常量
+const EXPECT_RELEASE_BYTES = 691985;
+const EXPECT_RELEASE_SHA = 'de26d17fb49793638fad48635c8a2535196d067dca7e51965496c865a582ec65';
 const VIEWPORTS = [
   { id: '1440x900', w: 1440, h: 900 },
   { id: '1024x768', w: 1024, h: 768 },
@@ -212,7 +212,7 @@ async function auditChrome() {
         // hover / active 反馈（在 #btnLoadDemo 上；测量后释放点击并重新加载）
         const hoverActive = await (async () => {
           const pos = await evaluate("(() => { const el = document.getElementById('btnLoadDemo'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
-          const styleExpr = "(() => { const el = document.getElementById('btnLoadDemo'); const s = getComputedStyle(el); return { bg: s.backgroundColor, border: s.borderColor, color: s.color, shadow: s.boxShadow, transform: s.transform, opacity: s.opacity, filter: s.filter }; })()";
+          const styleExpr = "(() => { const el = document.getElementById('btnLoadDemo'); const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return { bg: s.backgroundColor, border: s.borderColor, color: s.color, shadow: s.boxShadow, transform: s.transform, opacity: s.opacity, filter: s.filter, w: r.width, h: r.height }; })()";
           const base = await evaluate(styleExpr);
           await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x, y: pos.y }); await sleep(260);
           const hover = await evaluate(styleExpr);
@@ -383,10 +383,21 @@ async function auditChrome() {
         const wbClose = await activeInfo();
         res.states.gate = { gate, gateScan, claim768, jump, expandState, focusGate, focusForm, form: { start: formStart, whitespace: formWs, recovery: formRecovery }, gateToast, exp, expScan, expToast, expClose, wb, wbScan, wbSeq, focusWb, wbClose };
 
-        // ================= 4) prefers-reduced-motion：零 transition/animation =================
+        // ================= 4) prefers-reduced-motion：零 transition/animation，且 :active 按下无位移 =================
         await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
         await load(); await sleep(120);
         const reduce = await evaluate(`(() => { const badT = [], badA = []; let checked = 0; for (const el of document.querySelectorAll('*')) { const s = getComputedStyle(el); checked++; const td = (s.transitionDuration || '').split(',').map((x) => x.trim()); if (td.some((x) => x && x !== '0s')) badT.push({ tag: el.tagName, cls: typeof el.className === 'string' ? el.className.slice(0, 30) : '', td: s.transitionDuration }); if (s.animationName && s.animationName !== 'none') badA.push({ tag: el.tagName, cls: typeof el.className === 'string' ? el.className.slice(0, 30) : '', an: s.animationName }); } return { checked, badTransitions: badT.slice(0, 8), badAnimations: badA.slice(0, 8), runningAnimations: document.getAnimations().length }; })()`);
+        // T-27D：reduced-motion 下 :active 按下仍应有颜色/阴影反馈，但不得位移（transform none）且尺寸不变
+        reduce.activePress = await (async () => {
+          const pos = await evaluate("(() => { const el = document.getElementById('btnLoadDemo'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()");
+          const styleExpr = "(() => { const el = document.getElementById('btnLoadDemo'); const s = getComputedStyle(el); const r = el.getBoundingClientRect(); return { bg: s.backgroundColor, border: s.borderColor, color: s.color, shadow: s.boxShadow, transform: s.transform, opacity: s.opacity, filter: s.filter, w: r.width, h: r.height }; })()";
+          await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pos.x, y: pos.y }); await sleep(120);
+          const hover = await evaluate(styleExpr);
+          await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }); await sleep(120);
+          const active = await evaluate(styleExpr);
+          await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pos.x, y: pos.y, button: 'left', clickCount: 1 }); await sleep(80);
+          return { hover, active };
+        })();
         await send('Emulation.setEmulatedMedia', { features: [] });
         res.states.reduceMotion = reduce;
 
@@ -445,12 +456,25 @@ function evaluateAll(chromeRep) {
   }));
   // T-26A 定稿：320×640 边界句在 #stream 内且余量约 7.4px（≥7px）
   C('welcome320x640InStreamOk', (() => { const v = byId('320x640'); if (!v) return false; const w = v.states.initial?.welcome; if (!w) return false; return w.streamScrollTop === 0 && w.title?.inStream && w.entriesInStream && w.boundary?.visible && w.boundary?.inStream && w.boundary?.inViewportY && w.boundary?.marginBottom >= 7 && w.boundary?.scrollW <= w.boundary?.clientW + 1 && Object.values(w.overlaps || {}).every((x) => x <= 1) && w.pageOverflow.doc <= 0 && w.pageOverflow.body <= 0; })());
-  C('welcomeOtherViewportsOk', all((v) => { if (v.id === '320x640') return true; const w = v.states.initial?.welcome; if (!w) return false; return w.streamScrollTop === 0 && w.title?.inStream && w.entriesInStream && w.boundary?.visible && w.boundary?.inStream && w.boundary?.inViewportY && w.boundary?.scrollW <= w.boundary?.clientW + 1 && Object.values(w.overlaps || {}).every((x) => x <= 1); }));
+  // T-27D（P-T27-01 转门控）：320×720 边界句内部 scrollHeight===clientHeight 且首屏余量 ≥7px；其余非 320×640 视口保持 inStream 且边界句内部不溢出
+  C('welcomeOtherViewportsOk', all((v) => {
+    if (v.id === '320x640') return true;
+    const w = v.states.initial?.welcome; if (!w) return false;
+    const b = w.boundary;
+    const baseOk = w.streamScrollTop === 0 && w.title?.inStream && w.entriesInStream && b?.visible && b?.inStream && b?.inViewportY && b?.scrollW <= b?.clientW + 1 && Object.values(w.overlaps || {}).every((x) => x <= 1);
+    const internalOk = v.id === '320x720' ? (b.scrollH === b.clientH && b.marginBottom >= 7) : (b?.scrollH <= b?.clientH + 1);
+    return baseOk && internalOk;
+  }));
 
   // 2) 首动作距离与按钮高度
   C('gateFirstAction320Ok', all((v) => { if (!mobile(v)) return true; const d = v.states.gate?.gate?.firstActionDistance; return typeof d === 'number' && d <= 1240; }));
-  // T-26A 定稿：768 单列首动作纳入硬门控 ≤1,400px
-  C('gate768FirstActionOk', (() => { const v = byId('768x1024'); if (!v) return false; const d = v.states.gate?.gate?.firstActionDistance; return typeof d === 'number' && d <= 1400; })());
+  // T-26A 定稿 768 + T-27D（P-T27-02 转门控）：640×900 与 768×1024 单列首动作纳入硬门控 ≤1,400px
+  C('gateTabletFirstActionOk', (() => {
+    const v768 = byId('768x1024'), v640 = byId('640x900');
+    if (!v768 || !v640) return false;
+    const d768 = v768.states.gate?.gate?.firstActionDistance; const d640 = v640.states.gate?.gate?.firstActionDistance;
+    return typeof d768 === 'number' && d768 <= 1400 && typeof d640 === 'number' && d640 <= 1400;
+  })());
   // T-26A 定稿：768 单列平板主张默认折叠（摘要 36px、可展开、列序/DOM 不变、无横向溢出）
   C('gate768ClaimFoldingOk', (() => {
     const v = byId('768x1024'); if (!v) return false; const g = v.states.gate; if (!g) return false;
@@ -488,9 +512,14 @@ function evaluateAll(chromeRep) {
   // T-26A F-T26-05：快速画像下载按钮前移到摘要/图表/数据表之前，320×640 结果态立即可见
   C('quickDownloadForwardOk', all((v) => { const d = v.states.quick?.quick?.download; if (!d || !d.exists) return false; const forward = d.beforeGrid && d.beforeCharts && d.beforeExtrasTables && d.beforeColumns && d.beforeStats; return forward && (v.id !== '320x640' || d.inViewportNow === true); }));
   C('hoverFeedbackOk', all((v) => { const h = v.states.initial?.hoverActive; return !!h && hoverDiff(h.base, h.hover); }));
-  // active 按下态应有独立于 hover 的可感知反馈（背景/边框/位移/阴影等）
-  C('activeFeedbackOk', all((v) => { const h = v.states.initial?.hoverActive; return !!h && hoverDiff(h.hover, h.active); }));
-  C('reducedMotionOk', all((v) => { const r = v.states.reduceMotion; return !!r && r.checked > 0 && r.runningAnimations === 0 && r.badTransitions.length === 0 && r.badAnimations.length === 0; }));
+  // active 按下态应有独立于 hover 的可感知反馈（背景/边框/位移/阴影等），且不改变按钮尺寸（T-27D 门控）
+  C('activeFeedbackOk', all((v) => { const h = v.states.initial?.hoverActive; return !!h && hoverDiff(h.hover, h.active) && Math.abs(h.active.w - h.hover.w) < 0.01 && Math.abs(h.active.h - h.hover.h) < 0.01; }));
+  // T-27D：reduced-motion 下零 transition/animation，且 :active 按下无位移（transform none）、尺寸不变、仍有颜色/阴影反馈
+  C('reducedMotionOk', all((v) => {
+    const r = v.states.reduceMotion; const ap = r?.activePress;
+    return !!r && r.checked > 0 && r.runningAnimations === 0 && r.badTransitions.length === 0 && r.badAnimations.length === 0 &&
+      !!ap && ap.active.transform === 'none' && Math.abs(ap.active.w - ap.hover.w) < 0.01 && Math.abs(ap.active.h - ap.hover.h) < 0.01 && hoverDiff(ap.hover, ap.active);
+  }));
   C('toastAvoidOk', all((v) => { const q = v.states.quick?.quickToast; const e = v.states.gate?.expToast; const g = v.states.gate?.gateToast; const ok = (t) => !t || (t.shown && t.visible && t.insideViewport && t.overlapButtons <= 1); return ok(q) && ok(e) && ok(g) && !!q && !!e; }));
   C('errorAriaRecoveryOk', all((v) => { const q = v.states.quick; const f = v.states.gate?.form; if (!q || !f) return false;
     const e = q.errState; const r = q.errRecovery;
@@ -526,16 +555,8 @@ function evaluateAll(chromeRep) {
   C('ctaPositionOk', all((v) => { const w = v.states.initial?.welcome; const q = v.states.quick?.quick; const e = v.states.gate?.exp; if (!w || !q || !e) return false;
     return w.title?.inStream && w.entriesInStream && q.download && q.download.w > 0 && q.download.h > 0 && e.buttons.length >= 5 && e.buttons.every((b) => b.visible || mobile(v)); }));
 
-  // T-27B 新增待定口径断言（工程若采纳则转门控；未采纳前仅记录不门控）
-  const v720 = byId('320x720'); const v640 = byId('640x900');
-  const b720 = v720?.states.initial?.welcome?.boundary;
-  const first640 = v640?.states.gate?.gate?.firstActionDistance ?? null;
-  const pendingAssertions = [
-    { id: 'P-T27-01', name: 'welcome320x720BoundaryInternal', viewport: '320x720', expected: 'scrollHeight === clientHeight', actual: { scrollHeight: b720?.scrollH ?? null, clientHeight: b720?.clientH ?? null, marginBottom: b720?.marginBottom ?? null, inStream: b720?.inStream ?? null }, pass: !!(b720 && b720.scrollH === b720.clientH), gating: false, note: '工程若将 padding-bottom 规则扩到 ≤420 则应通过；未采纳前记录不门控' },
-    { id: 'P-T27-02', name: 'gate640FirstAction', viewport: '640x900', expected: '<= 1400', actual: first640, pass: typeof first640 === 'number' && first640 <= 1400, gating: false, note: '工程若采纳 640×900 首动作 ≤1,400 则门控；未采纳前记录不门控' }
-  ];
-
-  // 设计 T-26A 定稿后 768 首动作已转为硬门控（见 gate768FirstActionOk / gate768ClaimFoldingOk），不再作为 provisional 观察项
+  // T-27D：P-T27-01 / P-T27-02 已由待定记录转为门控断言（分别并入 welcomeOtherViewportsOk / gateTabletFirstActionOk），不再保留 pendingAssertions
+  // 设计 T-26A 定稿后 768 首动作已转为硬门控（见 gateTabletFirstActionOk / gate768ClaimFoldingOk），不再作为 provisional 观察项
   const details = {
     release: chromeRep.release || null,
     vps: vps.map((v) => ({ id: v.id, error: v.error })),
@@ -545,17 +566,16 @@ function evaluateAll(chromeRep) {
     scans: vps.map((v) => ({ id: v.id, scans: scansOf(v).map((s) => ({ minRatio: s.contrast?.minRatio, minText: s.contrast?.minText, violationCount: s.contrast?.violationCount, violations: s.contrast?.violations, overflow: s.overflow, clip: s.clip?.items?.length ?? -1, typo: s.typo?.offenders?.length ?? -1, headings: s.headings })) })),
     longContent: vps.map((v) => ({ id: v.id, longQ: v.states.initial?.longQ || null, route: v.states.initial?.route || null, quickTitle: v.states.quick?.quick?.resultTitle || null, quickTables: v.states.quick?.quick?.tables?.length ?? null, quickWraps: v.states.quick?.quick?.wraps?.length ?? null, quickDownload: v.states.quick?.quick?.download || null, detailsOpen: v.states.quick?.detailsOpen || null, detailsClosed: v.states.quick?.detailsClosed || null, wide: v.states.quick?.wide || null, longClaim: v.states.gate?.gate?.longClaim || null })),
     errors: vps.map((v) => ({ id: v.id, errors: v.errors || null })),
-    pendingAssertions,
     observations: []
   };
-  return { checks, details, observations: [], pendingAssertions };
+  return { checks, details, observations: [] };
 }
 
 function buildFindings(checks, details) {
   const F = []; const add = (id, severity, title, files, repro, expected, actual, fix, test) => F.push({ id, severity, title, files, repro, expected, actual, suggestedFix: fix, suggestedTest: test });
   if (!checks.releaseConstantMatches) add('F-T26-00', 'P1', 'release 常量与产物字节/SHA-256 不一致', ['tests/redteam/t26a-experience-selftest.mjs'], '读取 release/study-agent.html 与 EXPECT_RELEASE_BYTES/SHA 比较。', 'release 字节与 SHA-256 与门控 head 一致。', JSON.stringify(details.release || {}), '同步真实新 release 常量后复验。', 'T26.release-constant');
   if (!checks.welcome320x640InStreamOk) add('F-T26-01', 'P1', '320×640 首屏标题/双入口/边界句未完整进入 #stream 或需滚动', ['src/ui/styles.css (@media max-width:420px welcome 规则)', 'src/ui/app.js:905-925 (welcomeHTML)'], '320×640 初始页读取 #welcomeTitle/#welcomeEntries/#welcomeBoundary 相对 #stream 的 rect 与 scrollTop。', '标题、双入口、边界句完整在 #stream 可视区内且 scrollTop=0、不重叠、无横向溢出。', JSON.stringify((details.welcome || []).filter((x) => x.id === '320x640')), '为 320×640 增加高度媒体查询/紧凑间距，确保边界句在首屏 stream 内。', 'T26.welcome-320x640-in-stream');
-  if (!checks.welcomeOtherViewportsOk) add('F-T26-02', 'P1', '320×720 或 ≥421 首屏标题/双入口/边界句回归', ['src/ui/styles.css (welcome 规则)'], '各视口读取标题/双入口/边界句 inStream 与 scrollTop。', '320×720 与 1440/1024/768 保持完整在 #stream 内、scrollTop=0、不重叠。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, title: x.title?.inStream, entries: x.entriesInStream, boundary: x.boundary?.inStream, scrollTop: x.streamScrollTop }))), '保持 T-25 规则不回退。', 'T26.welcome-other-viewports');
+  if (!checks.welcomeOtherViewportsOk) add('F-T26-02', 'P1', '320×720 或 ≥421 首屏标题/双入口/边界句回归（含 320×720 边界句内部 scrollHeight=clientHeight、余量 ≥7px）', ['src/ui/styles.css (welcome 规则)'], '各视口读取标题/双入口/边界句 inStream、scrollTop 与 #welcomeBoundary scrollHeight/clientHeight/余量。', '320×720 边界句 scrollHeight===clientHeight 且余量 ≥7px；320×720 与 1440/1024/768/640 保持完整在 #stream 内、scrollTop=0、不重叠、边界句内部不溢出。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, title: x.title?.inStream, entries: x.entriesInStream, boundary: x.boundary, scrollTop: x.streamScrollTop }))), '保持 ≤420 padding-top:0/padding-bottom:4px 规则与 T-25 规则不回退。', 'T26.welcome-other-viewports');
   if (!checks.welcomeT25EntriesSpecOk) add('F-T26-03', 'P1', 'T-25 双入口规格（padding 4px 12px / gap 8 / min-height 56 / 同宽 / 自然高度）回归', ['src/ui/styles.css (welcome-entries / welcome-entry-btn)'], '各视口读取 #welcomeEntries gap 与双入口 computed padding/min-height/inline-height/clientHeight/scrollHeight/宽度。', 'padding 4px 12px、gap 8px、min-height 56px、同宽、自然高度无裁切；320 宽 ≥260px。', JSON.stringify((details.welcome || []).map((x) => ({ id: x.id, gap: x.entriesGap, entries: x.entries }))), '恢复 T-25 规格。', 'T26.welcome-t25-spec');
   if (!checks.gateFirstAction320Ok) add('F-T26-04', 'P1', '320 首动作距离超过 1,240px', ['src/ui/styles.css (gate-board 单列 / ≤420)', 'src/ui/app.js:1372-1385'], '320×720/640 闸门测量首个 [data-gate-action="accept"] 相对 #gateCard 顶部距离。', '320 首动作距离 ≤1,240px。', JSON.stringify((details.gate || []).filter((x) => x.id.startsWith('320')).map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '压缩 320 闸门前置信息/摘要或调整列顺序使首动作 ≤1,240px。', 'T26.gate-first-action-320');
   if (!checks.gateButtonSizesOk) add('F-T26-05', 'P1', '闸门按钮高度偏离 ≤420 40px / 桌面 768 28px', ['src/ui/styles.css (f-actions / f-form-btns)', 'src/ui/app.js:1319-1321'], '各视口读取动作按钮与表单按钮 rect 高度与 min-height。', '≤420 动作/表单按钮 ≥40px；1440/1024/768 保持 28px。', JSON.stringify((details.gate || []).map((x) => ({ id: x.id, actions: x.actionButtons, form: x.formButtons }))), '恢复 T-25 按钮尺寸规则。', 'T26.gate-button-sizes');
@@ -566,15 +586,11 @@ function buildFindings(checks, details) {
   if (!checks.zeroErrorsExternalOk) add('F-T26-10', 'P1', '运行期 console/page/log 错误或外部请求', ['src/ui/app.js'], '5 视口监听 CDP 错误与外部请求。', '0 运行时错误、0 外部请求。', JSON.stringify(details.errors), '修复错误/外链。', 'T26.zero-errors');
   if (!checks.focusVisibleOk) add('F-T26-11', 'P1', '键盘焦点环缺失（按钮/标签/输入框 2px solid 主色，设计 F-T26-06）', ['src/ui/styles.css:48,489-490,524-525,722-723'], 'Tab 键盘模态下聚焦首屏/快速画像/闸门/工作台目标并读取 computed outline。', '所有目标（含 #questionInput / #newCsv / #gateText）outline-style solid 且 outline-width ≥2px。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, focusInitial: x.focusInitial, focusQuick: x.focusQuick, focusGate: x.focusGate, focusForm: x.focusForm, focusWb: x.focusWb }))), '统一 2px solid 主色焦点环。', 'T26.focus-visible');
   if (!checks.hoverFeedbackOk) add('F-T26-12', 'P2', 'hover 无可感知反馈', ['src/ui/styles.css'], 'CDP mouseMoved 到 #btnLoadDemo 并比较 computed 样式。', 'hover 样式与基础态有可感知差异。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '为交互控件添加 hover 反馈。', 'T26.hover-feedback');
-  if (!checks.activeFeedbackOk) add('F-T26-13', 'P1', 'active 按下态无独立反馈（T-27B 门控关闭项；设计 F-T26-07 由记录改为需修复）', ['src/ui/styles.css:88-102'], 'CDP mousePressed 到 #btnLoadDemo 并比较 computed 样式。', 'active 按下态与基础/hover 有可感知差异（如背景/边框/位移/阴影）。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '为按钮/交互控件增加独立 :active 反馈并遵守 reduced-motion。', 'T26.active-feedback');
-  const pend = details.pendingAssertions || [];
-  const pend01 = pend.find((x) => x.id === 'P-T27-01'); const pend02 = pend.find((x) => x.id === 'P-T27-02');
-  if (pend01 && !pend01.pass) add('F-T27-P01', 'P2', '320×720 边界句内部 scrollHeight > clientHeight（待工程采纳 padding-bottom 扩至 ≤420；未采纳前记录不门控）', ['src/ui/styles.css:1013 (≤420 .welcome-boundary)'], '320×720 初始页读取 #welcomeBoundary 的 scrollHeight/clientHeight 与余量。', 'scrollHeight === clientHeight（与 320×640 修复一致）。', JSON.stringify(pend01), '将 ≤420 短视口 padding-bottom:4px 规则扩到 ≤420（或等价消除内部溢出）。', 'T26.welcome-320x720-boundary-internal');
-  if (pend02 && !pend02.pass) add('F-T27-P02', 'P2', '640×900 首动作距离 > 1,400px（待工程采纳；未采纳前记录不门控）', ['src/ui/styles.css (@media 421–1023 主张折叠)'], '640×900 人工闸门测量首动作距 #gateCard 顶部距离。', '≤1,400px（若设计/工程采纳 640 口径）。', JSON.stringify(pend02), '若采纳：进一步压缩 421–1023 前缀或调整折叠摘要；若未采纳：保留记录不门控。', 'T26.gate-640-first-action');
-  if (!checks.gate768FirstActionOk) add('F-T26-768a', 'P1', '768 单列首动作距离超过 1,400px（T-26A 定稿口径）', ['src/ui/styles.css (@media 421–1023 主张折叠)', 'src/ui/app.js (narrowGate ≤1023)'], '768×1024 闸门测量首动作距 #gateCard 顶部距离。', '≤1,400px。', JSON.stringify((details.gate || []).filter((x) => x.id === '768x1024').map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '按 T-26A §15.11.3 折叠单列平板主张摘要。', 'T26.gate-768-first-action');
+  if (!checks.activeFeedbackOk) add('F-T26-13', 'P1', 'active 按下态无独立反馈或改变按钮尺寸（T-27B 门控关闭项）', ['src/ui/styles.css:99-102 (btn :active 规则)'], 'CDP mousePressed 到 #btnLoadDemo 并比较 computed 样式与 rect 宽高。', 'active 按下态与 hover 有可感知差异（背景/边框/位移/阴影）且按钮宽高不变。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, hoverActive: x.hoverActive }))), '为按钮/交互控件增加独立 :active 反馈且不改变布局尺寸，并遵守 reduced-motion。', 'T26.active-feedback');
+  if (!checks.gateTabletFirstActionOk) add('F-T26-768a', 'P1', '640/768 单列首动作距离超过 1,400px（T-26A 768 定稿 + T-27D 640 门控）', ['src/ui/styles.css (@media 421–1023 主张折叠 / 421–767 紧凑)', 'src/ui/app.js (narrowGate ≤1023)'], '640×900 与 768×1024 闸门测量首动作距 #gateCard 顶部距离。', '640×900 与 768×1024 首动作均 ≤1,400px。', JSON.stringify((details.gate || []).filter((x) => x.id === '640x900' || x.id === '768x1024').map((x) => ({ id: x.id, firstActionDistance: x.firstActionDistance }))), '按 T-26A §15.11.3 折叠单列平板主张摘要，并按 T-27C 收紧 421–767 间距。', 'T26.gate-tablet-first-action');
   if (!checks.gate768ClaimFoldingOk) add('F-T26-768b', 'P1', '768 单列平板主张默认折叠/36px 摘要/可展开/列序异常', ['src/ui/styles.css:917-935', 'src/ui/app.js:1249,2185,3846,3886'], '768×1024 闸门读取 4 条主张 details open/摘要高度、点击摘要展开收起、列 DOM/视觉顺序。', '4 条默认折叠、摘要 36px、点击可展开（body>40）、收起恢复、列序 claim→review→decision 且单列 order 0。', JSON.stringify((details.gate || []).filter((x) => x.id === '768x1024').map((x) => ({ id: x.id, colsDom: x.colsDom, claimFold: x.claimFold, claim768: x.claim768 }))), '按 T-26A §15.11.3 修正折叠与列序。', 'T26.gate-768-claim-folding');
   if (!checks.quickDownloadForwardOk) add('F-T26-26', 'P2', '快速画像下载按钮未前移到摘要/图表/数据表之前或 320×640 不可见（设计 F-T26-05）', ['src/ui/quick-profile.js:490-505'], '快速画像真实 CSV 结果态读取 [data-profile-download] 与 dp-grid/charts/data-tables/columns/stats 的文档顺序与视口位置。', '下载按钮在 dp-grid/图表/等价表/字段概览/描述统计之前；320×640 结果态立即可见。', JSON.stringify((details.longContent || []).map((x) => ({ id: x.id, download: x.quickDownload }))), '将 qp-actions 移到 dp-grid/图表之前。', 'T26.quick-download-forward');
-  if (!checks.reducedMotionOk) add('F-T26-14', 'P1', 'prefers-reduced-motion 下仍有 transition/animation', ['src/ui/styles.css:1036'], 'Emulation.setEmulatedMedia prefers-reduced-motion=reduce 后加载页面扫描 computed transitionDuration/animationName 与 getAnimations()。', '零 transition/animation 运行。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, reduceMotion: x.reduceMotion }))), '在 reduced-motion 下禁用 transition/animation。', 'T26.reduced-motion');
+  if (!checks.reducedMotionOk) add('F-T26-14', 'P1', 'prefers-reduced-motion 下仍有 transition/animation 或 :active 按下产生位移', ['src/ui/styles.css (prefers-reduced-motion 规则)'], 'Emulation.setEmulatedMedia prefers-reduced-motion=reduce 后加载页面扫描 computed transitionDuration/animationName 与 getAnimations()，并 CDP mousePressed 到 #btnLoadDemo 测量 hover/active 的 transform 与 rect。', '零 transition/animation 运行；:active 下 transform=none、宽高不变且仍有颜色/阴影反馈。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, reduceMotion: x.reduceMotion }))), '在 reduced-motion 下禁用 transition/animation，并将 :active 位移设为 none。', 'T26.reduced-motion');
   if (!checks.toastAvoidOk) add('F-T26-15', 'P2', 'Toast 遮挡关键按钮或越界', ['src/ui/styles.css (toast)'], '快速画像/导出/闸门触发 Toast 并测量与按钮重叠。', 'Toast 可见在视口内且不遮挡关键按钮。', JSON.stringify((details.gate || []).map((x) => ({ id: x.id, gateToast: x.gateToast, expToast: x.expToast }))), '调整 Toast 位置/避让。', 'T26.toast-avoid');
   if (!checks.errorAriaRecoveryOk) add('F-T26-16', 'P1', '错误态焦点/aria 关联或恢复不完整', ['src/ui/app.js:3234,3250,3710-3735'], '快速画像空提交后输入有效 CSV；闸门空/纯空格/有效理由。', '错误 role=alert、aria-invalid=true、aria-describedby 指向错误、焦点在输入；恢复后错误与 aria 清除；闸门表单禁用/启用与焦点正确。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, errState: x.errState, errRecovery: x.errRecovery, form: x.form }))), '修正错误恢复与 aria 清理。', 'T26.error-aria-recovery');
   if (!checks.modalFocusReturnOk) add('F-T26-17', 'P1', '弹窗/工作台关闭后焦点未返回触发控件或背景隔离未恢复', ['src/ui/app.js (closeExportModal / closeNewModal / closeWorkbench)'], 'Esc 关闭快速画像/导出弹窗、点击关闭工作台后读取 activeElement 与 #app inert/aria-hidden。', '焦点返回触发控件（#btnQuickProfile / 导出触发 / #btnWbToggle），背景隔离恢复。', JSON.stringify((details.micro || []).map((x) => ({ id: x.id, quickClose: x.quickClose })).concat((details.gate || []).map((x) => ({ id: x.id, expClose: x.expClose, wbClose: x.wbClose })))), '修正关闭后的焦点返回与 inert/aria-hidden 恢复。', 'T26.modal-focus-return');
@@ -586,7 +602,7 @@ function buildFindings(checks, details) {
   return F;
 }
 
-const report = { ok: false, policy: 'P0/P1 failures exit 1; P2 recorded as findings and exit 0', auditComplete: false, startedAt: new Date().toISOString(), release: null, browser: null, viewports: {}, checks: {}, failedChecks: [], findings: [], observations: [], pendingAssertions: [], details: {} };
+const report = { ok: false, policy: 'P0/P1 failures exit 1; P2 recorded as findings and exit 0', auditComplete: false, startedAt: new Date().toISOString(), release: null, browser: null, viewports: {}, checks: {}, failedChecks: [], findings: [], observations: [], details: {} };
 try {
   const relBuf = readFileSync(args.html); const relSha = sha256(relBuf);
   const releaseOk = relBuf.length === EXPECT_RELEASE_BYTES && relSha === EXPECT_RELEASE_SHA;
@@ -594,14 +610,14 @@ try {
   const chromeRep = await auditChrome(); chromeRep.release = report.release;
   report.browser = chromeRep.browser; report.viewports = chromeRep.viewports;
   const ev = evaluateAll(chromeRep); const allChecks = { releaseConstantMatches: releaseOk, ...ev.checks };
-  report.checks = allChecks; report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k); report.details = ev.details; report.observations = ev.observations; report.pendingAssertions = ev.pendingAssertions || [];
+  report.checks = allChecks; report.failedChecks = Object.entries(allChecks).filter(([, v]) => !v).map(([k]) => k); report.details = ev.details; report.observations = ev.observations;
   const raw = buildFindings(allChecks, ev.details); const rank = { P0: 0, P1: 1, P2: 2 };
   raw.sort((a, b) => (rank[a.severity] ?? 9) - (rank[b.severity] ?? 9) || a.id.localeCompare(b.id)); raw.forEach((f, i) => { f.id = `F-T26-${String(i + 1).padStart(2, '0')}`; });
   report.findings = raw; const p0 = raw.filter((f) => f.severity === 'P0'), p1 = raw.filter((f) => f.severity === 'P1'), p2 = raw.filter((f) => f.severity === 'P2');
   report.gating = { policy: report.policy, openP0: p0.length, openP1: p1.length, openP2: p2.length, openP0P1: p0.length + p1.length };
   report.auditComplete = true; report.ok = p0.length + p1.length === 0; report.finishedAt = new Date().toISOString();
   mkdirSync(dirname(args.report), { recursive: true }); writeFileSync(args.report, JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ ok: report.ok, auditComplete: true, policy: report.policy, browser: report.browser, release: report.release, checksPassed: `${Object.values(allChecks).filter(Boolean).length}/${Object.keys(allChecks).length}`, failedChecks: report.failedChecks, gating: report.gating, pendingAssertions: report.pendingAssertions, observations: report.observations, findings: report.findings.map((f) => ({ id: f.id, severity: f.severity, title: f.title })), report: args.report }, null, 2));
+  console.log(JSON.stringify({ ok: report.ok, auditComplete: true, policy: report.policy, browser: report.browser, release: report.release, checksPassed: `${Object.values(allChecks).filter(Boolean).length}/${Object.keys(allChecks).length}`, failedChecks: report.failedChecks, gating: report.gating, observations: report.observations, findings: report.findings.map((f) => ({ id: f.id, severity: f.severity, title: f.title })), report: args.report }, null, 2));
   process.exitCode = report.ok ? 0 : 1;
 } catch (err) {
   report.error = String(err && err.stack ? err.stack : err);
