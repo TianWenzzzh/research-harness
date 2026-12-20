@@ -1113,3 +1113,17 @@ body::before{
 .finding[data-status="open"] .finding-head > .tag:not(.f-status),
 .finding-card[data-status="open"] .fc-top > .tag:not(.f-status),
 .review-row.blocker .rr-top > .tag:not(.f-status){display:none}
+
+/* ==========================================================================
+   T-72 wave-28 · 超宽屏闸门板与阻断摘要限宽（保持 1440 的三栏阅读尺度）
+   styles.css 在 ≥1024px 让 #gateCard / #blockerSummary 全宽（max-width:none），
+   1440 下两者为 1140px（三栏各 349px）刚好；1920 时板宽 1554（栏 509）、
+   摘要 1620，2560 时板宽 2194（栏 722）、摘要 2260——摘要行内「去处理 →」
+   距正文 1500–2100px，三栏被拉成大片空白，与 820px 居中内容列失衡。
+   限制两者最大宽度 1140px 并居中：1440 及以下不变（自然宽度 ≤1140），
+   1920/2560 保持 1440 的三栏比例；粘性摘要仍与闸门板同宽对齐（T-51）。
+   ========================================================================== */
+@media (min-width:1024px){
+  .stream-inner > #gateCard,
+  .stream-inner > #blockerSummary{max-width:1140px;margin-left:auto;margin-right:auto}
+}
