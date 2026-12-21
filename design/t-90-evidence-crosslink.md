@@ -338,7 +338,7 @@ citation = (head ? head + '. ' : '') + body + '.'
 #### 4.4.2 匹配规则
 
 1. 查询规范化：`q = state.evidenceQuery.trim().toLowerCase().replace(/\s+/g, ' ')`；`q === ''` 视为不过滤。
-2. 搜索字段（只取真实字段值，缺失按空字符串）：`title`、`authors`、`year`、`venue`、`doi`、`url`、`abstract || quote`、`limitations`。
+2. 搜索字段（只取真实字段值，缺失按空字符串）：`title`、`authors`、`year`、`venue`、`doi`（匹配文本为 `DOI: <doi 值>`，包含 DOI 值本身；缺失 DOI 时为空、不匹配占位文案）、`url`、`abstract || quote`、`limitations`。
    - 大小写不敏感子串匹配；中文按字符直接子串；**不做**拼音、模糊、同义词、语义检索、相关度重排；
    - **不搜索**：`id`、`sourceHash`、`provider`、`retrievedAt`、`quoteType`、类别/相关度枚举、占位文案（`未提供 DOI`、`未说明局限`、`未提供摘要` 等）。
 3. 类别过滤：`state.evidenceCategory !== 'all'` 时要求 `card.category === state.evidenceCategory`；缺 `category` 的卡只在「全部类别」出现。

@@ -622,7 +622,7 @@ function runStaticChecks() {
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件未被 T-90 改动' }, fp.harness.bytes === 817164 && fp.harness.sha256 === '6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改' }, fp.site.bytes === 35924 && fp.site.sha256 === 'f00b948fcfc83de7565654d4b4ec2e05cdf6497d15930c126308be8eae236be0', fp.site);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改' }, fp.site.bytes === 35924 && fp.site.sha256 === '5c32a2836b13a5c5389b8e5f47a6192a10d73a2c257f0c3f01262042774dd5ad', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};

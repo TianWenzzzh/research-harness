@@ -200,3 +200,28 @@ $ node tests/redteam/t30b-site-chrome.mjs → exit 0
 - C-01：1024×768 工作台为覆盖式抽屉（360px），主区 780px 不变、标题 274.22px（修复前 0）、顶栏溢出 0（修复前 292）、闸门两列 340px（修复前 166px）；1440 保持三栏 244/848/348。
 - 截图：`private/t90-p1/before/` 与 `private/t90-p1/after/`（本地 Chrome/CDP + fixture，非真人测试）。
 - 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。
+
+## K. T-90 证据↔主张交叉定位实现本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 817,164 B / 6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12（未变）
+  云端 292,476 B / 90ec097c560d9377f159332ee58007e629430158da76826e66b6c608b3f5af6e（交叉定位/复制引用/搜索筛选）
+  落地页 35,924 B / 5c32a2836b13a5c5389b8e5f47a6192a10d73a2c257f0c3f01262042774dd5ad（仅同步云端体积/哈希文案）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 79/79（新增 7 项 cloud-crosslink-* 交叉定位/复制/筛选/320/1024 断言）
+$ node tests/redteam/t90-crosslink.mjs → 100 项：98 通过 / 0 失败 / 2 信息项（P0/P1/P2 failed=0）
+$ node --test tests/unit/t90-crosslink.test.js → 2/2
+$ node tests/redteam/harness-ui-selftest.mjs → 145/145
+$ node --test tests/unit/t29b-web-build.test.js → 1/1
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 294/294
+$ node scripts/check.mjs → ok；node scripts/privacy_scan.mjs → 0 命中
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
+$ node tests/redteam/t30b-site-chrome.mjs → exit 0
+```
+
+- AC-19 口径：DOI 搜索字段以 `DOI: <doi 值>` 参与匹配（仅真实值存在时；缺失不匹配占位文案），`doi` 查询命中 2 张有 DOI 卡；`design/t-90-evidence-crosslink.md` §4.4.2 已同步。
+- 截图：`private/t90-impl/screenshots/`（真实 Chrome/CDP + fixture；未提交公开仓库）。
+- 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。
