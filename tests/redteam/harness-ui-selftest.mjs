@@ -87,7 +87,12 @@ const VISUAL_FN = `function visualScanFn() {
   const wr = welcome ? welcome.getBoundingClientRect() : null;
   const wst = welcome ? getComputedStyle(welcome) : null;
   const welcomePrimaries = welcome ? Array.from(welcome.querySelectorAll('button')).filter((b) => vis(b) && getComputedStyle(b).backgroundColor === 'rgb(24, 24, 27)').length : 0;
-  return { body: { fs, lhRatio: fs ? +(lh / fs).toFixed(2) : 0, ff: bs.fontFamily.slice(0, 90), fvn: bs.fontVariantNumeric }, title: wTitle ? { fs: getComputedStyle(wTitle).fontSize, fw: getComputedStyle(wTitle).fontWeight } : null, welcome: welcome ? { h: Math.round(wr.height), pad: wst.padding, radius: wst.borderTopLeftRadius, shadow: wst.boxShadow, primaryCount: welcomePrimaries } : null, gradientCount, shadowCount, radiusOver, emoji, small, smallCount: small.length, btnHeights, prim, overflow: document.documentElement.scrollWidth - innerWidth };
+  const heavy = els.filter((el) => { const st = getComputedStyle(el); const txt = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue || '').join('').trim(); return txt && Number(st.fontWeight) >= 700; }).map((el) => ({ txt: Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue || '').join('').trim().slice(0, 20), fw: getComputedStyle(el).fontWeight, cls: String(el.className || '').slice(0, 24) }));
+  const topbar = document.querySelector('.topbar');
+  const entries = document.querySelector('.welcome-entries');
+  const entryCols = entries ? getComputedStyle(entries).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+  const demoLabel = document.querySelector('#btnLoadDemo .we-label');
+  return { heavy, topbarH: topbar ? Math.round(topbar.getBoundingClientRect().height) : 0, entryCols, demoLabelClip: demoLabel ? demoLabel.scrollWidth > demoLabel.clientWidth + 1 : false, body: { fs, lhRatio: fs ? +(lh / fs).toFixed(2) : 0, ff: bs.fontFamily.slice(0, 90), fvn: bs.fontVariantNumeric }, title: wTitle ? { fs: getComputedStyle(wTitle).fontSize, fw: getComputedStyle(wTitle).fontWeight } : null, welcome: welcome ? { h: Math.round(wr.height), pad: wst.padding, radius: wst.borderTopLeftRadius, shadow: wst.boxShadow, primaryCount: welcomePrimaries } : null, gradientCount, shadowCount, radiusOver, emoji, small, smallCount: small.length, btnHeights, prim, overflow: document.documentElement.scrollWidth - innerWidth };
 }`;
 
 const checks = [];
@@ -121,7 +126,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     stageRail: (() => { const ps = document.querySelector('.progress-scroll'); const stages = Array.from(document.querySelectorAll('#stages .stage')); const dots = stages.map((s) => s.querySelector('.stage-dot')).filter(Boolean); const names = stages.map((s) => s.querySelector('.stage-name')).filter(Boolean); const vis = (el) => { if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; }; return { count: stages.length, scrollW: ps ? ps.scrollWidth : 0, clientW: ps ? ps.clientWidth : 0, namesVisible: names.filter(vis).length, dotsMinW: dots.length ? Math.round(Math.min(...dots.map((d) => d.getBoundingClientRect().width))) : 0 }; })(),
     welcomeEyebrow: Boolean(document.querySelector('#welcomeCard .welcome-eyebrow')),
     contrast: (${CONTRAST_FN})(),
-    touch: window.innerWidth <= 1023 ? (${TOUCH_FN})() : null,
+    touch: window.innerWidth <= 1024 ? (${TOUCH_FN})() : null,
     visual: (${VISUAL_FN})(),
     oldName: document.documentElement.outerHTML.includes('研枢'),
     externalRequests: 0
@@ -270,7 +275,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     })()`);
     metrics.gate = gateInfo;
     metrics.gateChrome = await evalVal(`(() => { const r = (sel) => { const el = document.querySelector(sel); if (!el) return 0; return Math.round(el.getBoundingClientRect().height); }; const sum = document.getElementById('blockerSummary'); const ta = document.getElementById('questionInput'); const cl = document.querySelector('.control-left'); return { stream: r('#stream'), composer: r('.composer'), alert: r('#alertSlot'), sumPos: sum ? getComputedStyle(sum).position : null, taH: ta ? Math.round(ta.getBoundingClientRect().height) : 0, inlineControls: Boolean(ta && cl && Math.abs(ta.getBoundingClientRect().top - cl.getBoundingClientRect().top) < 12) }; })()`);
-    if (w <= 1023) metrics.touchGate = await evalVal(`(${TOUCH_FN})()`);
+    if (w <= 1024) metrics.touchGate = await evalVal(`(${TOUCH_FN})()`);
     if (opts.wbAtGate) {
       await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(360);
       metrics.gateWbFc = await evalVal(`(() => { const els = Array.from(document.querySelectorAll('#wbPanel .finding-card[data-status="open"] .fc-top > .tag:not(.f-status)')); return { count: els.length, visible: els.filter((el) => getComputedStyle(el).display !== 'none').length, textKept: els.length > 0 && els.every((el) => el.textContent.trim().length > 0) }; })()`);
@@ -910,11 +915,11 @@ async function main() {
       if (r.metrics.gate) check(`gate-contrast:${r.id}`, r.metrics.gate.contrast.violationCount === 0, { violations: r.metrics.gate.contrast.violations, minRatio: r.metrics.gate.contrast.minRatio });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
       check(`palette-close-align:${r.id}`, Boolean(r.metrics.paletteAlign?.has && r.metrics.paletteAlign.rightGap <= 24 && r.metrics.paletteAlign.closeInRightHalf), r.metrics.paletteAlign);
-      if (r.metrics.touch && /^(320|768)x/.test(r.id)) check(`touch40-welcome:${r.id}`, r.metrics.touch.count === 0, r.metrics.touch);
+      if (r.metrics.touch && /^(320|768|1024)x/.test(r.id)) check(`touch40-welcome:${r.id}`, r.metrics.touch.count === 0, r.metrics.touch);
       const vz = r.metrics.visual;
-      const desk = !/^(320|768|844)/.test(r.id);
-      check(`visual-v3:${r.id}`, Boolean(vz && vz.body.fs >= 13 && vz.body.fs <= 14 && vz.body.lhRatio >= 1.4 && vz.body.lhRatio <= 1.5 && !vz.body.ff.includes('Times') && vz.body.fvn === 'tabular-nums' && vz.gradientCount === 0 && vz.shadowCount === 0 && vz.radiusOver === 0 && vz.emoji.length === 0 && vz.smallCount === 0 && vz.title && parseFloat(vz.title.fs) >= 20 && parseFloat(vz.title.fs) <= 24 && vz.welcome && (parseFloat(vz.welcome.pad) <= 20) && vz.welcome.primaryCount === 1 && vz.welcome.shadow === 'none' && parseFloat(vz.welcome.radius) <= 10 && vz.prim.length > 0 && vz.prim.every((b) => b.bg === 'rgb(24, 24, 27)' && b.color === 'rgb(255, 255, 255)' && b.bgi === 'none' && b.sh === 'none' && (desk ? b.h >= 32 && b.h <= 40 : true)) && (!desk || vz.btnHeights.every((b) => b.h === 32 || b.h === 36))), vz);
-      if (r.metrics.touchGate && /^(320|768)x/.test(r.id)) check(`touch40-gate:${r.id}`, r.metrics.touchGate.count === 0, r.metrics.touchGate);
+      const desk = !/^(320|768|844|1024)/.test(r.id);
+      check(`visual-v3:${r.id}`, Boolean(vz && vz.body.fs >= 13 && vz.body.fs <= 14 && vz.body.lhRatio >= 1.4 && vz.body.lhRatio <= 1.5 && !vz.body.ff.includes('Times') && vz.body.fvn === 'tabular-nums' && vz.gradientCount === 0 && vz.shadowCount === 0 && vz.radiusOver === 0 && vz.emoji.length === 0 && vz.smallCount === 0 && vz.title && parseFloat(vz.title.fs) >= 20 && parseFloat(vz.title.fs) <= 24 && vz.welcome && (parseFloat(vz.welcome.pad) <= 20) && vz.welcome.primaryCount === 1 && vz.welcome.shadow === 'none' && parseFloat(vz.welcome.radius) <= 10 && vz.prim.length > 0 && vz.prim.every((b) => b.bg === 'rgb(24, 24, 27)' && b.color === 'rgb(255, 255, 255)' && b.bgi === 'none' && b.sh === 'none' && (desk ? (b.h === 32 || b.h === 36) : b.h >= 40)) && (desk ? vz.btnHeights.every((b) => b.h === 32 || b.h === 36) : vz.btnHeights.every((b) => b.h >= 40))) && vz.heavy.length === 0 && vz.demoLabelClip === false && (/^(320|768)/.test(r.id) ? vz.entryCols === 1 : vz.entryCols === 2) && (!/^320/.test(r.id) || vz.topbarH <= 56), vz);
+      if (r.metrics.touchGate && /^(320|768|1024)x/.test(r.id)) check(`touch40-gate:${r.id}`, r.metrics.touchGate.count === 0, r.metrics.touchGate);
     }
     const metricsById = (id) => results.find((r) => r.id === id).metrics;
     const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v844 = metricsById('844x390'); const v320s = metricsById('320x568'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');

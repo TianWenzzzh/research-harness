@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 956,173 B · 云端 342,288 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-98，未部署）：Harness 956,173 B / `dc82ff88…c69c`；云端 342,288 B / `0cea45c5…30eb`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,048 B / `b2ac05c9…81af`。历史 T-30B/T-96 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 943,170 B · 云端 326,875 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-98.1，未部署）：Harness 943,170 B / `a8c2137c…f4c5`；云端 326,875 B / `68a023a9…fa05`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,824 B / `a751000c…5d8a`。历史 T-30B/T-96/T-98 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-98 视觉语言 v3，2026-12-21，未部署）：33,048 B（33048）与 b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af；CSP meta/安全头存在；无外链资源
+# 当前候选（T-98.1 视觉复核修复，2026-12-22，未部署）：33,824 B（33824）与 a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-98，2026-12-21，未部署）：956,173 B（956173）与 dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c（/harness 同文件同指纹）
+# 当前候选（T-98.1，2026-12-22，未部署）：943,170 B（943170）与 a8c2137c251d97d9f8e76400b632e1ef1045d0c82dc32376af562d1b141ef4c5（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选（T-98，2026-12-21，未部署）：342,288 B（342288）与 0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb
+# 当前候选（T-98.1，2026-12-22，未部署）：326,875 B（326875）与 68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -402,3 +402,18 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 截图（本地，不入库）：`private/t-98/shots/`（真实 Chrome/CDP；三端关键视图 1440/1024/768/320）。
 - 部署状态：本任务不部署；线上保持 T-97 部署的 T-96 候选；T-98 候选由负责人在部署窗口执行 `node scripts/deploy_release.mjs --execute` 后按 §4.2 新值 curl 复核。
 - 遗留风险：v3 覆盖层使 CSS 卫生计数高于 T-96 基线（硬字节/gzip 预算仍通过，gzip 余量 10 B 很紧）；未做真人测试/读屏器人工走查/真机触屏/跨浏览器；G1 Gate 未签核；`t30a` 已知 P2 `site-link-count-zero`；未部署。
+
+## 25. T-98.1 视觉复核修复（P0/P1/P2 小范围打磨，待部署记录，2026-12-22）
+
+- 基线 main `3e3c532`（设计规格 #176 已合并；复核记录 #177）；分支 `feat/t-98-1-polish`；复核依据 `design/t-98-implementation-review.md`。
+- P0 修复：① 落地页 `.hero-grid` 单列断点 900→1100，≥1101 右列 500px、`align-items:center`；`.mc-agents li` 改为 2 行网格（中文名不换行、英文名第二行省略），`.microcosm` 容器查询使 `.mc-gate` 在 <460px 2 列、<300px 单列；② 离线 320 欢迎补 `@media (max-width:560px){.welcome-entries{grid-template-columns:1fr}}`、`.we-label{flex:0 0 auto}` 不再截断；≤420 顶栏 `flex-wrap:nowrap`、隐藏工作台文字与环境名，实测单行 45px（≤56）。
+- P1 修复：① 三端覆盖层全部 `font-weight:700/800/bold` 统一为 600；全部 `<12px` 字号统一为 12px（仅保留状态点/角标尺寸例外）；② 云端入口标题行内联真实 `#quotaRuns/#quotaTokens`（顶栏移除 `.quota-line`），≤1024 可见，320 进度条 `display:block`（28×4）可见；③ 三端触控媒体查询由 `max-width:1023px` 调整为 `max-width:1024px`（布局 1023 规则保持），落地页补 `.skip/.btn/.nav-link/.ext/.brand/.links a/.foot a` ≥40px。
+- P2 已做：muted `#71717A`、禁用边框 `#E4E4E7`、弹窗圆角统一 10、去掉按下 `translateY(1px)`/`inset` 阴影、图标 `.ico` 统一 16px、落地页 `h2` 20px；按钮圆角保留 6px 并回写 `design/t-98-visual-language.md`（不再改 8px）。P2 未做：顶栏移除 `CLOUD · HARNESS` 环境名（既有测试 T-87/顶层几何锁定其可见，留待后续统一清理，不阻断）。
+- 体积/余量：未上调任何预算；通过顶层与媒体查询内被覆盖声明清理、重复触控块合并、逗号空白压缩、死选择器清理，cloud 原始 342,288→326,875 B，gzip9 79,439→77,420 B；上限保持 348,170 / 79,449，gzip 余量 **2,029 B（≥2KB）**。后续波次预算方案：硬上限不变；每波新增 CSS 必须同步清理等量以上旧声明并保持 cloud gzip9 ≤77,449（余量 ≥2,000 B；当前 77,420），超过则先写决策卡，不得直接调高 LIMITS。
+- 测试新增/强化：`harness-ui-selftest` 215→217（1024 触控 2 项，另有每视口 heavy/入口列/主入口标题不截断/320 顶栏 ≤56 断言）；`cloud_ui_smoke` 113→114（新增 `cloud-t98-touch-1024`，并补 heavy=0、入口配额可见、320 进度条可见断言）；`t30b-site-chrome` 仍在 3 项内新增 hero 列数/Agent 名不换行/h2/1024 触控断言；`tests/unit/t98-visual-language.test.js` 增加字重/最小字号/1100 断点/窄容器栅格/≤560 单列/≤420 顶栏/1024 触控/配额内联等静态锁。
+- 门禁（本机 2026-12-22 复测，待最终 main 复跑）：`harness-ui-selftest` **217/217**；`cloud_ui_smoke` **114/114**；Node **304/304**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`check`/`privacy` 0 命中；`t30b-site-chrome` **3/3**；`perf_budget` ok true；`t90-crosslink` **100 项 98 通过 / 0 失败 / 2 信息**；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true（P0/P1/P2 失败 0）。
+- 四份当前指纹（未部署，2026-12-22 实测）：Harness **943,170 B / `a8c2137c251d97d9f8e76400b632e1ef1045d0c82dc32376af562d1b141ef4c5`**（短 `a8c2137c…f4c5`，gzip9 217,432）；云端 **326,875 B / `68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05`**（短 `68a023a9…fa05`，gzip9 77,420）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,824 B / `a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a`**（短 `a751000c…5d8a`，gzip9 10,030）。
+- CSS 卫生记录（本脚本口径：web dup 466 / overridden 252 / important 25；harness dup 506 / overridden 330 / important 30；2026-12-22 实测；上限为 web 480/270、harness 515/350）。
+- 截图（本地，不入库）：`private/t-98-1/shots/`（落地页 1440/1024/768/320、离线欢迎/闸门、云端入口/闸门/工作台多视口）。
+- 线上与部署：实际 curl 线上仍为 T-97 部署的 T-96 候选（`/` 42,619 B / `74bedeaa…a67c`；`/harness` 与 `/study-agent.html` 954,598 B / `2958492b…40c2`；`/cloud` 344,573 B / `a7202c77…3f06`；部署时间见 §23 2026-12-21 22:40 CST）。本机 `ssh -o BatchMode=yes -o ConnectTimeout=8 root@47.114.38.125` 仍 `Connection timed out`（exit 255），按流程未执行备份/上传/重启/回滚；`scripts/deploy_release.mjs` dry-run 本地四份指纹通过。SSH 恢复后由负责人执行 `--execute` 并按 §4.2 新值 curl 四端。
+- 遗留风险：SSH 阻塞导致未部署；未做真人测试（0/0）、读屏器人工走查、真机/跨浏览器；P2 顶栏环境名移除未做；gzip 余量 2,029 B 贴近 2KB 下限，后续新增 CSS 必须先清理；`t30a` 已知 P2 `site-link-count-zero`。

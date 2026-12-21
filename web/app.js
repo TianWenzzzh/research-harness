@@ -326,16 +326,13 @@
     var q = state.quota;
     var runsEl = byId('quotaRuns');
     var tokensEl = byId('quotaTokens');
-    var entryRunsEl = byId('entryQuotaRuns');
-    var entryTokensEl = byId('entryQuotaTokens');
     var compEl = byId('composerQuota');
     var prog = byId('tokenProgress');
     var fill = byId('tokenProgressFill');
     if (state.sessionLoading) {
       if (runsEl) runsEl.textContent = '额度读取中…';
       if (tokensEl) tokensEl.textContent = '预算读取中…';
-      if (entryRunsEl) { entryRunsEl.textContent = '额度读取中…'; entryRunsEl.className = 'quota-strong'; }
-      if (entryTokensEl) entryTokensEl.textContent = '预算读取中…';
+      if (runsEl) runsEl.className = 'quota-strong';
       if (compEl) { compEl.textContent = '额度读取中…'; compEl.title = '正在读取服务端额度与模型预算'; }
       if (prog) prog.setAttribute('aria-valuetext', '模型预算加载中');
       return;
@@ -343,8 +340,7 @@
     if (!q || !q.runs) {
       setText('quotaRuns', '剩余 --/3 次');
       setText('quotaTokens', '模型预算 -- / 20k tokens');
-      if (entryRunsEl) { entryRunsEl.textContent = '剩余 --/3 次'; entryRunsEl.className = 'quota-strong'; }
-      if (entryTokensEl) entryTokensEl.textContent = '模型预算 -- / 20k tokens';
+      if (runsEl) runsEl.className = 'quota-strong';
       if (compEl) compEl.textContent = '剩余 --/3 次 · 预算 -- / 20k tokens';
       return;
     }
@@ -359,11 +355,6 @@
       runsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
     }
     if (tokensEl) tokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
-    if (entryRunsEl) {
-      entryRunsEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次';
-      entryRunsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
-    }
-    if (entryTokensEl) entryTokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
     if (compEl) {
       compEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
       compEl.title = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';

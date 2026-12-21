@@ -218,7 +218,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
 
   // T-86：沿用 Harness 白色极简主题色板（与 src/ui/harness.css 一致）
   const css = fs.readFileSync(path.join(root, 'web/styles.css'), 'utf8');
-  for (const token of ['#FFFFFF', '#FAFAFA', '#F4F4F5', '#E6E6EA', '#D4D4D8', '#18181B', '#3F3F46', '#5F5F6A', '#0F766E', '#92400E', '#DC2626', '#71717A']) {
+  for (const token of ['#FFFFFF', '#FAFAFA', '#F4F4F5', '#E4E4E7', '#D4D4D8', '#18181B', '#3F3F46', '#5F5F6A', '#0F766E', '#92400E', '#DC2626', '#71717A']) {
     assert.equal(css.includes('#6B6B76'), false, 'T-98 对齐：不得保留旧辅助色 #6B6B76');
     assert.ok(css.includes(token), `styles.css 应使用 Harness 白色极简主题色 ${token}`);
   }

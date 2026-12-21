@@ -28,7 +28,7 @@ test('T-98 三端 CSS：无渐变/无彩色阴影/无玻璃拟态/圆角 ≤10',
       const sel = m[1].trim();
       const body = m[2];
       for (const d of body.matchAll(/box-shadow\s*:\s*([^;}]+)/g)) {
-        const val = d[1].trim();
+        const val = d[1].trim().replace(/\s*!important\s*$/i, '');
         if (val === 'none') continue;
         if (val === allowedOverlayShadow && /^(\.modal|\.hp-dialog|\.toast)(,|$)/.test(sel) && sel.split(',').every((x) => /^(\.modal|\.hp-dialog|\.toast)$/.test(x.trim()))) overlayShadowCount += 1;
         else badShadows.push(`${sel} => ${val}`);
@@ -70,16 +70,16 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.equal((heroCta.match(/class="btn ghost"/g) || []).length, 1, '云端入口降级为 ghost 次链接');
   assert.equal((tpl.match(/id="entryView"[\s\S]*?<button[^>]*class="btn primary"/) || []).length, 1, '云端入口卡片只保留一个主 CTA');
   // 主/次按钮色与高度
-  assert.ok(/\.btn\{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:8px[^}]*background:#FFFFFF;color:#18181B/.test(web));
+  assert.ok(/\.btn\{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 12px;border-radius:6px[^}]*background:#FFFFFF;color:#18181B/.test(web));
   assert.ok(/\.btn\.primary\{background:#18181B;border-color:#18181B;color:#FFFFFF;box-shadow:none\}/.test(web));
   assert.ok(/\.btn:hover:not\(:disabled\)\{background:#F4F4F5/.test(web));
-  assert.ok(/\.btn:disabled,\.btn\[aria-disabled="true"\]\{background:#F4F4F5;color:#71717A;border-color:#E4E4E7/.test(web));
+  assert.ok(/\.btn:disabled,\.btn\[aria-disabled="true"\]\{background:#F4F4F5;color:#52525B;border-color:#E4E4E7/.test(web));
   assert.ok(/\.btn\.sm,\.btn\.small\{min-height:32px/.test(web));
-  assert.ok(/@media \(max-width: 1023px\)\{\.skip-link\{min-height: 40px;\}[\s\S]*\.btn/.test(web));
-  assert.ok(/\.welcome-entry-btn\{[^}]*border-radius:8px;background:#FFFFFF/.test(harness) && /#btnLoadDemo\{order:1;background:#18181B/.test(harness));
+  assert.ok(/@media \(max-width: 1024px\)\{\.skip-link\{min-height: 40px;\}[\s\S]*\.btn/.test(web));
+  assert.ok(/\.welcome-entry-btn\{[^}]*border-radius:6px;background:#FFFFFF/.test(harness) && /#btnLoadDemo\{order:1;background:#18181B/.test(harness));
   assert.ok(/\.welcome-entries\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/.test(harness) && /\.welcome-entries\{grid-template-columns:1fr\}/.test(harness) && /\.welcome-entry-btn\{[^}]*min-height:60px/.test(harness) && /\.welcome-mech\{[^}]*border:0;background:transparent;border-radius:0/.test(harness), '离线欢迎机制行去卡片/入口 60px/≤768 单列');
   assert.equal(/class="entry-caps"/.test(tpl), false, '云端入口应删除能力胶囊行 entry-caps');
-  assert.ok(/id="entryQuotaRuns"/.test(tpl) && /id="entryQuotaTokens"/.test(tpl) && /class="entry-head"/.test(tpl) && /class="entry-status-inline"/.test(tpl), '云端入口状态/配额需内联在标题行');
+  assert.ok(/id="entryView"[\s\S]*?class="entry-head"[\s\S]*?class="entry-status-inline"[\s\S]*?id="quotaRuns"[\s\S]*?id="quotaTokens"/.test(tpl), '云端入口状态/配额需内联在标题行');
   assert.ok(/\.modal,\.hp-dialog,\.toast\{box-shadow:0 8px 24px rgba\(24,24,27,\.10\)\}/.test(web) && /\.modal,\.hp-dialog,\.toast\{box-shadow:0 8px 24px rgba\(24,24,27,\.10\)\}/.test(harness), '弹窗/命令面板/toast 单层中性阴影例外');
   // 图标：无 emoji 标签 / 16px 线性
   const emojiRe = /\p{Extended_Pictographic}/u;
@@ -89,6 +89,21 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   }
   assert.equal(/width="14"/.test(tpl), false, '云端图标统一 16px');
   assert.ok(hTpl.includes('width="16" height="16"') && tpl.includes('stroke-width="1.5"'));
+  // T-98.1：字重/最小字号/触控/h2/布局回归锁
+  for (const [name, css] of [['web', web], ['harness', harness], ['site', siteCss]]) {
+    assert.equal(/font-weight\s*:\s*(?:700|800|bold)\b/.test(css), false, `${name} 不得含 700/800/bold 字重`);
+    const small = [...css.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)px/g)].map((m) => parseFloat(m[1])).filter((n) => n < 12);
+    assert.deepEqual(small, [], `${name} 不得含 <12px 字号`);
+  }
+  assert.ok(/\.section h2\{[^}]*font-size:20px/.test(siteCss), '落地页 h2 20px');
+  assert.ok(/\.hero-grid\{[^}]*minmax\(0,1fr\) minmax\(0,500px\)[^}]*align-items:center/.test(siteCss) && /@media \(max-width:1100px\)\{\.hero-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/.test(siteCss), '落地页 hero-grid 1100 断点与右列 500px/居中');
+  assert.ok(/\.mc-agents li>span:not\(\.mc-en\)\{[^}]*white-space:nowrap/.test(siteCss) && /@container \(max-width:460px\)\{\.mc-gate\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(siteCss), '落地页缩影 Agent 名不换行与窄容器闸门列');
+  assert.ok(/@media \(max-width:560px\)\{\.welcome-entries\{grid-template-columns:1fr\}\}/.test(harness), '离线 ≤560 单列入口');
+  assert.ok(/@media \(max-width:420px\)\{\.topbar\{flex-wrap:nowrap/.test(harness), '离线 ≤420 顶栏单行压缩');
+  assert.ok(/\.modal\{border-radius:10px\}/.test(web), '云端弹窗圆角统一 10');
+  assert.ok(/@media \(max-width: 1024px\)\{\.skip-link\{min-height: 40px;\}/.test(web) && /@media \(max-width: 1024px\)\{\.skip-link\{min-height: 40px;display:\s*inline-flex/.test(harness) && /@media \(max-width:1024px\)\{\.skip\{display:inline-flex/.test(siteCss), '三端触控断点含 1024');
+  assert.ok(/<div class="entry-status-inline"[\s\S]*?id="quotaRuns"[\s\S]*?id="quotaTokens"[\s\S]*?<\/div>/.test(tpl) && !/class="quota-line"/.test(tpl), '云端入口标题行内联 #quotaRuns/#quotaTokens（顶栏不再保留 quota-line）');
+  assert.ok(/@media \(max-width:480px\)\{\.topbar \.token-progress\{display:block/.test(web), '云端 320 进度条可见');
   // 共享 legacy 层保持未改（以指纹测试为主，这里检查 harness 层仅覆盖）
   assert.ok(read('src/ui/styles.css').includes('--primary:#1d4ed8'), '共享 styles.css 不应被 T-98 修改');
 });

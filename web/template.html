@@ -50,7 +50,6 @@
 <button type="button" class="harness-cmd-btn" id="btnCloudCmd" aria-haspopup="dialog" aria-controls="cloudPalette" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K" title="命令面板（Ctrl/⌘ K）"><span class="kbd">⌘K</span><span class="hcmd-label">命令</span></button>
 <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS <span class="env-sep">·</span> <span id="cloudBadge">云端增强</span></span>
 <span class="chip" id="cloudStatus" role="status" aria-live="polite">加载中</span>
-<span class="quota-line"><span id="quotaRuns" class="quota-strong">额度读取中…</span> · <span id="quotaTokens">预算读取中…</span></span>
 <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
 <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
 <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench"><span class="wt-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM10 3.5v9"/></svg></span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
@@ -88,7 +87,7 @@
 <h1 id="entryTitle">Study Agent · 云端增强</h1>
 <div class="entry-status-inline" aria-label="会话状态与配额">
 <span class="chip" id="keyStatusChip">读取中…</span>
-<span class="entry-quota"><span id="entryQuotaRuns" class="quota-strong">额度读取中…</span> · <span id="entryQuotaTokens">预算读取中…</span></span>
+<span class="entry-quota"><span id="quotaRuns" class="quota-strong">额度读取中…</span> · <span id="quotaTokens">预算读取中…</span></span>
 </div>
 </div>
 <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>

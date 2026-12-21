@@ -19,9 +19,9 @@ export const LIMITS = {
   gzip9: { cloud: 79449, harness: 224933, site: 12200, legacy: 162244 },
   legacySha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba',
   hygiene: {
-    // 预算为本脚本口径的 T-98 视觉语言 v3 后硬上限（字节/gzip 预算不变；v3 覆盖层使重复/覆盖声明较 T-96 基线增加，按 T-98 实测 595/1006/23 与 607/880/26 设上限）
-    'web/styles.css': { duplicateSelectors: 600, overriddenDeclarations: 1015, important: 30, rootBlocks: 1, outlineNone: 0, deadTokens: 0 },
-    'src/ui/harness.css': { duplicateSelectors: 615, overriddenDeclarations: 890, important: 40, rootBlocks: 1, outlineNone: 0, deadTokens: 0 }
+    // 预算为本脚本口径的 T-98.1 视觉复核修复后硬上限（字节/gzip 预算保持 T-96 硬值不变；按 T-98.1 实测 web 466/252/25、harness 506/330/30 设上限；harness 权重覆盖 :is() 选择器列表使重复计数略升）
+    'web/styles.css': { duplicateSelectors: 480, overriddenDeclarations: 270, important: 30, rootBlocks: 1, outlineNone: 0, deadTokens: 0 },
+    'src/ui/harness.css': { duplicateSelectors: 515, overriddenDeclarations: 350, important: 40, rootBlocks: 1, outlineNone: 0, deadTokens: 0 }
   }
 };
 
