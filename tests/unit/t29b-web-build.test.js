@@ -83,6 +83,17 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(/localStorage|sessionStorage/.test(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8')), false, '云端前端不得读写 localStorage/sessionStorage');
   const paletteCss = fs.readFileSync(path.join(root, 'web/styles.css'), 'utf8');
   assert.ok(paletteCss.includes('.hp-backdrop') && paletteCss.includes('.harness-cmd-btn') && paletteCss.includes('prefers-reduced-motion'), '云端命令面板应有同语汇样式与 reduced-motion');
+  // T-89 补修：Key 弹窗只检查服务端配置状态（不发送、不保存输入）；移动抽屉 inert/焦点陷阱
+  for (const needle of ['检查配置状态', '只检查服务端是否已配置模型 Key', '不会被发送到服务端', '不会保存到浏览器或服务端', '不发送也不保存输入', '服务端尚未配置可用的模型 Key；请由服务端设置后重试。']) {
+    assert.ok(html.includes(needle), `Key 弹窗应对齐契约文案：${needle}`);
+  }
+  for (const forbidden of ['保存并验证', 'Key 仅提交到云端服务端会话', '保存到本次匿名会话']) {
+    assert.equal(html.includes(forbidden), false, `Key 弹窗不得保留误导表述：${forbidden}`);
+  }
+  const appSrcDrawer = fs.readFileSync(path.join(root, 'web/app.js'), 'utf8');
+  for (const needle of ['setDrawerInert', 'trapFocusIn', 'focusInsideDrawer', 'syncDrawerAccessibility', "setAttribute('inert'", "setAttribute('aria-hidden', 'true')"]) {
+    assert.ok(appSrcDrawer.includes(needle), `云端移动抽屉缺少焦点/背景隔离实现：${needle}`);
+  }
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',

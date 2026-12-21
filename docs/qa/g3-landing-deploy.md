@@ -199,7 +199,7 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-89 wave-45 后，本地构建，待部署；部署后以 curl 实测为准）：落地页 `site/index.html` **35,924 B / `a8c4728c…969e`**；Harness `release/study-agent-harness.html` **817,164 B / `6379f16e…ff12`**；云端 `release/study-agent-cloud.html` **248,744 B / `80d09553…a585`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 新指纹（T-89 wave-45 后，本地构建，待部署；部署后以 curl 实测为准）：落地页 `site/index.html` **35,924 B / `f00b948f…6be0`**；Harness `release/study-agent-harness.html` **817,164 B / `6379f16e…ff12`**；云端 `release/study-agent-cloud.html` **253,013 B / `282e1605…224b`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
 - 线上验收（最近成功部署为 T-88，2026-12-21）：`/` 35,924 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 816,295 B（同一 Harness 文件）；`/cloud` 226,246 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。T-89 wave-45 待有 SSH 凭据后部署并 curl 复核。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
@@ -261,6 +261,7 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 ## 12. T-89 wave-45 待部署记录（2026-12-21，阻塞）
 
-- 本地构建指纹：云端 248,744 B / `80d095532d5a287fc060ae543ea2ba7deb0dbecf40c2ac3aec79f0aaddb1a585`；Harness 817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`；落地页 35,924 B / `a8c4728ceb419d5557746453661eae39639997a2be7b89e97697f255989c969e`；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba` 逐字节不变。
+- T-89 同分支红队补修：云端工作台/侧栏移动抽屉焦点与 inert（P1-1/P1-2）、Key 弹窗「检查配置状态」只读 `features.llmConfigured` 不发送不保存输入（P2）；`cloud_ui_smoke` 66/66。
+- 本地构建指纹：云端 253,013 B / `282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b`；Harness 817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`；落地页 35,924 B / `f00b948fcfc83de7565654d4b4ec2e05cdf6497d15930c126308be8eae236be0`；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba` 逐字节不变。
 - 沙箱无 GitHub 认证与 SSH 凭据（`ssh root@47.114.38.125` 22 端口连接超时），未执行 push / PR / 合并 / 部署；线上仍为 T-88，未做 curl 验证。
 - 待有凭据后执行（由负责人或授权环境）：备份 `*.bak-<STAMP>` → scp 落地页到 `/opt/caddy/config/study-agent/index.html`、Harness 到 `/opt/caddy/config/study-agent/study-agent-harness.html` 并 cp 为 `study-agent.html`、云端到 `/opt/study-agent/release/study-agent-cloud.html` → `systemctl restart study-agent-cloud` → curl `/`、`/harness`、`/study-agent.html`、`/cloud`、`/api/healthz` 比对字节与 SHA；失败则从 `.bak-<STAMP>` 回滚。

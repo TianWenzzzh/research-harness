@@ -159,11 +159,11 @@ links（curl 2026-12-21）：
 ```text
 $ node scripts/build_harness.mjs / build_cloud.mjs
   Harness 817,164 B / 6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12（白色极简 Harness + ready 态阶段点对比度与 1366 顶栏标题让位）
-  云端 248,744 B / 80d095532d5a287fc060ae543ea2ba7deb0dbecf40c2ac3aec79f0aaddb1a585（云端 Harness + 右侧工作台 + ⌘K 命令面板）
-  落地页 35,924 B / a8c4728ceb419d5557746453661eae39639997a2be7b89e97697f255989c969e（离线/云端体积与哈希文案同步）
+  云端 253,013 B / 282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b（云端 Harness + 右侧工作台 + ⌘K 命令面板）
+  落地页 35,924 B / f00b948fcfc83de7565654d4b4ec2e05cdf6497d15930c126308be8eae236be0（离线/云端体积与哈希文案同步）
   legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
 
-$ node scripts/cloud_ui_smoke.mjs → 59/59（新增 13 项云端命令面板断言）
+$ node scripts/cloud_ui_smoke.mjs → 66/66（新增 13 项云端命令面板断言 + 7 项红队补修：移动抽屉焦点陷阱与关闭态 inert、Key 弹窗检查配置状态文案/零发送）
 $ node tests/redteam/harness-ui-selftest.mjs → 145/145
 $ node --test tests/unit/t29b-web-build.test.js → 1/1
 $ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 292/292
@@ -173,5 +173,6 @@ $ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP
 $ node tests/redteam/t30b-site-chrome.mjs → exit 0
 ```
 
+- 同分支补修（红队基线）：P1-1 云端工作台抽屉 ≤1023 关闭态 `inert`/`aria-hidden`、打开焦点移入 `#btnWbClose` + Tab 陷阱 + 背景 `#center` `inert`、关闭/遮罩/Esc 返回 `#btnWbToggle`；P1-2 移动侧栏关闭态 `#sidebar` `inert`（屏幕外控件不可 Tab）、打开焦点移入 `#btnSideClose` + 陷阱、关闭/Esc/遮罩返回 `#btnMobileAgents`；P2 Key 弹窗改为「检查配置状态」，只读取 `features.llmConfigured`，不发送不保存输入，移除「保存并验证」误导表述。
 - 部署阻塞：当前沙箱无 GitHub 认证（gh 未登录 / 无 token）且 SSH 22 端口连接超时，无法 push / 建 PR / 合并或部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`），本次未执行线上 curl，不假装部署。
 - 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。

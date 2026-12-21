@@ -205,6 +205,14 @@ async function click(sel) {
 async function setInput(sel, value) {
   await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) throw new Error('missing input'); el.value = ${JSON.stringify(value)}; el.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
 }
+async function pressKey(key, shift = false) {
+  const vk = key === 'Tab' ? 9 : (key === 'Escape' ? 27 : 0);
+  const code = key === 'Escape' ? 'Escape' : key;
+  const modifiers = shift ? 8 : 0;
+  await sendPageRef('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  await sendPageRef('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
+  await sleep(50);
+}
 async function navigate(base) {
   await sendPageRef('Page.navigate', { url: `${base}/cloud` });
   await waitFor("document.readyState === 'complete' && document.getElementById('quotaRuns') && !document.getElementById('quotaRuns').textContent.includes('--')", 'cloud page ready', 15000);
@@ -296,6 +304,7 @@ async function main() {
   const consoleErrors = [];
   const pageExceptions = [];
   const requestUrls = [];
+  const requestPostData = [];
   const appsToClose = [];
   let activeMain = null;
   try {
@@ -311,7 +320,7 @@ async function main() {
     sendPageRef = (method, params = {}) => cdp.send(method, params, sid);
     cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'assert') consoleErrors.push((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ')); });
     cdp.on('Runtime.exceptionThrown', (p) => pageExceptions.push(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || 'exception'));
-    cdp.on('Network.requestWillBeSent', (p) => { if (p.request?.url) requestUrls.push(p.request.url); });
+    cdp.on('Network.requestWillBeSent', (p) => { if (p.request?.url) requestUrls.push(p.request.url); if (p.request?.postData) requestPostData.push(String(p.request.postData)); });
     await sendPageRef('Page.enable');
     await sendPageRef('Runtime.enable');
     await sendPageRef('Network.enable');
@@ -466,6 +475,69 @@ async function main() {
       return { btnW: +btn.width.toFixed(1), btnH: +btn.height.toFixed(1), dlg: { l: +dlg.left.toFixed(1), r: +dlg.right.toFixed(1), t: +dlg.top.toFixed(1), b: +dlg.bottom.toFixed(1) }, vw: window.innerWidth, vh: window.innerHeight, closeW: +close.width.toFixed(1), closeH: +close.height.toFixed(1), itemH: +item.height.toFixed(1), overflow, hiddenAfterEsc: document.getElementById('cloudPalette').hidden, inert: document.getElementById('app').hasAttribute('inert'), storage: [localStorage.length, sessionStorage.length] };
     })()`);
     check('cloud-palette-mobile-320', pal320.btnW > 0 && pal320.btnH >= 40 && pal320.dlg.l >= 0 && pal320.dlg.r <= pal320.vw && pal320.dlg.t >= 0 && pal320.dlg.b <= pal320.vh && pal320.closeW >= 40 && pal320.closeH >= 40 && pal320.itemH >= 44 && pal320.overflow <= 0 && pal320.hiddenAfterEsc && !pal320.inert && pal320.storage[0] === 0 && pal320.storage[1] === 0, pal320);
+
+    // T-89 补修：云端移动抽屉焦点（P1-1 工作台 / P1-2 侧栏）
+    const closedA11y = await evaluate(`(() => {
+      const sb = document.getElementById('sidebar'); const wb = document.getElementById('workbench'); const center = document.getElementById('center');
+      document.getElementById('btnSideClose').focus(); const f1 = document.activeElement && document.activeElement.id;
+      document.getElementById('btnNewRun').focus(); const f2 = document.activeElement && document.activeElement.id;
+      return { sbInert: sb.hasAttribute('inert'), sbHidden: sb.getAttribute('aria-hidden'), wbInert: wb.hasAttribute('inert'), wbHidden: wb.getAttribute('aria-hidden'), centerInert: center.hasAttribute('inert'), centerHidden: center.getAttribute('aria-hidden'), f1, f2, expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded') };
+    })()`);
+    await evaluate("document.getElementById('btnPrimaryAction').focus(); true");
+    const tabTrail = [];
+    for (let i = 0; i < 10; i += 1) {
+      await pressKey('Tab');
+      tabTrail.push(await evaluate(`(() => { const a = document.activeElement; return a ? { id: a.id || a.tagName, inSb: Boolean(a.closest && a.closest('#sidebar')), inWb: Boolean(a.closest && a.closest('#workbench')) } : null; })()`));
+    }
+    check('cloud-mobile-drawers-closed-inert', closedA11y.sbInert && closedA11y.sbHidden === 'true' && closedA11y.wbInert && closedA11y.wbHidden === 'true' && !closedA11y.centerInert && closedA11y.centerHidden === null && closedA11y.f1 !== 'btnSideClose' && closedA11y.f2 !== 'btnNewRun' && closedA11y.expanded === 'false' && tabTrail.length === 10 && tabTrail.every((x) => x && !x.inSb && !x.inWb), { closedA11y, tabTrail });
+
+    await click('#btnMobileAgents');
+    await sleep(90);
+    const sideOpen = await evaluate(`(() => { const sb = document.getElementById('sidebar'); const wb = document.getElementById('workbench'); const center = document.getElementById('center'); const a = document.activeElement; return { open: sb.classList.contains('open'), focus: a && a.id, inSb: Boolean(a && a.closest('#sidebar')), sbInert: sb.hasAttribute('inert'), sbHidden: sb.getAttribute('aria-hidden'), wbInert: wb.hasAttribute('inert'), centerInert: center.hasAttribute('inert'), centerHidden: center.getAttribute('aria-hidden'), expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded'), scrim: document.getElementById('scrim').classList.contains('show') }; })()`);
+    const sideTabs = [];
+    for (let i = 0; i < 4; i += 1) { await pressKey('Tab'); sideTabs.push(await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inSb: Boolean(a && a.closest && a.closest('#sidebar')) }; })()`)); }
+    await pressKey('Tab', true);
+    const sideShift = await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inSb: Boolean(a && a.closest && a.closest('#sidebar')) }; })()`);
+    check('cloud-sidebar-open-focus-trap', sideOpen.open && sideOpen.focus === 'btnSideClose' && sideOpen.inSb && !sideOpen.sbInert && sideOpen.sbHidden === null && sideOpen.wbInert && sideOpen.centerInert && sideOpen.centerHidden === 'true' && sideOpen.expanded === 'true' && sideOpen.scrim && sideTabs.every((x) => x.inSb) && sideTabs.map((x) => x.id).join(',') === 'btnNewRun,btnSideClose,btnNewRun,btnSideClose' && sideShift.inSb && sideShift.id === 'btnNewRun', { sideOpen, sideTabs, sideShift });
+    await pressKey('Escape');
+    await sleep(80);
+    const sideEsc = await evaluate(`(() => ({ open: document.getElementById('sidebar').classList.contains('open'), inert: document.getElementById('sidebar').hasAttribute('inert'), hidden: document.getElementById('sidebar').getAttribute('aria-hidden'), centerInert: document.getElementById('center').hasAttribute('inert'), centerHidden: document.getElementById('center').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded') }))()`);
+    await click('#btnMobileAgents');
+    await sleep(80);
+    const sideReopenFocus = await evaluate("document.activeElement && document.activeElement.id");
+    await click('#btnSideClose');
+    await sleep(80);
+    const sideClose = await evaluate(`(() => ({ focus: document.activeElement && document.activeElement.id, open: document.getElementById('sidebar').classList.contains('open'), inert: document.getElementById('sidebar').hasAttribute('inert'), centerInert: document.getElementById('center').hasAttribute('inert') }))()`);
+    await click('#btnMobileAgents');
+    await sleep(80);
+    await click('#scrim');
+    await sleep(80);
+    const sideScrim = await evaluate(`(() => ({ focus: document.activeElement && document.activeElement.id, open: document.getElementById('sidebar').classList.contains('open'), inert: document.getElementById('sidebar').hasAttribute('inert') }))()`);
+    check('cloud-sidebar-esc-close-scrim-return', sideEsc.open === false && sideEsc.inert === true && sideEsc.hidden === 'true' && sideEsc.centerInert === false && sideEsc.centerHidden === null && sideEsc.focus === 'btnMobileAgents' && sideEsc.expanded === 'false' && sideReopenFocus === 'btnSideClose' && sideClose.focus === 'btnMobileAgents' && sideClose.open === false && sideClose.inert === true && sideClose.centerInert === false && sideScrim.focus === 'btnMobileAgents' && sideScrim.open === false && sideScrim.inert === true, { sideEsc, sideReopenFocus, sideClose, sideScrim });
+
+    await click('#btnWbToggle');
+    await sleep(140);
+    const wbOpenM = await evaluate(`(() => { const wb = document.getElementById('workbench'); const sb = document.getElementById('sidebar'); const center = document.getElementById('center'); const a = document.activeElement; return { open: wb.classList.contains('open'), inert: wb.hasAttribute('inert'), hidden: wb.getAttribute('aria-hidden'), sbInert: sb.hasAttribute('inert'), centerInert: center.hasAttribute('inert'), centerHidden: center.getAttribute('aria-hidden'), focus: a && a.id, inWb: Boolean(a && a.closest('#workbench')), expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), scrim: document.getElementById('scrim').classList.contains('show'), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+    const wbTabsM = [];
+    for (let i = 0; i < 4; i += 1) { await pressKey('Tab'); wbTabsM.push(await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inWb: Boolean(a && a.closest && a.closest('#workbench')) }; })()`)); }
+    await pressKey('Tab', true);
+    const wbShift = await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inWb: Boolean(a && a.closest && a.closest('#workbench')) }; })()`);
+    check('cloud-workbench-drawer-open-focus-trap', wbOpenM.open && !wbOpenM.inert && wbOpenM.hidden === null && wbOpenM.sbInert && wbOpenM.centerInert && wbOpenM.centerHidden === 'true' && wbOpenM.focus === 'btnWbClose' && wbOpenM.inWb && wbOpenM.expanded === 'true' && wbOpenM.scrim && wbOpenM.overflow <= 0 && wbTabsM.every((x) => x.inWb) && wbTabsM.map((x) => x.id).join(',') === 'wbTabEvidence,btnWbClose,wbTabEvidence,btnWbClose' && wbShift.inWb && wbShift.id === 'wbTabEvidence', { wbOpenM, wbTabsM, wbShift });
+    await pressKey('Escape');
+    await sleep(80);
+    const wbEsc = await evaluate(`(() => ({ open: document.getElementById('workbench').classList.contains('open'), inert: document.getElementById('workbench').hasAttribute('inert'), hidden: document.getElementById('workbench').getAttribute('aria-hidden'), centerInert: document.getElementById('center').hasAttribute('inert'), centerHidden: document.getElementById('center').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), appOpen: document.getElementById('app').classList.contains('wb-open') }))()`);
+    await click('#btnWbToggle');
+    await sleep(120);
+    const wbReopenFocus = await evaluate("document.activeElement && document.activeElement.id");
+    await click('#btnWbClose');
+    await sleep(80);
+    const wbClose = await evaluate(`(() => ({ focus: document.activeElement && document.activeElement.id, open: document.getElementById('workbench').classList.contains('open'), inert: document.getElementById('workbench').hasAttribute('inert'), centerInert: document.getElementById('center').hasAttribute('inert') }))()`);
+    await click('#btnWbToggle');
+    await sleep(120);
+    await click('#scrim');
+    await sleep(80);
+    const wbScrim = await evaluate(`(() => ({ focus: document.activeElement && document.activeElement.id, open: document.getElementById('workbench').classList.contains('open'), inert: document.getElementById('workbench').hasAttribute('inert'), centerInert: document.getElementById('center').hasAttribute('inert') }))()`);
+    check('cloud-workbench-drawer-esc-close-scrim-return', wbEsc.open === false && wbEsc.appOpen === false && wbEsc.inert === true && wbEsc.hidden === 'true' && wbEsc.centerInert === false && wbEsc.centerHidden === null && wbEsc.focus === 'btnWbToggle' && wbEsc.expanded === 'false' && wbReopenFocus === 'btnWbClose' && wbClose.focus === 'btnWbToggle' && wbClose.open === false && wbClose.inert === true && wbClose.centerInert === false && wbScrim.focus === 'btnWbToggle' && wbScrim.open === false && wbScrim.inert === true && wbScrim.centerInert === false, { wbEsc, wbReopenFocus, wbClose, wbScrim });
     await setViewport(1440, 900);
 
     // 隐私三处（入口 / 详情 / 后续 Composer）
@@ -481,8 +553,9 @@ async function main() {
     await click('#btnOpenKeyFromStatus');
     await waitFor("!document.getElementById('keyModal').hidden", 'key modal open', 3000);
     await sleep(50);
-    const modal = await evaluate(`(() => { const input = document.getElementById('keyInput'); const modal = document.querySelector('#keyModal .modal'); return { active: document.activeElement && document.activeElement.id, type: input.type, autocomplete: input.getAttribute('autocomplete'), dialogRole: modal.getAttribute('role'), ariaModal: modal.getAttribute('aria-modal'), labelled: modal.getAttribute('aria-labelledby'), value: input.value, providerReadonly: document.getElementById('keyProvider').hasAttribute('readonly') }; })()`);
+    const modal = await evaluate(`(() => { const input = document.getElementById('keyInput'); const modal = document.querySelector('#keyModal .modal'); return { active: document.activeElement && document.activeElement.id, type: input.type, autocomplete: input.getAttribute('autocomplete'), dialogRole: modal.getAttribute('role'), ariaModal: modal.getAttribute('aria-modal'), labelled: modal.getAttribute('aria-labelledby'), value: input.value, providerReadonly: document.getElementById('keyProvider').hasAttribute('readonly'), buttonText: document.getElementById('btnKeySave').textContent, help: document.getElementById('keyHelp').textContent, note: document.getElementById('keyStoreNote').textContent, placeholder: input.getAttribute('placeholder'), describedBy: input.getAttribute('aria-describedby'), modalText: modal.textContent }; })()`);
     check('key-modal-password-focus-trap-attrs', modal.active === 'keyInput' && modal.type === 'password' && modal.autocomplete === 'off' && modal.dialogRole === 'dialog' && modal.ariaModal === 'true' && modal.labelled === 'keyModalTitle' && modal.value === '' && modal.providerReadonly, modal);
+    check('key-modal-copy-honest-no-save', modal.buttonText === '检查配置状态' && modal.help.includes('只检查服务端是否已配置模型 Key') && modal.help.includes('不会被发送到服务端') && modal.help.includes('不会保存到浏览器或服务端') && modal.note.includes('不发送也不保存输入') && modal.placeholder.includes('不会提交') && (modal.describedBy || '').includes('keyStoreNote') && !modal.modalText.includes('保存并验证') && !modal.modalText.includes('仅提交到云端服务端会话'), { buttonText: modal.buttonText, help: modal.help, note: modal.note, placeholder: modal.placeholder, describedBy: modal.describedBy });
     const trap = await evaluate(`(() => { const modal = document.querySelector('#keyModal .modal'); const list = Array.from(modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null); const last = list[list.length - 1]; last.focus(); last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); const afterForward = document.activeElement.id; const first = list[0]; first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); const afterBackward = document.activeElement.id; return { forward: afterForward, backward: afterBackward }; })()`);
     check('key-modal-focus-trap', trap.forward === 'btnKeyClose' && trap.backward === 'btnKeyCancel', trap);
     await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
@@ -497,6 +570,7 @@ async function main() {
     const keyLeak = await evaluate(`(() => ({ inputValue: document.getElementById('keyInput').value, bodyText: document.body.textContent, html: document.documentElement.outerHTML, localStorageLength: localStorage.length, sessionStorageLength: sessionStorage.length, url: location.href, chip: document.getElementById('keyStatusChip').textContent, primaryFocus: document.activeElement && document.activeElement.id }))()`);
     const leaked = keyLeak.bodyText.includes('ui-secret-value-should-not-leak') || keyLeak.html.includes('ui-secret-value-should-not-leak') || keyLeak.url.includes('ui-secret-value-should-not-leak') || keyLeak.inputValue !== '' || keyLeak.localStorageLength !== 0 || keyLeak.sessionStorageLength !== 0;
     check('key-no-echo-no-storage-focus-return', !leaked && keyLeak.chip.includes('已配置 · 服务端会话') && keyLeak.primaryFocus === 'btnOpenKeyFromStatus', { ...keyLeak, html: undefined, bodyText: undefined });
+    check('key-input-never-sent-no-storage', !requestPostData.join('\n').includes('ui-secret-value-should-not-leak') && !requestUrls.join('\n').includes('ui-secret-value-should-not-leak'), { postDataCount: requestPostData.length });
     check('key-not-in-server-logs', !sharedLogs.join('\n').includes('ui-secret-value-should-not-leak') && !sharedLogs.join('\n').includes('ui-llm-key-not-real'));
 
     // 进入工作区 + Composer 隐私/配额
@@ -746,7 +820,7 @@ async function main() {
     await click('#btnKeySave');
     await waitFor("!document.getElementById('keyError').hidden", 'key error shown', 5000);
     const noKeyErr = await evaluate(`(() => ({ error: document.getElementById('keyError').textContent, role: document.getElementById('keyError').getAttribute('role'), invalid: document.getElementById('keyInput').getAttribute('aria-invalid'), active: document.activeElement && document.activeElement.id, modalOpen: !document.getElementById('keyModal').hidden }))()`);
-    check('degrade-no-key-modal-validation-error', noKeyErr.error === 'Key 无效或已过期，请重新配置后重试。' && noKeyErr.role === 'alert' && noKeyErr.invalid === 'true' && noKeyErr.active === 'keyInput' && noKeyErr.modalOpen, noKeyErr);
+    check('degrade-no-key-modal-validation-error', noKeyErr.error === '服务端尚未配置可用的模型 Key；请由服务端设置后重试。' && noKeyErr.role === 'alert' && noKeyErr.invalid === 'true' && noKeyErr.active === 'keyInput' && noKeyErr.modalOpen, noKeyErr);
     await click('#btnKeyCancel');
     await waitFor("document.getElementById('entryDegrade') && document.querySelector('#entryDegrade [data-degrade-id=\"degrade-no-key-entry\"]')", 'entry no-key degradation card', 3000);
     const card1 = await evaluate(`(() => { const c = document.querySelector('#entryDegrade [data-degrade-id="degrade-no-key-entry"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), text: c.textContent, exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '' }; })()`);

@@ -261,15 +261,15 @@
       <h2 id="keyModalTitle">配置模型 Key</h2>
       <button type="button" class="modal-close" id="btnKeyClose" aria-label="关闭配置模型 Key 弹窗">×</button>
     </div>
-    <p id="keyHelp" class="meta">Key 仅提交到云端服务端会话，不写入前端源码、不写入公开仓库；页面不会回显完整 Key。</p>
+    <p id="keyHelp" class="meta">本弹窗只检查服务端是否已配置模型 Key；你输入的内容不会被发送到服务端，也不会保存到浏览器或服务端。</p>
     <label for="keyProvider">模型提供方</label>
     <input id="keyProvider" type="text" readonly value="OpenAI 兼容接口（由服务端配置）" aria-readonly="true">
     <label for="keyInput">API Key</label>
-    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" aria-describedby="keyHelp keyError" placeholder="输入模型服务端 Key 以验证配置状态">
-    <p class="meta" id="keyStoreNote">保存到本次匿名会话（固定说明，不做浏览器持久化；实际 Key 仅保存在服务端环境变量/会话）。</p>
+    <input id="keyInput" type="password" autocomplete="off" spellcheck="false" aria-describedby="keyHelp keyStoreNote keyError" placeholder="输入不会提交；仅检查服务端配置状态">
+    <p class="meta" id="keyStoreNote">Key 由服务端环境变量管理；点击「检查配置状态」只读取服务端是否已配置，不发送也不保存输入。</p>
     <p id="keyError" class="form-error" role="alert" hidden></p>
     <div class="modal-actions">
-      <button type="button" class="btn primary" id="btnKeySave">保存并验证</button>
+      <button type="button" class="btn primary" id="btnKeySave">检查配置状态</button>
       <button type="button" class="btn" id="btnKeyCancel">取消</button>
     </div>
   </div>

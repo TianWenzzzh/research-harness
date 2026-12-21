@@ -43,7 +43,7 @@
 | A-08 | 云端导出无 Markdown 预览、无哈希一键复制、无可靠「上次导出」区块：仅导出 3 个文件卡（短哈希 `shortHash(...,16)`），`snapshot.export` 仅在 `exportFiles` 为空时插一行 meta 文 | `web/app.js:1870-1916`、`web/app.js:1824-1829`；对照离线 `btnTogglePreview`（`src/ui/app.js:2941`）与截图 `offline-export-preview-1440.png`、`cloud-export-artifacts-1440.png` | P2 | 中 | `web/app.js`、`web/template.html`、`web/styles.css` | 新增预览/复制哈希/上次导出断言；复制内容为既有导出文本，不新增存储 | **遗留** |
 | A-09 | 密度与空态语法不统一、中英/版本眉题混排：工作台空态用虚线框 `.empty-hint`，闸门空态用 `.meta` 纯文本，来源卡用说明句；入口/顶栏同时出现 `CLOUD HARNESS · P1 / 云端增强`、`CLOUD · HARNESS · 云端增强（P1）`、「P1」内部阶段感 | `web/template.html:51,90-112,237-248`；截图 `cloud-entry-1440.png`、`cloud-wb-empty-trace-1440.png` | P2 | 低中 | `web/template.html`、`web/app.js`、`web/styles.css` | 文案清单复核 + 1440/320 截图；不改契约与口径 | **遗留** |
 | A-10 | 落地页缺产品缩影：`site/index.html` 只有文字/指标卡（`#highlights`、`#real-data`），无工作台界面示意；落地页 CSP `default-src 'none'`，不能外链图片/脚本 | `site/index.html:281-390`；截图目录无落地页（本轮未要求改落地页布局，仅改当前指纹数字） | P2 | 中 | `site/index.html`（纯 HTML/CSS 或内联 SVG 示意）、`scripts/g3_material_check.mjs`、`tests/redteam/t30a-materials.mjs` | `g3_material_check --strict`、`t30b-site-chrome`、CSP 静态检查、1440/320 无溢出 | **遗留**（需负责人确认对外口径） |
-| A-11 | CSS 死规则与体积：`.cloud-badge` 规则（`web/styles.css:137,769,1017,1130`）未被模板使用（模板用 `.harness-env #cloudBadge`）；T-86~T-89 规则追加叠加，源样式 77KB+ | `web/styles.css:137,769,1017,1130`；`web/template.html:51`；构建后云端 HTML 248,744 B | P2 | 低 | `web/styles.css`（清理需谨慎）、`scripts/cloud_ui_smoke.mjs` | 清理后全量 smoke/截图对比；体积记录 | **遗留** |
+| A-11 | CSS 死规则与体积：`.cloud-badge` 规则（`web/styles.css:137,769,1017,1130`）未被模板使用（模板用 `.harness-env #cloudBadge`）；T-86~T-89 规则追加叠加，源样式 77KB+ | `web/styles.css:137,769,1017,1130`；`web/template.html:51`；构建后云端 HTML 253,013 B | P2 | 低 | `web/styles.css`（清理需谨慎）、`scripts/cloud_ui_smoke.mjs` | 清理后全量 smoke/截图对比；体积记录 | **遗留** |
 | A-12 | 离线命令面板小触控控件：`.hp-close` 桌面 26px、移动端未放大到 40px；`hp-item` 无最小高度；扫描 `offline-palette-1440` 报 7 个小目标、`offline-palette-320x720` 报 6 个 | `src/ui/harness.css:626-631,639-643`；截图 `offline-palette-1440.png`、`offline-palette-320x720.png` | P2 | 低 | `src/ui/harness.css`（≤720 放大 close/item，与云端 T-89 对齐） | selftest 新增 320 触控断言；现有 145 项保持 | **遗留**（云端 T-89 已按 40/44px 实现） |
 | A-13 | 离线确定性演示无真实失败/降级路径：`uiPhase='failed'` 仅运行时异常可达，审计无法在不伪造的前提下截取离线失败/降级 | `src/ui/app.js:687,823`；截图 `offline-long-title-or-error-1440.png`（路由拒绝）、`cloud-failed-retrieval-empty-1440.png`、`cloud-degrade-upstream-1440.png` | — | — | — | 记录为审计观察；失败/降级证据只引用云端真实 fixture 流程 | **观察项** |
 
@@ -87,9 +87,15 @@
 - `@container center (min-width:741px) and (max-width:800px)` 隐藏 `.topbar .hcmd-label` 并收紧内边距：1366×768 工作台展开标题 288 → ≥300px（A-04）。
 - 未改 `src/ui/app.js`、`src/ui/styles.css`、`src/ui/template.html`、`src/harness/*`、`src/data/*`、legacy。
 
+### 3.5 红队基线补修（同分支 `feat/t-89-cloud-command-palette`）
+
+- **P1-1 云端工作台抽屉（≤1023px）**：`web/app.js` 新增 `setDrawerInert()` / `syncDrawerAccessibility()`；关闭态 `#workbench` 设 `inert` + `aria-hidden="true"`，焦点无法进入；移动端打开时移除抽屉 `inert`/`aria-hidden`，焦点移入 `#btnWbClose`，背景 `#center` 设 `inert` + `aria-hidden="true"`（侧栏已 `inert`），文档级 Tab 陷阱 `trapFocusIn()` 在抽屉内循环（含 Shift+Tab）；点击关闭按钮 / 遮罩 / Esc 后焦点返回 `#btnWbToggle`。桌面 ≥1024 关闭态同步 `inert`，打开态移除，不改变既有三栏布局。
+- **P1-2 云端移动侧栏抽屉**：关闭态 `#sidebar` 设 `inert` + `aria-hidden="true"`（`btnSideClose`、`btnNewRun` 等屏幕外控件不可聚焦、Tab 跳过）；移动端打开时焦点移入 `#btnSideClose`，背景 `#center` 设 `inert` + `aria-hidden="true"`，Tab/Shift+Tab 在 `#btnSideClose` 与 `#btnNewRun` 间循环；Esc / 关闭按钮 / 遮罩关闭后焦点返回 `#btnMobileAgents`，`aria-expanded` 与 `aria-label` 同步。
+- **P2 Key 弹窗文案与契约对齐**：`web/template.html` 主按钮「保存并验证」→「检查配置状态」；说明改为「本弹窗只检查服务端是否已配置模型 Key；你输入的内容不会被发送到服务端，也不会保存到浏览器或服务端」；`#keyStoreNote`、placeholder、`aria-describedby` 同步；`web/app.js` 将 `saveKey()` 改为 `checkKeyStatus()`：请求前清空输入、不读取/不发送/不保存输入，只 GET `/api/session` 检查 `features.llmConfigured`；未配置时提示「服务端尚未配置可用的模型 Key；请由服务端设置后重试。」；同步更新 `docs/cloud-p1/contracts.md` 与 `design/cloud-p1/ux.md`。
+
 ## 4. 测试与门禁
 
-- `scripts/cloud_ui_smoke.mjs`：**59/59**（原 46 + 新 13 项：`cloud-palette-entry-open-aria-trap`、`cloud-palette-search-highlight`、`cloud-palette-empty-state`、`cloud-palette-exec-privacy-focus`、`cloud-palette-close-focus-return`、`cloud-palette-exec-key-modal`、`cloud-palette-key-close-focus`、`cloud-palette-mobile-320`、`cloud-palette-gate-commands-and-wrap`、`cloud-palette-exec-focus-question`、`cloud-palette-exec-workbench-tab`、`cloud-palette-exec-gate-jump`、`cloud-palette-esc-focus-return`），覆盖入口/闸门两态命令集合、搜索高亮、空态、↑↓ 环绕、Tab 陷阱、Esc 焦点返回、执行隐私/Key/聚焦输入/工作台页签/人工闸门、320 触控与无溢出、`localStorage/sessionStorage` 为 0。
+- `scripts/cloud_ui_smoke.mjs`：**66/66**（原 46 + 13 项命令面板 + 7 项红队补修断言：`key-modal-copy-honest-no-save`、`key-input-never-sent-no-storage`、`cloud-mobile-drawers-closed-inert`、`cloud-sidebar-open-focus-trap`、`cloud-sidebar-esc-close-scrim-return`、`cloud-workbench-drawer-open-focus-trap`、`cloud-workbench-drawer-esc-close-scrim-return`；命令面板 13 项：`cloud-palette-entry-open-aria-trap`、`cloud-palette-search-highlight`、`cloud-palette-empty-state`、`cloud-palette-exec-privacy-focus`、`cloud-palette-close-focus-return`、`cloud-palette-exec-key-modal`、`cloud-palette-key-close-focus`、`cloud-palette-mobile-320`、`cloud-palette-gate-commands-and-wrap`、`cloud-palette-exec-focus-question`、`cloud-palette-exec-workbench-tab`、`cloud-palette-exec-gate-jump`、`cloud-palette-esc-focus-return`），覆盖入口/闸门两态命令集合、搜索高亮、空态、↑↓ 环绕、Tab 陷阱、Esc 焦点返回、执行隐私/Key/聚焦输入/工作台页签/人工闸门、320 触控与无溢出、`localStorage/sessionStorage` 为 0。
 - `tests/unit/t29b-web-build.test.js`：新增 `#btnCloudCmd` 与面板 id/命令/空态文案/零 storage/reduced-motion 断言。
 - `tests/redteam/harness-ui-selftest.mjs`：**145/145**（含此前本机失败的 `1366-gate-rail-names`）。
 - `node --test "tests/unit/*.test.js" "tests/redteam/*.test.js"`：**292/292**。
@@ -99,9 +105,9 @@
 
 ## 5. 产物指纹（T-89 wave-45 本地构建）
 
-- 云端：**248,744 B / `80d095532d5a287fc060ae543ea2ba7deb0dbecf40c2ac3aec79f0aaddb1a585`**（短 `80d09553…a585`）
+- 云端：**253,013 B / `282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b`**（短 `282e1605…224b`）
 - Harness：**817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（短 `6379f16e…ff12`）
-- 落地页：**35,924 B / `a8c4728ceb419d5557746453661eae39639997a2be7b89e97697f255989c969e`**（短 `a8c4728c…969e`）
+- 落地页：**35,924 B / `f00b948fcfc83de7565654d4b4ec2e05cdf6497d15930c126308be8eae236be0`**（短 `f00b948f…6be0`）
 - legacy：**699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）
 - 已同步当前指纹：`site/index.html`、`scripts/g3_material_check.mjs`、`tests/redteam/t30a-materials.mjs`、`docs/qa/submission-checklist.md`、`docs/qa/g3-landing-deploy.md`、`docs/qa/cloud-p1-acceptance.md`、`design/t-31-harness-ui.md`、`design/t-34-harness-wave3.md`、`design/g3-screenshot-list.md`、`design/g3-post-draft.md`、`design/g3-demo-script.md`；历史 `design/t-56…t-88` 旧指纹未改。
 

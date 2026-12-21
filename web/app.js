@@ -369,14 +369,15 @@
     state.modalTrigger = null;
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   }
-  function saveKey() {
+  // P2：只读取服务端 features.llmConfigured；不发送、不保存、不回显输入内容。
+  function checkKeyStatus() {
     if (state.keyBusy) return;
     var input = byId('keyInput');
     var err = byId('keyError');
-    if (!input || !err) return;
-    var typed = input.value;
-    input.value = '';
+    if (!err) return;
+    if (input) input.value = '';
     state.keyBusy = true;
+    var notConfiguredMsg = '服务端尚未配置可用的模型 Key；请由服务端设置后重试。';
     api('/api/session').then(function (res) {
       state.keyBusy = false;
       if (res.ok && res.json && res.json.features && res.json.features.llmConfigured) {
@@ -387,29 +388,28 @@
         state.entryKeyError = false;
         err.hidden = true;
         err.textContent = '';
-        input.removeAttribute('aria-invalid');
+        if (input) input.removeAttribute('aria-invalid');
         renderQuota();
         closeKeyModal();
         updateEntryButtons();
         toast('已配置 · 服务端会话');
-        announce('模型 Key 已配置（服务端会话）');
+        announce('服务端已配置模型 Key');
       } else {
         state.keyConfigured = false;
         state.entryKeyError = true;
         err.hidden = false;
-        err.textContent = 'Key 无效或已过期，请重新配置后重试。';
-        input.setAttribute('aria-invalid', 'true');
-        input.focus();
+        err.textContent = notConfiguredMsg;
+        if (input) input.setAttribute('aria-invalid', 'true');
+        if (input) input.focus();
         updateEntryButtons();
-        announce('Key 无效或已过期，请重新配置后重试。');
+        announce(notConfiguredMsg);
       }
-      if (typed && /^\s*$/.test(typed)) { /* never store or echo */ }
     }).catch(function () {
       state.keyBusy = false;
       err.hidden = false;
-      err.textContent = 'Key 无效或已过期，请重新配置后重试。';
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+      err.textContent = notConfiguredMsg;
+      if (input) input.setAttribute('aria-invalid', 'true');
+      if (input) input.focus();
     });
   }
   function trapModalKeydown(ev) {
@@ -798,22 +798,97 @@
     renderWorkbench();
   }
   function isMobileViewport() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function setDrawerInert(el, inert) {
+    if (!el) return;
+    if (inert) {
+      el.setAttribute('inert', '');
+      el.setAttribute('aria-hidden', 'true');
+    } else {
+      el.removeAttribute('inert');
+      el.removeAttribute('aria-hidden');
+    }
+  }
+  function drawerFocusables(container) {
+    if (!container) return [];
+    var nodes = container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]');
+    return Array.prototype.slice.call(nodes).filter(function (el) {
+      if (el.disabled || el.getAttribute('tabindex') === '-1') return false;
+      if (el.hidden || (el.closest && el.closest('[hidden], [inert]'))) return false;
+      var st = window.getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      return el.getClientRects().length > 0;
+    });
+  }
+  function focusInsideDrawer(container, preferred) {
+    if (!container) return;
+    var target = preferred && !(preferred.closest && preferred.closest('[inert]')) ? preferred : null;
+    if (!target) target = drawerFocusables(container)[0] || null;
+    if (target) {
+      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+    }
+  }
+  function trapFocusIn(container, ev) {
+    if (!container) return;
+    var list = drawerFocusables(container);
+    if (list.length === 0) { ev.preventDefault(); return; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    var idx = list.indexOf(active);
+    var next;
+    if (idx === -1) next = ev.shiftKey ? last : first;
+    else if (ev.shiftKey) next = idx === 0 ? last : list[idx - 1];
+    else next = idx === list.length - 1 ? first : list[idx + 1];
+    ev.preventDefault();
+    try { next.focus({ preventScroll: true }); } catch (e) { try { next.focus(); } catch (e2) { /* ignore */ } }
+  }
+  function syncDrawerAccessibility() {
+    var mobile = isMobileViewport();
+    var sb = byId('sidebar');
+    var wb = byId('workbench');
+    var center = byId('center');
+    var sidebarOpen = mobile && state.sidebarOpen;
+    var wbOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    setDrawerInert(sb, mobile && !sidebarOpen);
+    setDrawerInert(wb, !wbOpen);
+    setDrawerInert(center, mobile && (state.sidebarOpen || state.mobileWbOpen));
+  }
   function syncOverlays() {
     var mobile = isMobileViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var scrim = byId('scrim');
     var btnM = byId('btnMobileAgents');
+    var toggle = byId('btnWbToggle');
     if (!mobile) { state.mobileWbOpen = false; state.sidebarOpen = false; }
     if (sb) sb.classList.toggle('open', mobile && state.sidebarOpen);
     if (wb) wb.classList.toggle('open', mobile && state.mobileWbOpen);
     if (scrim) scrim.classList.toggle('show', mobile && (state.sidebarOpen || state.mobileWbOpen));
-    if (btnM) btnM.setAttribute('aria-expanded', mobile && state.sidebarOpen ? 'true' : 'false');
+    if (btnM) {
+      var agentsOpen = mobile && state.sidebarOpen;
+      btnM.setAttribute('aria-expanded', agentsOpen ? 'true' : 'false');
+      btnM.setAttribute('aria-label', agentsOpen ? '关闭 Agent 列表与导航' : '打开 Agent 列表与导航');
+    }
+    if (toggle) {
+      var wbActive = mobile ? state.mobileWbOpen : state.wbOpen;
+      toggle.setAttribute('aria-expanded', wbActive ? 'true' : 'false');
+      toggle.classList.toggle('active', wbActive);
+    }
+    syncDrawerAccessibility();
   }
-  function setSidebarOpen(open) {
-    state.sidebarOpen = !!open;
-    if (open) state.mobileWbOpen = false;
+  function setSidebarOpen(open, opts) {
+    var mobile = isMobileViewport();
+    var next = Boolean(open) && mobile;
+    var wasOpen = state.sidebarOpen;
+    state.sidebarOpen = next;
+    if (next) state.mobileWbOpen = false;
     syncOverlays();
+    if (next && !wasOpen) {
+      focusInsideDrawer(byId('sidebar'), byId('btnSideClose'));
+    } else if (!next && wasOpen && (!opts || opts.restoreFocus !== false)) {
+      var trigger = byId('btnMobileAgents');
+      if (trigger) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+    }
   }
   function updateWbCounts() {
     var ev = document.querySelectorAll('#sourcesList .evidence-card').length;
@@ -873,18 +948,27 @@
   }
   function openWorkbench(tab) {
     if (tab) state.wbTab = tab;
-    if (isMobileViewport()) {
+    var mobile = isMobileViewport();
+    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (mobile) {
       state.mobileWbOpen = true;
       state.sidebarOpen = false;
     } else {
       state.wbOpen = true;
     }
     renderWorkbench();
+    if (mobile && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
   }
-  function closeWorkbench() {
-    if (isMobileViewport()) state.mobileWbOpen = false;
+  function closeWorkbench(opts) {
+    var mobile = isMobileViewport();
+    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (mobile) state.mobileWbOpen = false;
     else state.wbOpen = false;
     renderWorkbench();
+    if (wasOpen && (!opts || opts.restoreFocus !== false)) {
+      var toggle = byId('btnWbToggle');
+      if (toggle) { try { toggle.focus({ preventScroll: true }); } catch (e) { try { toggle.focus(); } catch (e2) { /* ignore */ } } }
+    }
   }
 
   // ---------------- 工作区/进度 ----------------
@@ -896,7 +980,7 @@
     renderQuota();
     renderSteps();
     renderProgress();
-    setSidebarOpen(false);
+    setSidebarOpen(false, { restoreFocus: false });
     var q = byId('cloudQuestion');
     if (q) { q.focus(); }
   }
@@ -924,7 +1008,7 @@
     var cEl = byId('cloudContext');
     if (cEl) cEl.value = '';
     resetWorkspaceRender();
-    setSidebarOpen(false);
+    setSidebarOpen(false, { restoreFocus: false });
     updateEntryButtons();
     renderQuota();
     var btn = byId('btnPrimaryAction');
@@ -2797,7 +2881,7 @@
         return;
       }
       if (e.key === 'Tab') {
-        e.preventDefault();
+        e.preventDefault(); e.stopPropagation();
         var active = document.activeElement;
         if (active === input) closeBtn.focus();
         else if (active === closeBtn) input.focus();
@@ -2855,10 +2939,9 @@
     if (sideClose) sideClose.addEventListener('click', function () { setSidebarOpen(false); });
     var scrim = byId('scrim');
     if (scrim) scrim.addEventListener('click', function () {
-      state.sidebarOpen = false;
-      state.mobileWbOpen = false;
-      syncOverlays();
-      renderWorkbench();
+      if (state.sidebarOpen) setSidebarOpen(false);
+      else if (state.mobileWbOpen) closeWorkbench();
+      else { syncOverlays(); renderWorkbench(); }
     });
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
@@ -2891,13 +2974,16 @@
       openWorkbench(opener.getAttribute('data-open-wb'));
     });
     document.addEventListener('keydown', function (ev) {
+      var palette = byId('cloudPalette');
+      if (ev.key === 'Tab' && (!palette || palette.hidden) && isMobileViewport()) {
+        if (state.mobileWbOpen) { trapFocusIn(byId('workbench'), ev); return; }
+        if (state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
+      }
       if (ev.key !== 'Escape') return;
       if (state.sidebarOpen) {
         setSidebarOpen(false);
-        if (mobileAgents) mobileAgents.focus();
       } else if (state.mobileWbOpen) {
         closeWorkbench();
-        if (wbToggle) wbToggle.focus();
       }
     });
     // Key 弹窗
@@ -2910,9 +2996,9 @@
       if (b) b.addEventListener('click', closeKeyModal);
     });
     var keySave = byId('btnKeySave');
-    if (keySave) keySave.addEventListener('click', saveKey);
+    if (keySave) keySave.addEventListener('click', checkKeyStatus);
     var keyInput = byId('keyInput');
-    if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); } });
+    if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); checkKeyStatus(); } });
     document.addEventListener('keydown', trapModalKeydown, true);
     // 隐私展开
     ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
