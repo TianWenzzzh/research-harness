@@ -77,7 +77,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
     'cloudPalette', 'cloudHpInput', 'cloudHpList', 'cloudHpClose', 'cloudHpStatus', '搜索云端命令',
     'aria-keyshortcuts="Meta+K Control+K"', "setAttribute('role', 'combobox')", "setAttribute('role', 'listbox')",
     '开始云端研究', '新建研究', '配置模型 Key', '隐私与数据流向',
-    '打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物', '跳转人工闸门', '聚焦研究问题输入框',
+    '打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物', '处理人工闸门', '聚焦研究问题输入框',
     '没有匹配的命令', '当前状态下没有可执行命令'
   ]) assert.ok(html.includes(needle), `云端命令面板缺少：${needle}`);
   assert.equal(/localStorage|sessionStorage/.test(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8')), false, '云端前端不得读写 localStorage/sessionStorage');
@@ -225,6 +225,16 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(css.includes('#7CB3FF'), false, '不得保留暗色主题浅蓝主色');
   assert.equal(css.includes('#3B82F6'), false, '不得保留暗色主题蓝色强调');
   assert.equal(css.includes('linear-gradient(135deg, #1D4ED8'), false, '主按钮不得使用蓝色渐变');
+
+  // T-95：状态词统一与枚举本地化、空态/加载 aria、焦点与 reduced-motion
+  for (const needle of ['STATE_COPY', 'humanizeVisibleText', 'sanitizeVisibleEnums', '等待人工决定', '运行失败', '已降级', '下一步：']) {
+    assert.ok(html.includes(needle), `T-95 云端状态文案收口缺少：${needle}`);
+  }
+  assert.ok(html.includes('id="progressWrap" aria-busy="false"'), 'T-95 进度容器应有初始 aria-busy');
+  for (const id of ['sourcesEmptyHint', 'traceEmptyHint', 'artifactsEmptyHint']) {
+    assert.ok(new RegExp(`id="${id}"[^>]*role="status"[^>]*aria-live="polite"`).test(html), `T-95 空态 ${id} 应有 role=status 与 aria-live=polite`);
+  }
+  assert.ok(css.includes(':focus-visible') && css.includes('prefers-reduced-motion: reduce') && css.includes('#52525B'), 'T-95 焦点轮廓/禁用对比度/reduced-motion 缺少');
 
   // 仓库内 release/study-agent-cloud.html 必须与当前源构建结果一致
   const releaseCloudPath = path.join(root, 'release/study-agent-cloud.html');

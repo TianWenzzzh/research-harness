@@ -189,7 +189,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
   if (opts.flow) {
     await evalVal("document.getElementById('btnLoadDemo').click(); true");
     let gate = false;
-    for (let i = 0; i < 200; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('等你拍板')"); if (ok) { gate = true; break; } await sleep(100); }
+    for (let i = 0; i < 200; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('等待人工决定')"); if (ok) { gate = true; break; } await sleep(100); }
     await sleep(350);
     const gateInfo = await evalVal(`(() => {
       const board = document.querySelector('.gate-board'); const cols = Array.from(document.querySelectorAll('.gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { cls: el.className, w: Math.round(r.width), top: Math.round(r.top) }; });
@@ -349,7 +349,7 @@ async function runT93Suite(cdp) {
   const waitFor = async (expr, desc, timeout = 20000) => { const t = Date.now(); while (Date.now() - t < timeout) { if (await ev(`Boolean(${expr})`)) return true; await sleep(80); } throw new Error(`t93 waitFor 超时：${desc}`); };
   const loadGate = async () => {
     await ev("document.getElementById('btnLoadDemo').click(); true");
-    await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", '等待人工闸门', 30000);
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工决定')", '等待人工闸门', 30000);
     await sleep(380);
   };
   try {
@@ -615,6 +615,50 @@ async function runT93Suite(cdp) {
       return out;
     })()`);
     check('t93-320-evidence-touch-and-filter', Boolean(t93Touch320.searchH >= 40 && t93Touch320.catH >= 40 && t93Touch320.relH >= 40 && t93Touch320.resetH >= 40 && t93Touch320.copyH >= 40 && t93Touch320.count === '显示 0 / 5 张' && t93Touch320.empty && t93Touch320.tabCount === '12' && t93Touch320.overflow <= 0 && t93Touch320.panelOverflow <= 0 && t93Touch320.escClear.value === '' && t93Touch320.escClear.count === '显示 5 / 5 张' && t93Touch320.escClear.stillOpen), t93Touch320);
+    // T-95 全状态文案收口（离线）：运行中 aria-busy → 等待人工决定状态词统一、无枚举泄露、长标题 title 全文
+    await openPage(1440, 900);
+    await ev("document.getElementById('btnLoadDemo').click(); true");
+    let t95BusySeen = false;
+    for (let i = 0; i < 80; i += 1) {
+      const b = await ev("document.getElementById('progressText').getAttribute('aria-busy') === 'true' && document.getElementById('stream').getAttribute('aria-busy') === 'true'");
+      if (b) { t95BusySeen = true; break; }
+      const done = await ev("document.getElementById('statusChip').textContent.includes('等待人工决定')");
+      if (done) break;
+      await sleep(50);
+    }
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工决定')", 'T-95 等待人工决定', 30000);
+    await sleep(500);
+    const t95Gate = await ev(`(() => {
+      const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_started|step_finished|step_failed|gate_waiting|gate_decided|finding_created|run_finished|run_started|tool_called|artifact_created|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
+      const bodyText = document.body.innerText || '';
+      const attrHits = [];
+      document.querySelectorAll('[title],[aria-label],[aria-description],[aria-valuetext]').forEach((el) => {
+        if (el.closest && el.closest('#exportPreview')) return;
+        ['title', 'aria-label', 'aria-description', 'aria-valuetext'].forEach((a) => { const v = el.getAttribute(a); if (v && rawRe.test(v)) attrHits.push({ id: el.id, cls: el.className, a, v: v.slice(0, 80) }); });
+      });
+      const q = (id) => { const el = document.getElementById(id); return el ? String(el.textContent || '').replace(/\\s+/g, ' ').trim() : ''; };
+      const t = (id) => { const el = document.getElementById(id); return el ? (el.getAttribute('title') || '') : ''; };
+      return {
+        rawHits: (bodyText.match(new RegExp(rawRe.source, 'g')) || []).slice(0, 10),
+        attrHits: attrHits.slice(0, 10),
+        oldTerms: (bodyText.match(/等你拍板|等待人工闸门/g) || []).slice(0, 10),
+        statusChip: q('statusChip'), progressText: q('progressText'), stageNow: q('stageNow'),
+        titles: { task: t('taskTitle'), stage: t('stageNow'), status: t('statusChip'), progress: t('progressText') },
+        texts: { task: q('taskTitle'), stage: q('stageNow'), status: q('statusChip'), progress: q('progressText') },
+        busy: { progress: document.getElementById('progressText').getAttribute('aria-busy'), stream: document.getElementById('stream').getAttribute('aria-busy') },
+        stageArias: Array.from(document.querySelectorAll('#stages .stage')).map((s) => s.getAttribute('aria-label') || '')
+      };
+    })()`);
+    check('t95-1440-state-copy-consistent-and-enum-free',
+      t95Gate.statusChip.includes('等待人工决定') && t95Gate.progressText.includes('等待人工决定') && t95Gate.stageNow.includes('等待人工决定') &&
+      t95Gate.rawHits.length === 0 && t95Gate.attrHits.length === 0 && t95Gate.oldTerms.length === 0 &&
+      t95Gate.stageArias.some((a) => a.includes('等待人工决定')) &&
+      t95Gate.busy.progress === 'false' && t95Gate.busy.stream === 'false', t95Gate);
+    check('t95-1440-long-title-full-tooltip-and-busy',
+      t95BusySeen && t95Gate.texts.task.length > 20 && t95Gate.titles.task === t95Gate.texts.task &&
+      t95Gate.titles.stage === t95Gate.texts.stage && t95Gate.titles.status === t95Gate.texts.status &&
+      t95Gate.titles.progress === t95Gate.texts.progress && t95Gate.titles.task.endsWith('？'),
+      { t95BusySeen, titles: t95Gate.titles, texts: t95Gate.texts });
     check('t93-suite-zero-errors', errors.length === 0 && external.length === 0, { errors: errors.slice(0, 5), external: external.slice(0, 5) });
   } catch (e) {
     check('t93-suite-exec', false, String(e && e.stack ? e.stack : e).slice(0, 1200));
@@ -673,7 +717,7 @@ async function main() {
     check('1440-quick-profile-contrast', Boolean(v1440.quick?.contrast?.violationCount === 0), v1440.quick?.contrast);
     check('1440-export-modal-contrast', Boolean(v1440.export?.contrast?.violationCount === 0), v1440.export?.contrast);
     check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
-    check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工闸门$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
+    check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工决定$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
     check('1440-gate-palette-command', Boolean(v1440.gateCmd?.hasGate && v1440.gateCmd?.count >= 4 && v1440.gateCmd?.filtered?.some((l) => l.includes('处理人工闸门')) && v1440.gateCmd?.filtered?.[0]?.includes('处理人工闸门') && v1440.gateCmd?.hitsGate >= 2 && v1440.gateCmd?.hintHit?.includes('闸门') && v1440.gateCmd?.closed), v1440.gateCmd);
     check('1440-artifact-icons-single-line', Boolean(v1440.artIcons?.count >= 7 && v1440.artIcons?.bad === 0), v1440.artIcons && { count: v1440.artIcons.count, bad: v1440.artIcons.bad, sample: v1440.artIcons.items.slice(0, 3) });

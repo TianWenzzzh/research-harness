@@ -292,7 +292,7 @@ function runStaticChecks() {
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-94 更新（产品缩影/双 CTA/真实数据），指纹同步' },
-    fp.site.bytes === 43836 && fp.site.sha256 === 'f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212', fp.site);
+    fp.site.bytes === 43471 && fp.site.sha256 === 'c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -1221,7 +1221,7 @@ async function openOfflineReady(browser, vp) {
   await browser.waitFor("document.getElementById('btnLoadDemo')", '离线欢迎入口', 12000);
   await browser.evaluate(PAGE_HELPERS);
   await browser.evaluate("document.getElementById('btnLoadDemo').click(); true");
-  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等你拍板')", '离线到达人工闸门', 30000);
+  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等待人工决定')", '离线到达人工闸门', 30000);
   await sleep(380);
   for (let guard = 0; guard < 8; guard += 1) {
     const open = await browser.evaluate("Array.from(document.querySelectorAll('#gateCard [data-gate-action=\"accept\"]')).map(function (e) { return e.getAttribute('data-finding'); })");

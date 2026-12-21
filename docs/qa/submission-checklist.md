@@ -342,3 +342,25 @@ $ harness-ui-selftest → 178/178；cloud_ui_smoke → 101/101；node --test →
 
 - 实现：纯 HTML/CSS 首屏产品缩影（侧栏 6 Agent、7 阶段轨含 HUMAN_GATE、闸门三栏含「人工覆盖，不算系统通过」、工作台四页签与证据/产物、可核验/可复算/人工拍板标注）；主 CTA `/study-agent.html`、次 CTA `/cloud`；真实数据更新为当前三份指纹与 178/101/300 计数（来源/日期 2026-12-21）；触控 ≥40px、CSP 不变、无脚本/图片/外链、0 溢出/0 错误。截图 `private/t94/shots/`（8 张：4 视口首屏+整页，真实 Chrome/CDP）。
 - 边界：320 缩影实测高 519px（设计预算 255px 放不下全部逐字文案与 ≥10px 字号），整页完整可见但 320×640 首屏只显示缩影上半；未做真人 3 秒测试（结构化 0/0）；未部署（SSH 仍阻塞），线上仍为 T-88。
+
+## T-95 全状态视觉与文案收口复核（2026-12-21，`feat/t-95-state-copy`）
+
+```text
+$ wc -c release/study-agent-harness.html release/study-agent-cloud.html release/study-agent.html site/index.html && sha256sum ...
+  Harness 962,086 B / b17fdda7894e03b6f3495c888467bd610350b0c9c9e801161d2753a8bd26d6ce（短 b17fdda7…d6ce）
+  云端 348,170 B / 505c3daa75d74e4268fee64cdd9566b1ebbf0beea4e15990d0b3a496eae8d40d（短 505c3daa…d40d）
+  legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+  落地页 43,471 B / c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af（短 c96dfa3a…a8af）
+$ node tests/redteam/harness-ui-selftest.mjs → 180/180
+$ node scripts/cloud_ui_smoke.mjs → 103/103
+$ node --test → 300/300
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 2/2
+$ node tests/redteam/t90-crosslink.mjs → 100 项 98 通过 / 0 失败 / 2 信息项
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+$ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
+```
+
+- 实现：C-04 枚举本地化（阶段/事件/核验/审稿/human actor）、C-05 失败/降级/等待人工/完成互斥且每态唯一标题/说明/下一步、C-06 顶栏/流程轨/状态 chip/Composer 同词；长标题 `title` 全文、空态/加载 `aria-busy` 与 `aria-live`、焦点轮廓、reduced-motion、对比度收口；落地页 320 缩影 301.4px / bottom 630.7px ≤640。截图 `private/t95/shots/`（19 张，真实 Chrome/CDP；未入公开仓库）。
+- 边界：设计规格 `design/t-95-state-copy.md` 未到，到位后对齐；未做真人测试/读屏器人工走查/真机触屏；未部署（SSH 仍阻塞），线上仍为 T-88；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0。

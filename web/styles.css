@@ -1599,3 +1599,14 @@ body.wb-resizing * { user-select: none !important; }
     min-height: 40px; display: inline-flex; align-items: center;
   }
 }
+/* T-95：焦点轮廓与禁用态对比度（实色轮廓 ≥3:1、禁用文字 ≥4.5:1） */
+:focus-visible { outline: 2px solid #18181B !important; outline-offset: 2px; }
+.btn.primary:focus-visible, .btn:focus-visible, .link-btn:focus-visible, .wb-tab:focus-visible, .wb-close:focus-visible, .side-close:focus-visible, .modal-close:focus-visible, .harness-cmd-btn:focus-visible, .icon-btn:focus-visible {
+  outline: 2px solid #18181B !important; outline-offset: 2px;
+}
+.btn:disabled, .btn.primary:disabled, .btn.secondary:disabled, .btn.danger:disabled { color: #52525B; }
+textarea:disabled, input:disabled, select:disabled { color: #52525B; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

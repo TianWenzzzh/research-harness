@@ -50,7 +50,7 @@
       <div class="topbar-right" role="group" aria-label="匿名会话与限额">
         <button type="button" class="harness-cmd-btn" id="btnCloudCmd" aria-haspopup="dialog" aria-controls="cloudPalette" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K" title="命令面板（Ctrl/⌘ K）"><span class="kbd">⌘K</span><span class="hcmd-label">命令</span></button>
         <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS <span class="env-sep">·</span> <span id="cloudBadge">云端增强（P1）</span></span>
-        <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
+        <span class="chip" id="cloudStatus" role="status" aria-live="polite">待运行</span>
         <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
         <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
         <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
@@ -58,11 +58,11 @@
       </div>
     </header>
 
-    <div class="progress-wrap" id="progressWrap" hidden>
+    <div class="progress-wrap" id="progressWrap" aria-busy="false" hidden>
       <div class="progress-head">
         <span class="pt">云端流程 · 7 阶段 + 人工闸门</span>
         <span class="stage-now" id="stageNow" aria-hidden="true"></span>
-        <span class="ps"><span class="chip" id="streamStateChip">未开始</span><span class="chip ghost" id="phaseChip">阶段：—</span></span>
+        <span class="ps"><span class="chip" id="streamStateChip">待运行</span><span class="chip ghost" id="phaseChip">阶段：—</span></span>
       </div>
       <div class="progress-scroll">
         <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
@@ -130,7 +130,7 @@
               <button type="button" class="btn small" id="btnReconnectNow">立即重连</button>
             </div>
             <div class="stream-head">
-              <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
+              <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">待运行 · 尚未开始本次研究。下一步：选择示例或输入研究问题，点击「开始云端研究」。</p>
               <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
             </div>
             <p id="waitNotice" class="wait-notice" role="status" hidden></p>
@@ -155,22 +155,22 @@
 
           <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
             <div class="section-head">
-              <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
-              <span class="chip" id="gateSummary">等待运行</span>
+              <h2 id="gateTitle">人工闸门</h2>
+              <span class="chip" id="gateSummary">待运行</span>
             </div>
             <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
             <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
             <div class="gate-grid" id="gateGrid">
               <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
-                <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
+                <div class="gate-col-head"><div class="gate-col-k">01 / 主张</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
                 <div class="gate-col-body" id="claimsList"></div>
               </section>
               <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
-                <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
+                <div class="gate-col-head"><div class="gate-col-k">02 / 审稿</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
                 <div class="gate-col-body" id="reviewList"></div>
               </section>
               <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
-                <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
+                <div class="gate-col-head"><div class="gate-col-k">03 / 决定</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
                 <div class="gate-col-body" id="decisionForm"></div>
               </section>
             </div>
@@ -274,7 +274,7 @@
         </div>
         <p id="sourcesNote" class="meta wb-note">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
         <div id="sourcesList" class="sources">
-          <div class="empty-hint wb-empty" id="sourcesEmptyHint">
+          <div class="empty-hint wb-empty" id="sourcesEmptyHint" role="status" aria-live="polite">
             <p class="wb-empty-title">尚无证据卡</p>
             <p class="meta">运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。</p>
           </div>
@@ -282,7 +282,7 @@
       </section>
       <section class="wb-pane" id="wbPaneTrace" data-wb-pane="trace" aria-labelledby="wbTabTrace" hidden>
         <div class="wb-pane-head"><h3>运行轨迹（按 seq）</h3><span class="meta">事件按服务端 seq 追加</span></div>
-        <div class="empty-hint wb-empty" id="traceEmptyHint">
+        <div class="empty-hint wb-empty" id="traceEmptyHint" role="status" aria-live="polite">
           <p class="wb-empty-title">尚无运行事件</p>
           <p class="meta">运行开始后，事件会按 seq 追加显示在这里。</p>
         </div>
@@ -291,7 +291,7 @@
       </section>
       <section class="wb-pane" id="wbPaneArtifacts" data-wb-pane="artifacts" aria-labelledby="wbTabArtifacts" hidden>
         <div class="wb-pane-head"><h3>导出文件</h3><span class="meta">导出前复核 · 哈希登记</span></div>
-        <div class="empty-hint wb-empty" id="artifactsEmptyHint">
+        <div class="empty-hint wb-empty" id="artifactsEmptyHint" role="status" aria-live="polite">
           <p class="wb-empty-title">尚未导出文件</p>
           <p class="meta" id="artifactsEmptyText">尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。</p>
         </div>

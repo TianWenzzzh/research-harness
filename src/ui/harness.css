@@ -1618,3 +1618,24 @@ body.harness-t93-overlay-open #scrim{display:block}
   .app,.workbench,.wb-resizer .wb-resizer-line,.wb-resizer .wb-resizer-grip i,
   .wb-crosslink-back,.ev-tools,.ev-actions,.ev-empty{transition:none !important;animation:none !important}
 }
+/* T-95：焦点轮廓与禁用态/可定稿阶段对比度（实色轮廓、禁用文字 ≥4.5:1） */
+:focus-visible,#gateTitle:focus,.f-form textarea:focus-visible,.field textarea:focus-visible,.local-result h3:focus-visible,.route-title:focus-visible{outline:2px solid #18181B !important;outline-offset:2px}
+.btn:disabled,.btn.primary:disabled,.btn.danger:disabled{color:#52525B !important;background:#F4F4F5 !important;border-color:#E6E6EA !important}
+.btn.primary:focus-visible,.btn.danger:focus-visible,.wb-tab:focus-visible,.wb-close:focus-visible,.side-close:focus-visible,.modal-close:focus-visible,.ev-copy-btn:focus-visible,.ev-claim-link:focus-visible,.cl-jump-ev:focus-visible{outline:2px solid #18181B !important;outline-offset:2px}
+.stage.ready .stage-dot{color:#0B5E58 !important;border-color:#0B5E58 !important}
+.stage.ready .stage-name{color:#0B5E58 !important}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
+/* T-95 C-06：状态词统一为「等待人工决定」后 chip 略宽；收紧窄中间列与 320 顶栏间距，避免挤压标题/换行 */
+@container center (max-width:740px){
+  .topbar{gap:4px}
+  .topbar-right{gap:4px}
+  .topbar-right .chip{padding:4px 6px}
+  .topbar-right .wb-toggle{padding:4px 6px}
+  .topbar-right .harness-cmd-btn{padding:4px 6px}
+}
+@media (max-width:420px){
+  .topbar-right{gap:4px}
+  .topbar-right .chip{padding:4px 6px}
+  .topbar-right .wb-toggle{padding:4px 6px}
+  .topbar-right .harness-cmd-btn{padding:4px 6px}
+}

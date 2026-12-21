@@ -453,7 +453,7 @@ async function main() {
       palEntry.inert && palEntry.ariaHidden === 'true' && palEntry.active === 'cloudHpInput' &&
       palEntry.labels.includes('开始云端研究') && palEntry.labels.includes('新建研究') && palEntry.labels.includes('配置模型 Key') && palEntry.labels.includes('隐私与数据流向') &&
       ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palEntry.labels.includes(x)) &&
-      !palEntry.labels.includes('运行') && !palEntry.labels.includes('暂停 / 继续展示') && !palEntry.labels.includes('跳转人工闸门') && !palEntry.labels.includes('聚焦研究问题输入框') &&
+      !palEntry.labels.includes('运行') && !palEntry.labels.includes('暂停 / 继续展示') && !palEntry.labels.includes('处理人工闸门') && !palEntry.labels.includes('聚焦研究问题输入框') &&
       palEntry.opt0 === 'cloud-hp-opt-0' && palEntry.activeDesc === 'cloud-hp-opt-0' && palEntry.statusText.includes('7') &&
       palEntry.afterTab === 'cloudHpClose' && palEntry.afterTabBack === 'cloudHpInput' && palEntry.downOpt === 'cloud-hp-opt-1' && palEntry.upOpt === 'cloud-hp-opt-0' &&
       palEntry.storage[0] === 0 && palEntry.storage[1] === 0, palEntry);
@@ -676,6 +676,35 @@ async function main() {
       { doneSteps, gateStep, latest: waitInfo.latest, seqCount: waitInfo.seqCount, conn: waitInfo.conn });
     check('quota-updated-after-run', waitInfo.quotas === '剩余 2/3 次', waitInfo.quotas);
     check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('阻断项待处理'), waitInfo.gate);
+    const t95Wait = await evaluate(`(() => {
+      const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_started|step_finished|step_failed|gate_waiting|gate_decided|finding_created|run_finished|run_started|tool_called|artifact_created|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
+      const appText = (document.getElementById('app') ? document.getElementById('app').innerText : '');
+      const stepTexts = Array.from(document.querySelectorAll('#stepList .step')).map((s) => ({ id: s.getAttribute('data-step-id'), text: s.textContent.replace(/\\s+/g, ' ').trim(), aria: s.getAttribute('aria-label') || '' }));
+      return {
+        cloudStatus: document.getElementById('cloudStatus').textContent,
+        streamChip: document.getElementById('streamStateChip').textContent,
+        phaseChip: document.getElementById('phaseChip').textContent,
+        stageNow: document.getElementById('stageNow').textContent,
+        stageNowTitle: document.getElementById('stageNow').getAttribute('title'),
+        gateSummary: document.getElementById('gateSummary').textContent,
+        composerHint: document.getElementById('composerHint').textContent,
+        latest: document.getElementById('latestEvent').textContent,
+        rawHit: (appText.match(rawRe) || []).slice(0, 6),
+        stepRawHit: stepTexts.filter((s) => rawRe.test(s.text) || rawRe.test(s.aria)).map((s) => s.id),
+        titleAttr: { title: document.getElementById('cloudTitle').getAttribute('title'), meta: document.getElementById('runMeta').getAttribute('title'), latest: document.getElementById('latestEvent').getAttribute('title') },
+        ariaBusy: { progress: document.getElementById('progressWrap').getAttribute('aria-busy'), stream: document.getElementById('streamLog').getAttribute('aria-busy') },
+        emptyHints: ['sourcesEmptyHint', 'traceEmptyHint', 'artifactsEmptyHint'].map((id) => { const el = document.getElementById(id); return { id, present: Boolean(el), role: el ? el.getAttribute('role') : null, live: el ? el.getAttribute('aria-live') : null }; })
+      };
+    })()`);
+    check('cloud-t95-state-copy-consistency-and-enum-free',
+      t95Wait.cloudStatus === '等待人工决定' && t95Wait.streamChip === '等待人工决定' && t95Wait.phaseChip === '阶段：人工闸门' &&
+      t95Wait.stageNow.includes('等待人工决定') && t95Wait.stageNowTitle === t95Wait.stageNow &&
+      t95Wait.gateSummary.includes('等待人工决定') && t95Wait.gateSummary.includes('阻断项待处理') &&
+      t95Wait.composerHint.startsWith('下一步：') && t95Wait.rawHit.length === 0 && t95Wait.stepRawHit.length === 0 &&
+      t95Wait.titleAttr.title && t95Wait.titleAttr.meta && t95Wait.titleAttr.latest &&
+      t95Wait.ariaBusy.progress === 'false' && t95Wait.ariaBusy.stream === 'false' &&
+      t95Wait.emptyHints.filter((x) => x.present).length >= 2 && t95Wait.emptyHints.filter((x) => x.present).every((x) => x.role === 'status' && x.live === 'polite'), t95Wait);
+    await captureShot('cloud-t95-waiting-human.png');
     const wbLive = await evaluate(`(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, evidenceCount: document.getElementById('wbEvidenceCount').textContent, traceCount: document.getElementById('wbTraceCount').textContent, artifactsCount: document.getElementById('wbArtifactsCount').textContent, sub: document.getElementById('wbSub').textContent, sourcesSummary: document.getElementById('sourcesSummary').textContent }))()`);
     check('cloud-workbench-live-counts', Number(wbLive.badge) >= 2 && wbLive.badgeHidden === false && Number(wbLive.evidenceCount) >= 3 && Number(wbLive.traceCount) >= 8 && wbLive.artifactsCount === '0' && wbLive.sub.includes('审稿阻断待处理') && wbLive.sourcesSummary.includes('3'), wbLive);
 
@@ -740,7 +769,7 @@ async function main() {
       return { labels, count: labels.length, wrapLabel: wrapOpt ? wrapOpt.querySelector('.hp-item-label').textContent : '', activeDesc: input.getAttribute('aria-activedescendant'), storage: [localStorage.length, sessionStorage.length] };
     })()`);
     check('cloud-palette-gate-commands-and-wrap',
-      palGate.labels.includes('跳转人工闸门') && palGate.labels.includes('聚焦研究问题输入框') && palGate.labels.includes('暂停 / 继续展示') && palGate.labels.includes('新建研究') && palGate.labels.includes('隐私与数据流向') &&
+      palGate.labels.includes('处理人工闸门') && palGate.labels.includes('聚焦研究问题输入框') && palGate.labels.includes('暂停 / 继续展示') && palGate.labels.includes('新建研究') && palGate.labels.includes('隐私与数据流向') &&
       ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palGate.labels.includes(x)) &&
       !palGate.labels.includes('运行') && !palGate.labels.includes('配置模型 Key') &&
       palGate.count === 8 && palGate.wrapLabel === '聚焦研究问题输入框' && palGate.activeDesc === 'cloud-hp-opt-7' && palGate.storage[0] === 0 && palGate.storage[1] === 0, palGate);
@@ -1468,6 +1497,29 @@ async function main() {
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-retrieval-empty\"]')", 'retrieval empty card', 15000);
     const card2 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-retrieval-empty"]'); const h = c.querySelector('.dc-title'); return { title: h.textContent, role: c.getAttribute('role'), active: document.activeElement && document.activeElement.id, headingId: h.id, focusTab: h.getAttribute('tabindex'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length }; })()`);
     check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text === '修改问题/检索词后重试') && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0, card2);
+    const t95Failed = await evaluate(`(() => {
+      const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_finished|gate_waiting|run_finished|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
+      const appText = (document.getElementById('app') ? document.getElementById('app').innerText : '');
+      return {
+        status: document.getElementById('cloudStatus').textContent,
+        streamChip: document.getElementById('streamStateChip').textContent,
+        phaseChip: document.getElementById('phaseChip').textContent,
+        stageNow: document.getElementById('stageNow').textContent,
+        latest: document.getElementById('latestEvent').textContent,
+        composerHint: document.getElementById('composerHint').textContent,
+        stepCls: Array.from(document.querySelectorAll('#stepList .step')).map((s) => s.className),
+        stepText: Array.from(document.querySelectorAll('#stepList .step')).map((s) => s.textContent.replace(/\\s+/g, ' ').trim()),
+        rawHit: (appText.match(rawRe) || []).slice(0, 6),
+        progressBusy: document.getElementById('progressWrap').getAttribute('aria-busy')
+      };
+    })()`);
+    check('cloud-t95-failed-state-consistent-and-enum-free',
+      t95Failed.status === '运行失败' && t95Failed.streamChip === '运行失败' && t95Failed.phaseChip === '状态：运行失败' &&
+      t95Failed.stageNow.includes('运行失败') && t95Failed.latest.includes('运行失败') && !/尚未开始|待运行/.test(t95Failed.latest) &&
+      t95Failed.composerHint.startsWith('下一步：') && t95Failed.stepCls.some((c) => /\bfailed\b/.test(c)) &&
+      t95Failed.stepCls.filter((c) => /\bskipped\b/.test(c)).length >= 1 && !t95Failed.stepText.some((t) => t.includes('待运行')) &&
+      t95Failed.rawHit.length === 0 && t95Failed.progressBusy === 'false', t95Failed);
+    await captureShot('cloud-t95-failed-state.png');
 
     // ================= 4) 降级卡 3：预算耗尽 =================
     const budgetApp = await startApp({ env: { CLOUD_DAILY_LLM_BUDGET_USD: '0', CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({}) });
