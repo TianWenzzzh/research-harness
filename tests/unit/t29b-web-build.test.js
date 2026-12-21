@@ -103,6 +103,24 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.ok(/@media \(max-width: 480px\)\s*\{[\s\S]*?#stepList\.steps\s*\{[\s\S]*?repeat\(8,[\s\S]*?#stepList \.step \.s-id, #stepList \.step \.s-label, #stepList \.step \.s-status\s*\{\s*display:\s*none/.test(paletteCss), '≤480 应折叠流程轨为 8 段紧凑进度条');
   assert.ok(/@media \(max-width: 480px\)\s*\{[\s\S]*?\.composer-route-note \.composer-route-text\s*\{\s*display:\s*none/.test(paletteCss), '≤480 应隐藏 Composer 长隐私说明文本（保留隐私入口按钮）');
   assert.ok(html.includes('class="composer-route-text"') && html.includes('id="btnPrivacyComposer"'), 'Composer 隐私说明需保留可折叠文本与隐私入口按钮');
+  // T-90：证据↔主张交叉定位 / 复制引用 / 搜索筛选
+  for (const id of ['wbCrosslinkBack', 'wbCrosslinkBackText', 'evTools', 'evSearch', 'evSearchClear', 'evFilterCategory', 'evFilterRelevance', 'evFilterReset', 'evFilterCount']) {
+    assert.ok(html.includes(`id="${id}"`), `T-90 缺少云端交叉定位要素 #${id}`);
+  }
+  for (const needle of [
+    '没有匹配的证据卡', '重置筛选', '全部类别', '真实公开来源', '演示语料', '全部相关度', '高相关', '中相关',
+    '搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限', '显示 0 / 0 张', '纯文本引用（手动复制）'
+  ]) assert.ok(html.includes(needle), `T-90 云端证据工具栏/空态缺少：${needle}`);
+  for (const needle of [
+    'formatEvidenceCitation', 'matchEvidence', 'jumpToEvidence', 'jumpToClaim', 'goBackCrosslink', 'copyCitation', 'reapplyCrosslink',
+    'is-crosslink-target', 'crosslink-flag', '已定位', '已复制', '复制失败', '未被主张引用', '关联主张 ',
+    '查看证据', '查看主张 ', '仅分析产物，无证据卡', '无证据卡', '已返回主张 ', '已返回审稿发现 ', '已返回决定 ', '返回主张', '返回审稿发现', '返回决定'
+  ]) assert.ok(html.includes(needle), `T-90 云端交叉定位实现缺少：${needle}`);
+  for (const needle of ['DOI: ', 'AC-19', 'wbReturnFocus', 'evidenceQuery', 'evidenceCategory', 'evidenceRelevance']) {
+    assert.ok(html.includes(needle), `T-90 云端复制引用/筛选实现缺少：${needle}`);
+  }
+  assert.ok(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.ev-actions \.btn\s*\{\s*min-height:\s*40px/.test(paletteCss), 'T-90 移动端新控件触控高度应 ≥40px');
+  assert.ok(/\.is-crosslink-target\s*\{[\s\S]*?outline:\s*2px solid #18181B/.test(paletteCss) && /\.crosslink-flag\s*\{/.test(paletteCss), 'T-90 高亮应有 2px 实色描边与已定位标记样式');
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',

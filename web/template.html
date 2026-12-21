@@ -235,6 +235,37 @@
     </div>
     <div class="wb-panel" id="wbPanel" role="tabpanel" aria-labelledby="wbTabEvidence">
       <section class="wb-pane" id="wbPaneEvidence" data-wb-pane="evidence" aria-labelledby="wbTabEvidence">
+        <div class="wb-crosslink-back" id="wbCrosslinkBack" hidden>
+          <span id="wbCrosslinkBackText"></span>
+          <button type="button" class="btn sm" data-crosslink-back aria-label="返回来源">返回</button>
+        </div>
+        <div class="ev-tools" id="evTools" role="group" aria-label="证据搜索与筛选" hidden>
+          <div class="ev-search-row">
+            <input id="evSearch" type="search" aria-label="搜索证据卡" aria-controls="sourcesList" placeholder="搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限" autocomplete="off" spellcheck="false">
+            <button type="button" class="btn sm" id="evSearchClear" aria-label="清空证据搜索" hidden>清空</button>
+          </div>
+          <div class="ev-filter-row">
+            <label class="ev-filter" for="evFilterCategory">类别</label>
+            <select id="evFilterCategory" aria-label="按类别筛选证据卡">
+              <option value="all">全部类别</option>
+              <option value="real_public">真实公开来源</option>
+              <option value="demo_corpus">演示语料</option>
+              <option value="synthetic">合成反例</option>
+              <option value="user_provided">用户提供</option>
+              <option value="model_generated">模型生成</option>
+            </select>
+            <label class="ev-filter" for="evFilterRelevance">相关度</label>
+            <select id="evFilterRelevance" aria-label="按相关度筛选证据卡">
+              <option value="all">全部相关度</option>
+              <option value="high">高相关</option>
+              <option value="medium">中相关</option>
+              <option value="background">背景</option>
+              <option value="weak">弱相关</option>
+            </select>
+            <button type="button" class="btn sm" id="evFilterReset" aria-label="重置证据筛选" hidden>重置筛选</button>
+            <span id="evFilterCount" class="meta" role="status" aria-live="polite" aria-atomic="true">显示 0 / 0 张</span>
+          </div>
+        </div>
         <p id="sourcesNote" class="meta wb-note">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
         <div id="sourcesList" class="sources"></div>
       </section>

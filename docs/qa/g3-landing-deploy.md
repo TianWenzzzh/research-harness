@@ -275,3 +275,12 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 本地构建指纹（待部署；部署后以 curl 实测为准）：落地页 `site/index.html` **35,924 B / `78e6de8c0094cfa28d41c52103338616cef9e742377e7a78a570de7ab2dd2d8f`**（短 `78e6de8c…2d8f`）；Harness `release/study-agent-harness.html` **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 `release/study-agent-cloud.html` **256,633 B / `fe24cacc8d7aaad727e434b0549674752457f4575daa28c318ef71e79721ac22`**（短 `fe24cacc…ac22`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 门禁：`cloud_ui_smoke` **72/72**、`harness-ui-selftest` **145/145**、`g3_material_check --strict` **25/25**、`t30a --strict --no-network` openP0/P1=0、Node **292/292**、`check`/`privacy` 0 命中、`t30b` exit 0。
 - 部署状态：SSH 22 端口连接超时仍阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。
+
+## 14. T-90 证据↔主张交叉定位实现待部署记录（2026-12-21，阻塞）
+
+- 分支 `feat/t-90-evidence-crosslink`（基线含 #151 C-01/C-02 修复与 #153 红队预验）：实现证据卡「关联主张/复制引用」、主张「查看证据」→工作台证据页签定位/高亮/焦点/返回条、审稿/决定「查看主张/查看证据」、证据搜索 + 类别/相关度筛选 + 计数/无结果/重置、320 抽屉自动打开与 Esc/遮罩/关闭焦点返回；1024–1199 覆盖式工作台不回退 C-01、1440 保持三栏。
+- AC-19 口径：DOI 搜索字段以 `DOI: <doi 值>` 参与匹配（仅真实值；缺失不匹配占位），`doi` 查询命中 2 张有 DOI 卡；`design/t-90-evidence-crosslink.md` §4.4.2 同步。
+- 测试：红队 `tests/redteam/t90-crosslink.mjs` **100 项：98 通过 / 0 失败 / 2 信息项**（`cloud-mobile-320-c02-known`、`cloud-desktop-1024-c01-known`，P0/P1/P2 failed=0）；`cloud_ui_smoke` **79/79**；`tests/unit/t90-crosslink.test.js` 2/2；`t29b-web-build` 1/1；Node **294/294**；`harness-ui-selftest` 145/145；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`t30b` exit 0。
+- 本地构建指纹（待部署）：落地页 `site/index.html` **35,924 B / `5c32a2836b13a5c5389b8e5f47a6192a10d73a2c257f0c3f01262042774dd5ad`**（短 `5c32a283…d5ad`，仅同步云端体积/哈希文案）；Harness **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 **292,476 B / `90ec097c560d9377f159332ee58007e629430158da76826e66b6c608b3f5af6e`**（短 `90ec097c…af6e`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 截图：`private/t90-impl/screenshots/`（真实 Chrome/CDP + fixture：`cloud-1440-claim-jump.png`、`cloud-1440-copy-success.png`、`cloud-1440-copy-fail.png`、`cloud-320-claim-jump.png`、`cloud-320-evidence-back-claim.png`、`cloud-1024-claim-jump.png`；未提交仓库）。
+- 部署状态：SSH 22 端口仍超时阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88。
