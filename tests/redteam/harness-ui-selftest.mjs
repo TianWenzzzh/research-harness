@@ -329,6 +329,298 @@ async function runViewport(cdp, base, viewport, opts = {}) {
   return { id, metrics, errors, external, requests: requests.length };
 }
 
+// T-93 离线 Harness 深度打磨专项：调宽 / 覆盖式 / 页签 / 抽屉隔离与陷阱 / 闸门容器顺序 / 证据筛选与复制引用 / 320 触控。
+async function runT93Suite(cdp) {
+  const errors = [];
+  const external = [];
+  const onConsole = (p) => { if (p.type === 'error') errors.push('console:' + String((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ') || '').slice(0, 200)); };
+  const onException = (p) => errors.push('exception:' + String(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').slice(0, 200));
+  const onReq = (p) => { const u = String(p.request?.url || ''); if (!u.startsWith('file:') && !u.startsWith('data:')) external.push(u); };
+  cdp.on('Runtime.consoleAPICalled', onConsole); cdp.on('Runtime.exceptionThrown', onException); cdp.on('Network.requestWillBeSent', onReq);
+  const ev = async (expression) => { const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text || 'evaluate failed'); return r.result?.value; };
+  const setVp = async (w, h) => { await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(180); };
+  const openPage = async (w, h) => {
+    await setVp(w, h);
+    await cdp.send('Page.navigate', { url: pathToFileURL(htmlPath).href });
+    for (let i = 0; i < 100; i += 1) { if (await ev("Boolean(document.readyState === 'complete' && document.getElementById('welcomeCard'))")) break; await sleep(80); }
+    await sleep(320);
+    errors.length = 0; external.length = 0;
+  };
+  const waitFor = async (expr, desc, timeout = 20000) => { const t = Date.now(); while (Date.now() - t < timeout) { if (await ev(`Boolean(${expr})`)) return true; await sleep(80); } throw new Error(`t93 waitFor 超时：${desc}`); };
+  const loadGate = async () => {
+    await ev("document.getElementById('btnLoadDemo').click(); true");
+    await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", '等待人工闸门', 30000);
+    await sleep(380);
+  };
+  try {
+    // 1) 1440 空闲：默认页签 / 调宽语义 / 键盘 / 拖动 / 空态 / 重置
+    await openPage(1440, 900);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(420);
+    const t1440open = await ev(`(() => {
+      const app = document.getElementById('app'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const r = document.getElementById('wbResizer');
+      const rr = r.getBoundingClientRect();
+      return { tab: (document.querySelector('#wbTabs .wb-tab[aria-selected="true"]')||{}).getAttribute && document.querySelector('#wbTabs .wb-tab[aria-selected="true"]').getAttribute('data-wb-tab'), wbW: Math.round(wb.getBoundingClientRect().width), centerW: Math.round(c.getBoundingClientRect().width), resizer: { display: getComputedStyle(r).display, w: Math.round(rr.width), h: Math.round(rr.height), role: r.getAttribute('role'), orient: r.getAttribute('aria-orientation'), label: r.getAttribute('aria-label'), controls: r.getAttribute('aria-controls'), min: r.getAttribute('aria-valuemin'), max: r.getAttribute('aria-valuemax'), now: r.getAttribute('aria-valuenow'), text: r.getAttribute('aria-valuetext'), tabindex: r.getAttribute('tabindex') }, storage: localStorage.length + sessionStorage.length, overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    const t1440resizerOk = t1440open.tab === 'evidence' && t1440open.wbW === 348 && t1440open.centerW === 848 && t1440open.resizer.display !== 'none' && t1440open.resizer.w === 8 && t1440open.resizer.h === 900 && t1440open.resizer.role === 'separator' && t1440open.resizer.orient === 'vertical' && t1440open.resizer.label === '调整工作台宽度' && t1440open.resizer.controls === 'workbench' && t1440open.resizer.min === '300' && t1440open.resizer.max === '560' && t1440open.resizer.now === '348' && t1440open.resizer.text === '348 像素' && t1440open.resizer.tabindex === '0' && t1440open.storage === 0 && t1440open.overflow <= 0;
+    check('t93-1440-resizer-aria-and-default-tab', t1440resizerOk, t1440open);
+    const t1440keys = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center');
+      const read = () => ({ w: Math.round(wb.getBoundingClientRect().width), center: Math.round(c.getBoundingClientRect().width), now: Number(r.getAttribute('aria-valuenow')), max: Number(r.getAttribute('aria-valuemax')), text: r.getAttribute('aria-valuetext'), focus: document.activeElement === r, overflow: document.documentElement.scrollWidth - innerWidth });
+      const key = (k, shift) => r.dispatchEvent(new KeyboardEvent('keydown', { key: k, shiftKey: !!shift, bubbles: true, cancelable: true }));
+      r.focus(); const out = {};
+      key('ArrowLeft'); await sleep(70); out.left = read();
+      key('ArrowRight'); await sleep(70); out.right = read();
+      key('ArrowRight', true); await sleep(70); out.shiftRight = read();
+      key('Home'); await sleep(70); out.home = read();
+      key('End'); await sleep(100); out.end = read();
+      key('Enter'); await sleep(70); out.enter = read();
+      key('End'); await sleep(70); key(' ', false); await sleep(70); out.space = read();
+      r.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true })); await sleep(70); out.dbl = read();
+      return out;
+    })()`);
+    const t93KeyOk = (x, w, center) => x && x.w === w && x.center === center && x.now === w && x.text === w + ' 像素' && x.focus === true && x.overflow <= 0;
+    check('t93-1440-resizer-keyboard', Boolean(t93KeyOk(t1440keys.left, 332, 864) && t93KeyOk(t1440keys.right, 348, 848) && t93KeyOk(t1440keys.shiftRight, 396, 800) && t93KeyOk(t1440keys.home, 300, 896) && t93KeyOk(t1440keys.end, 560, 636) && t1440keys.end.max === 560 && t93KeyOk(t1440keys.enter, 348, 848) && t93KeyOk(t1440keys.space, 348, 848) && t93KeyOk(t1440keys.dbl, 348, 848)), t1440keys);
+    const t93DragRect = await ev("(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 200 }; })()");
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: t93DragRect.x, y: t93DragRect.y, button: 'left', clickCount: 1 });
+    for (let i = 1; i <= 6; i += 1) await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: t93DragRect.x - i * 20, y: t93DragRect.y, button: 'left', buttons: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: t93DragRect.x - 120, y: t93DragRect.y, button: 'left', clickCount: 1 });
+    await sleep(220);
+    const t93Drag = await ev(`(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); return { w: Math.round(wb.getBoundingClientRect().width), now: Number(r.getAttribute('aria-valuenow')), text: r.getAttribute('aria-valuetext'), dragging: r.classList.contains('dragging'), resizing: document.getElementById('app').classList.contains('resizing'), bodyClass: document.body.classList.contains('wb-resizing'), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+    check('t93-1440-resizer-drag-clamp', Boolean(t93Drag.w === 468 && t93Drag.now === 468 && t93Drag.text === '468 像素' && !t93Drag.dragging && !t93Drag.resizing && !t93Drag.bodyClass && t93Drag.overflow <= 0), t93Drag);
+    // 关闭/重开保留页签与宽度、回焦 toggle；重置演示回 348 且默认 evidence
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"evidence\"]').click(); true"); await sleep(180);
+    await ev("document.getElementById('btnWbClose').click(); true"); await sleep(320);
+    const t93Close1 = await ev("({ open: !document.getElementById('app').classList.contains('wb-closed'), focus: document.activeElement && document.activeElement.id, wbInert: document.getElementById('workbench').hasAttribute('inert'), wbAria: document.getElementById('workbench').getAttribute('aria-hidden') })");
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(320);
+    const t93Reopen1 = await ev("({ tab: (document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')||{}).getAttribute && document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]').getAttribute('data-wb-tab'), focus: document.activeElement && document.activeElement.id, w: Math.round(document.getElementById('workbench').getBoundingClientRect().width) })");
+    check('t93-1440-close-reopen-preserve', Boolean(!t93Close1.open && t93Close1.focus === 'btnWbToggle' && t93Close1.wbInert && t93Close1.wbAria === 'true' && t93Reopen1.tab === 'evidence' && t93Reopen1.w === 468 && t93Reopen1.focus === 'btnWbToggle'), { close: t93Close1, reopen: t93Reopen1 });
+    await ev("document.getElementById('btnReset').click(); true"); await sleep(380);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(380);
+    const t93Reset = await ev(`(() => ({ tab: (document.querySelector('#wbTabs .wb-tab[aria-selected="true"]')||{}).getAttribute && document.querySelector('#wbTabs .wb-tab[aria-selected="true"]').getAttribute('data-wb-tab'), w: Math.round(document.getElementById('workbench').getBoundingClientRect().width), empty: document.getElementById('wbPanel').textContent, evTools: Boolean(document.getElementById('evTools')) }))()`);
+    check('t93-1440-reset-width-default-evidence-empty', Boolean(t93Reset.tab === 'evidence' && t93Reset.w === 348 && t93Reset.empty.includes('尚无证据卡') && t93Reset.empty.includes('运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。') && t93Reset.evTools === false), t93Reset);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"artifacts\"]').click(); true"); await sleep(180);
+    const t93ArtifactsIdle = await ev("(() => ({ rows: document.querySelectorAll('#wbPanel .artifact-row').length, hint: document.querySelector('#wbPanel .mini-note') ? document.querySelector('#wbPanel .mini-note').textContent : '' }))()");
+    check('t93-1440-artifacts-idle-hint-and-7-rows', Boolean(t93ArtifactsIdle.rows === 7 && t93ArtifactsIdle.hint.includes('任务尚未运行：产物会在各阶段完成后逐条出现，可点开查看产出 Agent、工具与引用。')), t93ArtifactsIdle);
+    // prefers-reduced-motion：宽度/抽屉/遮罩/新增控件过渡为 0s 且无动画
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await sleep(120);
+    const t93RM = await ev(`(() => { const sels = ['#app', '#workbench', '#wbResizer .wb-resizer-line', '#wbResizer .wb-resizer-grip i', '#scrim', '#toast']; const out = {}; sels.forEach((s) => { const el = document.querySelector(s); if (!el) { out[s] = null; return; } const st = getComputedStyle(el); out[s] = { dur: st.transitionDuration, prop: st.transitionProperty, anim: st.animationName }; }); return out; })()`);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
+    const t93RMok = Object.values(t93RM).every((v) => v && v.anim === 'none' && String(v.dur).split(',').every((d) => parseFloat(d) === 0));
+    check('t93-1440-reduced-motion', Boolean(t93RMok), t93RM);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"trace\"]').click(); true"); await sleep(180);
+    const t93TraceEmpty = await ev("(() => ({ text: document.querySelector('#wbPanel .wb-empty') ? document.querySelector('#wbPanel .wb-empty').textContent : '' }))()");
+    check('t93-1440-trace-empty-copy', Boolean(t93TraceEmpty.text.includes('尚无运行事件') && t93TraceEmpty.text.includes('运行开始后，事件会按 seq 追加显示在这里。')), t93TraceEmpty);
+    // 页签键盘（离线顺序 artifacts→evidence→gate→trace）
+    const t93Tabs = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const sel = () => { const b = document.querySelector('#wbTabs .wb-tab[aria-selected="true"]'); return b ? b.getAttribute('data-wb-tab') : null; };
+      const key = (k) => { const b = document.querySelector('#wbTabs .wb-tab[aria-selected="true"]'); if (b) b.focus(); b.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); };
+      document.querySelector('#wbTabs .wb-tab[data-wb-tab="evidence"]').click(); await sleep(100); const seq = [sel()];
+      key('ArrowRight'); await sleep(70); seq.push(sel());
+      key('ArrowRight'); await sleep(70); seq.push(sel());
+      key('ArrowRight'); await sleep(70); seq.push(sel());
+      key('ArrowLeft'); await sleep(70); seq.push(sel());
+      key('Home'); await sleep(70); seq.push(sel());
+      key('End'); await sleep(70); seq.push(sel());
+      return { seq, active: document.activeElement && document.activeElement.id, labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby'), focusedSelected: document.activeElement === document.querySelector('#wbTabs .wb-tab[aria-selected="true"]') };
+    })()`);
+    check('t93-1440-tab-keyboard', Boolean(JSON.stringify(t93Tabs.seq) === JSON.stringify(['evidence', 'gate', 'trace', 'artifacts', 'trace', 'artifacts', 'trace']) && t93Tabs.active === 'wbtab-trace' && t93Tabs.labelledby === 'wbtab-trace' && t93Tabs.focusedSelected), t93Tabs);
+
+    // 1200 有效最大 = 536
+    await openPage(1200, 800);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(340);
+    const t93At1200 = await ev(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const r = document.getElementById('wbResizer'); r.focus(); r.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); await sleep(180); return { w: Math.round(document.getElementById('workbench').getBoundingClientRect().width), center: Math.round(document.getElementById('center').getBoundingClientRect().width), now: r.getAttribute('aria-valuenow'), max: r.getAttribute('aria-valuemax'), text: r.getAttribute('aria-valuetext'), overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+    check('t93-1200-effective-max', Boolean(t93At1200.w === 536 && t93At1200.center >= 420 && t93At1200.now === '536' && t93At1200.max === '536' && t93At1200.text === '536 像素' && t93At1200.overflow <= 0), t93At1200);
+
+    // 2) 1440 闸门：三列 / 两列决在上 / 极窄单列 + 证据筛选/复制引用/跳转
+    await openPage(1440, 900);
+    await loadGate();
+    const t93GateClosed = await ev(`(() => { const bd = document.getElementById('gateBoard'); const cols = Array.from(document.querySelectorAll('#gateBoard .gate-col')).map((el) => ({ cls: el.className, w: Math.round(el.getBoundingClientRect().width), top: Math.round(el.getBoundingClientRect().top) })); return { grid: getComputedStyle(bd).gridTemplateColumns.split(' ').filter(Boolean).length, cols }; })()`);
+    check('t93-1440-gate-three-cols', Boolean(t93GateClosed.grid === 3 && t93GateClosed.cols.length === 3 && t93GateClosed.cols[0].cls.includes('claim') && t93GateClosed.cols[1].cls.includes('review') && t93GateClosed.cols[2].cls.includes('decision') && t93GateClosed.cols.every((c) => Math.abs(c.top - t93GateClosed.cols[0].top) <= 2)), t93GateClosed);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(420);
+    // 产物页签只读回放块（闸门态运行记录未检查；不得用页签计数 12/58 兜底）
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"artifacts\"]').click(); true");
+    await sleep(900);
+    const t93ReplayGate = await ev(`(() => { const box = document.getElementById('wbReplayBox'); if (!box) return { has: false }; return { has: true, title: (box.querySelector('.replay-readonly-title')||{}).textContent || '', chip: (box.querySelector('.wbr-head .tag')||{}).textContent || '', info: (box.querySelector('.wbr-info')||{}).textContent || '', desc: (box.querySelector('.wbr-desc')||{}).textContent || '', locators: Array.from(box.querySelectorAll('[data-harness-locate]')).map((b) => ({ kind: b.getAttribute('data-harness-locate'), alias: b.getAttribute('data-replay-locate'), text: b.textContent })) }; })()`);
+    const t93ReplayGateOk = t93ReplayGate.has && t93ReplayGate.title === '回放记录（只读）' && t93ReplayGate.chip === '回放未检查' && /运行记录（定稿前）对比产物 — · 事件 —/.test(t93ReplayGate.info) && !/对比产物 12|事件 58|事件 41/.test(t93ReplayGate.info) && t93ReplayGate.desc === '运行记录来自本次运行真值；回放只读重算，不修改当前运行状态、证据、主张、决定或产物。' && t93ReplayGate.locators.length === 3 && JSON.stringify(t93ReplayGate.locators.map((l) => l.kind)) === JSON.stringify(['trace', 'evidence', 'claims']) && t93ReplayGate.locators.every((l) => l.alias === l.kind && ['查看运行轨迹', '查看证据', '查看主张'].includes(l.text));
+    check('t93-1440-replay-gate-run-record-summary', Boolean(t93ReplayGateOk), t93ReplayGate);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"evidence\"]').click(); true"); await sleep(900);
+    const t93GateOpen348 = await ev(`(() => { const bd = document.getElementById('gateBoard'); const cols = Array.from(document.querySelectorAll('#gateBoard .gate-col')).map((el) => ({ cls: el.className, w: Math.round(el.getBoundingClientRect().width), top: Math.round(el.getBoundingClientRect().top) })); return { grid: getComputedStyle(bd).gridTemplateColumns.split(' ').filter(Boolean).length, cols, center: Math.round(document.getElementById('center').getBoundingClientRect().width) }; })()`);
+    check('t93-1440-gate-two-cols-decision-top', Boolean(t93GateOpen348.grid === 2 && t93GateOpen348.cols[0].cls.includes('claim') && t93GateOpen348.cols[1].cls.includes('review') && t93GateOpen348.cols[2].cls.includes('decision') && t93GateOpen348.cols[2].top < t93GateOpen348.cols[0].top && t93GateOpen348.cols[0].top === t93GateOpen348.cols[1].top && t93GateOpen348.cols[2].w > t93GateOpen348.cols[0].w + 100), t93GateOpen348);
+    await ev("(() => { const r = document.getElementById('wbResizer'); r.focus(); r.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true })); return true; })()"); await sleep(380);
+    const t93GateNarrow = await ev(`(() => { const bd = document.getElementById('gateBoard'); const cols = Array.from(document.querySelectorAll('#gateBoard .gate-col')).map((el) => ({ cls: el.className, w: Math.round(el.getBoundingClientRect().width), top: Math.round(el.getBoundingClientRect().top) })); return { grid: getComputedStyle(bd).gridTemplateColumns.split(' ').filter(Boolean).length, cols, center: Math.round(document.getElementById('center').getBoundingClientRect().width), focus: document.activeElement && document.activeElement.id, overflow: document.documentElement.scrollWidth - innerWidth }; })()`);
+    check('t93-1440-gate-single-col-extreme-narrow', Boolean(t93GateNarrow.grid === 1 && t93GateNarrow.center === 636 && t93GateNarrow.cols[0].cls.includes('claim') && t93GateNarrow.cols[1].cls.includes('review') && t93GateNarrow.cols[2].cls.includes('decision') && t93GateNarrow.cols[0].top < t93GateNarrow.cols[1].top && t93GateNarrow.cols[1].top < t93GateNarrow.cols[2].top && t93GateNarrow.focus === 'wbResizer' && t93GateNarrow.overflow <= 0), t93GateNarrow);
+    await ev("(() => { const r = document.getElementById('wbResizer'); r.focus(); r.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return true; })()"); await sleep(300);
+    // 回焦矩阵：从中心区闸门按钮打开 → 关闭回原按钮
+    await ev("document.getElementById('btnWbClose').click(); true"); await sleep(320);
+    const t93Opener = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const opener = document.querySelector('#gateCard [data-gate-claim="clm-011"] [data-jump-claim]');
+      opener.focus(); opener.click(); await sleep(420);
+      const opened = { open: !document.getElementById('app').classList.contains('wb-closed'), tab: (document.querySelector('#wbTabs .wb-tab[aria-selected="true"]')||{}).getAttribute && document.querySelector('#wbTabs .wb-tab[aria-selected="true"]').getAttribute('data-wb-tab') };
+      document.getElementById('btnWbClose').click(); await sleep(340);
+      const a = document.activeElement;
+      const equivalent = Boolean(a && a.closest && a.closest('#gateCard [data-gate-claim="clm-011"]') && a.hasAttribute('data-jump-claim') && a.getAttribute('data-jump-claim') === 'clm-011');
+      return { opened, focusAfterClose: a && a.id, focusClaim: a && a.getAttribute && a.getAttribute('data-jump-claim'), focusIsOpener: a === opener || equivalent };
+    })()`);
+    check('t93-1440-close-focus-opener', Boolean(t93Opener.opened.open && t93Opener.opened.tab === 'evidence' && t93Opener.focusIsOpener), t93Opener);
+    // 重新打开工作台到证据卡子页
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(360);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"evidence\"]').click(); true"); await sleep(200);
+    await ev("document.getElementById('evtab-evidences').click(); true");
+    await waitFor("Boolean(document.querySelector('#evPanel .ev-full[data-evidence-id=\"ev-001\"] [data-jump-claim]'))", '证据卡操作行', 6000);
+    const t93EvTools = await ev(`(() => {
+      const tools = document.getElementById('evTools'); const panel = document.getElementById('evPanel'); const list = document.getElementById('evCardList'); const summary = panel ? panel.querySelector('.wb-summary') : null;
+      const cards = Array.from(document.querySelectorAll('#evPanel .ev-full[data-evidence-id]'));
+      const cardData = {}; cards.forEach((c) => { const id = c.getAttribute('data-evidence-id'); cardData[id] = { claims: Array.from(c.querySelectorAll('.ev-actions [data-jump-claim]')).map((b) => b.textContent), copy: Boolean(c.querySelector('[data-copy-citation]')), copyAria: (c.querySelector('[data-copy-citation]') || {}).getAttribute && c.querySelector('[data-copy-citation]').getAttribute('aria-label'), claimArias: Array.from(c.querySelectorAll('.ev-actions [data-jump-claim]')).map((b) => b.getAttribute('aria-label') || '') }; });
+      return { tools: Boolean(tools), role: tools ? tools.getAttribute('role') : null, groupAria: tools ? tools.getAttribute('aria-label') : null, count: (document.getElementById('evFilterCount')||{}).textContent, countLive: (() => { const c = document.getElementById('evFilterCount'); return c ? { role: c.getAttribute('role'), live: c.getAttribute('aria-live'), atomic: c.getAttribute('aria-atomic') } : null; })(), total: cards.length, visible: cards.filter((c) => !c.hidden).length, ids: cards.filter((c) => !c.hidden).map((c) => c.getAttribute('data-evidence-id')), catOpts: Array.from((document.getElementById('evFilterCategory')||{options:[]}).options || []).map((o) => o.textContent), relOpts: Array.from((document.getElementById('evFilterRelevance')||{options:[]}).options || []).map((o) => o.textContent), search: (() => { const s = document.getElementById('evSearch'); return s ? { type: s.type, aria: s.getAttribute('aria-label'), controls: s.getAttribute('aria-controls'), ph: s.placeholder } : null; })(), order: Boolean(tools && summary && tools.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING && summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), listCards: list ? list.querySelectorAll('.ev-full[data-evidence-id]').length : 0, cardData };
+    })()`);
+    const t93EvToolsOk = t93EvTools.tools && t93EvTools.role === 'group' && t93EvTools.groupAria === '证据搜索与筛选' && t93EvTools.count === '显示 5 / 5 张' && t93EvTools.countLive && t93EvTools.countLive.role === 'status' && t93EvTools.countLive.live === 'polite' && t93EvTools.countLive.atomic === 'true' && t93EvTools.total === 5 && t93EvTools.visible === 5 && t93EvTools.catOpts.join('|') === '全部类别|真实公开数据/文献|演示语料|合成反例|模型生成内容|用户材料' && t93EvTools.relOpts.join('|') === '全部相关度|高相关|中相关|背景|弱相关' && t93EvTools.search && t93EvTools.search.type === 'search' && t93EvTools.search.aria === '搜索证据卡' && t93EvTools.search.controls === 'evCardList' && t93EvTools.search.ph === '搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限' && t93EvTools.order && t93EvTools.listCards === 5 && JSON.stringify(t93EvTools.cardData['ev-004'].claims) === JSON.stringify(['关联主张 clm-001', '关联主张 clm-011']) && JSON.stringify(t93EvTools.cardData['ev-001'].claims) === JSON.stringify(['关联主张 clm-003']) && Object.values(t93EvTools.cardData).every((c) => c.copy && /^复制引用：/.test(c.copyAria || '') && c.claimArias.every((a) => /^关联主张 clm-\d+：/.test(a)));
+    check('t93-1440-evidence-tools-and-claim-actions', Boolean(t93EvToolsOk), t93EvTools);
+    const t93Filter = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const input = document.getElementById('evSearch');
+      const setInput = (v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
+      const setCat = (v) => { const el = document.getElementById('evFilterCategory'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const setRel = (v) => { const el = document.getElementById('evFilterRelevance'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const read = () => { const cards = Array.from(document.querySelectorAll('#evPanel .ev-full[data-evidence-id]')); return { count: document.getElementById('evFilterCount').textContent, ids: cards.filter((c) => !c.hidden).map((c) => c.getAttribute('data-evidence-id')), empty: Boolean(document.getElementById('evEmptyState') && !document.getElementById('evEmptyState').hidden), emptyText: (document.getElementById('evEmptyState')||{}).textContent || '', tabCount: (document.querySelector('#wbtab-evidence .cnt')||{}).textContent, clearHidden: document.getElementById('evSearchClear').hidden, resetHidden: document.getElementById('evFilterReset').hidden }; };
+      const out = {};
+      setInput('doi'); await sleep(70); out.doi = read();
+      setInput('Cortez'); await sleep(70); out.cortez = read();
+      setInput('合成'); await sleep(70); out.synth = read();
+      setInput('zzzz'); await sleep(70); out.zzzz = read();
+      document.querySelector('#evEmptyState [data-ev-reset]').click(); await sleep(70); out.resetEmpty = read();
+      setCat('demo_corpus'); await sleep(70); out.demo = read();
+      setRel('weak'); await sleep(70); out.demoWeak = read();
+      document.getElementById('evFilterReset').click(); await sleep(70); out.reset = read();
+      setRel('high'); await sleep(70); out.high = read();
+      setInput('Cortez'); setCat('real_public'); await sleep(70); out.cortezRealHigh = read();
+      setInput('—'); await sleep(70); out.dash = read();
+      document.getElementById('evFilterReset').click(); await sleep(70);
+      setInput('zzzz'); await sleep(70);
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70); out.esc = { value: input.value, ...read() };
+      return out;
+    })()`);
+    const t93FilterOk = t93Filter.doi.count === '显示 3 / 5 张' && JSON.stringify(t93Filter.doi.ids) === JSON.stringify(['ev-001', 'ev-002', 'ev-003']) && t93Filter.cortez.count === '显示 3 / 5 张' && t93Filter.synth.count === '显示 2 / 5 张' && JSON.stringify(t93Filter.synth.ids) === JSON.stringify(['ev-004', 'ev-005']) && t93Filter.zzzz.count === '显示 0 / 5 张' && t93Filter.zzzz.empty && t93Filter.zzzz.emptyText.includes('没有匹配的证据卡') && t93Filter.zzzz.emptyText.includes('试试更短的关键词，或重置类别/相关度筛选。') && t93Filter.resetEmpty.count === '显示 5 / 5 张' && t93Filter.resetEmpty.empty === false && t93Filter.demo.count === '显示 2 / 5 张' && JSON.stringify(t93Filter.demo.ids) === JSON.stringify(['ev-004', 'ev-005']) && t93Filter.demoWeak.count === '显示 1 / 5 张' && JSON.stringify(t93Filter.demoWeak.ids) === JSON.stringify(['ev-004']) && t93Filter.reset.count === '显示 5 / 5 张' && t93Filter.high.count === '显示 2 / 5 张' && JSON.stringify(t93Filter.high.ids) === JSON.stringify(['ev-001', 'ev-003']) && t93Filter.cortezRealHigh.count === '显示 2 / 5 张' && JSON.stringify(t93Filter.cortezRealHigh.ids) === JSON.stringify(['ev-001', 'ev-003']) && !t93Filter.dash.ids.includes('ev-004') && !t93Filter.dash.ids.includes('ev-005') && t93Filter.esc.value === '' && t93Filter.esc.count === '显示 5 / 5 张' && [t93Filter.doi, t93Filter.zzzz, t93Filter.demo, t93Filter.reset, t93Filter.high, t93Filter.cortezRealHigh].every((x) => x.tabCount === '12');
+    check('t93-1440-evidence-filter', Boolean(t93FilterOk), t93Filter);
+    const t93Copy = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      let mode = 'ok'; let last = '';
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function (t) { last = t; return mode === 'ok' ? Promise.resolve() : Promise.reject(new Error('denied')); } } });
+      const card = document.querySelector('#evPanel .ev-full[data-evidence-id="ev-001"]');
+      const btn = card.querySelector('[data-copy-citation]'); btn.focus(); btn.click(); await sleep(120);
+      const ok = { text: btn.textContent, state: btn.getAttribute('data-copy-state'), hint: (card.querySelector('.ev-copy-hint')||{}).textContent, ann: document.getElementById('routeAnnounce').textContent, copied: last, focused: document.activeElement === btn };
+      const card2 = document.querySelector('#evPanel .ev-full[data-evidence-id="ev-004"]');
+      const btn2 = card2.querySelector('[data-copy-citation]'); mode = 'fail'; btn2.focus(); btn2.click(); await sleep(120);
+      const fb = card2.querySelector('.ev-copy-fallback');
+      const fail = { text: btn2.textContent, state: btn2.getAttribute('data-copy-state'), hint: (card2.querySelector('.ev-copy-hint')||{}).textContent, ann: document.getElementById('routeAnnounce').textContent, fb: fb ? { label: (fb.querySelector('label')||{}).textContent, value: (fb.querySelector('textarea')||{}).value, readonly: fb.querySelector('textarea').readOnly } : null, focused: document.activeElement === btn2 };
+      return { ok, fail };
+    })()`);
+    const t93ExpectedCite = 'Paulo Cortez；UCI Machine Learning Repository (2008). UCI Student Performance 数据集：数学与葡萄牙语课程学生记录. UCI Machine Learning Repository — Student Performance（DOI: 10.24432/C5TG7T；https://archive.ics.uci.edu/dataset/320/student+performance）.';
+    check('t93-1440-copy-citation-success-failure', Boolean(t93Copy.ok.text === '已复制' && t93Copy.ok.state === 'ok' && t93Copy.ok.hint === '已复制引用（纯文本）' && /已复制引用/.test(t93Copy.ok.ann) && t93Copy.ok.copied === t93ExpectedCite && !/ev-001/.test(t93Copy.ok.copied) && t93Copy.ok.focused && t93Copy.fail.text === '复制失败' && t93Copy.fail.state === 'error' && t93Copy.fail.hint === '复制失败：无法写入剪贴板，请在下方手动复制。' && t93Copy.fail.ann === '复制失败：请手动复制引用文本' && t93Copy.fail.fb && t93Copy.fail.fb.label === '纯文本引用（手动复制）' && t93Copy.fail.fb.readonly === true && /演示语料/.test(t93Copy.fail.fb.value) && !/DOI:/.test(t93Copy.fail.fb.value) && t93Copy.fail.focused), { ok: { ...t93Copy.ok, copied: String(t93Copy.ok.copied).slice(0, 100) }, fail: t93Copy.fail });
+    const t93Jump = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      document.getElementById('evtab-claims').click(); await sleep(240);
+      const row = document.querySelector('#wbPanel .wb-claim[data-claim="clm-011"]'); row.click(); await sleep(320);
+      const detail = document.querySelector('#wbPanel [data-claim-detail]');
+      const jbtn = detail ? detail.querySelector('[data-harness-jump-evidence]') : null;
+      const detailInfo = { hasBtn: Boolean(jbtn), text: jbtn ? jbtn.textContent : null, aria: jbtn ? jbtn.getAttribute('aria-label') : null, jumpEv: jbtn ? jbtn.getAttribute('data-jump-evidence') : null, jumpList: jbtn ? jbtn.getAttribute('data-jump-evidence-list') : null, claimId: jbtn ? jbtn.getAttribute('data-claim-id') : null };
+      if (jbtn) { jbtn.focus(); jbtn.click(); await sleep(650); }
+      const card = document.querySelector('#evPanel .ev-full[data-evidence-id="ev-004"]');
+      const back = document.getElementById('wbCrosslinkBack');
+      const jumped = { subEv: document.getElementById('evtab-evidences') && document.getElementById('evtab-evidences').getAttribute('aria-selected') === 'true', target: Boolean(card && card.classList.contains('is-crosslink-target')), flag: card ? (card.querySelector('.crosslink-flag')||{}).textContent : null, focused: Boolean(card && document.activeElement === card), backText: back ? back.textContent : '', ann: document.getElementById('routeAnnounce').textContent };
+      if (back) { const b = back.querySelector('[data-crosslink-back]'); b.focus(); b.click(); await sleep(450); }
+      const row2 = document.querySelector('#wbPanel .wb-claim[data-claim="clm-011"]');
+      const backRes = { subClaims: document.getElementById('evtab-claims') && document.getElementById('evtab-claims').getAttribute('aria-selected') === 'true', selected: Boolean(row2 && row2.getAttribute('aria-pressed') === 'true'), target: Boolean(row2 && row2.classList.contains('is-crosslink-target')), flag: row2 ? (row2.querySelector('.crosslink-flag')||{}).textContent : null, focused: Boolean(row2 && document.activeElement === row2), ann: document.getElementById('routeAnnounce').textContent };
+      return { detailInfo, jumped, backRes };
+    })()`);
+    check('t93-1440-claim-evidence-jump-back', Boolean(t93Jump.detailInfo.hasBtn && t93Jump.detailInfo.text === '查看证据（2）' && /查看证据：主张 clm-011/.test(t93Jump.detailInfo.aria || '') && t93Jump.detailInfo.jumpEv === 'ev-004' && t93Jump.detailInfo.jumpList === 'ev-004,ev-005' && t93Jump.detailInfo.claimId === 'clm-011' && t93Jump.jumped.subEv && t93Jump.jumped.target && t93Jump.jumped.flag === '已定位' && t93Jump.jumped.focused && t93Jump.jumped.backText.includes('来自主张 clm-011') && t93Jump.jumped.backText.includes('返回主张') && /已定位证据卡/.test(t93Jump.jumped.ann) && /来自主张 clm-011/.test(t93Jump.jumped.ann) && t93Jump.backRes.subClaims && t93Jump.backRes.selected && t93Jump.backRes.target && t93Jump.backRes.flag === '已定位' && t93Jump.backRes.focused && t93Jump.backRes.ann === '已返回主张 clm-011'), t93Jump);
+    // 证据 → 主张（D-04）：工作台保持打开、选中/高亮/聚焦/播报，清除证据高亮与返回条
+    const t93EvToClaim = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      document.getElementById('evtab-evidences').click(); await sleep(280);
+      const card = document.querySelector('#evPanel .ev-full[data-evidence-id="ev-004"]');
+      const btn = card ? card.querySelector('.ev-claim-link[data-jump-claim="clm-001"]') : null;
+      if (!btn) return { has: false };
+      btn.focus(); btn.click(); await sleep(450);
+      const row = document.querySelector('#wbPanel .wb-claim[data-claim="clm-001"]');
+      return { has: true, open: !document.getElementById('app').classList.contains('wb-closed'), subClaims: document.getElementById('evtab-claims') && document.getElementById('evtab-claims').getAttribute('aria-selected') === 'true', selected: Boolean(row && row.getAttribute('aria-pressed') === 'true'), target: Boolean(row && row.classList.contains('is-crosslink-target')), flag: row ? (row.querySelector('.crosslink-flag')||{}).textContent : null, focused: Boolean(row && document.activeElement === row), ann: document.getElementById('routeAnnounce').textContent, backBar: Boolean(document.getElementById('wbCrosslinkBack')), evidenceHighlighted: document.querySelectorAll('#evPanel .ev-full.is-crosslink-target').length };
+    })()`);
+    check('t93-1440-evidence-to-claim-d04', Boolean(t93EvToClaim.has && t93EvToClaim.open && t93EvToClaim.subClaims && t93EvToClaim.selected && t93EvToClaim.target && t93EvToClaim.flag === '已定位' && t93EvToClaim.focused && /^已定位主张 clm-001（第 1 \/ 12 条）$/.test(t93EvToClaim.ann || '') && !t93EvToClaim.backBar && t93EvToClaim.evidenceHighlighted === 0), t93EvToClaim);
+
+    // 3) 1024 覆盖式：不挤压 / 无调宽 / 背景隔离 / Tab 陷阱 / Esc 与遮罩 / 回焦触发按钮
+    await openPage(1024, 768);
+    await loadGate();
+    const t93Gate1024 = await ev(`(() => { const bd = document.getElementById('gateBoard'); const cols = Array.from(document.querySelectorAll('#gateBoard .gate-col')).map((el) => ({ cls: el.className, w: Math.round(el.getBoundingClientRect().width), top: Math.round(el.getBoundingClientRect().top) })); return { grid: getComputedStyle(bd).gridTemplateColumns.split(' ').filter(Boolean).length, cols }; })()`);
+    check('t93-1024-gate-two-cols-closed', Boolean(t93Gate1024.grid === 2 && t93Gate1024.cols[0].cls.includes('claim') && t93Gate1024.cols[1].cls.includes('review') && t93Gate1024.cols[2].cls.includes('decision') && t93Gate1024.cols[2].top < t93Gate1024.cols[0].top && t93Gate1024.cols[0].top === t93Gate1024.cols[1].top && t93Gate1024.cols[2].w > t93Gate1024.cols[0].w + 100), t93Gate1024);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(420);
+    const t93Overlay = await ev(`(() => { const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); const r = document.getElementById('wbResizer'); const scrim = document.getElementById('scrim'); const st = getComputedStyle(wb); const tb = document.querySelector('.topbar'); return { open: !document.getElementById('app').classList.contains('wb-closed'), pos: st.position, wbW: Math.round(wb.getBoundingClientRect().width), centerW: Math.round(c.getBoundingClientRect().width), resizer: { display: getComputedStyle(r).display, tabindex: r.getAttribute('tabindex'), ariaHidden: r.getAttribute('aria-hidden') }, centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), sidebarInert: sb.hasAttribute('inert'), sidebarAria: sb.getAttribute('aria-hidden'), wbInert: wb.hasAttribute('inert'), wbAria: wb.getAttribute('aria-hidden'), scrim: scrim.classList.contains('show'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), topbarOverflow: tb.scrollWidth - tb.clientWidth, titleW: Math.round(document.querySelector('.topbar .title-wrap').getBoundingClientRect().width), overflow: document.documentElement.scrollWidth - innerWidth, storage: localStorage.length + sessionStorage.length }; })()`);
+    check('t93-1024-overlay-layout-isolation', Boolean(t93Overlay.open && t93Overlay.pos === 'fixed' && t93Overlay.wbW === 360 && t93Overlay.centerW === 780 && t93Overlay.resizer.display === 'none' && t93Overlay.resizer.tabindex === '-1' && t93Overlay.resizer.ariaHidden === 'true' && t93Overlay.centerInert && t93Overlay.centerAria === 'true' && t93Overlay.sidebarInert && t93Overlay.sidebarAria === 'true' && !t93Overlay.wbInert && t93Overlay.wbAria === null && t93Overlay.scrim && t93Overlay.focus === 'btnWbClose' && t93Overlay.expanded === 'true' && t93Overlay.topbarOverflow <= 1 && t93Overlay.titleW > 0 && t93Overlay.overflow <= 0 && t93Overlay.storage === 0), t93Overlay);
+    const t93OverlayTrap = await ev(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let escaped = false; const seq = []; for (let i = 0; i < 8; i++) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); await sleep(35); const a = document.activeElement; seq.push(a ? (a.id || a.tagName + '.' + a.className) : null); if (!document.getElementById('workbench').contains(a)) escaped = true; } for (let i = 0; i < 3; i++) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); await sleep(35); if (!document.getElementById('workbench').contains(document.activeElement)) escaped = true; } return { escaped, seq }; })()`);
+    check('t93-1024-overlay-tab-trap', Boolean(!t93OverlayTrap.escaped && t93OverlayTrap.seq.length === 8), t93OverlayTrap);
+    await ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true"); await sleep(360);
+    const t93OverlayEsc = await ev("(() => { const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); return { open: !document.getElementById('app').classList.contains('wb-closed'), centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), sidebarInert: sb.hasAttribute('inert'), sidebarAria: sb.getAttribute('aria-hidden'), scrim: document.getElementById('scrim').classList.contains('show'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), wbInert: wb.hasAttribute('inert'), wbAria: wb.getAttribute('aria-hidden') }; })()");
+    check('t93-1024-overlay-esc-close', Boolean(!t93OverlayEsc.open && !t93OverlayEsc.centerInert && t93OverlayEsc.centerAria === null && !t93OverlayEsc.sidebarInert && t93OverlayEsc.sidebarAria === null && !t93OverlayEsc.scrim && t93OverlayEsc.focus === 'btnWbToggle' && t93OverlayEsc.expanded === 'false' && t93OverlayEsc.wbInert && t93OverlayEsc.wbAria === 'true'), t93OverlayEsc);
+    // 遮罩关闭
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(320);
+    await ev("document.getElementById('scrim').click(); true"); await sleep(320);
+    const t93ScrimClose = await ev("({ open: !document.getElementById('app').classList.contains('wb-closed'), focus: document.activeElement && document.activeElement.id, scrim: document.getElementById('scrim').classList.contains('show'), centerInert: document.getElementById('center').hasAttribute('inert') })");
+    check('t93-1024-overlay-scrim-close', Boolean(!t93ScrimClose.open && !t93ScrimClose.scrim && !t93ScrimClose.centerInert && t93ScrimClose.focus === 'btnWbToggle'), t93ScrimClose);
+    // 从中心区闸门自定义「查看证据」打开 → 关闭回原触发按钮
+    const t93Opener1024 = await ev(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const btn = document.querySelector('#gateCard [data-gate-claim="clm-011"] [data-harness-jump-evidence]'); if (!btn) return { has: false }; btn.focus(); btn.click(); await sleep(700); const opened = { open: !document.getElementById('app').classList.contains('wb-closed'), focus: document.activeElement && (document.activeElement.id || document.activeElement.getAttribute('data-evidence-id') || ''), subEv: document.getElementById('evtab-evidences') && document.getElementById('evtab-evidences').getAttribute('aria-selected') === 'true' }; document.getElementById('btnWbClose').click(); await sleep(340); const a = document.activeElement; const equivalent = Boolean(a && a.hasAttribute && a.hasAttribute('data-harness-jump-evidence') && a.getAttribute('data-claim-id') === 'clm-011'); return { has: true, opened, focusIsOpener: a === btn || equivalent, focusId: a && a.id, focusText: a ? (a.textContent || '').trim() : null }; })()`);
+    check('t93-1024-entry-opener-close-focus', Boolean(t93Opener1024.has && t93Opener1024.opened.open && t93Opener1024.opened.subEv && t93Opener1024.focusIsOpener), t93Opener1024);
+    // 页签关闭重开保留
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(320);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"trace\"]').click(); true"); await sleep(160);
+    await ev("document.getElementById('btnWbClose').click(); true"); await sleep(300);
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(300);
+    const t93OverlayTab = await ev("({ tab: (document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]')||{}).getAttribute && document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]').getAttribute('data-wb-tab'), focus: document.activeElement && document.activeElement.id })");
+    check('t93-1024-overlay-tab-persist', Boolean(t93OverlayTab.tab === 'trace' && t93OverlayTab.focus === 'btnWbClose'), t93OverlayTab);
+
+    // 4) 768 抽屉：宽度 360 / 隔离 / 陷阱 / Esc
+    await openPage(768, 1024);
+    await loadGate();
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(420);
+    const t93Drawer768 = await ev("(() => { const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); const r = document.getElementById('wbResizer'); return { open: wb.classList.contains('open'), wbW: Math.round(wb.getBoundingClientRect().width), pos: getComputedStyle(wb).position, centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), sidebarInert: sb.hasAttribute('inert'), sidebarAria: sb.getAttribute('aria-hidden'), scrim: document.getElementById('scrim').classList.contains('show'), focus: document.activeElement && document.activeElement.id, resizerDisplay: getComputedStyle(r).display, overflow: document.documentElement.scrollWidth - innerWidth }; })()");
+    check('t93-768-drawer-isolation-width360', Boolean(t93Drawer768.open && t93Drawer768.wbW === 360 && t93Drawer768.pos === 'fixed' && t93Drawer768.centerInert && t93Drawer768.centerAria === 'true' && t93Drawer768.sidebarInert && t93Drawer768.sidebarAria === 'true' && t93Drawer768.scrim && t93Drawer768.focus === 'btnWbClose' && t93Drawer768.resizerDisplay === 'none' && t93Drawer768.overflow <= 0), t93Drawer768);
+    const t93Trap768 = await ev(`(async () => { const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); let escaped = false; for (let i = 0; i < 6; i++) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); await sleep(35); if (!document.getElementById('workbench').contains(document.activeElement)) escaped = true; } for (let i = 0; i < 3; i++) { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); await sleep(35); if (!document.getElementById('workbench').contains(document.activeElement)) escaped = true; } return { escaped }; })()`);
+    check('t93-768-drawer-tab-trap', Boolean(!t93Trap768.escaped), t93Trap768);
+    await ev("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true"); await sleep(360);
+    const t93Esc768 = await ev("(() => { const a = document.activeElement; const r = a ? a.getBoundingClientRect() : null; return { open: document.getElementById('workbench').classList.contains('open'), centerInert: document.getElementById('center').hasAttribute('inert'), centerAria: document.getElementById('center').getAttribute('aria-hidden'), sidebarAria: document.getElementById('sidebar').getAttribute('aria-hidden'), scrim: document.getElementById('scrim').classList.contains('show'), focus: a && a.id, focusVisible: Boolean(r && r.width > 0 && r.height > 0) }; })()");
+    check('t93-768-drawer-esc-close', Boolean(!t93Esc768.open && !t93Esc768.centerInert && t93Esc768.centerAria === null && t93Esc768.sidebarAria === null && !t93Esc768.scrim && t93Esc768.focusVisible), t93Esc768);
+
+    // 5) 320 抽屉：宽 294.4 / 40px 触控 / 证据工具栏不溢出
+    await openPage(320, 640);
+    await loadGate();
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(420);
+    const t93Drawer320 = await ev("(() => { const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const close = document.getElementById('btnWbClose'); const toggle = document.getElementById('btnWbToggle'); const tab = document.querySelector('#wbTabs .wb-tab'); return { open: wb.classList.contains('open'), wbW: Math.round(wb.getBoundingClientRect().width * 10) / 10, centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, closeW: Math.round(close.getBoundingClientRect().width), closeH: Math.round(close.getBoundingClientRect().height), toggleH: Math.round(toggle.getBoundingClientRect().height), tabH: tab ? Math.round(tab.getBoundingClientRect().height) : 0, overflow: document.documentElement.scrollWidth - innerWidth }; })()");
+    check('t93-320-drawer-touch-close', Boolean(t93Drawer320.open && t93Drawer320.wbW === 294.4 && t93Drawer320.centerInert && t93Drawer320.centerAria === 'true' && t93Drawer320.focus === 'btnWbClose' && t93Drawer320.closeW === 40 && t93Drawer320.closeH === 40 && t93Drawer320.toggleH >= 40 && t93Drawer320.tabH >= 40 && t93Drawer320.overflow <= 0), t93Drawer320);
+    await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"evidence\"]').click(); true"); await sleep(300);
+    await ev("document.getElementById('evtab-evidences').click(); true");
+    await waitFor("Boolean(document.querySelector('#evPanel .ev-full[data-evidence-id=\"ev-001\"] [data-copy-citation]'))", '320 证据操作行', 6000);
+    const t93Touch320 = await ev(`(() => {
+      const input = document.getElementById('evSearch'); const cat = document.getElementById('evFilterCategory'); const rel = document.getElementById('evFilterRelevance'); const count = document.getElementById('evFilterCount');
+      const setInput = (v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); };
+      const h = (el) => el ? Math.round(el.getBoundingClientRect().height) : 0;
+      const cards = Array.from(document.querySelectorAll('#evPanel .ev-full[data-evidence-id]'));
+      const copyH = cards[0] ? h(cards[0].querySelector('[data-copy-citation]')) : 0;
+      setInput('zzzz');
+      const reset = document.getElementById('evFilterReset');
+      const out = { searchH: h(input), catH: h(cat), relH: h(rel), resetH: h(reset), copyH, count: count ? count.textContent : null, empty: Boolean(document.getElementById('evEmptyState') && !document.getElementById('evEmptyState').hidden), tabCount: (document.querySelector('#wbtab-evidence .cnt')||{}).textContent, overflow: document.documentElement.scrollWidth - innerWidth, panelOverflow: (() => { const p = document.getElementById('wbPanel'); return p.scrollWidth - p.clientWidth; })() };
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      out.escClear = { value: input.value, count: count.textContent, stillOpen: document.getElementById('workbench').classList.contains('open') };
+      reset.click();
+      return out;
+    })()`);
+    check('t93-320-evidence-touch-and-filter', Boolean(t93Touch320.searchH >= 40 && t93Touch320.catH >= 40 && t93Touch320.relH >= 40 && t93Touch320.resetH >= 40 && t93Touch320.copyH >= 40 && t93Touch320.count === '显示 0 / 5 张' && t93Touch320.empty && t93Touch320.tabCount === '12' && t93Touch320.overflow <= 0 && t93Touch320.panelOverflow <= 0 && t93Touch320.escClear.value === '' && t93Touch320.escClear.count === '显示 5 / 5 张' && t93Touch320.escClear.stillOpen), t93Touch320);
+    check('t93-suite-zero-errors', errors.length === 0 && external.length === 0, { errors: errors.slice(0, 5), external: external.slice(0, 5) });
+  } catch (e) {
+    check('t93-suite-exec', false, String(e && e.stack ? e.stack : e).slice(0, 1200));
+  }
+}
+
 async function main() {
   const browser = findBrowser();
   const profileDir = mkdtempSync(join(tmpdir(), 'harness-ui-'));
@@ -392,16 +684,16 @@ async function main() {
     check('844x390-quick-footer-sticky', Boolean(v844.quick?.hasResult && v844.quick?.charts >= 2 && v844.quick?.chartOverflow === 0 && v844.quick?.headSticky === 'sticky' && v844.quick?.closeVisible && v844.quick?.footSticky === 'sticky' && v844.quick?.footInView && v844.quick?.modalSh > v844.quick?.modalCh && v844.quick?.formFoot?.sticky === 'sticky' && v844.quick?.formFoot?.inView && v844.quick?.formFoot?.modalSh > v844.quick?.formFoot?.modalCh && v844.quick?.closed), { hasResult: v844.quick?.hasResult, charts: v844.quick?.charts, chartOverflow: v844.quick?.chartOverflow, headSticky: v844.quick?.headSticky, closeVisible: v844.quick?.closeVisible, footSticky: v844.quick?.footSticky, footInView: v844.quick?.footInView, modalCh: v844.quick?.modalCh, modalSh: v844.quick?.modalSh, formFoot: v844.quick?.formFoot, closed: v844.quick?.closed });
     check('320x568-portrait-compact', Boolean(v320s.chrome?.stream >= 300 && v320s.chrome?.composer <= 115 && v320s.chrome?.gateRail === 0 && v320s.gateChrome?.stream >= 240 && v320s.gateChrome?.composer <= 115 && v320s.gateChrome?.sumPos === 'static' && v320s.overflowDoc <= 0), { idle: v320s.chrome, gate: v320s.gateChrome, overflowDoc: v320s.overflowDoc });
     check('stage-rail-responsive', Boolean(v1440.stageRail?.count === 7 && v1440.stageRail?.namesVisible === 7 && v320.stageRail?.count === 7 && v320.stageRail?.namesVisible === 0 && v320.stageRail?.scrollW <= v320.stageRail?.clientW + 2 && v320.stageRail?.dotsMinW >= 24), { v1440: v1440.stageRail, v320: v320.stageRail });
-    check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 0 && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
-    check('1024-workbench-width-clamp', Boolean(v1024.gateWbMax?.centerW >= 420 && v1024.gateWbMax?.wbW <= 360 && v1024.gateWbMax?.topbarSw <= v1024.gateWbMax?.topbarCw + 1 && v1024.gateWbMax?.titleW >= 40 && v1024.gateWbMax?.envVisible === false && v1024.gateWbMax?.namesVisible === 0 && v1024.gateWbMax?.overflowDoc <= 0), v1024.gateWbMax);
+    check('1024-gate-workbench-compact', Boolean(v1024.gateWb?.wbVisible && v1024.gateWb?.topbarSw <= v1024.gateWb?.topbarCw + 1 && v1024.gateWb?.titleW >= 40 && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1024.gateWb?.snTextClip === false && v1024.gateWb?.namesVisible === 7 && v1024.gateWb?.envVisible === true && v1024.gateWb?.overflowDoc <= 0), v1024.gateWb);
+    check('1024-workbench-width-clamp', Boolean(v1024.gateWbMax?.centerW >= 780 && v1024.gateWbMax?.wbW <= 360 && v1024.gateWbMax?.topbarSw <= v1024.gateWbMax?.topbarCw + 1 && v1024.gateWbMax?.titleW >= 40 && v1024.gateWbMax?.envVisible === true && v1024.gateWbMax?.namesVisible === 7 && v1024.gateWbMax?.overflowDoc <= 0), v1024.gateWbMax);
     check('1366-workbench-max-compact', Boolean(v1366.gateWbMax?.wbW >= 560 && v1366.gateWbMax?.centerW >= 540 && v1366.gateWbMax?.topbarSw <= v1366.gateWbMax?.topbarCw + 1 && v1366.gateWbMax?.titleW >= 40 && v1366.gateWbMax?.envVisible === false && v1366.gateWbMax?.sumSH <= v1366.gateWbMax?.sumCH + 1 && v1366.gateWbMax?.namesVisible === 0 && v1366.gateWbMax?.overflowDoc <= 0), v1366.gateWbMax);
-    check('1024-idle-welcome-stack', Boolean(v1024.idleWb?.cols === 1 && v1024.idleWb?.btnHeights?.length === 2 && v1024.idleWb?.maxBtnH <= 140 && v1024.idleWb?.overflowDoc <= 0), v1024.idleWb);
-    check('1180-welcome-single-col', Boolean(v1180.idleWb?.cols === 1 && v1180.idleWb?.btnHeights?.length === 2 && v1180.idleWb?.maxBtnH <= 100 && v1180.idleWb?.overflowDoc <= 0), v1180.idleWb);
-    check('1180-gate-rail-compact', Boolean(v1180.gateWb?.wbVisible && v1180.gateWb?.namesVisible === 0 && v1180.gateWb?.envVisible === false && v1180.gateWb?.titleW >= 280 && v1180.gateWb?.topbarSw <= v1180.gateWb?.topbarCw + 1 && v1180.gateWb?.sumSH <= v1180.gateWb?.sumCH + 1 && v1180.gateWb?.snTextClip === false && v1180.gateWb?.overflowDoc <= 0), v1180.gateWb);
+    check('1024-idle-welcome-stack', Boolean(v1024.idleWb?.cols === 2 && v1024.idleWb?.btnHeights?.length === 2 && v1024.idleWb?.maxBtnH <= 140 && v1024.idleWb?.overflowDoc <= 0), v1024.idleWb);
+    check('1180-welcome-single-col', Boolean(v1180.idleWb?.cols === 2 && v1180.idleWb?.btnHeights?.length === 2 && v1180.idleWb?.maxBtnH <= 100 && v1180.idleWb?.overflowDoc <= 0), v1180.idleWb);
+    check('1180-gate-rail-compact', Boolean(v1180.gateWb?.wbVisible && v1180.gateWb?.namesVisible === 7 && v1180.gateWb?.envVisible === true && v1180.gateWb?.titleW >= 280 && v1180.gateWb?.topbarSw <= v1180.gateWb?.topbarCw + 1 && v1180.gateWb?.sumSH <= v1180.gateWb?.sumCH + 1 && v1180.gateWb?.snTextClip === false && v1180.gateWb?.boardCols === 2 && v1180.gateWb?.overflowDoc <= 0), v1180.gateWb);
     check('1280-workbench-rail-compact', Boolean(v1280.gateWb?.wbVisible && v1280.gateWb?.namesVisible === 0 && v1280.gateWb?.envVisible === false && v1280.gateWb?.titleW >= 380 && v1280.gateWb?.topbarSw <= v1280.gateWb?.topbarCw + 1 && v1280.gateWb?.sumSH <= v1280.gateWb?.sumCH + 1 && v1280.gateWb?.overflowDoc <= 0), v1280.gateWb);
     check('1366-gate-rail-names', Boolean(v1366.gateWb?.namesVisible === 7 && v1366.gateWb?.envVisible === true && v1366.gateWb?.titleW >= 300 && v1366.gateWb?.snTextClip === false), { namesVisible: v1366.gateWb?.namesVisible, snTextClip: v1366.gateWb?.snTextClip, envVisible: v1366.gateWb?.envVisible, titleW: v1366.gateWb?.titleW });
     check('gate-finding-severity-dedup', Boolean(v1440.gate?.dupOpen?.count >= 3 && v1440.gate?.dupOpen?.visible === 0 && v1440.gate?.dupOpen?.textKept === true && v1024.gateWbFc?.count >= 3 && v1024.gateWbFc?.visible === 0 && v1024.gateWbFc?.textKept === true), { gate: v1440.gate?.dupOpen, wb: v1024.gateWbFc });
-    check('1024-gate-workbench-single-col', Boolean(v1024.gateWb?.boardCols === 1 && v1024.gateWb?.boardW >= 300 && v1024.gateWb?.colW?.length === 3 && Math.min(...v1024.gateWb.colW) >= 280 && v1024.gateWbMax?.boardCols === 1 && Math.min(...(v1024.gateWbMax?.colW || [0])) >= 270 && v1366.gateWbMax?.boardCols === 1), { wb: v1024.gateWb && { boardW: v1024.gateWb.boardW, boardCols: v1024.gateWb.boardCols, colW: v1024.gateWb.colW }, wbMax: v1024.gateWbMax && { boardW: v1024.gateWbMax.boardW, boardCols: v1024.gateWbMax.boardCols, colW: v1024.gateWbMax.colW }, v1366MaxCols: v1366.gateWbMax?.boardCols });
+    check('1024-gate-workbench-single-col', Boolean(v1024.gateWb?.boardCols === 2 && v1024.gateWb?.boardW >= 600 && v1024.gateWb?.colW?.length === 3 && v1024.gateWb.colW[0] >= 300 && v1024.gateWb.colW[1] >= 300 && v1024.gateWb.colW[2] >= v1024.gateWb.colW[0] * 2 && v1024.gateWbMax?.boardCols === 2 && Math.min(...(v1024.gateWbMax?.colW || [0])) >= 300 && v1366.gateWbMax?.boardCols === 1), { wb: v1024.gateWb && { boardW: v1024.gateWb.boardW, boardCols: v1024.gateWb.boardCols, colW: v1024.gateWb.colW }, wbMax: v1024.gateWbMax && { boardW: v1024.gateWbMax.boardW, boardCols: v1024.gateWbMax.boardCols, colW: v1024.gateWbMax.colW }, v1366MaxCols: v1366.gateWbMax?.boardCols });
     check('gate-summary-not-clipped', Boolean([v1440, v1280, v1366, v1024].every((m) => m.gate?.sumSH > 0 && m.gate.sumSH <= m.gate.sumCH + 1) && v1024.gateWb?.sumSH <= v1024.gateWb?.sumCH + 1 && v1366.gateWbMax?.sumSH <= v1366.gateWbMax?.sumCH + 1), { v1440: v1440.gate && { sh: v1440.gate.sumSH, ch: v1440.gate.sumCH }, v1280: v1280.gate && { sh: v1280.gate.sumSH, ch: v1280.gate.sumCH }, v1366: v1366.gate && { sh: v1366.gate.sumSH, ch: v1366.gate.sumCH }, v1024: v1024.gate && { sh: v1024.gate.sumSH, ch: v1024.gate.sumCH } });
     check('768-quick-charts-fit', Boolean(v768.quick?.hasResult && v768.quick?.charts >= 2 && v768.quick?.chartScrollers >= 2 && v768.quick?.chartOverflow === 0 && v768.quick?.modalWidth >= 700 && v768.quick?.svgTextCount > 0 && v768.quick?.darkText === v768.quick?.svgTextCount && v768.quick?.closeVisible === true), v768.quick && { hasResult: v768.quick.hasResult, charts: v768.quick.charts, scrollers: v768.quick.chartScrollers, overflow: v768.quick.chartOverflow, modalWidth: v768.quick.modalWidth, darkText: v768.quick.darkText, svgTextCount: v768.quick.svgTextCount, closeVisible: v768.quick.closeVisible, headSticky: v768.quick.headSticky });
     check('768-export-charts-fit', Boolean(v768.export?.modalOpen && v768.export?.chartScrollers >= 2 && v768.export?.chartOverflow === 0 && v768.export?.modalWidth >= 700 && v768.export?.manifestCols === 3), v768.export && { modalOpen: v768.export.modalOpen, scrollers: v768.export.chartScrollers, overflow: v768.export.chartOverflow, modalWidth: v768.export.modalWidth, manifestCols: v768.export.manifestCols });
@@ -415,10 +707,11 @@ async function main() {
     check('1440-copy-polish', Boolean(v1440.copyPolish && v1440.copyPolish.rawLeak === false && v1440.copyPolish.zhWeak && v1440.copyPolish.zhNeeds && v1440.copyPolish.zhNote && v1440.copyPolish.zhLimits && v1440.copyPolish.zhPairwise), v1440.copyPolish);
     check('1440-export-chart-copy', Boolean(v1440.exportCopy?.has && v1440.exportCopy?.rawLeak === false && v1440.exportCopy?.chartZh && v1440.exportCopy?.noPairwise), v1440.exportCopy);
     const c1024 = v1024.gate?.cols || [];
-    check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
+    check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('claim') && c1024[1].cls.includes('review') && c1024[2].cls.includes('decision') && c1024[2].w > c1024[0].w + 100 && c1024[0].top === c1024[1].top && c1024[2].top < c1024[0].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });
     check('320-first-action-1200', v320.gate?.firstActionDistance != null && v320.gate.firstActionDistance <= 1200, v320.gate && { firstActionDistance: v320.gate.firstActionDistance });
     check('320-first-screen-entries', v320.entries.every((e) => e.bottom <= 720), v320.entries);
+    await runT93Suite(cdp);
   } catch (err) {
     check('run', false, String(err?.stack || err));
   } finally {
