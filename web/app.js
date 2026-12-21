@@ -326,12 +326,16 @@
     var q = state.quota;
     var runsEl = byId('quotaRuns');
     var tokensEl = byId('quotaTokens');
+    var entryRunsEl = byId('entryQuotaRuns');
+    var entryTokensEl = byId('entryQuotaTokens');
     var compEl = byId('composerQuota');
     var prog = byId('tokenProgress');
     var fill = byId('tokenProgressFill');
     if (state.sessionLoading) {
       if (runsEl) runsEl.textContent = '额度读取中…';
       if (tokensEl) tokensEl.textContent = '预算读取中…';
+      if (entryRunsEl) { entryRunsEl.textContent = '额度读取中…'; entryRunsEl.className = 'quota-strong'; }
+      if (entryTokensEl) entryTokensEl.textContent = '预算读取中…';
       if (compEl) { compEl.textContent = '额度读取中…'; compEl.title = '正在读取服务端额度与模型预算'; }
       if (prog) prog.setAttribute('aria-valuetext', '模型预算加载中');
       return;
@@ -339,6 +343,8 @@
     if (!q || !q.runs) {
       setText('quotaRuns', '剩余 --/3 次');
       setText('quotaTokens', '模型预算 -- / 20k tokens');
+      if (entryRunsEl) { entryRunsEl.textContent = '剩余 --/3 次'; entryRunsEl.className = 'quota-strong'; }
+      if (entryTokensEl) entryTokensEl.textContent = '模型预算 -- / 20k tokens';
       if (compEl) compEl.textContent = '剩余 --/3 次 · 预算 -- / 20k tokens';
       return;
     }
@@ -353,6 +359,11 @@
       runsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
     }
     if (tokensEl) tokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+    if (entryRunsEl) {
+      entryRunsEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次';
+      entryRunsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
+    }
+    if (entryTokensEl) entryTokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
     if (compEl) {
       compEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
       compEl.title = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
@@ -396,10 +407,12 @@
   function updateEntryButtons() {
     var chip = byId('keyStatusChip');
     var primary = byId('btnPrimaryAction');
+    var keyBtn = byId('btnOpenKeyFromStatus');
     var q = state.quota;
     var exhausted = Boolean(q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0)));
     if (state.sessionLoading) {
       if (chip) { chip.textContent = '读取中…'; chip.className = 'chip'; }
+      if (keyBtn) keyBtn.className = 'link-btn';
       if (primary) { primary.textContent = '加载中…'; primary.disabled = true; primary.removeAttribute('aria-describedby'); }
       return;
     }
@@ -407,6 +420,7 @@
       chip.textContent = state.keyConfigured ? '已配置 · 服务端会话' : '未配置 Key';
       chip.className = 'chip ' + (state.keyConfigured ? 'ok' : 'warn');
     }
+    if (keyBtn) keyBtn.className = state.keyConfigured ? 'link-btn' : 'btn secondary';
     if (primary) {
       primary.textContent = state.keyConfigured ? '开始云端研究' : '配置模型 Key';
       primary.disabled = Boolean(state.keyConfigured && exhausted);

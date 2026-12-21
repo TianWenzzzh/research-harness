@@ -83,24 +83,24 @@
 <div class="stream-inner" id="streamInner">
 <section id="entryView" class="entry-view" aria-labelledby="entryTitle" aria-busy="true">
 <div class="entry-card welcome-card">
-<p class="entry-eyebrow"><i aria-hidden="true"></i>云端增强 <span>/</span> 科研协作 Harness</p>
+<p class="entry-eyebrow">云端增强 <span>/</span> 科研协作 Harness</p>
+<div class="entry-head">
 <h1 id="entryTitle">Study Agent · 云端增强</h1>
+<div class="entry-status-inline" aria-label="会话状态与配额">
+<span class="chip" id="keyStatusChip">读取中…</span>
+<span class="entry-quota"><span id="entryQuotaRuns" class="quota-strong">额度读取中…</span> · <span id="entryQuotaTokens">预算读取中…</span></span>
+</div>
+</div>
 <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
-<ul class="entry-caps" aria-label="云端能力">
-<li>真实检索</li>
-<li>模型建议（非证据）</li>
-<li>人工闸门</li>
-</ul>
 <div class="connect-notice" id="connectNotice" role="note">
 <strong>需要联网与模型 Key</strong>
 <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据，不进入证据链。</p>
 </div>
-<div class="key-row">
-<span class="chip" id="keyStatusChip">读取中…</span>
+<div class="entry-action-row">
 <button type="button" class="link-btn" id="btnOpenKeyFromStatus">配置模型 Key</button>
-</div>
 <div class="entry-actions" id="entryActions">
 <button type="button" class="btn primary" id="btnPrimaryAction" disabled>加载中…</button>
+</div>
 </div>
 <div id="entryDegrade" class="degrade-list" aria-live="off"></div>
 <p class="anon-note" id="anonNote">匿名会话：不登录；匿名令牌仅保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效。</p>
