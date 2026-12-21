@@ -859,6 +859,33 @@
   function isClaimOverlayInteractive() {
     return isWbOverlayViewport() && !isMobileViewport() && state.wbDrawerOpen && state.crosslink && state.crosslink.kind === 'claim';
   }
+  var savedWorkbenchTabIndex = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function setWorkbenchTabOrder(active) {
+    var wb = byId('workbench');
+    if (!wb) return;
+    var nodes = wb.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (!savedWorkbenchTabIndex) return;
+      if (active) {
+        if (savedWorkbenchTabIndex.has(el)) {
+          var orig = savedWorkbenchTabIndex.get(el);
+          savedWorkbenchTabIndex.delete(el);
+          if (orig === null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', orig);
+        }
+      } else if (!savedWorkbenchTabIndex.has(el)) {
+        savedWorkbenchTabIndex.set(el, el.getAttribute('tabindex'));
+        el.setAttribute('tabindex', '-1');
+      }
+    });
+    var tabs = wb.querySelectorAll('[data-wb-tab]');
+    Array.prototype.forEach.call(tabs, function (tab) {
+      var on = tab.getAttribute('data-wb-tab') === state.wbTab;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.setAttribute('tabindex', (active && on) ? '0' : '-1');
+    });
+    var resizer = byId('wbResizer');
+    if (resizer) resizer.setAttribute('tabindex', (active && isWbResizable()) ? '0' : '-1');
+  }
   function syncDrawerAccessibility() {
     var mobile = isMobileViewport();
     var wbOverlay = isWbOverlayViewport();
@@ -871,6 +898,7 @@
     setDrawerInert(sb, (mobile && !sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     setDrawerInert(wb, !wbOpen);
     setDrawerInert(center, (mobile && (state.sidebarOpen || state.wbDrawerOpen)) || (wbOverlay && state.wbDrawerOpen && !claimOverlay));
+    setWorkbenchTabOrder(wbOpen);
   }
   function syncOverlays() {
     var mobile = isMobileViewport();
@@ -941,8 +969,10 @@
       toggle.classList.toggle('active', active);
     }
     var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
-    var pending = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
     var runStatus = state.snapshot && state.snapshot.run ? state.snapshot.run.status : '';
+    var pending = runStatus === 'waiting_human'
+      ? findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length
+      : 0;
     var badge = byId('wbBadge');
     if (badge) {
       badge.hidden = pending <= 0;
@@ -950,15 +980,15 @@
     }
     if (toggle) {
       if (pending > 0) toggle.setAttribute('aria-label', '工作台，' + pending + ' 项待处理');
-      else toggle.setAttribute('aria-label', '工作台：证据 / 轨迹 / 产物');
+      else toggle.removeAttribute('aria-label');
     }
     var sub = byId('wbSub');
-    if (sub) sub.textContent = (runStatus === 'waiting_human' && pending > 0) ? '审稿阻断待处理' : (runStatus === 'done' ? '档案已生成' : '产物与依据');
+    if (sub) sub.textContent = runStatus === 'waiting_human' ? '审稿阻断待处理' : (runStatus === 'done' ? '档案已生成' : '产物与依据');
     var tabs = document.querySelectorAll('[data-wb-tab]');
     Array.prototype.forEach.call(tabs, function (tab) {
       var on = tab.getAttribute('data-wb-tab') === state.wbTab;
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      tab.setAttribute('tabindex', on ? '0' : '-1');
+      tab.setAttribute('tabindex', (active && on) ? '0' : '-1');
     });
     var panes = document.querySelectorAll('[data-wb-pane]');
     Array.prototype.forEach.call(panes, function (pane) {
@@ -974,7 +1004,15 @@
     if (tab) state.wbTab = tab;
     var wbOverlay = isWbOverlayViewport();
     var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
-    if (!opts.keepReturnFocus) state.wbReturnFocus = null;
+    if (!opts.keepReturnFocus) {
+      var opener = opts.opener || null;
+      if (!opener) {
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae !== document.documentElement && !(ae.closest && ae.closest('#workbench'))) opener = ae;
+      }
+      if (!opener) opener = byId('btnWbToggle');
+      state.wbReturnFocus = opener;
+    }
     if (wbOverlay) {
       state.wbDrawerOpen = true;
       state.sidebarOpen = false;
@@ -1003,7 +1041,11 @@
       var target = state.wbReturnFocus;
       var focused = false;
       if (target && document.contains(target) && !(target.closest && target.closest('[inert]'))) {
-        try { target.focus({ preventScroll: true }); focused = document.activeElement === target; } catch (e) { /* ignore */ }
+        var tst = window.getComputedStyle(target);
+        var tVisible = !target.hidden && tst.display !== 'none' && tst.visibility !== 'hidden' && target.getClientRects().length > 0;
+        if (tVisible) {
+          try { target.focus({ preventScroll: true }); focused = document.activeElement === target; } catch (e) { /* ignore */ }
+        }
       }
       if (!focused) {
         var toggle = byId('btnWbToggle');
@@ -1015,20 +1057,33 @@
 
   // ---------------- T-91 工作台宽度（桌面 ≥1200 可调；只内存，不写 storage） ----------------
   function isWbResizable() { return window.matchMedia && window.matchMedia('(min-width:1200px)').matches; }
+  function effectiveWbMax() {
+    if (!isWbResizable()) return WB_WIDTH_MAX;
+    return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, Math.floor(window.innerWidth - 244 - 420)));
+  }
   function clampWbWidth(w) {
     var n = Math.round(Number(w));
     if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
-    return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+    if (!isWbResizable()) {
+      // 覆盖式/抽屉态不修改内存宽度；正常输入仍按全局范围防御
+      return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+    }
+    return Math.max(WB_WIDTH_MIN, Math.min(effectiveWbMax(), n));
   }
   function applyWbWidth() {
+    var resizable = isWbResizable();
+    var maxW = resizable ? effectiveWbMax() : WB_WIDTH_MAX;
+    if (resizable && state.wbWidth > maxW) state.wbWidth = maxW;
     var app = byId('app');
     if (app) app.style.setProperty('--wb-width', state.wbWidth + 'px');
     var resizer = byId('wbResizer');
     if (resizer) {
       resizer.setAttribute('aria-valuemin', String(WB_WIDTH_MIN));
-      resizer.setAttribute('aria-valuemax', String(WB_WIDTH_MAX));
+      resizer.setAttribute('aria-valuemax', String(maxW));
       resizer.setAttribute('aria-valuenow', String(state.wbWidth));
       resizer.setAttribute('aria-valuetext', state.wbWidth + ' 像素');
+      var wbActive = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
+      resizer.setAttribute('tabindex', (resizable && wbActive) ? '0' : '-1');
     }
   }
   function setWbWidth(w) {
@@ -1082,7 +1137,7 @@
       if (e.key === 'ArrowLeft') next = state.wbWidth - step;
       else if (e.key === 'ArrowRight') next = state.wbWidth + step;
       else if (e.key === 'Home') next = WB_WIDTH_MIN;
-      else if (e.key === 'End') next = WB_WIDTH_MAX;
+      else if (e.key === 'End') next = effectiveWbMax();
       else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = WB_WIDTH_DEFAULT;
       else return;
       e.preventDefault();
@@ -1140,6 +1195,7 @@
     clear(byId('stepList'));
     clear(byId('streamLog'));
     clear(byId('sourcesList'));
+    renderEvidenceEmpty(null);
     clear(byId('claimsList'));
     clear(byId('reviewList'));
     clear(byId('decisionForm'));
@@ -1498,6 +1554,9 @@
   function resetCrosslinkAndEvidenceState() {
     clearCopyTimers();
     state.wbWidth = WB_WIDTH_DEFAULT;
+    state.wbTab = 'evidence';
+    state.wbOpen = false;
+    state.wbDrawerOpen = false;
     applyWbWidth();
     state.evidenceQuery = '';
     state.evidenceCategory = 'all';
@@ -1620,7 +1679,7 @@
     openWorkbench('evidence');
     applyEvidenceFilter();
     state.crosslink = { kind: 'evidence', ids: existing, primaryId: existing[0], origin: origin || null };
-    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : null;
+    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : state.wbReturnFocus;
     clearCrosslinkHighlight();
     applyCrosslinkHighlight();
     setBackBar(origin);
@@ -1658,7 +1717,7 @@
     }
     openAncestorFold(el);
     state.crosslink = { kind: 'claim', ids: [claimId], primaryId: claimId, origin: origin || null };
-    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : null;
+    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : state.wbReturnFocus;
     clearCrosslinkHighlight();
     applyCrosslinkHighlight();
     setBackBar(null);
@@ -1732,6 +1791,22 @@
   }
 
   // ---------------- 来源 / 缺口 / 模型建议 ----------------
+  function evidenceEmptyBlock(snapshot) {
+    var box = mk('div', 'empty-hint wb-empty');
+    box.id = 'sourcesEmptyHint';
+    var insuff = Boolean(snapshot && snapshot.run && snapshot.run.status === 'failed' && snapshot.run.error && snapshot.run.error.code === 'INSUFFICIENT_EVIDENCE');
+    append(box, mk('p', 'wb-empty-title', '尚无证据卡'));
+    append(box, mk('p', 'meta', insuff
+      ? '未检索到可核验来源：本次没有生成证据卡，也未生成伪造来源或档案。'
+      : '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。'));
+    return box;
+  }
+  function renderEvidenceEmpty(snapshot) {
+    var list = byId('sourcesList');
+    if (!list) return;
+    clear(list);
+    append(list, evidenceEmptyBlock(snapshot));
+  }
   function renderSources(snapshot) {
     var list = byId('sourcesList');
     if (!list) return;
@@ -1745,10 +1820,7 @@
       setText('evFilterCount', '显示 0 / 0 张');
       setBackBar(null);
       clearCrosslinkHighlight();
-      var msg = snapshot.run.status === 'failed' && snapshot.run.error && snapshot.run.error.code === 'INSUFFICIENT_EVIDENCE'
-        ? '未检索到可核验来源：本次没有生成证据卡，也未生成伪造来源或档案。'
-        : '尚无证据卡（检索或运行尚未完成）。';
-      append(list, mk('p', 'meta', msg));
+      append(list, evidenceEmptyBlock(snapshot));
       updateWbCounts();
       return;
     }
@@ -2751,6 +2823,7 @@
     renderConnectionBanner();
     syncGateFolds();
     reapplyCrosslink();
+    syncDrawerAccessibility();
   }
 
   function updateKeyUiForRun() {
@@ -3180,6 +3253,7 @@
     resetCrosslinkAndEvidenceState();
     clear(byId('streamLog'));
     clear(byId('sourcesList'));
+    renderEvidenceEmpty(null);
     clear(byId('claimsList'));
     clear(byId('reviewList'));
     clear(byId('decisionForm'));
@@ -3377,7 +3451,9 @@
       }
     }
     function openWbTab(tabName) {
-      openWorkbench(tabName);
+      openWorkbench(tabName, { opener: byId('btnCloudCmd') || byId('btnWbToggle') });
+      var panel = byId('wbPanel');
+      if (panel) panel.scrollTop = 0;
       var tabBtn = document.querySelector('[data-wb-tab="' + tabName + '"]');
       if (tabBtn) { try { tabBtn.focus({ preventScroll: true }); } catch (e) { try { tabBtn.focus(); } catch (e2) { /* ignore */ } } }
     }
@@ -3632,7 +3708,7 @@
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
       var open = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
-      if (open) closeWorkbench(); else openWorkbench();
+      if (open) closeWorkbench(); else openWorkbench(null, { opener: wbToggle });
     });
     var wbClose = byId('btnWbClose');
     if (wbClose) wbClose.addEventListener('click', function () { closeWorkbench(); });
@@ -3641,6 +3717,9 @@
       tab.addEventListener('click', function () {
         state.wbTab = tab.getAttribute('data-wb-tab') || 'evidence';
         renderWorkbench();
+        var panel = byId('wbPanel');
+        if (panel) panel.scrollTop = 0;
+        try { tab.focus({ preventScroll: true }); } catch (e) { try { tab.focus(); } catch (e2) { /* ignore */ } }
       });
       tab.addEventListener('keydown', function (ev) {
         if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
@@ -3654,6 +3733,8 @@
         else next = order[(idx - 1 + order.length) % order.length];
         state.wbTab = next;
         renderWorkbench();
+        var panel = byId('wbPanel');
+        if (panel) panel.scrollTop = 0;
         var focusTab = document.querySelector('[data-wb-tab="' + next + '"]');
         if (focusTab) focusTab.focus();
       });
@@ -3720,7 +3801,7 @@
     document.addEventListener('click', function (ev) {
       var opener = ev.target && ev.target.closest ? ev.target.closest('[data-open-wb]') : null;
       if (!opener) return;
-      openWorkbench(opener.getAttribute('data-open-wb'));
+      openWorkbench(opener.getAttribute('data-open-wb'), { opener: opener });
     });
     document.addEventListener('keydown', function (ev) {
       var palette = byId('cloudPalette');
@@ -3809,6 +3890,7 @@
     if (exportBtn) exportBtn.addEventListener('click', onExport);
 
     window.addEventListener('resize', function () {
+      applyWbWidth();
       syncGateFolds();
       renderQuota();
       renderWorkbench();

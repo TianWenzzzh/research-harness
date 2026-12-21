@@ -1215,12 +1215,12 @@ body { overflow: hidden; }
 .app.wb-open .workbench { display: flex; }
 /* T-91 桌面工作台调宽手柄（仅 ≥1200 可见；8px 命中区 + 2px 视觉线 + 三点握把） */
 .wb-resizer {
-  display: none; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; z-index: 5;
+  display: none; position: absolute; left: -4px; top: 0; bottom: 0; width: 8px; z-index: 12;
   cursor: col-resize; touch-action: none;
 }
 .wb-resizer .wb-resizer-line {
   position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; transform: translateX(-50%);
-  background: #E4E4E7; transition: width 0.12s ease, background 0.12s ease;
+  background: #D4D4D8; transition: width 0.12s ease, background 0.12s ease;
 }
 .wb-resizer .wb-resizer-grip {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
@@ -1230,8 +1230,8 @@ body { overflow: hidden; }
   display: block; width: 2px; height: 10px; border-radius: 1px; background: #5F5F6A;
   transition: background 0.12s ease;
 }
-.wb-resizer:hover .wb-resizer-line, .wb-resizer.dragging .wb-resizer-line { width: 2px; background: #18181B; }
-.wb-resizer:hover .wb-resizer-grip i, .wb-resizer.dragging .wb-resizer-grip i { background: #18181B; }
+.wb-resizer:hover .wb-resizer-line, .wb-resizer.dragging .wb-resizer-line, .wb-resizer:focus-visible .wb-resizer-line { width: 2px; background: #18181B; }
+.wb-resizer:hover .wb-resizer-grip i, .wb-resizer.dragging .wb-resizer-grip i, .wb-resizer:focus-visible .wb-resizer-grip i { background: #18181B; }
 .wb-resizer:focus-visible { outline: 2px solid #18181B; outline-offset: 2px; border-radius: 4px; }
 body.wb-resizing { cursor: col-resize; user-select: none; }
 body.wb-resizing * { user-select: none !important; }
@@ -1239,6 +1239,10 @@ body.wb-resizing * { user-select: none !important; }
 @media (min-width: 1200px) {
   .wb-resizer { display: block; }
   .app:not(.wb-open) .wb-resizer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app, .app.wb-open, .app.resizing { transition: none !important; }
+  .wb-resizer .wb-resizer-line, .wb-resizer .wb-resizer-grip i { transition: none !important; animation: none !important; }
 }
 .wb-head { flex: none; padding: 12px 12px 0; border-bottom: 1px solid var(--border); background: #FFFFFF; }
 .wb-title-row { display: flex; align-items: center; gap: 8px; padding: 2px 2px 10px; min-width: 0; }
@@ -1282,6 +1286,8 @@ body.wb-resizing * { user-select: none !important; }
 .wb-pane .export-file { padding: 10px; }
 .wb-pane .export-file .btn { min-height: 32px; font-size: 12px; }
 .wb-pane .empty-hint { margin: 0; padding: 12px; border: 1px dashed #D4D4D8; border-radius: 10px; color: #5F5F6A; font-size: 12px; line-height: 1.6; }
+.wb-pane .wb-empty-title { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: #18181B; line-height: 1.4; }
+.wb-pane .wb-empty .meta { margin: 0; }
 
 @media (min-width: 1024px) {
   @container (max-width: 940px) {
@@ -1567,7 +1573,7 @@ body.wb-resizing * { user-select: none !important; }
         <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
         <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
         <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
-        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench" title="工作台：证据 / 轨迹 / 产物"><span class="wt-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM10 3.5v9"/></svg></span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
+        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench"><span class="wt-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM10 3.5v9"/></svg></span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
       </div>
     </header>
 
@@ -1674,10 +1680,6 @@ body.wb-resizing * { user-select: none !important; }
             <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
             <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
             <div class="gate-grid" id="gateGrid">
-              <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
-                <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
-                <div class="gate-col-body" id="decisionForm"></div>
-              </section>
               <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
                 <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
                 <div class="gate-col-body" id="claimsList"></div>
@@ -1685,6 +1687,10 @@ body.wb-resizing * { user-select: none !important; }
               <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
                 <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
                 <div class="gate-col-body" id="reviewList"></div>
+              </section>
+              <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
+                <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
+                <div class="gate-col-body" id="decisionForm"></div>
               </section>
             </div>
             <div class="gate-feedback"><span id="decisionMessage" class="meta" role="status" aria-live="polite"></span></div>
@@ -1784,17 +1790,28 @@ body.wb-resizing * { user-select: none !important; }
           </div>
         </div>
         <p id="sourcesNote" class="meta wb-note">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
-        <div id="sourcesList" class="sources"></div>
+        <div id="sourcesList" class="sources">
+          <div class="empty-hint wb-empty" id="sourcesEmptyHint">
+            <p class="wb-empty-title">尚无证据卡</p>
+            <p class="meta">运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。</p>
+          </div>
+        </div>
       </section>
       <section class="wb-pane" id="wbPaneTrace" data-wb-pane="trace" aria-labelledby="wbTabTrace" hidden>
         <div class="wb-pane-head"><h3>运行轨迹（按 seq）</h3><span class="meta">事件按服务端 seq 追加</span></div>
-        <p class="empty-hint" id="traceEmptyHint">运行开始后，服务端事件会按 seq 追加显示在这里。</p>
+        <div class="empty-hint wb-empty" id="traceEmptyHint">
+          <p class="wb-empty-title">尚无运行事件</p>
+          <p class="meta">运行开始后，事件会按 seq 追加显示在这里。</p>
+        </div>
         <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
         <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
       </section>
       <section class="wb-pane" id="wbPaneArtifacts" data-wb-pane="artifacts" aria-labelledby="wbTabArtifacts" hidden>
         <div class="wb-pane-head"><h3>导出文件</h3><span class="meta">导出前复核 · 哈希登记</span></div>
-        <p class="empty-hint" id="artifactsEmptyHint">尚未导出。完成人工闸门后，在「导出与回放」中导出 research-dossier.md / run-bundle.json / cloud-supplement.json。</p>
+        <div class="empty-hint wb-empty" id="artifactsEmptyHint">
+          <p class="wb-empty-title">尚未导出文件</p>
+          <p class="meta">完成人工闸门并导出后，research-dossier.md / run-bundle.json / cloud-supplement.json 会显示在这里。</p>
+        </div>
         <div id="exportFiles" class="export-files"></div>
       </section>
     </div>
@@ -2687,6 +2704,33 @@ body.wb-resizing * { user-select: none !important; }
   function isClaimOverlayInteractive() {
     return isWbOverlayViewport() && !isMobileViewport() && state.wbDrawerOpen && state.crosslink && state.crosslink.kind === 'claim';
   }
+  var savedWorkbenchTabIndex = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function setWorkbenchTabOrder(active) {
+    var wb = byId('workbench');
+    if (!wb) return;
+    var nodes = wb.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]');
+    Array.prototype.forEach.call(nodes, function (el) {
+      if (!savedWorkbenchTabIndex) return;
+      if (active) {
+        if (savedWorkbenchTabIndex.has(el)) {
+          var orig = savedWorkbenchTabIndex.get(el);
+          savedWorkbenchTabIndex.delete(el);
+          if (orig === null) el.removeAttribute('tabindex'); else el.setAttribute('tabindex', orig);
+        }
+      } else if (!savedWorkbenchTabIndex.has(el)) {
+        savedWorkbenchTabIndex.set(el, el.getAttribute('tabindex'));
+        el.setAttribute('tabindex', '-1');
+      }
+    });
+    var tabs = wb.querySelectorAll('[data-wb-tab]');
+    Array.prototype.forEach.call(tabs, function (tab) {
+      var on = tab.getAttribute('data-wb-tab') === state.wbTab;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.setAttribute('tabindex', (active && on) ? '0' : '-1');
+    });
+    var resizer = byId('wbResizer');
+    if (resizer) resizer.setAttribute('tabindex', (active && isWbResizable()) ? '0' : '-1');
+  }
   function syncDrawerAccessibility() {
     var mobile = isMobileViewport();
     var wbOverlay = isWbOverlayViewport();
@@ -2699,6 +2743,7 @@ body.wb-resizing * { user-select: none !important; }
     setDrawerInert(sb, (mobile && !sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     setDrawerInert(wb, !wbOpen);
     setDrawerInert(center, (mobile && (state.sidebarOpen || state.wbDrawerOpen)) || (wbOverlay && state.wbDrawerOpen && !claimOverlay));
+    setWorkbenchTabOrder(wbOpen);
   }
   function syncOverlays() {
     var mobile = isMobileViewport();
@@ -2769,8 +2814,10 @@ body.wb-resizing * { user-select: none !important; }
       toggle.classList.toggle('active', active);
     }
     var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
-    var pending = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
     var runStatus = state.snapshot && state.snapshot.run ? state.snapshot.run.status : '';
+    var pending = runStatus === 'waiting_human'
+      ? findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length
+      : 0;
     var badge = byId('wbBadge');
     if (badge) {
       badge.hidden = pending <= 0;
@@ -2778,15 +2825,15 @@ body.wb-resizing * { user-select: none !important; }
     }
     if (toggle) {
       if (pending > 0) toggle.setAttribute('aria-label', '工作台，' + pending + ' 项待处理');
-      else toggle.setAttribute('aria-label', '工作台：证据 / 轨迹 / 产物');
+      else toggle.removeAttribute('aria-label');
     }
     var sub = byId('wbSub');
-    if (sub) sub.textContent = (runStatus === 'waiting_human' && pending > 0) ? '审稿阻断待处理' : (runStatus === 'done' ? '档案已生成' : '产物与依据');
+    if (sub) sub.textContent = runStatus === 'waiting_human' ? '审稿阻断待处理' : (runStatus === 'done' ? '档案已生成' : '产物与依据');
     var tabs = document.querySelectorAll('[data-wb-tab]');
     Array.prototype.forEach.call(tabs, function (tab) {
       var on = tab.getAttribute('data-wb-tab') === state.wbTab;
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      tab.setAttribute('tabindex', on ? '0' : '-1');
+      tab.setAttribute('tabindex', (active && on) ? '0' : '-1');
     });
     var panes = document.querySelectorAll('[data-wb-pane]');
     Array.prototype.forEach.call(panes, function (pane) {
@@ -2802,7 +2849,15 @@ body.wb-resizing * { user-select: none !important; }
     if (tab) state.wbTab = tab;
     var wbOverlay = isWbOverlayViewport();
     var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
-    if (!opts.keepReturnFocus) state.wbReturnFocus = null;
+    if (!opts.keepReturnFocus) {
+      var opener = opts.opener || null;
+      if (!opener) {
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ae !== document.documentElement && !(ae.closest && ae.closest('#workbench'))) opener = ae;
+      }
+      if (!opener) opener = byId('btnWbToggle');
+      state.wbReturnFocus = opener;
+    }
     if (wbOverlay) {
       state.wbDrawerOpen = true;
       state.sidebarOpen = false;
@@ -2831,7 +2886,11 @@ body.wb-resizing * { user-select: none !important; }
       var target = state.wbReturnFocus;
       var focused = false;
       if (target && document.contains(target) && !(target.closest && target.closest('[inert]'))) {
-        try { target.focus({ preventScroll: true }); focused = document.activeElement === target; } catch (e) { /* ignore */ }
+        var tst = window.getComputedStyle(target);
+        var tVisible = !target.hidden && tst.display !== 'none' && tst.visibility !== 'hidden' && target.getClientRects().length > 0;
+        if (tVisible) {
+          try { target.focus({ preventScroll: true }); focused = document.activeElement === target; } catch (e) { /* ignore */ }
+        }
       }
       if (!focused) {
         var toggle = byId('btnWbToggle');
@@ -2843,20 +2902,33 @@ body.wb-resizing * { user-select: none !important; }
 
   // ---------------- T-91 工作台宽度（桌面 ≥1200 可调；只内存，不写 storage） ----------------
   function isWbResizable() { return window.matchMedia && window.matchMedia('(min-width:1200px)').matches; }
+  function effectiveWbMax() {
+    if (!isWbResizable()) return WB_WIDTH_MAX;
+    return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, Math.floor(window.innerWidth - 244 - 420)));
+  }
   function clampWbWidth(w) {
     var n = Math.round(Number(w));
     if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
-    return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+    if (!isWbResizable()) {
+      // 覆盖式/抽屉态不修改内存宽度；正常输入仍按全局范围防御
+      return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+    }
+    return Math.max(WB_WIDTH_MIN, Math.min(effectiveWbMax(), n));
   }
   function applyWbWidth() {
+    var resizable = isWbResizable();
+    var maxW = resizable ? effectiveWbMax() : WB_WIDTH_MAX;
+    if (resizable && state.wbWidth > maxW) state.wbWidth = maxW;
     var app = byId('app');
     if (app) app.style.setProperty('--wb-width', state.wbWidth + 'px');
     var resizer = byId('wbResizer');
     if (resizer) {
       resizer.setAttribute('aria-valuemin', String(WB_WIDTH_MIN));
-      resizer.setAttribute('aria-valuemax', String(WB_WIDTH_MAX));
+      resizer.setAttribute('aria-valuemax', String(maxW));
       resizer.setAttribute('aria-valuenow', String(state.wbWidth));
       resizer.setAttribute('aria-valuetext', state.wbWidth + ' 像素');
+      var wbActive = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
+      resizer.setAttribute('tabindex', (resizable && wbActive) ? '0' : '-1');
     }
   }
   function setWbWidth(w) {
@@ -2910,7 +2982,7 @@ body.wb-resizing * { user-select: none !important; }
       if (e.key === 'ArrowLeft') next = state.wbWidth - step;
       else if (e.key === 'ArrowRight') next = state.wbWidth + step;
       else if (e.key === 'Home') next = WB_WIDTH_MIN;
-      else if (e.key === 'End') next = WB_WIDTH_MAX;
+      else if (e.key === 'End') next = effectiveWbMax();
       else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = WB_WIDTH_DEFAULT;
       else return;
       e.preventDefault();
@@ -2968,6 +3040,7 @@ body.wb-resizing * { user-select: none !important; }
     clear(byId('stepList'));
     clear(byId('streamLog'));
     clear(byId('sourcesList'));
+    renderEvidenceEmpty(null);
     clear(byId('claimsList'));
     clear(byId('reviewList'));
     clear(byId('decisionForm'));
@@ -3326,6 +3399,9 @@ body.wb-resizing * { user-select: none !important; }
   function resetCrosslinkAndEvidenceState() {
     clearCopyTimers();
     state.wbWidth = WB_WIDTH_DEFAULT;
+    state.wbTab = 'evidence';
+    state.wbOpen = false;
+    state.wbDrawerOpen = false;
     applyWbWidth();
     state.evidenceQuery = '';
     state.evidenceCategory = 'all';
@@ -3448,7 +3524,7 @@ body.wb-resizing * { user-select: none !important; }
     openWorkbench('evidence');
     applyEvidenceFilter();
     state.crosslink = { kind: 'evidence', ids: existing, primaryId: existing[0], origin: origin || null };
-    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : null;
+    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : state.wbReturnFocus;
     clearCrosslinkHighlight();
     applyCrosslinkHighlight();
     setBackBar(origin);
@@ -3486,7 +3562,7 @@ body.wb-resizing * { user-select: none !important; }
     }
     openAncestorFold(el);
     state.crosslink = { kind: 'claim', ids: [claimId], primaryId: claimId, origin: origin || null };
-    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : null;
+    state.wbReturnFocus = origin && origin.trigger ? origin.trigger : state.wbReturnFocus;
     clearCrosslinkHighlight();
     applyCrosslinkHighlight();
     setBackBar(null);
@@ -3560,6 +3636,22 @@ body.wb-resizing * { user-select: none !important; }
   }
 
   // ---------------- 来源 / 缺口 / 模型建议 ----------------
+  function evidenceEmptyBlock(snapshot) {
+    var box = mk('div', 'empty-hint wb-empty');
+    box.id = 'sourcesEmptyHint';
+    var insuff = Boolean(snapshot && snapshot.run && snapshot.run.status === 'failed' && snapshot.run.error && snapshot.run.error.code === 'INSUFFICIENT_EVIDENCE');
+    append(box, mk('p', 'wb-empty-title', '尚无证据卡'));
+    append(box, mk('p', 'meta', insuff
+      ? '未检索到可核验来源：本次没有生成证据卡，也未生成伪造来源或档案。'
+      : '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。'));
+    return box;
+  }
+  function renderEvidenceEmpty(snapshot) {
+    var list = byId('sourcesList');
+    if (!list) return;
+    clear(list);
+    append(list, evidenceEmptyBlock(snapshot));
+  }
   function renderSources(snapshot) {
     var list = byId('sourcesList');
     if (!list) return;
@@ -3573,10 +3665,7 @@ body.wb-resizing * { user-select: none !important; }
       setText('evFilterCount', '显示 0 / 0 张');
       setBackBar(null);
       clearCrosslinkHighlight();
-      var msg = snapshot.run.status === 'failed' && snapshot.run.error && snapshot.run.error.code === 'INSUFFICIENT_EVIDENCE'
-        ? '未检索到可核验来源：本次没有生成证据卡，也未生成伪造来源或档案。'
-        : '尚无证据卡（检索或运行尚未完成）。';
-      append(list, mk('p', 'meta', msg));
+      append(list, evidenceEmptyBlock(snapshot));
       updateWbCounts();
       return;
     }
@@ -4579,6 +4668,7 @@ body.wb-resizing * { user-select: none !important; }
     renderConnectionBanner();
     syncGateFolds();
     reapplyCrosslink();
+    syncDrawerAccessibility();
   }
 
   function updateKeyUiForRun() {
@@ -5008,6 +5098,7 @@ body.wb-resizing * { user-select: none !important; }
     resetCrosslinkAndEvidenceState();
     clear(byId('streamLog'));
     clear(byId('sourcesList'));
+    renderEvidenceEmpty(null);
     clear(byId('claimsList'));
     clear(byId('reviewList'));
     clear(byId('decisionForm'));
@@ -5205,7 +5296,9 @@ body.wb-resizing * { user-select: none !important; }
       }
     }
     function openWbTab(tabName) {
-      openWorkbench(tabName);
+      openWorkbench(tabName, { opener: byId('btnCloudCmd') || byId('btnWbToggle') });
+      var panel = byId('wbPanel');
+      if (panel) panel.scrollTop = 0;
       var tabBtn = document.querySelector('[data-wb-tab="' + tabName + '"]');
       if (tabBtn) { try { tabBtn.focus({ preventScroll: true }); } catch (e) { try { tabBtn.focus(); } catch (e2) { /* ignore */ } } }
     }
@@ -5460,7 +5553,7 @@ body.wb-resizing * { user-select: none !important; }
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
       var open = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
-      if (open) closeWorkbench(); else openWorkbench();
+      if (open) closeWorkbench(); else openWorkbench(null, { opener: wbToggle });
     });
     var wbClose = byId('btnWbClose');
     if (wbClose) wbClose.addEventListener('click', function () { closeWorkbench(); });
@@ -5469,6 +5562,9 @@ body.wb-resizing * { user-select: none !important; }
       tab.addEventListener('click', function () {
         state.wbTab = tab.getAttribute('data-wb-tab') || 'evidence';
         renderWorkbench();
+        var panel = byId('wbPanel');
+        if (panel) panel.scrollTop = 0;
+        try { tab.focus({ preventScroll: true }); } catch (e) { try { tab.focus(); } catch (e2) { /* ignore */ } }
       });
       tab.addEventListener('keydown', function (ev) {
         if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
@@ -5482,6 +5578,8 @@ body.wb-resizing * { user-select: none !important; }
         else next = order[(idx - 1 + order.length) % order.length];
         state.wbTab = next;
         renderWorkbench();
+        var panel = byId('wbPanel');
+        if (panel) panel.scrollTop = 0;
         var focusTab = document.querySelector('[data-wb-tab="' + next + '"]');
         if (focusTab) focusTab.focus();
       });
@@ -5548,7 +5646,7 @@ body.wb-resizing * { user-select: none !important; }
     document.addEventListener('click', function (ev) {
       var opener = ev.target && ev.target.closest ? ev.target.closest('[data-open-wb]') : null;
       if (!opener) return;
-      openWorkbench(opener.getAttribute('data-open-wb'));
+      openWorkbench(opener.getAttribute('data-open-wb'), { opener: opener });
     });
     document.addEventListener('keydown', function (ev) {
       var palette = byId('cloudPalette');
@@ -5637,6 +5735,7 @@ body.wb-resizing * { user-select: none !important; }
     if (exportBtn) exportBtn.addEventListener('click', onExport);
 
     window.addEventListener('resize', function () {
+      applyWbWidth();
       syncGateFolds();
       renderQuota();
       renderWorkbench();

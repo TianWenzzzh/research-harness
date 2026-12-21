@@ -560,6 +560,37 @@ async function main() {
     const wbScrim = await evaluate(`(() => ({ focus: document.activeElement && document.activeElement.id, open: document.getElementById('workbench').classList.contains('open'), inert: document.getElementById('workbench').hasAttribute('inert'), centerInert: document.getElementById('center').hasAttribute('inert') }))()`);
     check('cloud-workbench-drawer-esc-close-scrim-return', wbEsc.open === false && wbEsc.appOpen === false && wbEsc.inert === true && wbEsc.hidden === 'true' && wbEsc.centerInert === false && wbEsc.centerHidden === null && wbEsc.focus === 'btnWbToggle' && wbEsc.expanded === 'false' && wbReopenFocus === 'btnWbClose' && wbClose.focus === 'btnWbToggle' && wbClose.open === false && wbClose.inert === true && wbClose.centerInert === false && wbScrim.focus === 'btnWbToggle' && wbScrim.open === false && wbScrim.inert === true && wbScrim.centerInert === false, { wbEsc, wbReopenFocus, wbClose, wbScrim });
     await setViewport(1440, 900);
+    await sleep(120);
+
+    // T-91 规格对齐：入口空态/计数/徽标/关闭页签 tabindex=-1/回焦
+    const emptyClosed = await evaluate(`(() => {
+      const wb = document.getElementById('workbench'); const toggle = document.getElementById('btnWbToggle'); const badge = document.getElementById('wbBadge'); const sub = document.getElementById('wbSub');
+      const tabs = Array.from(document.querySelectorAll('[data-wb-tab]'));
+      const nonMinus = Array.from(wb.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]')).filter((el) => el.getAttribute('tabindex') !== '-1').length;
+      return {
+        aria: toggle.getAttribute('aria-label'), title: toggle.getAttribute('title'), badgeHidden: badge.hidden, badgeText: badge.textContent, sub: sub.textContent,
+        tabsTi: tabs.map((t) => t.getAttribute('tabindex')).join(','), nonMinus,
+        evCount: document.getElementById('wbEvidenceCount').textContent, trCount: document.getElementById('wbTraceCount').textContent, arCount: document.getElementById('wbArtifactsCount').textContent,
+        evToolsHidden: document.getElementById('evTools').hidden,
+        evText: document.getElementById('sourcesEmptyHint') ? document.getElementById('sourcesEmptyHint').textContent : '',
+        trText: document.getElementById('traceEmptyHint').textContent, arText: document.getElementById('artifactsEmptyHint').textContent
+      };
+    })()`);
+    await evaluate("(() => { const b = document.getElementById('btnWbToggle'); b.focus(); b.click(); return true; })()");
+    await sleep(160);
+    const emptyOpen = await evaluate(`(() => { const wb = document.getElementById('workbench'); const tabs = Array.from(document.querySelectorAll('[data-wb-tab]')); return { open: document.getElementById('app').classList.contains('wb-open'), evText: document.getElementById('wbPaneEvidence').textContent, toolsHidden: document.getElementById('evTools').hidden, tabsTi: tabs.map((t) => t.getAttribute('tabindex')).join(','), sel: tabs.map((t) => t.getAttribute('aria-selected')).join(',') }; })()`);
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(140);
+    const emptyCloseFocus = await evaluate("document.activeElement && document.activeElement.id");
+    check('cloud-t91-empty-state-counts-badge',
+      emptyClosed.aria === null && emptyClosed.title === null && emptyClosed.badgeHidden && emptyClosed.badgeText === '' && emptyClosed.sub === '产物与依据' &&
+      emptyClosed.tabsTi === '-1,-1,-1' && emptyClosed.nonMinus === 0 &&
+      emptyClosed.evCount === '0' && emptyClosed.trCount === '0' && emptyClosed.arCount === '0' && emptyClosed.evToolsHidden &&
+      /尚无证据卡/.test(emptyClosed.evText) && /运行并完成检索后/.test(emptyClosed.evText) &&
+      /尚无运行事件/.test(emptyClosed.trText) && /运行开始后，事件会按 seq 追加显示在这里。/.test(emptyClosed.trText) &&
+      /尚未导出文件/.test(emptyClosed.arText) && /完成人工闸门并导出后/.test(emptyClosed.arText) &&
+      emptyOpen.open && emptyOpen.toolsHidden && /尚无证据卡/.test(emptyOpen.evText) && emptyOpen.tabsTi === '0,-1,-1' && emptyOpen.sel === 'true,false,false' &&
+      emptyCloseFocus === 'btnWbToggle', { emptyClosed, emptyOpen, emptyCloseFocus });
 
     // 隐私三处（入口 / 详情 / 后续 Composer）
     await click('#btnPrivacyEntry');
@@ -811,7 +842,7 @@ async function main() {
       const dec = m.cols.find((c) => c.id === 'gateDecision');
       const claim = m.cols.find((c) => c.id === 'gateClaims');
       const review = m.cols.find((c) => c.id === 'gateReview');
-      check(`gate-${w}-two-cols-decision-full-row`, m.gridCols.split(' ').length === 2 && dec.top < claim.top && dec.top < review.top && dec.width > claim.width + 100 && claim.width >= 260 && review.width >= 260 && Math.abs(claim.top - review.top) <= 1 && m.firstAction <= 308 && m.overflow <= 0 && m.domOrder.join(',') === 'gateDecision,gateClaims,gateReview' && m.folds.every((f) => f.open === true), m);
+      check(`gate-${w}-two-cols-decision-full-row`, m.gridCols.split(' ').length === 2 && dec.top < claim.top && dec.top < review.top && dec.width > claim.width + 100 && claim.width >= 260 && review.width >= 260 && Math.abs(claim.top - review.top) <= 1 && m.firstAction <= 308 && m.overflow <= 0 && m.domOrder.join(',') === 'gateClaims,gateReview,gateDecision' && m.folds.every((f) => f.open === true), m);
     }
     for (const [w, h, max] of [[768, 1024, 1400], [320, 720, 1200], [320, 640, 1200]]) {
       const m = await measureAt(w, h);
@@ -1022,6 +1053,17 @@ async function main() {
       rsAttrs.role === 'separator' && rsAttrs.orientation === 'vertical' && rsAttrs.label === '调整工作台宽度' && rsAttrs.controls === 'workbench' &&
       rsAttrs.min === '300' && rsAttrs.max === '560' && rsAttrs.now === '348' && rsAttrs.text === '348 像素' && rsAttrs.tabindex === '0' &&
       rsAttrs.wbW === 348 && rsAttrs.centerW === 848 && /348px/.test(rsAttrs.grid) && rsAttrs.overflowDoc <= 0 && rsAttrs.storage[0] === 0 && rsAttrs.storage[1] === 0, rsAttrs);
+    const waitMeta = await evaluate("(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, sub: document.getElementById('wbSub').textContent, aria: document.getElementById('btnWbToggle').getAttribute('aria-label'), title: document.getElementById('btnWbToggle').getAttribute('title') }))()");
+    check('cloud-t91-waiting-badge-toggle-name',
+      waitMeta.badge === '3' && waitMeta.badgeHidden === false && waitMeta.sub === '审稿阻断待处理' && waitMeta.aria === '工作台，3 项待处理' && waitMeta.title === null, waitMeta);
+    await sendPageRef('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await sleep(90);
+    const rmState = await evaluate(`(() => { const l = document.querySelector('.wb-resizer-line'); const g = document.querySelector('.wb-resizer-grip i'); const ls = getComputedStyle(l); const gs = getComputedStyle(g); return { lineDur: ls.transitionDuration, lineProp: ls.transitionProperty, gripDur: gs.transitionDuration, gripProp: gs.transitionProperty }; })()`);
+    await sendPageRef('Emulation.setEmulatedMedia', { features: [] });
+    await sleep(70);
+    check('cloud-t91-resizer-reduced-motion',
+      rmState.lineDur.split(',').every((x) => x.trim() === '0s') && rmState.gripDur.split(',').every((x) => x.trim() === '0s') &&
+      (rmState.lineProp === 'none' || rmState.lineProp === 'all') && (rmState.gripProp === 'none' || rmState.gripProp === 'all'), rmState);
 
     const rsState = () => evaluate(`(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const grid = document.getElementById('gateGrid'); const gs = getComputedStyle(grid); const cols = Array.from(document.querySelectorAll('#gateGrid > .gate-col')).map((el) => ({ id: el.id, w: +el.getBoundingClientRect().width.toFixed(1), top: +el.getBoundingClientRect().top.toFixed(1) })); const tb = document.querySelector('.topbar'); const t = document.getElementById('cloudTitle'); return { width: +wb.getBoundingClientRect().width.toFixed(1), now: r.getAttribute('aria-valuenow'), text: r.getAttribute('aria-valuetext'), centerW: +c.getBoundingClientRect().width.toFixed(1), gateCols: gs.gridTemplateColumns.split(' ').filter(Boolean).length, cols, topbarOverflow: tb.scrollWidth - tb.clientWidth, titleW: +t.getBoundingClientRect().width.toFixed(1), overflowDoc: document.documentElement.scrollWidth - window.innerWidth, overflowBody: document.body.scrollWidth - window.innerWidth }; })()`);
     await evaluate("document.getElementById('wbResizer').focus(); true");
@@ -1110,6 +1152,58 @@ async function main() {
       rs320.resizer === 'none' && rs320.overflowDoc <= 0 && rsStorage[0] === 0 && rsStorage[1] === 0,
       { rsBeforeClose, rsClosedHidden, rsReopened: { width: rsReopened.width, now: rsReopened.now }, rsReset: { width: rsReset.width, now: rsReset.now }, rs1024, rs320, rsStorage });
 
+    // T-91 规格对齐：明确 opener 回焦、桌面 Esc 不关闭、页签切换滚动归零、关闭态全控件 tabindex=-1
+    await evaluate("(() => { const b = document.querySelector('[data-open-wb=\"trace\"]'); b.focus(); b.click(); return true; })()");
+    await sleep(180);
+    const openViaTrace = await evaluate("(() => ({ open: document.getElementById('app').classList.contains('wb-open'), traceSel: document.getElementById('wbTabTrace').getAttribute('aria-selected'), traceHidden: document.getElementById('wbPaneTrace').hidden }))()");
+    await pressKey('Escape');
+    await sleep(120);
+    const escDesktop = await evaluate("document.getElementById('app').classList.contains('wb-open')");
+    await evaluate("(() => { document.getElementById('wbPanel').scrollTop = 140; document.querySelector('[data-wb-tab=\"evidence\"]').click(); return true; })()");
+    await sleep(120);
+    const tabScroll = await evaluate("(() => ({ top: document.getElementById('wbPanel').scrollTop, active: document.activeElement && document.activeElement.id, evSel: document.getElementById('wbTabEvidence').getAttribute('aria-selected') }))()");
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(160);
+    const returnTrace = await evaluate("(() => { const a = document.activeElement; const wb = document.getElementById('workbench'); return { isTraceBtn: Boolean(a && a.getAttribute && a.getAttribute('data-open-wb') === 'trace'), tabsTi: Array.from(document.querySelectorAll('[data-wb-tab]')).map((t) => t.getAttribute('tabindex')).join(','), nonMinus: Array.from(wb.querySelectorAll('button, input, select, textarea, summary, a[href], [tabindex]')).filter((el) => el.getAttribute('tabindex') !== '-1').length }; })()");
+    await evaluate("(() => { const b = document.getElementById('btnWbToggle'); b.focus(); b.click(); return true; })()");
+    await sleep(160);
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(140);
+    const returnToggle = await evaluate("document.activeElement && document.activeElement.id");
+    check('cloud-t91-opener-focus-desktop-esc-tab-scroll',
+      openViaTrace.open && openViaTrace.traceSel === 'true' && openViaTrace.traceHidden === false && escDesktop === true &&
+      tabScroll.top === 0 && tabScroll.active === 'wbTabEvidence' && tabScroll.evSel === 'true' &&
+      returnTrace.isTraceBtn && returnTrace.tabsTi === '-1,-1,-1' && returnTrace.nonMinus === 0 && returnToggle === 'btnWbToggle',
+      { openViaTrace, escDesktop, tabScroll, returnTrace, returnToggle });
+
+    // T-91 规格对齐：1200 有效最大 536（中心 >=420）+ 1440→1024→1440 恢复内存宽度/ARIA
+    await setViewport(1200, 800); await sleep(180);
+    await evaluate("(() => { const b = document.getElementById('btnWbToggle'); b.focus(); b.click(); return true; })()");
+    await sleep(180);
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('End', 'End', 35);
+    const eff1200 = await evaluate("(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const g = document.getElementById('gateGrid'); const tb = document.querySelector('.topbar'); return { width: +wb.getBoundingClientRect().width.toFixed(1), now: r.getAttribute('aria-valuenow'), max: r.getAttribute('aria-valuemax'), text: r.getAttribute('aria-valuetext'), centerW: +c.getBoundingClientRect().width.toFixed(1), gateCols: getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, topbarOverflow: tb.scrollWidth - tb.clientWidth, overflowDoc: document.documentElement.scrollWidth - window.innerWidth }; })()");
+    await setViewport(1440, 900); await sleep(200);
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('End', 'End', 35);
+    const eff1440 = await evaluate("(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); return { width: +wb.getBoundingClientRect().width.toFixed(1), now: r.getAttribute('aria-valuenow'), max: r.getAttribute('aria-valuemax'), text: r.getAttribute('aria-valuetext'), centerW: +c.getBoundingClientRect().width.toFixed(1) }; })()");
+    await setViewport(1024, 768); await sleep(200);
+    await evaluate("document.getElementById('btnWbToggle').click(); true");
+    await sleep(240);
+    const eff1024 = await evaluate("(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); return { open: wb.classList.contains('open'), width: +wb.getBoundingClientRect().width.toFixed(1), resizerDisplay: getComputedStyle(r).display, centerW: +c.getBoundingClientRect().width.toFixed(1), now: r.getAttribute('aria-valuenow'), overflowDoc: document.documentElement.scrollWidth - window.innerWidth }; })()");
+    await setViewport(1440, 900); await sleep(240);
+    const effRestore = await evaluate("(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const g = document.getElementById('gateGrid'); const tab = document.querySelector('[data-wb-tab=\"evidence\"]'); return { open: document.getElementById('app').classList.contains('wb-open'), width: +wb.getBoundingClientRect().width.toFixed(1), resizerDisplay: getComputedStyle(r).display, now: r.getAttribute('aria-valuenow'), max: r.getAttribute('aria-valuemax'), text: r.getAttribute('aria-valuetext'), centerW: +c.getBoundingClientRect().width.toFixed(1), gateCols: getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length, tabSel: tab.getAttribute('aria-selected'), overflowDoc: document.documentElement.scrollWidth - window.innerWidth }; })()");
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('Enter', 'Enter', 13);
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(160);
+    check('cloud-t91-effective-max-1200-and-resize-restore',
+      eff1200.width === 536 && eff1200.now === '536' && eff1200.max === '536' && eff1200.text === '536 像素' && eff1200.centerW === 420 && eff1200.gateCols === 1 && eff1200.topbarOverflow <= 0 && eff1200.overflowDoc <= 0 &&
+      eff1440.width === 560 && eff1440.now === '560' && eff1440.max === '560' && eff1440.text === '560 像素' && eff1440.centerW === 636 &&
+      eff1024.open && eff1024.width === 360 && eff1024.resizerDisplay === 'none' && eff1024.centerW === 780 && eff1024.now === '560' && eff1024.overflowDoc <= 0 &&
+      effRestore.open && effRestore.width === 560 && effRestore.resizerDisplay === 'block' && effRestore.now === '560' && effRestore.max === '560' && effRestore.text === '560 像素' && effRestore.centerW === 636 && effRestore.gateCols === 1 && effRestore.tabSel === 'true' && effRestore.overflowDoc <= 0,
+      { eff1200, eff1440, eff1024, effRestore });
+
     // 断线重连：关闭并同端口重启服务，横幅出现→自动重连→按 seq 去重
     const seqBeforeReconnect = await evaluate("Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean)");
     const mainTmp = activeMain.tmp;
@@ -1163,6 +1257,29 @@ async function main() {
     const externalMain = phaseRequests.filter((u) => u.startsWith('http') && !u.startsWith(allowedMain));
     check('main-zero-external-requests', externalMain.length === 0, externalMain);
     check('main-zero-console-errors-and-exceptions', consoleErrors.length === 0 && pageExceptions.length === 0, { consoleErrors, pageExceptions });
+
+    // T-91 规格对齐：done 徽标/副标题；新运行复位宽度与页签并关闭工作台
+    const doneMeta = await evaluate("(() => ({ badgeHidden: document.getElementById('wbBadge').hidden, badgeText: document.getElementById('wbBadge').textContent, aria: document.getElementById('btnWbToggle').getAttribute('aria-label'), sub: document.getElementById('wbSub').textContent, artSel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected') }))()");
+    check('cloud-t91-done-badge-subtitle',
+      doneMeta.badgeHidden === true && doneMeta.badgeText === '' && doneMeta.aria === null && doneMeta.sub === '档案已生成' && doneMeta.artSel === 'true', doneMeta);
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('ArrowRight', 'ArrowRight', 39, 8);
+    const beforeNewRun = await evaluate("(() => ({ width: +document.getElementById('workbench').getBoundingClientRect().width.toFixed(1), now: document.getElementById('wbResizer').getAttribute('aria-valuenow'), tab: document.getElementById('wbTabArtifacts').getAttribute('aria-selected') }))()");
+    await evaluate("(() => { const b = document.getElementById('btnNewRun'); b.click(); return true; })()");
+    await sleep(240);
+    const afterNewRunEntry = await evaluate("(() => ({ entryVisible: !document.getElementById('entryView').hidden, wbOpen: document.getElementById('app').classList.contains('wb-open'), now: document.getElementById('wbResizer').getAttribute('aria-valuenow'), tabsTi: Array.from(document.querySelectorAll('[data-wb-tab]')).map((t) => t.getAttribute('tabindex')).join(',') }))()");
+    await evaluate("(() => { const b = document.getElementById('btnPrimaryAction'); b.click(); return true; })()");
+    await waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('stepList').children.length === 8", 'workspace visible after new run', 5000);
+    await evaluate("(() => { const b = document.getElementById('btnWbToggle'); b.focus(); b.click(); return true; })()");
+    await sleep(180);
+    const afterNewRun = await evaluate("(() => ({ open: document.getElementById('app').classList.contains('wb-open'), width: +document.getElementById('workbench').getBoundingClientRect().width.toFixed(1), now: document.getElementById('wbResizer').getAttribute('aria-valuenow'), evSel: document.getElementById('wbTabEvidence').getAttribute('aria-selected'), trSel: document.getElementById('wbTabTrace').getAttribute('aria-selected'), evPane: !document.getElementById('wbPaneEvidence').hidden, evTi: document.getElementById('wbTabEvidence').getAttribute('tabindex') }))()");
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(140);
+    check('cloud-t91-new-run-resets-tab-width',
+      beforeNewRun.width === 396 && beforeNewRun.now === '396' && beforeNewRun.tab === 'true' &&
+      afterNewRunEntry.entryVisible && !afterNewRunEntry.wbOpen && afterNewRunEntry.now === '348' && afterNewRunEntry.tabsTi === '-1,-1,-1' &&
+      afterNewRun.open && afterNewRun.width === 348 && afterNewRun.now === '348' && afterNewRun.evSel === 'true' && afterNewRun.trSel === 'false' && afterNewRun.evPane && afterNewRun.evTi === '0',
+      { beforeNewRun, afterNewRunEntry, afterNewRun });
 
     // ================= 2) 降级卡 1：无 Key / 校验失败 =================
     const noKey = await startApp({ env: { LLM_KEY: '' }, fetchImpl: makeFetch({}) });
