@@ -107,6 +107,11 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   }
   assert.ok(html.includes('草稿不得标「已确认」'), '降级文案应使用中文核验状态「已确认」');
   assert.ok(html.includes('工作区或人工闸门'), '模型说明应使用中文「工作区或人工闸门」');
+  // T-84：云端证据卡字段中文化（发表来源 / 去除 DOI 重复前缀 / 字段说明去英文）
+  assert.equal(html.includes('来源 venue'), false, '证据卡字段不得出现「来源 venue」');
+  assert.ok(html.includes('发表来源'), '证据卡应使用「发表来源」');
+  assert.equal(html.includes("'DOI: ' + card.doi"), false, 'DOI 值不得与字段名重复');
+  assert.ok(html.includes('证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度'), '来源说明应使用中文字段名');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
