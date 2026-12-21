@@ -130,3 +130,4 @@
 - 七条门禁：`cloud_ui_smoke` 101/101（既有导出检查补 `focusId === 'btnCloudExport'`）、`harness-ui-selftest` 178/178、Node 300/300、g3 25/25、t30a 20/21（openP0/P1=0，仅已知 `site-link-count-zero`）、t30b 2/2、check/privacy 0 命中、`t90-crosslink` 100 项 98 通过/0 失败/2 信息。
 - 当前指纹（待部署）：云端 **337,320 B / `86658198156343dd3be1701591ef532002aaf4e01b0dda5e162356ff556d94b5`**（短 `86658198…94b5`）；落地页 **35,925 B / `7e59f29a060eaf33409a198d88fed62422395b155a7c1ac3d3268c1d2c9002e7`**（短 `7e59f29a…02e7`）；Harness **955,162 B / `928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e`**（短 `928ad4eb…c105e`，T-93 后未变）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）。
 - 边界不变：未部署（SSH 仍阻塞），线上仍为 T-88；未做真实触屏/读屏器/跨浏览器测试；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 0/0。
+- T-94 后续（2026-12-21）：`site/index.html` 更新为落地页产品缩影（43,836 B / `f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212`），本审计脚本 `static-site-unchanged` 已同步到该指纹；复跑仍 115/115（P0/P1/P2 全 0）。

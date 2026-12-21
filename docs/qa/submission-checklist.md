@@ -325,3 +325,20 @@ $ node --test → 300/300；g3 25/25；t30a 20/21 openP0/P1=0；t30b 2/2；t90 1
 - 修复：云端确认成功后焦点回 `#btnCloudExport`（1024 覆盖式仍 `#btnWbClose`）、失败后焦点回 `#btnExportRetry`；320 关闭按钮 `#exportConfirmModal`/`#exportPreviewModal` 40×40；离线常驻产物页签跨导出回放徽标过期经 T-93 runSig/双口径复验通过（R-T92-03 不再复现）；离线导出弹窗关闭 40×40 沿用 T-93。
 - 审计脚本对齐 T-93：默认页签 `evidence`、手动回放结果标题 `只读回放结果（当前运行全量）`、证据卡选择器 `.ev-full[data-evidence-id]`（排除新增主张按钮上的 `data-evidence-id`）；焦点断言补强。
 - 口径：G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 0/0；未做真人/读屏器/真机触屏测试；未部署（SSH 仍阻塞）；线上仍为 T-88。
+
+## Q. T-94 落地页产品缩影本地记录（2026-12-21，待部署）
+
+```text
+$ wc -c site/index.html && sha256sum site/index.html
+  43,836 B / f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212（短 f583e7e9…4212）
+
+$ 两 release 未变：Harness 955,162 B / 928ad4eb…c105e；云端 337,320 B / 86658198…94b5；legacy 699,675 B / 39c4d3fc…13ba
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 2/2
+$ tests/redteam/t90-crosslink.mjs → 100 项 98 通过 / 0 失败 / 2 信息项
+$ harness-ui-selftest → 178/178；cloud_ui_smoke → 101/101；node --test → 300/300；check/privacy → 0 命中
+```
+
+- 实现：纯 HTML/CSS 首屏产品缩影（侧栏 6 Agent、7 阶段轨含 HUMAN_GATE、闸门三栏含「人工覆盖，不算系统通过」、工作台四页签与证据/产物、可核验/可复算/人工拍板标注）；主 CTA `/study-agent.html`、次 CTA `/cloud`；真实数据更新为当前三份指纹与 178/101/300 计数（来源/日期 2026-12-21）；触控 ≥40px、CSP 不变、无脚本/图片/外链、0 溢出/0 错误。截图 `private/t94/shots/`（8 张：4 视口首屏+整页，真实 Chrome/CDP）。
+- 边界：320 缩影实测高 519px（设计预算 255px 放不下全部逐字文案与 ≥10px 字号），整页完整可见但 320×640 首屏只显示缩影上半；未做真人 3 秒测试（结构化 0/0）；未部署（SSH 仍阻塞），线上仍为 T-88。
