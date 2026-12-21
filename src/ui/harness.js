@@ -197,6 +197,7 @@
       decorateWelcome();
       polishExportModal();
       syncGateBar();
+      syncGateBarCopy();
     }
     function schedule() {
       if (raf) return;
@@ -220,6 +221,50 @@
       if (away) bar.classList.add('gfb-away');
       else bar.classList.remove('gfb-away');
     }
+
+    // T-99.2 W1-01：离线固定条按钮与云端同名（待处理 N 项 · 去处理），保留箭头图标。
+    function syncGateBarCopy() {
+      var bar = alertSlot ? alertSlot.querySelector('.gate-fixed-bar') : null;
+      var btn = bar ? bar.querySelector('.gfb-btn') : null;
+      if (!bar || !btn) return;
+      var n = 0;
+      var textEl = bar.querySelector('.gfb-text');
+      var m = textEl ? String(textEl.textContent || '').match(/(\d+)\s*处/) : null;
+      if (m) n = parseInt(m[1], 10);
+      if (!n) n = document.querySelectorAll('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]').length;
+      var label = '待处理 ' + n + ' 项 · 去处理';
+      if (btn.getAttribute('data-w1-label') === label) return;
+      btn.setAttribute('data-w1-label', label);
+      var nodes = btn.childNodes;
+      for (var i = 0; i < nodes.length; i += 1) {
+        if (nodes[i].nodeType === 3 && /去处理|待处理/.test(nodes[i].nodeValue || '')) {
+          nodes[i].nodeValue = label + ' ';
+          return;
+        }
+      }
+      btn.insertBefore(document.createTextNode(label + ' '), btn.firstChild);
+    }
+
+    // T-99.2 W1-01：固定条点击后聚焦首个 blocker 的闸门动作按钮（保留原滚动定位）。
+    document.addEventListener('click', function (e) {
+      var trigger = e.target && e.target.closest ? e.target.closest('#alertSlot .gate-fixed-bar [data-goto-gate]') : null;
+      if (!trigger) return;
+      setTimeout(function () {
+        var item = document.querySelector('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]');
+        var target = item ? (item.querySelector('[data-gate-action="accept"]:not(:disabled)') || item.querySelector('[data-gate-action]:not(:disabled)')) : null;
+        if (!target) target = document.querySelector('#gateCard [data-decision-for] [data-gate-action]:not(:disabled)') || document.querySelector('#gateCard .gate-decision-item .f-actions .btn');
+        if (!target) return;
+        try { target.focus({ preventScroll: true }); } catch (err) { try { target.focus(); } catch (err2) { /* ignore */ } }
+        var sc = byId('stream');
+        if (sc) {
+          var tr = target.getBoundingClientRect();
+          var sr = sc.getBoundingClientRect();
+          if (tr.top < sr.top + 8 || tr.bottom > sr.bottom - 8) {
+            try { target.scrollIntoView({ block: 'center' }); } catch (err3) { /* ignore */ }
+          }
+        }
+      }, 0);
+    }, true);
 
     decorateWelcome();
     polishExportModal();

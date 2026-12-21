@@ -1,6 +1,5 @@
 (function () {
   'use strict';
-
   var STAGES = [
     { id: 'frame', phase: 'FRAME', name: '界定问题', role: 'conductor' },
     { id: 'scout', phase: 'SCOUT', name: '证据侦察', role: 'scout' },
@@ -43,7 +42,6 @@
     real_public: '真实公开来源', demo_corpus: '演示语料', synthetic: '合成反例', user_provided: '用户提供', model_generated: '模型生成'
   };
   var RELEVANCE_LABEL = { high: '高相关', medium: '中相关', background: '背景', weak: '弱相关' };
-  // T-91 工作台宽度（仅内存；默认 348，范围 300–560；键盘步进 16 / Shift 48）
   var WB_WIDTH_MIN = 300;
   var WB_WIDTH_MAX = 560;
   var WB_WIDTH_DEFAULT = 348;
@@ -68,7 +66,6 @@
     OFFLINE_DEMO_FALLBACK: '检索不可用：已降级为离线内置演示（演示语料不代表真实文献）',
     TITLE_ONLY_EVIDENCE: '部分证据卡仅有题录（无摘要），不足以支撑具体结论'
   };
-  // T-81：模型调用状态/用途/原因中文化（可见区域不暴露 cache_hit / advisory 等内部枚举）
   var LLM_STATUS_LABEL = { ok: '成功', cache_hit: '缓存命中', degraded: '已降级', not_run: '未调用' };
   var LLM_PURPOSE_LABEL = { advisory: '模型建议生成' };
   var LLM_REASON_LABEL = {
@@ -83,7 +80,6 @@
     if (s.indexOf('human:') === 0) return '人工（' + s.slice(6) + '）';
     return s;
   }
-  // T-95 C-04：可见文案统一转为用户语言，不暴露内部阶段/事件/状态枚举与原始 id 风格词。
   function idOrdinal(id) {
     var m = String(id == null ? '' : id).match(/(\d+)\s*$/);
     return m ? String(parseInt(m[1], 10)) : String(id == null ? '' : id);
@@ -153,7 +149,6 @@
       });
     }
   }
-
   var state = {
     session: null,
     quota: null,
@@ -219,7 +214,6 @@
     wbReplayOpen: false,
     modalInertActive: false
   };
-
   function byId(id) { return document.getElementById(id); }
   function mk(tag, className, text) {
     var el = document.createElement(tag);
@@ -301,7 +295,6 @@
     });
   }
   function nowMs() { return Date.now(); }
-
   function api(path, options) {
     var opts = options || {};
     var headers = Object.assign({ 'Accept': 'application/json' }, opts.headers || {});
@@ -320,8 +313,6 @@
       });
     });
   }
-
-  // ---------------- 入口 / 额度 / Key / 隐私 ----------------
   function renderQuota() {
     var q = state.quota;
     var runsEl = byId('quotaRuns');
@@ -394,7 +385,6 @@
     }
     if (state.view === 'entry') updateEntryButtons();
   }
-
   function updateEntryButtons() {
     var chip = byId('keyStatusChip');
     var primary = byId('btnPrimaryAction');
@@ -439,7 +429,6 @@
       renderProgress();
     }
   }
-
   function renderPrivacy(open) {
     var panel = byId('privacyDetails');
     if (!panel) return;
@@ -449,7 +438,6 @@
       if (b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
     });
   }
-
   function togglePrivacy(trigger) {
     var panel = byId('privacyDetails');
     var isHidden = panel.hidden;
@@ -463,9 +451,7 @@
       if (state.privacyTrigger && typeof state.privacyTrigger.focus === 'function') state.privacyTrigger.focus();
     }
   }
-
 function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(function(r){if(!r)throw new Error('SESSION_FAILED');var id=r.headers&&r.headers.get?r.headers.get('x-request-id'):null;if(id)state.requestId=id;return r;});}return api('/api/session');}
-
   function loadSession() {
     return apiSession().then(function (res) {
       if (!res.ok || !res.json) throw new Error('SESSION_FAILED');
@@ -489,16 +475,12 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       applySessionLoadingUi(false);
     });
   }
-
   function updateWorkspaceKeyState() {
     if (state.view !== 'workspace') return;
     if (!state.keyConfigured) {
-      // 服务端未配置 Key 时仍允许进入工作区查看；运行按钮保持禁用并提示。
     }
     renderQuota();
   }
-
-  // ---------------- 配置模型 Key 弹窗 ----------------
   function modalFocusables() {
     var modal = byId('keyModal');
     if (!modal) return [];
@@ -528,7 +510,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     state.modalTrigger = null;
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   }
-  // P2：只读取服务端 features.llmConfigured；不发送、不保存、不回显输入内容。
   function checkKeyStatus() {
     if (state.keyBusy) return;
     var input = byId('keyInput');
@@ -592,8 +573,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       first.focus();
     }
   }
-
-  // ---------------- 降级卡（四类） ----------------
   function buildDegradeCards(snapshot, opts) {
     opts = opts || {};
     var cards = [];
@@ -651,7 +630,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var editExit = { label: '修改问题/检索词后重试', action: 'edit-question' };
     var viewExit = { label: '查看已有证据', action: 'scroll-evidence', disabled: !hasAny, description: hasAny ? '' : '暂无已有证据' };
     var configKeyExit = { label: '配置模型 Key', action: 'open-key' };
-
     if (state.entryKeyError || opts.entryKeyError) {
       cards.push({
         id: 'degrade-no-key-entry',
@@ -784,7 +762,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     }
     return cards;
   }
-
   function renderDegradeCardsInto(container, cards, opts) {
     opts = opts || {};
     if (!container) return;
@@ -873,7 +850,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     }
     if (announceText) announce(announceText);
   }
-
   function renderEntryDegrade() {
     var box = byId('entryDegrade');
     if (!box) return;
@@ -881,7 +857,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var quota = state.quota;
     var exhausted = Boolean(quota && ((quota.runs && quota.runs.remaining <= 0) || (quota.tokens && quota.tokens.remaining <= 0)));
     var cards = buildDegradeCards({ run: null, findings: [], artifacts: [], evidenceCards: [], session: [], llmCalls: [] }, { entryKeyError: state.entryKeyError, quotaExhausted: exhausted });
-    // 入口不自动抢焦点；只有失败卡片可见
     renderDegradeCardsInto(box, cards, { focus: false });
     if (exhausted) {
       var p = mk('p', 'quota-warning');
@@ -890,8 +865,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       box.appendChild(p);
     }
   }
-
-  // ---------------- Harness 外壳：侧栏 Agent / 视图切换 ----------------
   function cloudAgentStates() {
     var steps = state.steps || [];
     function statusOf(id) { var f = steps.filter(function (s) { return s.id === id; })[0]; return f ? (f.status || 'pending') : 'pending'; }
@@ -1221,8 +1194,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     state.wbReturnFocus = null;
     if (wbOverlay && wasOpen) announce('已收起工作台');
   }
-
-  // ---------------- T-91 工作台宽度（桌面 ≥1200 可调；只内存，不写 storage） ----------------
   function isWbResizable() { return window.matchMedia && window.matchMedia('(min-width:1200px)').matches; }
   function effectiveWbMax() {
     if (!isWbResizable()) return WB_WIDTH_MAX;
@@ -1232,7 +1203,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var n = Math.round(Number(w));
     if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
     if (!isWbResizable()) {
-      // 覆盖式/抽屉态不修改内存宽度；正常输入仍按全局范围防御
       return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
     }
     return Math.max(WB_WIDTH_MIN, Math.min(effectiveWbMax(), n));
@@ -1312,8 +1282,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     applyWbWidth();
   }
-
-  // ---------------- 工作区/进度 ----------------
   function enterWorkspace() {
     if (!state.keyConfigured) { openKeyModal(byId('btnPrimaryAction')); return; }
     state.view = 'workspace';
@@ -1357,7 +1325,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var btn = byId('btnPrimaryAction');
     if (btn) btn.focus();
   }
-
   function resetWorkspaceRender() {
     resetCrosslinkAndEvidenceState();
     clear(byId('stepList'));
@@ -1387,6 +1354,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('phaseChip', '阶段：—');
     setText('cloudStatus', STATE_COPY.idle.label);
     byId('cloudStatus').className = 'chip';
+    syncGatePlacement(false);
+    syncGateJumpUi();
     byId('streamStateChip').className = 'chip';
     var banner = byId('reconnectBanner');
     banner.hidden = true;
@@ -1398,7 +1367,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     renderPrivacy(false);
     renderShell();
   }
-
   function renderSteps() {
     var list = byId('stepList');
     if (!list) return;
@@ -1433,10 +1401,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       append(li, mk('span', 's-status', statusLabel));
       list.appendChild(li);
     });
-    // 确认状态只来自会话 seq 事件/快照中的步骤；不展示百分比
     state.doneStageCount = doneCount;
   }
-
   function applySessionEventToSteps(ev) {
     if (!ev || !ev.stepId) return;
     var found = false;
@@ -1455,7 +1421,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       state.steps.forEach(function (s) { if (s.status === 'running') s.status = 'failed'; });
     }
   }
-
   function normalizeStepsForRun(run) {
     if (!run || !Array.isArray(state.steps) || state.steps.length === 0) return;
     if (run.status !== 'failed') return;
@@ -1484,7 +1449,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       }
     }
   }
-
   var DEGRADE_SHORT = {
     NO_LLM_KEY: '未配置模型 Key', LLM_NOT_CONFIGURED: '模型未配置完整', LLM_BUDGET_EXCEEDED: '模型每日预算已耗尽',
     RETRIEVAL_BUDGET_EXCEEDED: '每日检索预算已耗尽', LLM_TIMEOUT: '模型调用超时', LLM_ERROR: '模型调用失败',
@@ -1494,6 +1458,62 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
   function openBlockerCount() {
     var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
     return findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+  }
+  function syncGateJumpUi() {
+    var btn = byId('btnGateJump');
+    var topbar = document.querySelector ? document.querySelector('.topbar') : null;
+    var appEl = byId('app');
+    var waiting = state.view === 'workspace' && !!(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human');
+    if (topbar) {
+      if (waiting) topbar.classList.add('has-gate-jump');
+      else topbar.classList.remove('has-gate-jump');
+    }
+    if (appEl) {
+      if (waiting) appEl.classList.add('has-gate-jump');
+      else appEl.classList.remove('has-gate-jump');
+    }
+    if (!btn) return;
+    if (!waiting) { btn.hidden = true; return; }
+    var n = openBlockerCount();
+    btn.hidden = false;
+    btn.textContent = '待处理 ' + n + ' 项 · 去处理';
+    btn.setAttribute('aria-label', '处理人工闸门：待处理 ' + n + ' 项');
+  }
+  function syncGatePlacement(waiting) {
+    var ws = byId('workspaceView');
+    var gate = byId('gateSection');
+    if (!ws || !gate) return;
+    if (waiting) {
+      if (ws.firstElementChild !== gate) ws.insertBefore(gate, ws.firstElementChild);
+    } else if (ws.firstElementChild === gate) {
+      var exp = byId('exportSection');
+      if (exp && exp.parentNode === ws) ws.insertBefore(gate, exp);
+      else ws.appendChild(gate);
+    }
+  }
+  function jumpToGateFromTopbar() {
+    var gate = byId('gateSection');
+    if (!gate) return;
+    var item = gate.querySelector('#decisionForm [data-decision-for]');
+    var target = null;
+    if (item) {
+      target = item.querySelector('[data-gate-action="accept"]:not(:disabled)') ||
+        item.querySelector('[data-gate-action]:not(:disabled)') ||
+        item.querySelector('textarea:not(:disabled)') ||
+        item.querySelector('[data-decision-confirm]:not(:disabled)');
+    }
+    if (!target) {
+      target = gate.querySelector('#decisionForm [data-gate-action]:not(:disabled)') || byId('gateSummary') || byId('gateTitle') || gate;
+      if (target && !target.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+    }
+    try { gate.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { try { gate.scrollIntoView(); } catch (e2) { /* ignore */ } }
+    if (target) {
+      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+      try {
+        var r = target.getBoundingClientRect();
+        if (r.top < 8 || r.bottom > window.innerHeight - 8) target.scrollIntoView({ block: 'center' });
+      } catch (e3) { /* ignore */ }
+    }
   }
   function currentFailReason() {
     var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
@@ -1560,7 +1580,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     }
     return { text: '阶段 0/7 · 待运行', phase: '', stageIndex: 0 };
   }
-
   function statusKeyFromLegacy(status) {
     if (STATE_COPY[status]) return status;
     if (status === '已完成' || status === '已完成 · 档案已生成') return 'done';
@@ -1587,7 +1606,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (state.runId) return state.streamActive ? 'running' : 'connecting';
     return 'idle';
   }
-
   function updateRunButtonLabel(key) {
     var btn = byId('btnCloudRun');
     if (!btn) return;
@@ -1606,7 +1624,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (disabled) btn.disabled = true;
     else renderQuota();
   }
-
   function updateConnStatus(status) {
     var key = statusKeyFromLegacy(status);
     var copy = stateCopyFor(key);
@@ -1629,9 +1646,9 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var ws = byId('workspaceView');
     if (ws) ws.setAttribute('aria-busy', (state.creatingRun || key === 'loading') ? 'true' : 'false');
     updateRunButtonLabel(key);
+    syncGateJumpUi();
     return copy;
   }
-
   function renderProgress() {
     var key = currentRunStateKey();
     var copy = updateConnStatus(key);
@@ -1699,7 +1716,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (state.view === 'workspace') renderQuota();
     renderShell();
   }
-
   function appendLog(text, kind) {
     if (state.displayPaused) return;
     renderLogLine({ text: text, kind: kind || '' }, false);
@@ -1725,8 +1741,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (!state.displayPaused) renderLogLine(state.eventLog[state.eventLog.length - 1], true);
     updateWbCounts();
   }
-
-  // ---------------- T-90 证据与主张交叉定位 / 复制引用 / 搜索筛选 ----------------
   function safeDomId(value) { return String(value == null ? '' : value).replace(/[^a-zA-Z0-9_-]/g, '-'); }
   function normCitationText(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
   function trimTerminalPunct(value) { return normCitationText(value).replace(/[.。]\s*$/, ''); }
@@ -1917,7 +1931,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('evFilterCount', '显示 0 / 0 张');
     var tools = byId('evTools');
     if (tools) tools.hidden = true;
-    // T-92：清理导出确认/预览/上次导出/回放展开（仅内存）
     state.exportBusy = false;
     state.lastExport = null;
     state.exportConfirmOpen = false;
@@ -2156,8 +2169,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (claimItem) return { kind: 'claim', id: claimItem.getAttribute('data-claim-id') || el.getAttribute('data-claim-id') || '', trigger: el };
     return { kind: fallbackKind || 'claim', id: el.getAttribute('data-claim-id') || '', trigger: el };
   }
-
-  // ---------------- 来源 / 缺口 / 模型建议 ----------------
   function evidenceEmptyBlock(snapshot) {
     var box = mk('div', 'empty-hint wb-empty');
     box.id = 'sourcesEmptyHint';
@@ -2306,9 +2317,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     updateWbCounts();
   }
-
-  // 可见文案不暴露内部枚举：把服务端/客户端缺口里的 [blocker/overreach] 映射为 [阻断 · 过度推断]，
-  // 并把审稿发现消息里的核验枚举（needs_evidence / weak …）本地化为中文（T-75 / T-81）
   function localizeFindingEnums(text) {
     return String(text == null ? '' : text).replace(/\[(blocker|major|minor)\/([a-z_]+)\]/g, function (m, sev, cat) {
       return '[' + (SEVERITY_LABEL[sev] || sev) + ' · ' + (FINDING_CAT_LABEL[cat] || cat) + ']';
@@ -2318,7 +2326,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       return '主张核验状态为「' + (VERIFY_LABEL[k] || k) + '」，证据强度有限：';
     });
   }
-
   function clientUnresolvedGaps(snapshot) {
     if (!snapshot) return [];
     if (Array.isArray(snapshot.unresolvedGaps)) return snapshot.unresolvedGaps;
@@ -2337,7 +2344,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     return out;
   }
-
   function gapsListEl(gaps) {
     var ul = mk('ul', 'gaps-list');
     gaps.forEach(function (g) {
@@ -2353,7 +2359,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     return ul;
   }
-
   function renderGapsInto(container, gaps, opts) {
     opts = opts || {};
     if (!container) return;
@@ -2380,7 +2385,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       container.appendChild(wrap);
     }
   }
-
   function renderGapsAll(snapshot) {
     var gaps = clientUnresolvedGaps(snapshot);
     state.unresolvedGaps = gaps;
@@ -2388,7 +2392,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     renderGapsInto(byId('gateGaps'), gaps, { compact: true });
     renderGapsInto(byId('exportGaps'), gaps, { compact: true });
   }
-
   function renderLlm(snapshot) {
     var box = byId('llmAdvisory');
     if (!box) return;
@@ -2468,8 +2471,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       box.appendChild(callsBlock);
     }
   }
-
-  // ---------------- 闸门三栏 ----------------
   function sortedFindings(findings) {
     var order = { blocker: 0, major: 1, minor: 2 };
     return findings.slice().sort(function (a, b) {
@@ -2496,7 +2497,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var decs = (snapshot.decisions || []).filter(function (d) { return d.findingId === findingId; });
     return decs.length > 0 ? decs[decs.length - 1] : null;
   }
-
   function renderClaims(snapshot) {
     var box = byId('claimsList');
     if (!box) return;
@@ -2552,7 +2552,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     append(details, body);
     box.appendChild(details);
   }
-
   function renderReview(snapshot) {
     var box = byId('reviewList');
     if (!box) return;
@@ -2632,7 +2631,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     append(details, body);
     box.appendChild(details);
   }
-
   function actionFormEl(snapshot, f, draft) {
     var action = draft && draft.action ? draft.action : 'accept';
     var form = mk('div', 'f-form');
@@ -2718,12 +2716,13 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     }
     return form;
   }
-
   function renderDecisionForm(snapshot) {
     var box = byId('decisionForm');
     if (!box) return;
     clear(box);
     var run = snapshot.run;
+    syncGatePlacement(run.status === 'waiting_human');
+    syncGateJumpUi();
     var findings = Array.isArray(snapshot.findings) ? snapshot.findings : [];
     var decisions = Array.isArray(snapshot.decisions) ? snapshot.decisions : [];
     var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
@@ -2746,7 +2745,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         append(box, mk('p', 'meta', '当前没有待处理的阻断项；若状态仍为等待人工，请重新查看运行状态。'));
         return;
       }
-
       openBlockers.forEach(function (f, index) {
         var fSafe = safeDomId(f.id || '');
         var draft = state.decisionDraft[f.id] || { action: 'accept' };
@@ -2817,7 +2815,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       });
       return;
     }
-    // 非等待人工：展示决定记录 / 回执
     var relevant = findings.filter(function (f) { return f.severity === 'blocker' || decisions.some(function (d) { return d.findingId === f.id; }); });
     if (relevant.length === 0) {
       append(box, mk('p', 'meta', run.status === 'done' ? '人工闸门已处理。' : '尚未到达人工闸门。'));
@@ -2871,7 +2868,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     append(box, ul);
   }
-
   function updateDecisionDraftFromDom(findingId, extra) {
     var draft = state.decisionDraft[findingId] || { action: 'accept', reason: '', text: '' };
     var item = document.querySelector('[data-decision-for="' + findingId + '"]');
@@ -2885,7 +2881,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     state.decisionDraft[findingId] = draft;
     return draft;
   }
-
   function submitDecision(findingId, action, reason, editedText) {
     if (!state.runId) return;
     var msg = byId('decisionMessage');
@@ -2932,7 +2927,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       buttons.forEach(function (b) { b.disabled = false; });
     });
   }
-
   function handleDecisionClick(ev) {
     var target = ev.target.closest ? ev.target.closest('[data-gate-action], [data-decision-confirm], [data-decision-cancel]') : null;
     if (!target || !state.snapshot || !state.snapshot.run) return;
@@ -2944,7 +2938,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       updateDecisionDraftFromDom(findingId);
       draft.action = action;
       state.decisionDraft[findingId] = draft;
-      // 保留现有输入值再重渲染
       var prevItem = document.querySelector('[data-decision-for="' + findingId + '"]');
       var prevTa = prevItem ? prevItem.querySelector('textarea') : null;
       if (prevTa) { if (draft.action === 'edit') draft.text = prevTa.value; else draft.reason = prevTa.value; }
@@ -2981,7 +2974,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       submitDecision(findingId, act, act === 'edit' ? '' : value, act === 'edit' ? value : undefined);
     }
   }
-
   function handleDecisionInput(ev) {
     if (!ev.target || ev.target.tagName !== 'TEXTAREA') return;
     var item = ev.target.closest ? ev.target.closest('.decision-item') : null;
@@ -2998,7 +2990,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       if (err) err.textContent = '';
     }
   }
-
   function syncGateFolds() {
     var open = window.innerWidth >= 1024;
     var folds = document.querySelectorAll('[data-gate-fold]');
@@ -3012,8 +3003,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       d.open = open || keep;
     });
   }
-
-  // ---------------- 导出 / 回放（T-92） ----------------
   var EXPORT_FILES_ORDER = ['research-dossier.md', 'run-bundle.json', 'cloud-supplement.json'];
   var EXPORT_REPLAY_LABEL = { consistent: '回放一致', inconsistent: '回放不一致', failed: '回放失败', not_checked: '回放未检查' };
   function fmtVal(value) { return value === null || value === undefined || value === '' ? '—' : String(value); }
@@ -3468,7 +3457,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     renderWbReplayBox(snapshot);
     if (!state.exportPreviewModalOpen && !state.exportConfirmOpen) renderExportFiles();
   }
-
   function exportExistingEvidence() {
     if (!state.snapshot) return;
     var snap = state.snapshot;
@@ -3493,7 +3481,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('exportMessage', '已导出已有证据快照（未定稿，含未解决缺口 ' + payload.unresolvedGaps.length + ' 项）；最终研究档案需完成人工闸门后在完成态导出。');
     toast('已导出已有证据（未定稿快照）');
   }
-
   function downloadTextFile(name, content) {
     var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
     var url = URL.createObjectURL(blob);
@@ -3506,7 +3493,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     a.click();
     setTimeout(function () { if (a.parentNode) a.parentNode.removeChild(a); }, 0);
   }
-
   function onExport() {
     if (!state.runId) return;
     if (!state.snapshot || state.snapshot.run.status !== 'done') {
@@ -3516,8 +3502,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (state.exportBusy) return;
     openExportConfirm();
   }
-
-  // ---------------- 快照渲染 ----------------
   function applySnapshot(snapshot, opts) {
     opts = opts || {};
     if (!snapshot || !snapshot.run) return;
@@ -3572,22 +3556,17 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     renderDecisionForm(snapshot);
     renderLlm(snapshot);
     renderReplayExport(snapshot);
-    // 状态与连接 chip
     if (run.status === 'done' || run.status === 'failed') closeStream(true);
     updateConnStatus(currentRunStateKey());
-    // 防止 SSE 已结束但状态未终态：读取 run 状态后保持
     if (run.status === 'done' || run.status === 'failed') state.terminal = true;
     renderConnectionBanner();
     syncGateFolds();
     reapplyCrosslink();
     syncDrawerAccessibility();
   }
-
   function updateKeyUiForRun() {
-    // 运行中若服务端未配置 Key，Key chip 仍准确显示；不影响已有证据。
     updateEntryButtons();
   }
-
   function renderConnectionBanner() {
     var banner = byId('reconnectBanner');
     if (!banner) return;
@@ -3600,7 +3579,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       setText('reconnectCount', '');
     }
   }
-
   function refreshRun() {
     if (!state.runId) return Promise.resolve();
     if (state.refreshInFlight) return Promise.resolve();
@@ -3623,8 +3601,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       refreshRun();
     }, 80);
   }
-
-  // ---------------- SSE 手动流 + 重连 + 超时 ----------------
   function abortStream(intentional) {
     if (state.reconnectTimer) { clearTimeout(state.reconnectTimer); state.reconnectTimer = null; }
     if (state.streamAbort) {
@@ -3638,7 +3614,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var banner = byId('reconnectBanner');
     if (banner) banner.hidden = true;
   }
-
   function showReconnectScheduled() {
     state.reconnectAttempt += 1;
     if (state.reconnectAttempt > 3) {
@@ -3656,7 +3631,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     appendLogOnly('连接中断，正在重连（已收到至第 ' + state.lastSeq + ' 条）… 第 ' + state.reconnectAttempt + '/3 次重连', 'err');
   }
   function appendLogOnly(text, kind) {
-    // 重连横幅信息也进入轨迹，不重复 seq；仅在未暂停展示时显示
     if (state.displayPaused) return;
     renderLogLine({ text: text, kind: kind || '' }, true);
   }
@@ -3686,7 +3660,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     else updateConnStatus('connecting');
     connectStream({ isReconnect: true });
   }
-
   function handleSseFrame(frame) {
     var ev = frame.event;
     var data = frame.data;
@@ -3737,7 +3710,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       return;
     }
   }
-
   function formatSessionEventText(ev) {
     var summary = '运行更新';
     var p = ev.payload || {};
@@ -3760,7 +3732,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (info.text) return info.text;
     return '第 ' + info.seq + ' 条 · 运行更新' + (info.stepId ? '（阶段：' + phaseZh(info.stepId) + '）' : '') + ' · ' + fmtTime(info.at);
   }
-
   function handleSessionEvent(ev) {
     if (!ev || !Number.isInteger(ev.seq)) return;
     if (state.creatingRun) {
@@ -3789,7 +3760,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       scheduleRefresh();
     }
   }
-
   function connectStream(opts) {
     opts = opts || {};
     if (!state.runId) return;
@@ -3841,7 +3811,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
               try { parsed = JSON.parse(dataText); } catch (e) { /* keep text */ }
               handleSseFrame({ event: event, data: parsed, id: id });
             }
-            // 心跳/注释不更新最近事件时间：阶段等待/超时只由真实 seq 事件驱动
           }
           if (controller.signal.aborted) return;
           return pump();
@@ -3862,12 +3831,10 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       showReconnectScheduled();
     });
   }
-
   function handleStreamEnd(controller) {
     if (controller.__intentional || controller.signal.aborted) return;
     state.streamActive = false;
     if (state.terminal || state.timedOut || state.streamFailed) return;
-    // 可能服务端已终态；先刷新一次，再决定是否重连
     api('/api/runs/' + encodeURIComponent(state.runId)).then(function (res) {
       if (res.ok && res.json && (res.json.run.status === 'done' || res.json.run.status === 'failed')) {
         state.terminal = true;
@@ -3879,7 +3846,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       showReconnectScheduled();
     });
   }
-
   function tickTimers() {
     state.tickCount += 1;
     if (state.view !== 'workspace' || !state.runId) return;
@@ -3920,16 +3886,13 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       state.waitNotice = '';
       renderProgress();
     }
-    // 更新运行中实时文本（不改变阶段状态）
     if (!state.displayPaused && run.status === 'running' && state.lastEventInfo && byId('latestEvent')) {
       var info = currentStageInfo();
       var base = byId('latestEvent').textContent;
       var stale = byId('latestEvent').getAttribute('data-stale') === '1';
-      // 仅在超时提示时显示等待秒数，普通事件文本不变
       if (sinceEvent >= 15000) setText('phaseChip', info.phase ? ('阶段：' + info.phase + '（等待事件）') : '等待事件');
     }
   }
-
   function startRun() {
     if (!state.keyConfigured) { openKeyModal(byId('btnCloudRun')); return; }
     if (state.busy) return;
@@ -4006,7 +3969,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       renderQuota();
     });
   }
-
   function resetRunStateForNewRun() {
     state.snapshot = null;
     state.runId = null;
@@ -4053,7 +4015,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('llmChip', '未调用');
     byId('btnCloudExport').disabled = true;
   }
-
   function renderDegradationForStartError(err) {
     var fake = {
       run: { status: 'failed', degradeReasons: [], gaps: [], error: { code: err.code, message: err.message } },
@@ -4074,7 +4035,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     }
     renderDegradeCardsInto(byId('streamDegrade'), cards, { focus: true, focusKey: 'start-error' });
   }
-
   function retryRun() {
     if (!state.lastQuestion) {
       var q = byId('cloudQuestion');
@@ -4111,7 +4071,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (cEl) cEl.value = state.lastContext || '';
     startRun();
   }
-
   function handleDegradeAction(action, trigger) {
     if (action === 'open-key') { openKeyModal(trigger || byId('btnOpenKeyFromStatus')); return; }
     if (action === 'retry-run') { retryRun(); return; }
@@ -4131,16 +4090,10 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       return;
     }
   }
-
-  // ---------------- T-89 云端命令面板（⌘K / Ctrl K） ----------------
-  // 与离线 Harness 命令面板同组件语汇（.harness-cmd-btn / .hp-*），只执行页面既有动作；
-  // 不写浏览器持久化存储，不把 Key 或问题写入任何持久化位置。
   var cloudHelpOpenHandler=null;function openCloudHelp(e){cloudHelpOpenHandler&&cloudHelpOpenHandler(e)}function initCloudHelp(){if(!byId("cloudHelp")){var e=byId("app"),t=byId("btnCloudCmd");if(e){var n=mk("div","hp-backdrop");n.id="cloudHelp",n.hidden=!0;var r=mk("div","hp-dialog hp-help-dialog");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","cloudHelpTitle"),r.setAttribute("aria-describedby","cloudHelpDesc");var a=mk("div","hp-head"),i=mk("span","hp-title","键盘快捷键");i.id="cloudHelpTitle";var o=mk("span","hp-desc","Esc 关闭并回到原控件");o.id="cloudHelpDesc";var u=mk("button","hp-close","×");u.type="button",u.id="cloudHelpClose",u.setAttribute("aria-label","关闭快捷键帮助"),append(a,i,o,u);var d=mk("div","hp-list hp-help-list");d.id="cloudHelpList",d.setAttribute("role","document"),d.setAttribute("aria-label","快捷键列表");var l=null;[{group:"全局",keys:["⌘K","Ctrl K"],desc:"命令面板"},{group:"全局",keys:["/"],desc:"空输入框唤起命令面板"},{group:"全局",keys:["Enter","Shift+Enter"],desc:"运行 / 换行"},{group:"全局",keys:["?"],desc:"快捷键帮助"},{group:"运行",keys:["Ctrl/⌘+Enter"],desc:"闸门确认主决定"},{group:"运行",keys:["Esc"],desc:"关闭浮层；运行中暂停展示"},{group:"运行",keys:["Tab","Shift+Tab"],desc:"焦点移动 / 浮层循环"},{group:"工作台",keys:["↑","↓","←","→","Home","End"],desc:"面板选择；页签/调宽"}].forEach(function(e){if(e.group!==l){var g=mk("div","hp-group",e.group);g.setAttribute("role","presentation"),d.appendChild(g),l=e.group}var row=mk("div","help-row"),ks=mk("span","help-keys");e.keys.forEach(function(k){ks.appendChild(mk("kbd",null,k))});append(row,ks,mk("span","help-desc",e.desc)),d.appendChild(row)});var c=mk("div","hp-foot"),s=mk("span");append(s,mk("kbd",null,"?")," 打开 · ",mk("kbd",null,"Esc")," 关闭"),append(c,mk("span",null,"Study Agent · 云端增强"),s),append(r,a,d,c),append(n,r),document.body.appendChild(n);var p=null,f=function(e){if(!e||!e.tagName)return!1;var t=e.tagName;return"INPUT"===t||"TEXTAREA"===t||"SELECT"===t||Boolean(e.isContentEditable)};cloudHelpOpenHandler=function(e){h(e||t)},u.addEventListener("click",function(){b()}),n.addEventListener("mousedown",function(e){e.target===n&&b()}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void b();"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),u.focus())}),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void b();if("Tab"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void u.focus();if("?"===e.key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!n.hidden)return;if(function(){for(var e=["cloudPalette","keyModal","exportConfirmModal","exportPreviewModal"],t=0;t<e.length;t+=1){var n=byId(e[t]);if(n&&!n.hidden)return!0}return!1}())return;if(f(e.target)||f(document.activeElement))return;e.preventDefault(),e.stopPropagation(),h(document.activeElement)}},!0)}}function h(r){if(n.hidden){var a=r||document.activeElement;p=a&&a!==document.body&&a!==document.documentElement&&document.contains(a)?a:t,n.hidden=!1,e.setAttribute("inert",""),e.setAttribute("aria-hidden","true"),setTimeout(function(){try{u.focus({preventScroll:!0})}catch(e){try{u.focus()}catch(e){}}},0)}}function b(r){if(!n.hidden&&(n.hidden=!0,e.removeAttribute("inert"),e.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=p&&p!==document.body&&document.documentElement!==p&&document.contains(p)?p:t;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}}function initCloudKeyboardShortcuts(){if(!window.__t991CloudKeys){window.__t991CloudKeys=!0;var e=byId("cloudQuestion");e&&e.addEventListener("keydown",function(e){if(!("Enter"!==e.key||e.shiftKey||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)){e.preventDefault();var t=byId("btnCloudRun");t&&!t.disabled?t.click():state.sessionLoading?setText("composerHint","正在加载云端会话…"):state.keyConfigured||setText("composerHint","需要先配置模型 Key 后才能运行。")}}),window.addEventListener("keydown",function(e){if("Enter"===e.key&&(e.ctrlKey||e.metaKey)&&!e.altKey){var t=e.target;if(t&&t.closest&&t.closest("#gateSection")){var n=byId("decisionForm");if(n){var r=t.closest(".decision-item")||n.querySelector(".decision-item");if(r){var a=r.querySelector("[data-decision-confirm]")||r.querySelector('[data-gate-action="accept"]');if(a)if(a.disabled){e.preventDefault();var i=r.querySelector("textarea");if(i)try{i.focus()}catch(e){}}else e.preventDefault(),e.stopPropagation(),a.click()}}}}},!0),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!e.defaultPrevented){var t=byId("cloudHelp"),n=byId("cloudPalette");if((!t||t.hidden)&&(!n||n.hidden)){for(var r=["keyModal","exportConfirmModal","exportPreviewModal"],a=0;a<r.length;a+=1){var i=byId(r[a]);if(i&&!i.hidden)return}var o=byId("privacyDetails");if(!o||o.hidden){var u=byId("sidebar");if(!(u&&u.classList.contains("open")&&window.matchMedia&&window.matchMedia("(max-width:1023px)").matches)&&!state.wbOpen&&!state.wbDrawerOpen&&"workspace"===state.view&&state.snapshot&&state.snapshot.run&&["queued","running","waiting_human"].indexOf(state.snapshot.run.status)>=0&&!state.displayPaused){var d=byId("btnPauseDisplay");!d||d.disabled||d.hidden||(e.preventDefault(),d.click())}}}}},!0)}}function initCloudPalette(){if(!byId("cloudPalette")){var e=byId("btnCloudCmd"),t=byId("app");if(e&&t){var n=mk("div","hp-backdrop");n.id="cloudPalette",n.hidden=!0;var r=mk("div","hp-dialog");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","cloudHpTitle"),r.setAttribute("aria-describedby","cloudHpDesc");var a=mk("div","hp-head"),i=mk("span","hp-title","云端命令");i.id="cloudHpTitle";var o=mk("span","hp-desc","Esc 关闭 · ↑↓ 选择 · Enter 执行");o.id="cloudHpDesc";var u=mk("button","hp-close","×");u.type="button",u.id="cloudHpClose",u.setAttribute("aria-label","关闭命令面板"),append(a,i,o,u);var d=mk("input","hp-input");d.id="cloudHpInput",d.type="text",d.setAttribute('role', 'combobox'),d.setAttribute("aria-expanded","true"),d.setAttribute("aria-controls","cloudHpList"),d.setAttribute("aria-autocomplete","list"),d.setAttribute("aria-label","搜索云端命令（支持 / 前缀）"),d.setAttribute("placeholder","搜索命令或输入 /"),d.setAttribute("autocomplete","off"),d.setAttribute("spellcheck","false");var l=mk("div","hp-list");l.id="cloudHpList",l.setAttribute('role', 'listbox'),l.setAttribute("aria-label","命令列表（含不可用原因）");var c=mk("div","hp-foot"),s=mk("span");append(s,mk("kbd",null,"⌘K")," / ",mk("kbd",null,"Ctrl K")," 打开 · ",mk("kbd",null,"/")," 唤起 · ",mk("kbd",null,"?")," 帮助 · ",mk("kbd",null,"Esc")," 关闭"),append(c,mk("span",null,"Study Agent · 云端增强"),s);var p=mk("div","sr-only");p.id="cloudHpStatus",p.setAttribute("role","status"),p.setAttribute("aria-live","polite"),append(r,a,d,l,c,p),append(n,r),document.body.appendChild(n);var f=byId("cloudHpInput"),h=byId("cloudHpList"),b=byId("cloudHpClose"),v=0,y=[],m=[],k=null,g=[{id:"start",group:"运行",label:"开始云端研究",hint:"开始研究",available:function(){return A("entry")&&x("#btnPrimaryAction")},reason:function(){return A("entry")?"入口未就绪":"仅入口页可用"},run:function(){I("#btnPrimaryAction")}},{id:"run",group:"运行",label:"运行",hint:"发起研究",shortcut:"Enter",available:function(){return A("workspace")&&x("#btnCloudRun")},reason:function(){if(!A("workspace"))return"需先进入工作区";if(state.sessionLoading)return"加载中";if(!state.keyConfigured)return"无 Key";var e=state.snapshot&&state.snapshot.run;return e&&"waiting_human"===e.status?"等待闸门":e&&["queued","running"].indexOf(e.status)>=0?"运行中":"额度/输入受限"},run:function(){I("#btnCloudRun")}},{id:"new",group:"运行",label:"新建研究",hint:"重新开始",available:function(){return x("#btnNewRun")},reason:function(){return"不可新建"},run:function(){I("#btnNewRun")}},{id:"pause",group:"运行",label:"暂停 / 继续展示",hint:"暂停展示",shortcut:"Esc",available:function(){return A("workspace")&&x("#btnPauseDisplay")},reason:function(){return A("workspace")?"不可暂停":"需工作区"},run:function(){I("#btnPauseDisplay")}},{id:"key",group:"配置与隐私",label:"配置模型 Key",hint:"Key 配置",available:function(){return A("entry")||!state.keyConfigured},reason:function(){return"仅入口/未配置"},run:function(){openKeyModal(e)}},{id:"privacy",group:"配置与隐私",label:"隐私与数据流向",hint:"查看隐私流向",available:function(){return Boolean(byId("privacyDetails"))},reason:function(){return"不可用"},run:function(){var t=byId("privacyDetails");if(t)if(t.hidden){togglePrivacy(e);var n=byId("btnPrivacyClose");if(n)try{n.scrollIntoView({block:"nearest"})}catch(e){}}else{var r=byId("btnPrivacyClose");if(r){try{r.focus()}catch(e){}try{r.scrollIntoView({block:"nearest"})}catch(e){}}}}},{id:"wb-evidence",group:"工作台",label:"打开工作台 · 证据与主张",hint:"证据与主张",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("evidence")}},{id:"wb-trace",group:"工作台",label:"打开工作台 · 运行轨迹",hint:"运行轨迹",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("trace")}},{id:"wb-artifacts",group:"工作台",label:"打开工作台 · 产物",hint:"产物",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("artifacts")}},{id:"gate",group:"工作台",label:"处理人工闸门",hint:"人工闸门",available:function(){if(!A("workspace"))return!1;var e=byId("gateSummary");return document.querySelectorAll("#decisionForm [data-decision-for]").length>0||Boolean(e&&!/^(待运行|等待运行)$/.test(e.textContent.trim()))},reason:function(){if(!A("workspace"))return"需先进入工作区";var e=state.snapshot&&state.snapshot.run;return e&&"done"===e.status?"已完成":e&&"waiting_human"!==e.status?"未到闸门":"无待处理"},run:function(){var e=byId("gateSection");if(e){var t=e.querySelector("#decisionForm [data-decision-for] button:not(:disabled)")||e.querySelector("#decisionForm [data-gate-action]:not(:disabled)")||e.querySelector("#gateTitle");if(t){t.hasAttribute("tabindex")||/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.setAttribute("tabindex","-1");try{t.scrollIntoView({block:"center"})}catch(e){}try{t.focus({preventScroll:!0})}catch(e){try{t.focus()}catch(e){}}}}}},{id:"export",group:"工作台",label:"导出研究档案",hint:"导出档案",available:function(){return A("workspace")&&x("#btnCloudExport")},reason:function(){return A("workspace")?"需先运行":"需先进入工作区"},run:function(){I("#btnCloudExport")}},{id:"replay",group:"工作台",label:"查看回放记录",hint:"产物页回放",available:function(){return A("workspace")&&x("#btnOpenReplay")},reason:function(){return A("workspace")?"需先运行":"需先进入工作区"},run:function(){I("#btnOpenReplay")}},{id:"focus",group:"导航",label:"聚焦研究问题输入框",hint:"聚焦输入框",available:function(){return A("workspace")&&x("#cloudQuestion")},reason:function(){return A("workspace")?"不可用":"需工作区"},run:function(){var e=byId("cloudQuestion");if(e){try{e.focus()}catch(e){}try{e.scrollIntoView({block:"center"})}catch(e){}}}},{id:"help",group:"导航",label:"快捷键帮助",hint:"快捷键帮助",shortcut:"?",available:function(){return!0},reason:function(){return""},run:function(){openCloudHelp(byId("btnCloudCmd"))}}];e.addEventListener("click",function(){q()}),b.addEventListener("click",function(){M()}),n.addEventListener("mousedown",function(e){e.target===n&&M()}),f.addEventListener("input",function(){v=0,T(!0)}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void M();if("ArrowDown"===e.key)return e.preventDefault(),e.stopPropagation(),void O(1);if("ArrowUp"===e.key)return e.preventDefault(),e.stopPropagation(),void O(-1);if("Enter"===e.key){if(document.activeElement===b)return;return e.preventDefault(),e.stopPropagation(),void(y[v]&&R(y[v].cmd))}"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),document.activeElement===f?b.focus():f.focus())}),window.addEventListener("keydown",function(e){if(("k"===e.key||"K"===e.key)&&(e.metaKey||e.ctrlKey)&&!e.altKey){var t=byId("keyModal");if(t&&!t.hidden)return;var r=byId("cloudHelp");if(r&&!r.hidden)return;return e.preventDefault(),e.stopPropagation(),void(n.hidden?q():M())}"Escape"!==e.key||n.hidden||(e.preventDefault(),e.stopPropagation(),M())},!0);var w=byId("cloudQuestion");if(w&&w.addEventListener("keydown",function(e){if("/"===e.key&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&229!==e.keyCode&&""===w.value&&n.hidden){var t=byId("cloudHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),q({slash:!0})}}),window.MutationObserver){var C=new MutationObserver(function(){n.hidden||T(!1)}),E=byId("main");E&&C.observe(E,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["disabled","hidden","class"]})}}}function A(e){return state.view===e}function x(e){for(var t=document.querySelectorAll(e),n=0;n<t.length;n+=1){var r=t[n];if(r&&!r.hidden&&!r.disabled&&(!r.closest||!r.closest("[hidden]"))){var a=window.getComputedStyle(r);if("none"!==a.display&&"hidden"!==a.visibility){var i=r.getBoundingClientRect();if(0!==i.width||0!==i.height)return!0}}}return!1}function I(e){var t=document.querySelector(e);if(t&&!t.disabled)try{t.click()}catch(e){}}function H(e){openWorkbench(e,{opener:byId("btnCloudCmd")||byId("btnWbToggle")});var t=byId("wbPanel");t&&(t.scrollTop=0);var n=document.querySelector('[data-wb-tab="'+e+'"]');if(n)try{n.focus({preventScroll:!0})}catch(e){try{n.focus()}catch(e){}}}function S(e){try{return Boolean(e.available&&e.available())}catch(e){return!1}}function K(e){return String(e||"").trim().replace(/^\/+/,"").toLowerCase()}function L(e,t){return String(e.label||"").toLowerCase().indexOf(t)>=0?0:String(e.id||"").toLowerCase().indexOf(t)>=0?1:2}function P(e,t,n){var r=document.createElement("span");if(r.className=n||"hp-item-label",!t)return r.textContent=e,r;var a=e.toLowerCase(),i=t.toLowerCase(),o=0,u=a.indexOf(i,o);if(u<0)return r.textContent=e,r;for(;u>=0;){u>o&&r.appendChild(document.createTextNode(e.slice(o,u)));var d=document.createElement("mark");d.className="hp-hit",d.textContent=e.slice(u,u+t.length),r.appendChild(d),o=u+t.length,u=a.indexOf(i,o)}return o<e.length&&r.appendChild(document.createTextNode(e.slice(o))),r}function D(e){var t=byId("cloudHpStatus");t&&(t.textContent=e)}function O(e){if(y.length)for(var t=y.length,n=v,r=0;r<t;r+=1)if(S(y[n=(n+e+t)%t].cmd))return v=n,void N()}function T(e){var t=K(String(f.value||"").trim()),n=function(e){var t=K(e);if(!t)return g.slice();var n=[];return g.forEach(function(e,r){(e.label+" "+e.hint+" "+e.id).toLowerCase().indexOf(t)<0||n.push({cmd:e,rank:L(e,t),i:r})}),n.sort(function(e,t){return e.rank-t.rank||e.cmd.label.length-t.cmd.label.length||e.i-t.i}),n.map(function(e){return e.cmd})}(f.value),r=[],a=[];n.forEach(function(e){S(e)?r.push(e):a.push(e)});var i=[];!t&&m.length&&m.forEach(function(e){for(var t=null,r=0;r<g.length;r+=1)if(g[r].id===e){t=g[r];break}t&&n.indexOf(t)>=0&&i.push(t)});var o=r.filter(function(e){return i.indexOf(e)<0}),u=a.filter(function(e){return i.indexOf(e)<0}),d=[];if(i.length&&d.push({group:"最近使用",items:i}),o.length)if(t)d.push({group:null,items:o});else{var l=[],c={};o.forEach(function(e){c[e.group]||(c[e.group]=[],l.push(e.group)),c[e.group].push(e)}),l.forEach(function(e){d.push({group:e,items:c[e]})})}u.length&&d.push({group:t?null:"当前不可用",items:u});var s=!e&&v>=0&&y[v]?y[v].cmd.id:null;if(y=[],d.forEach(function(e){e.items.forEach(function(e){y.push({cmd:e,recent:i.indexOf(e)>=0})})}),s)for(var p=0;p<y.length;p+=1)if(y[p].cmd.id===s){v=p;break}if((e||v<0||v>=y.length||!S(y[v].cmd))&&(v=function(){for(var e=0;e<y.length;e+=1)if(S(y[e].cmd))return e;return-1}()),h.textContent="",0===y.length){var b=document.createElement("div");return b.className="hp-empty",b.textContent=0===n.length?"没有匹配的命令":"当前状态下没有可执行命令",h.appendChild(b),f.removeAttribute("aria-activedescendant"),void D(b.textContent)}D("可用命令 "+r.length+" 条");var k=0;d.forEach(function(e){if(e.group){var n=document.createElement("div");n.className="hp-group",n.setAttribute("role","presentation"),n.textContent=e.group,h.appendChild(n)}e.items.forEach(function(e){var n=k;k+=1;var r=S(e),a=document.createElement("button");a.type="button",a.className="hp-item"+(r?"":" is-disabled")+(i.indexOf(e)>=0?" is-recent":""),a.id="cloud-hp-opt-"+n,a.setAttribute("role","option"),a.setAttribute("aria-selected",n===v?"true":"false"),r||a.setAttribute("aria-disabled","true"),a.disabled=!r,a.tabIndex=-1,a.dataset.index=String(n),a.dataset.cmdId=e.id;var o=document.createElement("span");o.className="hp-item-main";var u=P(e.label,t),d=P(e.hint,t,"hp-item-hint");if(o.appendChild(u),o.appendChild(d),!r){var c=document.createElement("span");c.className="hp-reason",c.textContent="不可用："+function(e){try{return(e.reason?e.reason():"")||"当前状态不可用"}catch(e){return"当前状态不可用"}}(e),o.appendChild(c)}var s=document.createElement("span");s.className="hp-kbd",s.setAttribute("aria-hidden","true"),s.textContent=e.shortcut||"↵",a.appendChild(o),a.appendChild(s),r&&(a.addEventListener("mouseenter",function(){v=n,N()}),a.addEventListener("click",function(){R(e)})),h.appendChild(a)})}),v>=0?f.setAttribute("aria-activedescendant","cloud-hp-opt-"+v):f.removeAttribute("aria-activedescendant"),N()}function N(){Array.prototype.forEach.call(h.querySelectorAll(".hp-item"),function(e){var t=Number(e.dataset.index);if(e.setAttribute("aria-selected",t===v?"true":"false"),t===v&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(e){}}),v>=0&&y[v]?f.setAttribute("aria-activedescendant","cloud-hp-opt-"+v):f.removeAttribute("aria-activedescendant")}function q(r){if(n.hidden){var a=byId("keyModal");if(!a||a.hidden){var i=byId("cloudHelp");i&&!i.hidden||(k=document.activeElement,n.hidden=!1,e.setAttribute("aria-expanded","true"),t.setAttribute("inert",""),t.setAttribute("aria-hidden","true"),f.value=r&&r.slash?"/":"",v=0,T(!0),setTimeout(function(){try{f.focus()}catch(e){}},0))}}}function M(r){if(!n.hidden&&(n.hidden=!0,e.setAttribute("aria-expanded","false"),t.removeAttribute("inert"),t.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=k&&k!==document.body&&document.contains(k)?k:e;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}function R(e){if(e&&S(e)){m.indexOf(e.id)>=0&&m.splice(m.indexOf(e.id),1),m.unshift(e.id),m.length>5&&(m.length=5),M({restoreFocus:!1});try{e.run()}catch(e){}}}}
-  // ---------------- 事件绑定 ----------------
   function onDecisionContainerClick(ev) {
     handleDecisionClick(ev);
   }
-
   function initVisibleCopyObserver() {
     if (window.__t95CloudVisibleCopy || !window.MutationObserver) return;
     window.__t95CloudVisibleCopy = true;
@@ -4159,9 +4112,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       attributes: true, attributeFilter: ['title', 'aria-label', 'aria-description', 'aria-valuetext']
     });
   }
-
   function init() {
-    // 入口 / 主次操作
     var primary = byId('btnPrimaryAction');
     if (primary) primary.addEventListener('click', function () {
       if (!state.keyConfigured) openKeyModal(primary);
@@ -4177,7 +4128,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     var openKey = byId('btnOpenKeyFromStatus');
     if (openKey) openKey.addEventListener('click', function () { openKeyModal(openKey); });
-    // 移动端侧栏 / 工作台抽屉
     var mobileAgents = byId('btnMobileAgents');
     if (mobileAgents) mobileAgents.addEventListener('click', function () {
       setSidebarOpen(!state.sidebarOpen);
@@ -4224,7 +4174,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         if (focusTab) focusTab.focus();
       });
     });
-    // T-90：证据搜索 / 筛选 / 交叉跳转 / 复制引用 / 返回条
     var evSearch = byId('evSearch');
     if (evSearch) {
       evSearch.addEventListener('input', function () {
@@ -4301,7 +4250,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         closeWorkbench();
       }
     });
-    // Key 弹窗
     var modal = byId('keyModal');
     if (modal) {
       modal.addEventListener('mousedown', function (ev) { if (ev.target === modal) closeKeyModal(); });
@@ -4315,7 +4263,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var keyInput = byId('keyInput');
     if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); checkKeyStatus(); } });
     document.addEventListener('keydown', trapModalKeydown, true);
-    // T-96 A-13：跳过链接激活后把焦点落到 #main（tabindex=-1，可见焦点环）
     var skipMain = document.querySelector('.skip-link');
     if (skipMain) {
       skipMain.addEventListener('click', function (ev) {
@@ -4326,17 +4273,16 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         if (mainEl.scrollIntoView) { try { mainEl.scrollIntoView({ block: 'start' }); } catch (e3) { /* ignore */ } }
       });
     }
-    // 隐私展开
     ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
       var b = byId(id);
       if (b) b.addEventListener('click', function () { togglePrivacy(b); });
     });
     var closeP = byId('btnPrivacyClose');
     if (closeP) closeP.addEventListener('click', function () { togglePrivacy(closeP); });
-
-    // 工作区
     var runBtn = byId('btnCloudRun');
     if (runBtn) runBtn.addEventListener('click', startRun);
+    var gateJumpBtn = byId('btnGateJump');
+    if (gateJumpBtn) gateJumpBtn.addEventListener('click', jumpToGateFromTopbar);
     var newBtn = byId('btnNewRun');
     if (newBtn) newBtn.addEventListener('click', returnToEntry);
     var pauseBtn = byId('btnPauseDisplay');
@@ -4355,8 +4301,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     var reconnectBtn = byId('btnReconnectNow');
     if (reconnectBtn) reconnectBtn.addEventListener('click', reconnectNow);
-
-    // 证据摘要展开
     var sourcesList = byId('sourcesList');
     if (sourcesList) sourcesList.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('.ev-more-btn') : null;
@@ -4368,14 +4312,11 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
       btn.textContent = expanded ? '收起摘要' : '展开摘要';
     });
-
-    // 闸门
     var decisionForm = byId('decisionForm');
     if (decisionForm) {
       decisionForm.addEventListener('click', onDecisionContainerClick);
       decisionForm.addEventListener('input', handleDecisionInput);
     }
-    // 降级卡出口（事件委托到 main）
     var main = byId('main');
     if (main) main.addEventListener('click', function (ev) {
       var btn = ev.target.closest ? ev.target.closest('[data-degrade-action]') : null;
@@ -4384,7 +4325,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     var exportBtn = byId('btnCloudExport');
     if (exportBtn) exportBtn.addEventListener('click', onExport);
-    // T-92：导出确认 / Markdown 预览 / 回放记录 / 重试
     var confirmOk = byId('btnExportConfirmOk');
     if (confirmOk) confirmOk.addEventListener('click', confirmExport);
     var confirmCancel = byId('btnExportConfirmCancel');
@@ -4422,7 +4362,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(pm, ev); return; }
       }
     }, true);
-
     window.addEventListener('resize', function () {
       applyWbWidth();
       syncGateFolds();
@@ -4432,11 +4371,9 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     window.addEventListener('online', function () {
       if (state.reconnectAttempt > 0 && !state.terminal) reconnectNow();
     });
-
     applySessionLoadingUi(true);
     loadSession().then(function () {
       renderShell();
-      // T-96 A-19：入口初始焦点落在主内容 #main（tabindex=-1），保证首次 Tab 从主内容开始而非页面中部
       if (state.view === 'entry' && document.activeElement === document.body) {
         var mainEl = byId('main');
         if (mainEl && typeof mainEl.focus === 'function') {
@@ -4451,7 +4388,6 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setTimeout(function () { initCloudHelp(); initCloudKeyboardShortcuts(); initCloudPalette(); }, 0);
     state.timer = setInterval(tickTimers, 1000);
   }
-
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 })();

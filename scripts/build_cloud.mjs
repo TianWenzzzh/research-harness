@@ -21,6 +21,15 @@ function normalizeNewlines(text) {
   return text.replace(/\r\n?/g, '\n');
 }
 
+// 内联脚本空白压缩：仅去除行首缩进与空行（不改变字符串/注释/语义，保持确定性）。
+function compactInlineScript(text) {
+  return text
+    .split('\n')
+    .map((line) => line.replace(/^[ \t]+/, ''))
+    .filter((line) => line.length > 0)
+    .join('\n');
+}
+
 function assertCloudSources(template, styles, app) {
   const problems = [];
   if (!template.includes("connect-src 'self'")) problems.push('模板 CSP 缺少 connect-src \'self\'');
@@ -56,7 +65,7 @@ function main() {
   const styles = normalizeNewlines(readFileSync(stylesPath, 'utf8'));
   const app = normalizeNewlines(readFileSync(appPath, 'utf8'));
   assertCloudSources(template, styles, app);
-  const scriptSafe = app.replace(/<\/script/gi, '<\\/script');
+  const scriptSafe = compactInlineScript(app).replace(/<\/script/gi, '<\\/script');
   let html = template
     .replace('/*__CLOUD_STYLES__*/', () => styles)
     .replace('/*__CLOUD_APP__*/', () => scriptSafe);
