@@ -114,19 +114,22 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 
 ```bash
 # 以负责人域名/入口替换 <HOST> 与 <G3_PATH>
-curl -fsSI https://<HOST>/<G3_PATH> | sed -n '1,12p'
-curl -fsS https://<HOST>/<G3_PATH> | sha256sum
-# 应与仓库 site/index.html 的 SHA-256 一致；CSP meta/安全头存在；无外链资源
+curl -fsSI https://<HOST>/ | sed -n '1,12p'
+curl -fsS https://<HOST>/ | wc -c
+curl -fsS https://<HOST>/ | sha256sum
+# 当前候选（T-96 最终/T-97 审计，2026-12-21）：42,619 B（42619）与 74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 期望 699675 与 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
+# 当前候选：954,598 B（954598）与 2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 期望 152313 与 df90a3efbc3a350ed7295c3cc017de1c9b20dc4a1ed8435e930caa12db8706e9
+# 当前候选：344,573 B（344573）与 a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06
+
+# 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
 
 - 浏览器打开落地页（Chrome/Edge 手动走查）：320×640、320×720、768×1024、1024×768、1440×900 均无横向滚动；320×640 首屏可见 H1/副标/双 CTA/GitHub 链接；键盘 Tab 可见焦点环；跳转链接 `/study-agent.html`、`/cloud`、GitHub 正常；页面网络面板无外部字体/图片/脚本/统计请求；控制台无报错。
@@ -352,9 +355,9 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - 设计规格：`design/t-96-a11y-perf.md`（PR #169，563 行规格；A-01～A-19 / AC-01～AC-48）。
 - 实现（分支 `feat/t-96-a11y-perf`）：云端 `web/app.js` / `web/template.html` / `web/styles.css`、离线 Harness `src/ui/harness.js` / `src/ui/harness.css`、落地页 `site/index.html`（CSS 压缩与当前指纹/计数同步）、新增只读 `scripts/perf_budget.mjs` 与 `tests/unit/t96-a11y-perf.test.js`；`src/ui/app.js` / `src/ui/styles.css` / `src/ui/template.html` 未改动，legacy 逐字节不变。
-- A-01～A-19 结果：A-01 落地页 `:focus-visible` 实色 `#18181b`（T-95 对齐已落地；实测 Tab 停靠点 0 违规、焦点环对比度 17.72:1）；A-02 离线扫描不再自开工作台（`t93EnsureClaimMapScanned` 扫描后关闭覆盖层并清空 `body`/`#center` 状态；1024/768/320 决定后与导出关闭回焦测试通过）；A-03 命令面板 Esc 回焦排除 `body`，回 `#btnHarnessCmd`；A-04 云端 Key 弹窗 `#app inert+aria-hidden` 已补并测试；A-05 离线侧栏抽屉 `#center inert+aria-hidden`（在 app 收起前同步解除，避免回焦落 `body`）；A-06 离线完成态绿色文字加深 `#0B5E58`（done 对比度 0 违规）；A-07 离线浅底 alpha 全部 ≤0.08（离线审计 0 个 >8%，排除遮罩层）；A-08 320/768 触控目标 ≥40px（云端/离线审计 `lt40=0`，新增 selftest/cloud smoke 断言）；A-09 离线命令面板新增 `#hpStatus role=status aria-live=polite`；A-10 云端 320 `#cloudStatus` 改 sr-only 保留可访问状态；A-11 云端失败/降级 `#announcer` 单次播报，上游次级降级不抢焦点；A-12 抽屉/弹窗开关播报（云端/离线，单次、不替代焦点）；A-13 云端 skip-link 移焦 `#main`（`tabindex="-1"`）；A-14 离线页签方向键以焦点页签为基准；A-15 可访问名与播报中 `clm-*/fnd-*/ev-*` 序数化（数据属性与 DOM id 保留）；A-16 落地页 40–43px 触控未提升至 44（P2 可选，如实保留）；A-17 CSS 卫生：`web/styles.css` 与 `harness.css` 注释清零、`:root` 由 2 合并为 1（均）、裸 `outline:none` 清零（0/0）、云端清理 57 个死选择器候选；重复/覆盖与 `!important` 有下降但未达到设计稿 aspirational 数值目标（本脚本口径：web dup 271 / overridden 538 / important 23；harness dup 288 / overridden 398 / important 26；设计 analyzer 口径数值更高，见下）；A-18 体积硬预算通过且构建确定性通过（`perf_budget.mjs`），设计稿清理目标 cloud ≤340,000 B / harness ≤950,000 B 未完全达到；A-19 云端入口初始焦点落 `#main`，首次 Tab 进入主内容首控件。
+- A-01～A-19 结果：A-01 落地页 `:focus-visible` 实色 `#18181b`（T-95 对齐已落地；实测 Tab 停靠点 0 违规、焦点环对比度 17.72:1）；A-02 离线扫描不再自开工作台（`t93EnsureClaimMapScanned` 扫描后关闭覆盖层并清空 `body`/`#center` 状态；1024/768/320 决定后与导出关闭回焦测试通过）；A-03 命令面板 Esc 回焦排除 `body`，回 `#btnHarnessCmd`；A-04 云端 Key 弹窗 `#app inert+aria-hidden` 已补并测试；A-05 离线侧栏抽屉 `#center inert+aria-hidden`（在 app 收起前同步解除，避免回焦落 `body`）；A-06 离线完成态绿色文字加深 `#0B5E58`（done 对比度 0 违规）；A-07 离线浅底 alpha 全部 ≤0.08（离线审计 0 个 >8%，排除遮罩层）；A-08 320/768 触控目标 ≥40px（云端/离线审计 `lt40=0`，新增 selftest/cloud smoke 断言）；A-09 离线命令面板新增 `#hpStatus role=status aria-live=polite`；A-10 云端 320 `#cloudStatus` 改 sr-only 保留可访问状态；A-11 云端失败/降级 `#announcer` 单次播报，上游次级降级不抢焦点；A-12 抽屉/弹窗开关播报（云端/离线，单次、不替代焦点）；A-13 云端 skip-link 移焦 `#main`（`tabindex="-1"`）；A-14 离线页签方向键以焦点页签为基准；A-15 可访问名与播报中 `clm-*/fnd-*/ev-*` 序数化（数据属性与 DOM id 保留）；A-16 落地页 40–43px 触控未提升至 44（P2 可选，如实保留）；A-17 CSS 卫生：`web/styles.css` 与 `harness.css` 注释清零、`:root` 由 2 合并为 1（均）、裸 `outline:none` 清零（0/0）、云端清理 57 个死选择器候选；重复/覆盖与 `!important` 有下降但未达到设计稿 aspirational 数值目标（本脚本口径：web dup 466 / overridden 759 / important 23；harness dup 492 / overridden 675 / important 26；2026-12-21 实测；设计 analyzer 口径数值更高，见下）；A-18 体积硬预算通过且构建确定性通过（`perf_budget.mjs`），设计稿清理目标 cloud ≤340,000 B / harness ≤950,000 B 未完全达到；A-19 云端入口初始焦点落 `#main`，首次 Tab 进入主内容首控件。
 - 门禁（本机提交前复跑）：`harness-ui-selftest` **205/205**；`cloud_ui_smoke` **110/110**；Node **302/302**；`g3_material_check` **25/25**；`t30a --no-network` **20/21**（`openP0=0/openP1=0/openP2=1`，仅已知 `site-link-count-zero`）；`t30b-site-chrome` **2/2**；`t90-crosslink` 100 项 98 通过 / 0 失败 / 2 信息；`t92-export-replay` **115/115**；`check`/`privacy` 0 命中。
-- 指纹（最终，未部署）：Harness **954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`**（短 `2958492b…40c2`，gzip9 219,160）；云端 **344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`**（短 `a7202c77…3f06`，gzip9 79,217）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）；落地页 **42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`**（短 `74bedeaa…a67c`，gzip9 11,879）。
+- 指纹（最终，未部署）：Harness **954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`**（短 `2958492b…40c2`，gzip9 219,160）；云端 **344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`**（短 `a7202c77…3f06`，gzip9 79,217）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）；落地页 **42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`**（短 `74bedeaa…a67c`，gzip9 11,884；2026-12-21 实测）。
 - 证据：设计走查脚本复跑于 `private/t-96-impl/scripts/manifests/`（154 张重拍截图未入库；云端/离线 320/768 `lt40=0`、对比度 0 违规、浅底 0 个 >8%；`src/ui/styles.css` 未改）；`docs/qa/g3-landing-deploy.md` 历史 T-94/T-95 指纹不回改。
 - 遗留风险：AC-39 重复/覆盖与 `!important` 严格目标未全部达到；A-16 44px 推荐触控值未统一；未做读屏器人工走查、真机触屏、跨浏览器；`cloud_ui_smoke` 计数增加至 110；未部署（SSH 仍阻塞）。
 
