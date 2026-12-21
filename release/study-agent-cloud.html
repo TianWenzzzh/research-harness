@@ -1364,6 +1364,8 @@ body.wb-resizing * { user-select: none !important; }
   .export-modal .modal-actions .btn { flex: 1 1 calc(50% - 4px); }
   #exportPreviewText { max-height: min(56vh, 360px); }
   .export-modal .modal-body { max-height: min(58vh, 520px); }
+  #exportConfirmModal .modal-close,
+  #exportPreviewModal .modal-close { width: 40px; height: 40px; min-width: 40px; min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .export-summary-bar, .wb-replay-box, .export-file, .export-error, .export-modal, #exportPreviewText { transition: none !important; animation: none !important; }
@@ -4742,11 +4744,13 @@ body.wb-resizing * { user-select: none !important; }
     append(box, mk('span', 'export-error-text', text));
     var retry = mk('button', 'btn sm', '重试导出');
     retry.type = 'button';
+    retry.id = 'btnExportRetry';
     retry.setAttribute('data-retry-export', '');
     retry.addEventListener('click', function () { openExportConfirm(); });
     append(box, retry);
     box.hidden = false;
     announce(text);
+    try { retry.focus({ preventScroll: true }); } catch (e) { try { retry.focus(); } catch (e2) { /* ignore */ } }
   }
   function confirmExport() {
     if (state.exportBusy) return;
@@ -4791,6 +4795,11 @@ body.wb-resizing * { user-select: none !important; }
       openWorkbench('artifacts');
       announce('导出完成，已在产物页签显示 3 个文件');
       refreshRun();
+      var activeAfterExport = document.activeElement;
+      var focusInWorkbench = Boolean(activeAfterExport && activeAfterExport.closest && activeAfterExport.closest('#workbench'));
+      if (!focusInWorkbench && btn && btn.isConnected && !btn.disabled) {
+        try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) { /* ignore */ } }
+      }
     }).catch(function () {
       state.exportBusy = false;
       if (sec) sec.setAttribute('aria-busy', 'false');

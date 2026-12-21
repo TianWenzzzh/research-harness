@@ -118,3 +118,15 @@
   - `t92-report.json`（本次完整检查结果，含每条 detail）
   - `sha256sums.txt`（以上文件 SHA-256）
 - 边界：本文件仅记录 T-92 红队独立审计过程、问题与证据，不构成用户可用性、合规认证、辅助技术验收或对外口径结论。
+
+## 9. T-92 P1/P2 工程收口复验（2026-12-21，`fix/t-92-p1-focus`）
+
+- 审计两文件已随 #162 合并 main `acb64b1`；工程修复分支 `fix/t-92-p1-focus`：
+  - **R-T92-01/02（P1 焦点）**：云端 `web/app.js` 导出成功后在焦点落 `body` 时回 `#btnCloudExport`（1024 覆盖式仍按 T-91 落 `#btnWbClose`）；失败后 `showExportError` 聚焦 `#btnExportRetry`（`role=alert` 保留），均不再落 `body`。
+  - **R-T92-03（P1 离线回放徽标过期）**：T-93 已实现回放双口径（运行记录 `verificationSummary.replay` 11/54 与手动全量结果分区）与 `runSig` 失效；本次复验通过，不再显示过期「回放未检查」或旧 8/41 结果。
+  - **R-T92-04/05（P2 320 关闭按钮）**：云端 `web/styles.css` 在 ≤420px 下 `#exportConfirmModal`/`#exportPreviewModal` `.modal-close` 32→40×40；离线导出弹窗 `#btnCloseModal` 沿用 T-93 40×40；审计 `cloud-320-confirm-close-touch` / `cloud-320-preview-close-touch` / `offline-320-export-close-touch` 全部通过。
+  - **复验脚本对齐 T-93 契约（不放宽断言）**：`offline-idle-no-replay-box` 默认页签 `artifacts`→`evidence`（T-93 D-01）；`offline-replay-readonly-result` 结果标题→`只读回放结果（当前运行全量）`（T-93 D-05）；`offline-replay-locators` 证据卡选择器 `#wbPanel [data-evidence-id]`→`#wbPanel .ev-full[data-evidence-id]`（T-93 D-03 在主张按钮上新增同名属性）；`static-site-unchanged` 更新为 T-93/T-92 P1 后落地页指纹；焦点断言由「非 body」收紧为 `#btnCloudExport` / `#btnExportRetry`。
+- 复跑：`t92-export-replay.mjs` **115/115**（`ok:true`，P0 20/20、P1 75/75、P2 20/20；`failedBySeverity` 全 0，`blockingFailedIds: []`）。
+- 七条门禁：`cloud_ui_smoke` 101/101（既有导出检查补 `focusId === 'btnCloudExport'`）、`harness-ui-selftest` 178/178、Node 300/300、g3 25/25、t30a 20/21（openP0/P1=0，仅已知 `site-link-count-zero`）、t30b 2/2、check/privacy 0 命中、`t90-crosslink` 100 项 98 通过/0 失败/2 信息。
+- 当前指纹（待部署）：云端 **337,320 B / `86658198156343dd3be1701591ef532002aaf4e01b0dda5e162356ff556d94b5`**（短 `86658198…94b5`）；落地页 **35,925 B / `7e59f29a060eaf33409a198d88fed62422395b155a7c1ac3d3268c1d2c9002e7`**（短 `7e59f29a…02e7`）；Harness **955,162 B / `928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e`**（短 `928ad4eb…c105e`，T-93 后未变）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）。
+- 边界不变：未部署（SSH 仍阻塞），线上仍为 T-88；未做真实触屏/读屏器/跨浏览器测试；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 0/0。
