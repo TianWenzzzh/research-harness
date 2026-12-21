@@ -284,3 +284,11 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 本地构建指纹（待部署）：落地页 `site/index.html` **35,924 B / `5c32a2836b13a5c5389b8e5f47a6192a10d73a2c257f0c3f01262042774dd5ad`**（短 `5c32a283…d5ad`，仅同步云端体积/哈希文案）；Harness **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 **292,476 B / `90ec097c560d9377f159332ee58007e629430158da76826e66b6c608b3f5af6e`**（短 `90ec097c…af6e`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 截图：`private/t90-impl/screenshots/`（真实 Chrome/CDP + fixture：`cloud-1440-claim-jump.png`、`cloud-1440-copy-success.png`、`cloud-1440-copy-fail.png`、`cloud-320-claim-jump.png`、`cloud-320-evidence-back-claim.png`、`cloud-1024-claim-jump.png`；未提交仓库）。
 - 部署状态：SSH 22 端口仍超时阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88。
+
+## 15. T-91 工作台工具化（调宽/页签键盘）待部署记录（2026-12-21，阻塞）
+
+- 分支 `feat/t-91-workbench-tools`（基线 `3f0a744`）：桌面工作台调宽手柄 `#wbResizer`（300–560，默认 348，步进 16 / Shift 48，Home/End/Enter/Space/双击复位，指针拖拽；`role=separator` + `aria-valuenow/min/max/valuetext`；仅内存，刷新复位，关闭重开保留；仅 ≥1200 且工作台打开时显示）；页签键盘 ArrowLeft/Right 环绕 + Home/End + roving tabindex + `aria-selected`/面板同步；1024–1199 覆盖式工作台与 ≤1023 抽屉不提供调宽；工作台列 `min(var(--wb-width,348px), calc(100vw - 664px))`（中心 ≥420）；中心容器 ≤735px 闸门单列（主张 → 审稿 → 决定），容器 ≤700px 隐藏顶栏环境徽标/预算条防标题归零；不改 T-90 交叉定位、不写 storage。
+- 测试：`cloud_ui_smoke` **84/84**（新增 5 项 `cloud-t91-*`）；`harness-ui-selftest` **145/145**；`tests/unit/t29b-web-build.test.js` 1/1；`tests/redteam/t90-crosslink.mjs` 100 项：98 通过 / 0 失败 / 2 信息项；Node **294/294**；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`t30b` exit 0。
+- 本地构建指纹（待部署）：落地页 `site/index.html` **35,924 B / `c80105d982430370290110594dc23ef5a1ac1405faff7fb502c9fa5703eb6189`**（短 `c80105d9…6189`，仅同步云端体积/哈希文案）；Harness **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 **298,846 B / `1506a473ba340606f9659703cfff796527bbc765be43e52c604007548dd61cff`**（短 `1506a473…1cff`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 截图：`private/t91/shots/t91-resizer-max-1440x900.png`、`t91-narrow-gate-single-col-1440x900.png`、`t91-tabs-trace-1440x900.png`、`t91-resizer-hidden-1024x768.png`、`t91-resizer-hidden-320x640.png`（真实 Chrome/CDP + fixture；未提交仓库）。
+- 部署状态：SSH 22 端口仍超时阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88。

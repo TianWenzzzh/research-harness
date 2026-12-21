@@ -213,6 +213,27 @@ async function pressKey(key, shift = false) {
   await sendPageRef('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers });
   await sleep(50);
 }
+async function keyTap(key, code, vk, modifiers = 0) {
+  const base = { key, code: code || key, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, modifiers };
+  await sendPageRef('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...base });
+  if (key === 'Enter') await sendPageRef('Input.dispatchKeyEvent', { type: 'char', text: '\r', ...base });
+  await sendPageRef('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+  await sleep(90);
+}
+async function mouseDrag(x1, y1, x2, y2) {
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mousePressed', x: x1, y: y1, button: 'left', buttons: 1, clickCount: 1 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mouseMoved', x: (x1 + x2) / 2, y: y2, button: 'left', buttons: 1 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x2, y: y2, button: 'left', buttons: 1 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x2, y: y2, button: 'left', buttons: 0, clickCount: 1 });
+  await sleep(120);
+}
+async function mouseDblClick(x, y) {
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 2 });
+  await sendPageRef('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 2 });
+  await sleep(160);
+}
 async function navigate(base) {
   await sendPageRef('Page.navigate', { url: `${base}/cloud` });
   await waitFor("document.readyState === 'complete' && document.getElementById('quotaRuns') && !document.getElementById('quotaRuns').textContent.includes('--')", 'cloud page ready', 15000);
@@ -980,6 +1001,114 @@ async function main() {
     await sleep(160);
     await setViewport(1440, 900);
     await sleep(160);
+
+    // T-91：桌面工作台调宽 + 页签键盘（roving tabindex / Arrow / Home / End）与窄中心闸门单列
+    await evaluate("(() => { const wb = document.getElementById('workbench'); if (!document.getElementById('app').classList.contains('wb-open')) document.getElementById('btnWbToggle').click(); const t = document.querySelector('[data-wb-tab=\"evidence\"]'); if (t) t.click(); return true; })()");
+    await sleep(260);
+    const rsAttrs = await evaluate(`(() => {
+      const r = document.getElementById('wbResizer'); const rr = r.getBoundingClientRect(); const st = getComputedStyle(r);
+      const wb = document.getElementById('workbench'); const app = document.getElementById('app');
+      return {
+        display: st.display, cursor: st.cursor, touchAction: st.touchAction, rectW: +rr.width.toFixed(1), rectH: +rr.height.toFixed(1),
+        role: r.getAttribute('role'), orientation: r.getAttribute('aria-orientation'), label: r.getAttribute('aria-label'), controls: r.getAttribute('aria-controls'),
+        min: r.getAttribute('aria-valuemin'), max: r.getAttribute('aria-valuemax'), now: r.getAttribute('aria-valuenow'), text: r.getAttribute('aria-valuetext'), tabindex: r.getAttribute('tabindex'),
+        wbW: +wb.getBoundingClientRect().width.toFixed(1), centerW: +document.getElementById('center').getBoundingClientRect().width.toFixed(1),
+        grid: getComputedStyle(app).gridTemplateColumns, overflowDoc: document.documentElement.scrollWidth - window.innerWidth,
+        storage: [localStorage.length, sessionStorage.length]
+      };
+    })()`);
+    check('cloud-t91-resizer-attrs-desktop',
+      rsAttrs.display !== 'none' && rsAttrs.cursor === 'col-resize' && rsAttrs.touchAction === 'none' && rsAttrs.rectW === 8 && rsAttrs.rectH > 0 &&
+      rsAttrs.role === 'separator' && rsAttrs.orientation === 'vertical' && rsAttrs.label === '调整工作台宽度' && rsAttrs.controls === 'workbench' &&
+      rsAttrs.min === '300' && rsAttrs.max === '560' && rsAttrs.now === '348' && rsAttrs.text === '348 像素' && rsAttrs.tabindex === '0' &&
+      rsAttrs.wbW === 348 && rsAttrs.centerW === 848 && /348px/.test(rsAttrs.grid) && rsAttrs.overflowDoc <= 0 && rsAttrs.storage[0] === 0 && rsAttrs.storage[1] === 0, rsAttrs);
+
+    const rsState = () => evaluate(`(() => { const r = document.getElementById('wbResizer'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const grid = document.getElementById('gateGrid'); const gs = getComputedStyle(grid); const cols = Array.from(document.querySelectorAll('#gateGrid > .gate-col')).map((el) => ({ id: el.id, w: +el.getBoundingClientRect().width.toFixed(1), top: +el.getBoundingClientRect().top.toFixed(1) })); const tb = document.querySelector('.topbar'); const t = document.getElementById('cloudTitle'); return { width: +wb.getBoundingClientRect().width.toFixed(1), now: r.getAttribute('aria-valuenow'), text: r.getAttribute('aria-valuetext'), centerW: +c.getBoundingClientRect().width.toFixed(1), gateCols: gs.gridTemplateColumns.split(' ').filter(Boolean).length, cols, topbarOverflow: tb.scrollWidth - tb.clientWidth, titleW: +t.getBoundingClientRect().width.toFixed(1), overflowDoc: document.documentElement.scrollWidth - window.innerWidth, overflowBody: document.body.scrollWidth - window.innerWidth }; })()`);
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('ArrowLeft', 'ArrowLeft', 37); const rsL = await rsState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const rsR = await rsState();
+    await keyTap('ArrowRight', 'ArrowRight', 39, 8); const rsSR = await rsState();
+    await keyTap('ArrowLeft', 'ArrowLeft', 37, 8); const rsSL = await rsState();
+    await keyTap('End', 'End', 35); const rsEnd = await rsState();
+    await keyTap('Home', 'Home', 36); const rsHome = await rsState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const rsOne = await rsState();
+    await keyTap('Enter', 'Enter', 13); const rsEnter = await rsState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const rs364 = await rsState();
+    const rcDbl = await evaluate("(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(160, r.height / 2) }; })()");
+    await mouseDblClick(rcDbl.x, rcDbl.y); const rsDbl = await rsState();
+    const rcDrag = await evaluate("(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(160, r.height / 2) }; })()");
+    await mouseDrag(rcDrag.x, rcDrag.y, rcDrag.x - 420, rcDrag.y); const rsDragMax = await rsState();
+    const rcDrag2 = await evaluate("(() => { const r = document.getElementById('wbResizer').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + Math.min(160, r.height / 2) }; })()");
+    await mouseDrag(rcDrag2.x, rcDrag2.y, rcDrag2.x + 500, rcDrag2.y); const rsDragMin = await rsState();
+    await keyTap('End', 'End', 35); const rsMax = await rsState();
+    check('cloud-t91-resizer-keyboard-drag-dblclick-memory',
+      rsL.width === 332 && rsL.now === '332' && rsR.width === 348 && rsR.now === '348' &&
+      rsSR.width === 396 && rsSR.now === '396' && rsSL.width === 348 && rsSL.now === '348' &&
+      rsEnd.width === 560 && rsEnd.now === '560' && rsEnd.text === '560 像素' &&
+      rsHome.width === 300 && rsHome.now === '300' && rsOne.width === 316 && rsOne.now === '316' &&
+      rsEnter.width === 348 && rsEnter.now === '348' && rs364.width === 364 && rsDbl.width === 348 && rsDbl.now === '348' &&
+      rsDragMax.width === 560 && rsDragMax.now === '560' && rsDragMin.width === 300 && rsDragMin.now === '300' &&
+      rsEnd.overflowDoc <= 0 && rsEnd.overflowBody <= 0 && rsHome.overflowDoc <= 0 && rsMax.overflowDoc <= 0 &&
+      rsEnd.topbarOverflow <= 0 && rsEnd.titleW > 0, { rsL, rsR, rsSR, rsSL, rsEnd, rsHome, rsOne, rsEnter, rs364, rsDbl, rsDragMax, rsDragMin });
+    check('cloud-t91-narrow-center-gate-single-col',
+      rsEnd.centerW === 636 && rsEnd.gateCols === 1 && rsEnd.cols.length === 3 &&
+      rsEnd.cols.find((x) => x.id === 'gateClaims').top < rsEnd.cols.find((x) => x.id === 'gateReview').top &&
+      rsEnd.cols.find((x) => x.id === 'gateReview').top < rsEnd.cols.find((x) => x.id === 'gateDecision').top &&
+      rsEnd.cols.every((x) => x.w >= 300) && rsEnd.overflowDoc <= 0 &&
+      rsHome.centerW === 896 && rsHome.gateCols === 2 && rsHome.overflowDoc <= 0, { end: rsEnd, home: rsHome });
+
+    // 页签键盘：ArrowLeft/Right 环绕、Home/End、roving tabindex、aria-selected 与面板同步
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('Enter', 'Enter', 13); // resizer 复位 348
+    await evaluate("(() => { const t = document.querySelector('[data-wb-tab=\"evidence\"]'); t.focus(); return true; })()");
+    const tabState = () => evaluate(`(() => { const tabs = ['evidence','trace','artifacts'].map((k) => { const el = document.querySelector('[data-wb-tab="' + k + '"]'); return { k, sel: el.getAttribute('aria-selected'), ti: el.getAttribute('tabindex'), focus: document.activeElement === el }; }); const panes = { evidence: !document.getElementById('wbPaneEvidence').hidden, trace: !document.getElementById('wbPaneTrace').hidden, artifacts: !document.getElementById('wbPaneArtifacts').hidden }; return { tabs, panes, labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby'), activeId: document.activeElement && document.activeElement.id }; })()`);
+    const tab0 = await tabState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const tab1 = await tabState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const tab2 = await tabState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const tab3 = await tabState();
+    await keyTap('End', 'End', 35); const tabEnd = await tabState();
+    await keyTap('Home', 'Home', 36); const tabHome = await tabState();
+    await keyTap('ArrowLeft', 'ArrowLeft', 37); const tabWrap = await tabState();
+    await evaluate("document.querySelector('[data-wb-tab=\"evidence\"]').click(); true");
+    await sleep(80);
+    const tabClick = await tabState();
+    check('cloud-t91-workbench-tabs-keyboard-roving',
+      tab0.activeId === 'wbTabEvidence' && tab0.panes.evidence && tab0.labelledby === 'wbTabEvidence' && tab0.tabs.map((x) => x.ti).join(',') === '0,-1,-1' &&
+      tab1.activeId === 'wbTabTrace' && tab1.panes.trace && tab1.labelledby === 'wbTabTrace' && tab1.tabs.map((x) => x.sel).join(',') === 'false,true,false' && tab1.tabs.map((x) => x.ti).join(',') === '-1,0,-1' &&
+      tab2.activeId === 'wbTabArtifacts' && tab2.panes.artifacts && tab2.labelledby === 'wbTabArtifacts' && tab2.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
+      tab3.activeId === 'wbTabEvidence' && tab3.panes.evidence && tab3.labelledby === 'wbTabEvidence' &&
+      tabEnd.activeId === 'wbTabArtifacts' && tabEnd.panes.artifacts && tabEnd.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
+      tabHome.activeId === 'wbTabEvidence' && tabHome.panes.evidence && tabHome.tabs.map((x) => x.ti).join(',') === '0,-1,-1' &&
+      tabWrap.activeId === 'wbTabArtifacts' && tabWrap.panes.artifacts && tabWrap.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
+      tabClick.tabs.find((x) => x.k === 'evidence').sel === 'true' && tabClick.panes.evidence, { tab0, tab1, tab2, tab3, tabEnd, tabHome, tabWrap, tabClick });
+
+    // 关闭/重开保留宽度；1024/320 不提供调宽；不改 storage；恢复 348 关闭工作台
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('ArrowRight', 'ArrowRight', 39, 8); // 348 -> 396
+    const rsBeforeClose = await rsState();
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(200);
+    const rsClosedHidden = await evaluate("getComputedStyle(document.getElementById('wbResizer')).display");
+    await evaluate("document.getElementById('btnWbToggle').click(); true");
+    await sleep(200);
+    const rsReopened = await rsState();
+    await evaluate("document.getElementById('wbResizer').focus(); true");
+    await keyTap('Enter', 'Enter', 13); // 复位 348
+    const rsReset = await rsState();
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(180);
+    await setViewport(1024, 768); await sleep(180);
+    const rs1024 = await evaluate("(() => ({ resizer: getComputedStyle(document.getElementById('wbResizer')).display, wbPos: getComputedStyle(document.getElementById('workbench')).position, centerW: +document.getElementById('center').getBoundingClientRect().width.toFixed(1), topbarOverflow: (() => { const t = document.querySelector('.topbar'); return t.scrollWidth - t.clientWidth; })(), overflowDoc: document.documentElement.scrollWidth - window.innerWidth }))()");
+    await setViewport(320, 640); await sleep(180);
+    const rs320 = await evaluate("(() => ({ resizer: getComputedStyle(document.getElementById('wbResizer')).display, overflowDoc: document.documentElement.scrollWidth - window.innerWidth }))()");
+    await setViewport(1440, 900); await sleep(160);
+    const rsStorage = await evaluate("[localStorage.length, sessionStorage.length]");
+    check('cloud-t91-resizer-reopen-responsive-hidden',
+      rsBeforeClose.width === 396 && rsClosedHidden === 'none' && rsReopened.width === 396 && rsReopened.now === '396' &&
+      rsReset.width === 348 && rsReset.now === '348' &&
+      rs1024.resizer === 'none' && rs1024.wbPos === 'fixed' && rs1024.centerW === 780 && rs1024.topbarOverflow <= 0 && rs1024.overflowDoc <= 0 &&
+      rs320.resizer === 'none' && rs320.overflowDoc <= 0 && rsStorage[0] === 0 && rsStorage[1] === 0,
+      { rsBeforeClose, rsClosedHidden, rsReopened: { width: rsReopened.width, now: rsReopened.now }, rsReset: { width: rsReset.width, now: rsReset.now }, rs1024, rs320, rsStorage });
 
     // 断线重连：关闭并同端口重启服务，横幅出现→自动重连→按 seq 去重
     const seqBeforeReconnect = await evaluate("Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean)");

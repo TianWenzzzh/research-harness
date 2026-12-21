@@ -121,6 +121,27 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   }
   assert.ok(/@media \(max-width: 720px\)\s*\{[\s\S]*?\.ev-actions \.btn\s*\{\s*min-height:\s*40px/.test(paletteCss), 'T-90 移动端新控件触控高度应 ≥40px');
   assert.ok(/\.is-crosslink-target\s*\{[\s\S]*?outline:\s*2px solid #18181B/.test(paletteCss) && /\.crosslink-flag\s*\{/.test(paletteCss), 'T-90 高亮应有 2px 实色描边与已定位标记样式');
+  // T-91：桌面工作台调宽手柄 + 页签键盘（与离线同名 aria/role；仅 ≥1200 可见；只内存）
+  for (const needle of [
+    'id="wbResizer"', 'role="separator"', 'aria-orientation="vertical"', 'aria-label="调整工作台宽度"', 'aria-controls="workbench"',
+    'aria-valuemin="300"', 'aria-valuemax="560"', 'aria-valuenow="348"', 'aria-valuetext="348 像素"', 'wb-resizer-line', 'wb-resizer-grip'
+  ]) assert.ok(html.includes(needle), `T-91 云端工作台调宽手柄缺少：${needle}`);
+  for (const needle of [
+    'WB_WIDTH_MIN = 300', 'WB_WIDTH_MAX = 560', 'WB_WIDTH_DEFAULT = 348', 'WB_KEY_STEP = 16', 'WB_KEY_SHIFT_STEP = 48',
+    'isWbResizable', 'initWbResizer', 'applyWbWidth', 'setWbWidth', 'resetWbWidth', 'pointerdown', 'pointermove',
+    'dblclick', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Spacebar', '(min-width:1200px)'
+  ]) assert.ok(html.includes(needle), `T-91 云端工作台调宽/页签键盘缺少：${needle}`);
+  for (const needle of [
+    'min(var(--wb-width, 348px), calc(100vw - 664px))', '.wb-resizer', '.wb-resizer-line', '.wb-resizer-grip',
+    'body.wb-resizing', '@media (min-width: 1200px)', '.app:not(.wb-open) .wb-resizer { display: none; }',
+    '@container (max-width: 735px)'
+  ]) assert.ok(paletteCss.includes(needle), `T-91 工作台调宽/窄中心规则缺少：${needle}`);
+  assert.ok(appSrcDrawer.includes("ev.key !== 'Home' && ev.key !== 'End'") && appSrcDrawer.includes("ev.key === 'Home'"), 'T-91 页签需支持 Home/End 键盘导航');
+  assert.ok(appSrcDrawer.includes("resizer.setAttribute('aria-valuenow', String(state.wbWidth))"), 'T-91 调宽后需同步 aria-valuenow');
+  const offlineTpl = fs.readFileSync(path.join(root, 'src/ui/harness-template.html'), 'utf8');
+  for (const shared of ['role="separator"', 'aria-orientation="vertical"', 'aria-label="调整工作台宽度"', 'aria-controls="workbench"', 'aria-valuemin="300"', 'aria-valuemax="560"', 'aria-valuenow="348"']) {
+    assert.ok(offlineTpl.includes(shared) && html.includes(shared), `离线/云端工作台调宽 aria 应同名：${shared}`);
+  }
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',
