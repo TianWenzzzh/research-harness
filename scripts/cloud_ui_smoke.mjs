@@ -617,6 +617,56 @@ async function main() {
     const wbLive = await evaluate(`(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, evidenceCount: document.getElementById('wbEvidenceCount').textContent, traceCount: document.getElementById('wbTraceCount').textContent, artifactsCount: document.getElementById('wbArtifactsCount').textContent, sub: document.getElementById('wbSub').textContent, sourcesSummary: document.getElementById('sourcesSummary').textContent }))()`);
     check('cloud-workbench-live-counts', Number(wbLive.badge) >= 2 && wbLive.badgeHidden === false && Number(wbLive.evidenceCount) >= 3 && Number(wbLive.traceCount) >= 8 && wbLive.artifactsCount === '0' && wbLive.sub.includes('审稿阻断待处理') && wbLive.sourcesSummary.includes('3'), wbLive);
 
+    // T-90 P1 前置修复 C-02：320×640 等待人工闸门时主区必须有可用高度（压缩顶栏/折叠流程轨/压缩 Composer），无横向溢出、触控 ≥40px
+    await setViewport(320, 640);
+    await sleep(180);
+    const c02 = await evaluate(`(() => {
+      const rect = (el) => { const r = el.getBoundingClientRect(); return { top: +r.top.toFixed(2), bottom: +r.bottom.toFixed(2), height: +r.height.toFixed(2), width: +r.width.toFixed(2), left: +r.left.toFixed(2), right: +r.right.toFixed(2) }; };
+      const main = document.getElementById('main');
+      const topbar = document.querySelector('.topbar');
+      const progress = document.getElementById('progressWrap');
+      const composer = document.getElementById('composerCard');
+      const gate = document.getElementById('gateSection');
+      const title = document.getElementById('gateTitle');
+      main.scrollTop = 0;
+      const mainBox = rect(main);
+      gate.scrollIntoView({ block: 'start' });
+      const mainBox2 = rect(main);
+      const gateBox = rect(gate);
+      const titleBox = rect(title);
+      const overlap = Math.max(0, Math.min(gateBox.bottom, mainBox2.bottom) - Math.max(gateBox.top, mainBox2.top));
+      const titleVisible = titleBox.top >= mainBox2.top - 1 && titleBox.bottom <= mainBox2.bottom + 1;
+      const action = gate.querySelector('[data-gate-action="accept"]');
+      action.scrollIntoView({ block: 'center' });
+      const actionBox = rect(action);
+      const actionVisible = actionBox.top >= mainBox2.top - 1 && actionBox.bottom <= mainBox2.bottom + 1;
+      const targets = ['btnMobileAgents','btnCloudCmd','btnWbToggle','btnCloudRun'].map((id) => {
+        const el = document.getElementById(id);
+        if (!el) return { id, present: false };
+        const r = el.getBoundingClientRect();
+        return { id, present: true, w: +r.width.toFixed(1), h: +r.height.toFixed(1) };
+      });
+      const gateBtn = { w: +actionBox.width.toFixed(1), h: +actionBox.height.toFixed(1) };
+      const steps = document.querySelectorAll('#stepList .step');
+      const stepBox = steps[0] ? rect(steps[0]) : null;
+      const docOverflow = document.documentElement.scrollWidth - window.innerWidth;
+      return {
+        viewport: { w: window.innerWidth, h: window.innerHeight },
+        mainH: +main.clientHeight.toFixed(1), mainBox, gateBox, overlap: +overlap.toFixed(1), titleVisible, actionVisible, gateBtn,
+        topbarH: +rect(topbar).height.toFixed(1), progressH: +rect(progress).height.toFixed(1), composerH: +rect(composer).height.toFixed(1),
+        steps: steps.length, stepH: stepBox ? stepBox.height : 0,
+        targets, docOverflow, bodyOverflow: document.body.scrollWidth - window.innerWidth
+      };
+    })()`);
+    check('c02-mobile-320x640-gate-usable-height',
+      c02.viewport.w === 320 && c02.viewport.h === 640 && c02.mainH >= 280 && c02.overlap >= 240 && c02.titleVisible && c02.actionVisible &&
+      c02.gateBtn.h >= 40 && c02.topbarH <= 64 && c02.progressH <= 96 && c02.composerH <= 185 &&
+      c02.steps === 8 && c02.stepH > 0 && c02.targets.every((x) => x.w > 0 && x.h >= 40) &&
+      c02.docOverflow <= 0 && c02.bodyOverflow <= 0, c02);
+    await evaluate("document.getElementById('main').scrollTop = 0; true");
+    await setViewport(1440, 900);
+    await sleep(120);
+
     // T-89：工作区/等待人工闸门态命令面板（可用命令随状态变化；↑↓ 环绕；执行聚焦输入 / 工作台页签 / 人工闸门；Esc 焦点返回）
     await evaluate("document.getElementById('btnCloudCmd').focus(); document.getElementById('btnCloudCmd').click(); true");
     await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette open (gate)', 3000);
@@ -750,6 +800,62 @@ async function main() {
       const minBtn = w <= 420 ? 40 : 32;
       check(`gate-${w}x${h}-single-col-first-action`, m.gridCols.split(' ').length === 1 && claim.top < review.top && review.top < dec.top && m.firstAction <= max && m.overflow <= 0 && m.btns.slice(0, 3).every((b) => b.h >= minBtn) && m.folds.every((f) => f.open === false), m);
     }
+    // T-90 P1 前置修复 C-01：1024–1199 工作台为覆盖式抽屉（不挤压主区/顶栏/闸门），1440 保持三栏；焦点/键盘回归
+    async function workbenchLayoutAt(w, h) {
+      await setViewport(w, h);
+      await sleep(160);
+      await evaluate("(() => { const wb = document.getElementById('workbench'); if (wb.classList.contains('open') || document.getElementById('app').classList.contains('wb-open')) document.getElementById('btnWbToggle').click(); return true; })()");
+      await sleep(140);
+      const closed = await evaluate(`(() => { const c = document.getElementById('center').getBoundingClientRect(); const t = document.querySelector('.topbar'); return { centerW: +c.width.toFixed(2), topbarOverflow: t.scrollWidth - t.clientWidth, docOverflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+      await click('#btnWbToggle');
+      await sleep(280);
+      const opened = await evaluate(`(() => {
+        const rect = (el) => { const r = el.getBoundingClientRect(); return { left: +r.left.toFixed(2), right: +r.right.toFixed(2), width: +r.width.toFixed(2), height: +r.height.toFixed(2) }; };
+        const app = document.getElementById('app'); const wb = document.getElementById('workbench'); const center = document.getElementById('center'); const sb = document.getElementById('sidebar');
+        const tb = document.querySelector('.topbar'); const title = document.getElementById('cloudTitle'); const scrim = document.getElementById('scrim');
+        const grid = document.getElementById('gateGrid'); const gs = getComputedStyle(grid);
+        const col = (id) => rect(document.getElementById(id));
+        const active = document.activeElement;
+        return {
+          wbOpen: wb.classList.contains('open'), appWbOpen: app.classList.contains('wb-open'), wbPos: getComputedStyle(wb).position,
+          wb: rect(wb), center: rect(center), sidebar: rect(sb), wbScrollW: wb.scrollWidth, wbClientW: wb.clientWidth,
+          topbarOverflow: tb.scrollWidth - tb.clientWidth, titleW: +title.getBoundingClientRect().width.toFixed(2),
+          gateCols: gs.gridTemplateColumns.split(' ').filter(Boolean).length, claim: col('gateClaims'), review: col('gateReview'), decision: col('gateDecision'),
+          docOverflow: document.documentElement.scrollWidth - window.innerWidth,
+          focus: active && active.id, inWb: Boolean(active && wb.contains(active)), expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'),
+          centerInert: center.hasAttribute('inert'), centerHidden: center.getAttribute('aria-hidden'), sidebarInert: sb.hasAttribute('inert'), sidebarHidden: sb.getAttribute('aria-hidden'),
+          scrim: scrim.classList.contains('show')
+        };
+      })()`);
+      const tab1 = await evaluate("document.activeElement && document.activeElement.id");
+      await pressKey('Tab');
+      const tab2 = await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inWb: Boolean(a && document.getElementById('workbench').contains(a)) }; })()`);
+      return { w, h, closed, opened, tab1, tab2 };
+    }
+    for (const [w, h] of [[1024, 768], [1199, 768]]) {
+      const L = await workbenchLayoutAt(w, h);
+      const o = L.opened;
+      const overlay = o.wbOpen && !o.appWbOpen && o.wbPos === 'fixed' && o.wb.width >= 300 && o.wb.width <= 400 && o.wb.right <= w + 1 && o.wb.left >= w - 420 &&
+        Math.abs(o.center.width - L.closed.centerW) <= 1 && o.center.right <= w + 1 && o.wbScrollW - o.wbClientW <= 1 &&
+        o.topbarOverflow <= 0 && o.titleW >= 60 && o.gateCols === 2 && o.claim.width >= 260 && o.review.width >= 260 &&
+        o.docOverflow <= 0 && o.focus === 'btnWbClose' && o.inWb && o.expanded === 'true' &&
+        o.centerInert && o.centerHidden === 'true' && o.sidebarInert && o.sidebarHidden === 'true' && o.scrim &&
+        L.tab1 === 'btnWbClose' && L.tab2.inWb;
+      check(`c01-${w}x${h}-workbench-overlay-no-squeeze`, overlay && L.closed.topbarOverflow <= 0 && L.closed.docOverflow <= 0, L);
+      await pressKey('Escape');
+      await sleep(120);
+      const closedAgain = await evaluate(`(() => { const wb = document.getElementById('workbench'); const center = document.getElementById('center'); const sb = document.getElementById('sidebar'); const scrim = document.getElementById('scrim'); const c = center.getBoundingClientRect(); const t = document.querySelector('.topbar'); const grid = document.getElementById('gateGrid'); const gs = getComputedStyle(grid); return { wbOpen: wb.classList.contains('open'), appWbOpen: document.getElementById('app').classList.contains('wb-open'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), centerW: +c.width.toFixed(2), centerInert: center.hasAttribute('inert'), centerHidden: center.getAttribute('aria-hidden'), sidebarInert: sb.hasAttribute('inert'), sidebarHidden: sb.getAttribute('aria-hidden'), scrim: scrim.classList.contains('show'), topbarOverflow: t.scrollWidth - t.clientWidth, gateCols: gs.gridTemplateColumns.split(' ').filter(Boolean).length, docOverflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+      check(`c01-${w}x${h}-workbench-overlay-esc-return`, !closedAgain.wbOpen && !closedAgain.appWbOpen && closedAgain.focus === 'btnWbToggle' && closedAgain.expanded === 'false' && Math.abs(closedAgain.centerW - L.closed.centerW) <= 1 && !closedAgain.centerInert && closedAgain.centerHidden === null && !closedAgain.sidebarInert && closedAgain.sidebarHidden === null && !closedAgain.scrim && closedAgain.topbarOverflow <= 0 && closedAgain.gateCols === 2 && closedAgain.docOverflow <= 0, closedAgain);
+    }
+    const L1440 = await workbenchLayoutAt(1440, 900);
+    const o1440 = L1440.opened;
+    check('c01-1440x900-workbench-three-columns',
+      o1440.appWbOpen && o1440.wbPos !== 'fixed' && Math.abs(o1440.sidebar.width - 244) <= 1 &&
+      Math.abs(o1440.wb.width - 348) <= 1 && Math.abs(o1440.wb.right - 1440) <= 1 && Math.abs(o1440.center.width - 848) <= 2 &&
+      o1440.topbarOverflow <= 0 && o1440.titleW >= 80 && o1440.gateCols === 2 && o1440.claim.width >= 260 && o1440.review.width >= 260 &&
+      o1440.docOverflow <= 0 && o1440.expanded === 'true', L1440);
+    await click('#btnWbClose');
+    await sleep(140);
     await setViewport(1440, 900);
     await sleep(120);
 

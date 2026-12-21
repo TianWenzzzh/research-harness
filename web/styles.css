@@ -1253,8 +1253,9 @@ body { overflow: hidden; }
   }
 }
 
-@media (max-width: 1023px) {
-  .app.wb-open { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1199px) {
+  .harness-env { display: none; }
+  .app.wb-open { grid-template-columns: 244px minmax(0, 1fr); }
   .workbench {
     display: flex; position: fixed; right: 0; top: 0; bottom: 0;
     width: min(360px, 92vw); height: 100vh; z-index: 45;
@@ -1262,6 +1263,9 @@ body { overflow: hidden; }
     box-shadow: -12px 0 40px rgba(24,24,27,0.14);
   }
   .workbench.open { transform: translateX(0); }
+}
+@media (max-width: 1023px) {
+  .app.wb-open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .wb-toggle span:not(.wb-badge):not(.wt-ico) { display: none; }
@@ -1360,4 +1364,50 @@ body { overflow: hidden; }
 }
 @container (max-width: 980px) {
   .topbar .quota-line { display: none; }
+}
+
+/* ==========================================================================
+   T-90 P1 前置修复 · C-01 1024–1199 覆盖式工作台 + C-02 320×640 移动紧凑布局
+   - 1024–1199 工作台不占栅格列，覆盖在右侧（主区/顶栏/闸门宽度不变）；≥1200 保持三栏。
+   - ≤480 移动端单行顶栏 + 折叠流程轨为 8 段进度条 + 压缩 Composer，保证闸门主区可用高度。
+   ========================================================================== */
+@media (max-width: 480px) {
+  .topbar { flex-wrap: nowrap; padding: 6px 8px; gap: 6px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .title-wrap { flex: 1 1 auto; min-width: 0; }
+  .topbar h1 { font-size: 12.5px; }
+  .task-meta { display: none; }
+  .topbar-right { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
+  .topbar #cloudStatus { display: none; }
+  .top-privacy { display: none; }
+  .harness-cmd-btn { min-height: 40px; padding: 4px 7px; }
+  .wb-toggle { min-height: 40px; padding: 4px 7px; }
+  .progress-wrap { padding: 4px 8px 5px; }
+  .progress-head { margin-bottom: 4px; gap: 6px; }
+  .progress-head .stage-now { font-size: 9px; }
+  .progress-head .ps { gap: 4px; }
+  .progress-head .chip { padding: 1px 6px; font-size: 9px; }
+  #stepList.steps { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+  #stepList .step { height: 14px; padding: 0; border-radius: 999px; background: #F4F4F5; border-color: #E4E4E7; flex-direction: row; }
+  #stepList .step::before { display: none; }
+  #stepList .step .s-id, #stepList .step .s-label, #stepList .step .s-status { display: none; }
+  #stepList .step.done { background: #18181B; border-color: #18181B; }
+  #stepList .step.running { background: #18181B; border-color: #18181B; box-shadow: 0 0 0 2px rgba(24,24,27,0.14); }
+  #stepList .step.waiting_human { background: #92400E; border-color: #92400E; }
+  #stepList .step.failed, #stepList .step.timeout { background: #DC2626; border-color: #DC2626; }
+  .composer { padding: 4px 8px 6px; }
+  .composer-inner { padding: 6px 8px; border-radius: 12px; }
+  #cloudQuestion { min-height: 24px; padding: 2px; font-size: 12.5px; }
+  .composer .context-details { margin-top: 2px; }
+  .composer .context-details summary { font-size: 11px; }
+  .composer-route-note { margin: 2px 0 0; font-size: 10px; display: flex; justify-content: flex-end; }
+  .composer-route-note .composer-route-text { display: none; }
+  .control-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+  .control-left .btn { min-height: 40px; padding: 4px 12px; }
+  .control-left .btn .ico { width: 14px; height: 14px; }
+  .control-right { flex: 1 1 auto; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; }
+  .composer-meta { font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; display: block; }
+  .side-close, .wb-close { width: 40px; height: 40px; }
+  .wb-tab { min-height: 40px; padding: 8px 9px; }
+  .gate-fold > summary { min-height: 40px; display: flex; align-items: center; }
 }

@@ -265,3 +265,13 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 本地构建指纹：云端 253,013 B / `282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b`；Harness 817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`；落地页 35,924 B / `f00b948fcfc83de7565654d4b4ec2e05cdf6497d15930c126308be8eae236be0`；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba` 逐字节不变。
 - 沙箱无 GitHub 认证与 SSH 凭据（`ssh root@47.114.38.125` 22 端口连接超时），未执行 push / PR / 合并 / 部署；线上仍为 T-88，未做 curl 验证。
 - 待有凭据后执行（由负责人或授权环境）：备份 `*.bak-<STAMP>` → scp 落地页到 `/opt/caddy/config/study-agent/index.html`、Harness 到 `/opt/caddy/config/study-agent/study-agent-harness.html` 并 cp 为 `study-agent.html`、云端到 `/opt/study-agent/release/study-agent-cloud.html` → `systemctl restart study-agent-cloud` → curl `/`、`/harness`、`/study-agent.html`、`/cloud`、`/api/healthz` 比对字节与 SHA；失败则从 `.bak-<STAMP>` 回滚。
+
+## 13. T-90 P1 前置修复（C-01/C-02）待部署记录（2026-12-21，阻塞）
+
+- 分支 `fix/t-89-p1-layout`（基线 `297d918`）：只修布局与相关焦点/键盘回归，不改 T-90 证据交叉功能。
+- C-01：1024–1199 工作台改为 `position:fixed` 覆盖式抽屉（不改主区栅格；打开时 `#center`/`#sidebar` `inert` + `aria-hidden`，焦点移入 `#btnWbClose`、Tab 陷阱、Esc/关闭/遮罩返回 `#btnWbToggle`）；≤1199 隐藏顶栏环境徽标给标题让位；≥1200 保持三栏。实测 1024×768：主区 780px 不变、工作台 360px 覆盖、标题 274.22px（修复前 0）、顶栏溢出 0（修复前 292）、闸门 340/340/692（修复前 166/166/344）；1199×768：标题 449.22、闸门 427.5/427.5；1440×900：侧栏/主区/工作台 244/848/348、标题 105.78、闸门 374/374/760。
+- C-02：≤480 移动端紧凑布局（单行顶栏 53px、流程轨折叠为 8 段进度条 44.6px、Composer 175.1px 并保留隐私入口按钮）；320×640 等待闸门 `#main` 可见高度 367px（修复前 0）、闸门卡与决定按钮可见、触控目标 ≥40px、横向溢出 0。
+- 截图（本地 Chrome/CDP + fixture，非真人测试）：`private/t90-p1/before/`（`gate-320x640.png`、`gate-wb-open-1024x768.png`、`gate-wb-open-1440x900.png` 等 T-90 基线）；`private/t90-p1/after/`（修复后同名截图）。
+- 本地构建指纹（待部署；部署后以 curl 实测为准）：落地页 `site/index.html` **35,924 B / `78e6de8c0094cfa28d41c52103338616cef9e742377e7a78a570de7ab2dd2d8f`**（短 `78e6de8c…2d8f`）；Harness `release/study-agent-harness.html` **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 `release/study-agent-cloud.html` **256,633 B / `fe24cacc8d7aaad727e434b0549674752457f4575daa28c318ef71e79721ac22`**（短 `fe24cacc…ac22`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 门禁：`cloud_ui_smoke` **72/72**、`harness-ui-selftest` **145/145**、`g3_material_check --strict` **25/25**、`t30a --strict --no-network` openP0/P1=0、Node **292/292**、`check`/`privacy` 0 命中、`t30b` exit 0。
+- 部署状态：SSH 22 端口连接超时仍阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。

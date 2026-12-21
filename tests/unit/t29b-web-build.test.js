@@ -94,6 +94,15 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   for (const needle of ['setDrawerInert', 'trapFocusIn', 'focusInsideDrawer', 'syncDrawerAccessibility', "setAttribute('inert'", "setAttribute('aria-hidden', 'true')"]) {
     assert.ok(appSrcDrawer.includes(needle), `云端移动抽屉缺少焦点/背景隔离实现：${needle}`);
   }
+  // T-90 P1 前置修复：C-01 1024–1199 覆盖式工作台（不挤压主区）；C-02 ≤480 移动紧凑布局（单行顶栏/8 段流程轨/压缩 Composer）
+  for (const needle of ['isWbOverlayViewport', '(max-width:1199px)', 'wbDrawerOpen']) {
+    assert.ok(appSrcDrawer.includes(needle), `云端工作台覆盖式抽屉缺少实现：${needle}`);
+  }
+  assert.equal(appSrcDrawer.includes('mobileWbOpen'), false, '覆盖式工作台状态应统一为 wbDrawerOpen');
+  assert.ok(/@media \(max-width: 1199px\)\s*\{[\s\S]*?\.harness-env\s*\{\s*display:\s*none;[\s\S]*?\.workbench\s*\{[\s\S]*?position:\s*fixed/.test(paletteCss), '1024–1199 工作台应为 fixed 覆盖式抽屉，并隐藏环境徽标给标题让位');
+  assert.ok(/@media \(max-width: 480px\)\s*\{[\s\S]*?#stepList\.steps\s*\{[\s\S]*?repeat\(8,[\s\S]*?#stepList \.step \.s-id, #stepList \.step \.s-label, #stepList \.step \.s-status\s*\{\s*display:\s*none/.test(paletteCss), '≤480 应折叠流程轨为 8 段紧凑进度条');
+  assert.ok(/@media \(max-width: 480px\)\s*\{[\s\S]*?\.composer-route-note \.composer-route-text\s*\{\s*display:\s*none/.test(paletteCss), '≤480 应隐藏 Composer 长隐私说明文本（保留隐私入口按钮）');
+  assert.ok(html.includes('class="composer-route-text"') && html.includes('id="btnPrivacyComposer"'), 'Composer 隐私说明需保留可折叠文本与隐私入口按钮');
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',
