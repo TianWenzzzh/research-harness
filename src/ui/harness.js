@@ -3148,7 +3148,7 @@
       if (target.closest('#btnRun')) {
         var statusEl = byId('statusChip');
         var st = statusEl ? String(statusEl.textContent || '') : '';
-        if (!/运行中|已暂停|可定稿|等你拍板/.test(st)) {
+        if (!/运行中|已暂停|可定稿|等你拍板|等待人工决定/.test(st)) {
           t93.pendingDefaultTab = true;
           t93.width = T93_WB_DEFAULT;
           t93ResetEvidenceState();
@@ -3275,6 +3275,124 @@
     t93ScheduleEnhance();
   }
 
+  /* ---------------- T-95 全状态文案收口（离线可见层） ----------------
+     C-04：可见阶段/事件/状态枚举与英文技术词转中文；C-05/C-06：状态词统一，
+     失败态不再残留「待运行 / 0 / 7 完成」；C-08：截断标题补 title 全文；
+     加载态补 aria-busy；不修改 legacy app.js 与导出原文（#exportPreview 保持原样）。 */
+  var T95_TEXT_MAP = [
+    [/human:anonymous/g, '你（匿名会话）'],
+    [/human:owner/g, '你（人工）'],
+    [/\buntrusted\b/gi, '未信任'],
+    [/\bneeds_evidence\b/g, '需补证据'],
+    [/\bcache_hit\b/g, '缓存命中'],
+    [/\boverreach\b/g, '过度推断'],
+    [/\bstep_started\b/g, '阶段开始'],
+    [/\bstep_finished\b/g, '阶段完成'],
+    [/\bstep_failed\b/g, '阶段失败'],
+    [/\bgate_waiting\b/g, '等待人工决定'],
+    [/\bgate_decided\b/g, '人工决定已记录'],
+    [/\bfinding_created\b/g, '审稿发现'],
+    [/\brun_finished\b/g, '运行结束'],
+    [/\brun_started\b/g, '运行开始'],
+    [/\btool_called\b/g, '工具调用'],
+    [/\bartifact_created\b/g, '产物生成'],
+    [/\bHUMAN_GATE\b/g, '人工闸门'],
+    [/\bFINALIZE\b/g, '定稿'],
+    [/\bFRAME\b/g, '框定'],
+    [/\bSCOUT\b/g, '侦察'],
+    [/\bDESIGN\b/g, '设计'],
+    [/\bANALYZE\b/g, '分析'],
+    [/\bDRAFT\b/g, '起草'],
+    [/\bREVIEW\b/g, '审稿'],
+    [/\bpairwise_complete\b/g, '成对完整'],
+    [/\bopen blocker\b/g, '待处理阻断项'],
+    [/\bmajor\/minor\b/g, '重要/提示'],
+    [/\bweak\b/g, '证据较弱'],
+    [/01 \/ CLAIM/g, '01 / 主张'],
+    [/02 \/ REVIEW/g, '02 / 审稿'],
+    [/03 \/ DECISION/g, '03 / 决定'],
+    [/人工闸门 · 人工闸门/g, '人工闸门'],
+    [/等待人工闸门/g, '等待人工决定'],
+    [/等待人工处理/g, '等待人工决定'],
+    [/等你拍板/g, '等待人工决定'],
+    [/等待你处理/g, '等待人工决定：'],
+    [/等待你决定/g, '等待人工决定'],
+    [/待你拍板/g, '待人工决定']
+  ];
+  function t95Humanize(value) {
+    var s = value === undefined || value === null ? '' : String(value);
+    if (!s) return s;
+    T95_TEXT_MAP.forEach(function (pair) { s = s.replace(pair[0], pair[1]); });
+    return s;
+  }
+  var t95Scheduled = false;
+  function t95Apply(root) {
+    if (!root || !root.ownerDocument) return;
+    var skipTags = { TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, SCRIPT: 1, STYLE: 1 };
+    var statusEl = byId('statusChip');
+    var statusText = statusEl ? String(statusEl.textContent || '') : '';
+    var failed = /运行失败/.test(statusText);
+    var running = /运行中|已暂停/.test(statusText);
+    if (root.nodeType === 1 || root.nodeType === 11) {
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+      var nodes = [];
+      var cur;
+      while ((cur = walker.nextNode())) nodes.push(cur);
+      nodes.forEach(function (n) {
+        var p = n.parentElement;
+        if (!p || skipTags[p.tagName]) return;
+        if (p.closest && p.closest('#exportPreview')) return;
+        var src = n.nodeValue;
+        if (!src || !src.trim()) return;
+        var nv = t95Humanize(src);
+        if (failed && p.closest && p.closest('.stage') && nv.indexOf('待运行') >= 0) nv = nv.replace(/待运行/g, '未运行');
+        if (nv !== src) n.nodeValue = nv;
+      });
+      var attrs = root.querySelectorAll ? root.querySelectorAll('[title],[aria-label],[aria-description],[aria-valuetext]') : [];
+      Array.prototype.forEach.call(attrs, function (el) {
+        if (el.closest && el.closest('#exportPreview')) return;
+        ['title', 'aria-label', 'aria-description', 'aria-valuetext'].forEach(function (attr) {
+          var v = el.getAttribute(attr);
+          if (!v) return;
+          var nv = t95Humanize(v);
+          if (failed && el.classList && el.classList.contains('stage')) nv = nv.replace(/待运行/g, '未运行');
+          if (nv !== v) el.setAttribute(attr, nv);
+        });
+      });
+    }
+    ['taskTitle', 'stageNow', 'progressText', 'statusChip', 'taskMeta'].forEach(function (id) {
+      var el = byId(id);
+      if (!el) return;
+      var txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt && el.getAttribute('title') !== txt) el.title = txt;
+    });
+    var pt = byId('progressText');
+    if (pt) {
+      pt.setAttribute('aria-busy', running ? 'true' : 'false');
+      if (failed && String(pt.textContent || '').indexOf('0 / 7 完成') >= 0) pt.textContent = '运行失败 · 未生成档案';
+    }
+    var stream = byId('stream');
+    if (stream) stream.setAttribute('aria-busy', running ? 'true' : 'false');
+  }
+  function initT95StateCopy() {
+    if (window.__studyAgentT95StateCopy) return;
+    window.__studyAgentT95StateCopy = true;
+    t95Apply(document.body);
+    if (!window.MutationObserver) return;
+    function schedule() {
+      if (t95Scheduled) return;
+      t95Scheduled = true;
+      setTimeout(function () {
+        t95Scheduled = false;
+        t95Apply(document.body);
+      }, 0);
+    }
+    new MutationObserver(schedule).observe(document.body, {
+      childList: true, subtree: true, characterData: true,
+      attributes: true, attributeFilter: ['title', 'aria-label', 'aria-description', 'aria-valuetext']
+    });
+  }
+
   function boot() {
     init();
     initEnhancements();
@@ -3283,6 +3401,7 @@
     initCopyPolish();
     initT92ExportReplay();
     initT93OfflineHarness();
+    initT95StateCopy();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
