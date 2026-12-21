@@ -3572,6 +3572,122 @@
     });
   }
 
+  // ---------- T-99.4 W2-04 离线回放时间线与多目标键位（只读、仅内存） ----------
+  var t994 = { open: false, events: [], idx: -1, busy: false };
+  function t994RenderDetail(det) {
+    clearNodeT92(det);
+    var h = document.createElement('h4');
+    h.className = 'wbr-tl-title';
+    h.textContent = '真实事件时间线（' + t994.events.length + ' 条）';
+    det.appendChild(h);
+    if (!t994.events.length) {
+      var p = document.createElement('p');
+      p.className = 'lp wbr-tl-empty';
+      p.textContent = '尚无运行事件（不生成占位事件）';
+      det.appendChild(p);
+      return;
+    }
+    var ol = document.createElement('ol');
+    ol.id = 'wbReplayTimeline';
+    ol.className = 'wbr-timeline';
+    t994.events.forEach(function (x) {
+      var li = document.createElement('li');
+      li.className = 'wbr-tl-item';
+      li.setAttribute('data-replay-seq', String(x.seq));
+      li.textContent = x.text;
+      ol.appendChild(li);
+    });
+    det.appendChild(ol);
+  }
+  function t994Inject() {
+    var box = byId('wbReplayBox');
+    if (!box || t994.busy) return;
+    var btn = box.querySelector('[data-t994-replay-toggle]');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn sm';
+      btn.setAttribute('data-t994-replay-toggle', '');
+      btn.setAttribute('aria-expanded', t994.open ? 'true' : 'false');
+      btn.textContent = t994.open ? '收起回放详情' : '查看回放详情';
+      btn.addEventListener('click', t994Toggle);
+      var actions = box.querySelector('.wbr-actions');
+      (actions || box).appendChild(btn);
+    }
+    btn.setAttribute('aria-expanded', t994.open ? 'true' : 'false');
+    btn.textContent = t994.open ? '收起回放详情' : '查看回放详情';
+    var det = byId('wbReplayDetailOffline');
+    if (!det) {
+      det = document.createElement('div');
+      det.id = 'wbReplayDetailOffline';
+      det.className = 'wbr-detail';
+      box.appendChild(det);
+    }
+    det.hidden = !t994.open;
+    if (t994.open) t994RenderDetail(det);
+  }
+  function t994ReadEvents() {
+    var tr = byId('wbtab-trace');
+    if (!tr) return [];
+    tr.click();
+    var items = qsa('#wbPanel .trace-item');
+    var evs = items.map(function (li, i) {
+      var sq = li.querySelector('.trace-seq');
+      var seq = (sq && sq.textContent ? sq.textContent : '').replace(/^#/, '') || String(i + 1);
+      var ty = li.querySelector('.trace-type');
+      var dt = li.querySelector('.trace-detail');
+      return { seq: seq, text: '第 ' + seq + ' 条 · ' + (ty ? ty.textContent : '事件') + ' · ' + (dt ? dt.textContent : '').trim().slice(0, 120) };
+    });
+    var ar = byId('wbtab-artifacts');
+    if (ar) ar.click();
+    return evs;
+  }
+  function t994Toggle() {
+    if (!t994.open) {
+      t994.busy = true;
+      try { t994.events = t994ReadEvents(); } finally { t994.busy = false; }
+      t994.open = true;
+      setTimeout(t994Inject, 0);
+    } else {
+      t994.open = false;
+      t994Inject();
+    }
+  }
+  function t994Boot() {
+    if (window.__studyAgentT994) return;
+    window.__studyAgentT994 = true;
+    var panel = byId('wbPanel');
+    if (panel && window.MutationObserver) {
+      new MutationObserver(function () { if (t994.busy) return; var b = byId('wbReplayBox'); if (b && !b.querySelector('[data-t994-replay-toggle]')) t994Inject(); }).observe(panel, { childList: true, subtree: true });
+    }
+    window.addEventListener('keydown', function (ev) {
+      var k = ev.key;
+      if ((k !== '[' && k !== ']') || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var t = ev.target, tg = t && t.tagName;
+      if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (t && t.isContentEditable)) return;
+      if (!t994.open || t92TabCount('trace') <= 0) return;
+      var ks = ['trace', 'evidence', 'claims'];
+      var i = t994.idx;
+      if (!(i >= -1 && i < ks.length)) i = k === ']' ? -1 : 0;
+      i = (i + (k === ']' ? 1 : -1) + ks.length) % ks.length;
+      t994.idx = i;
+      var kind = ks[i];
+      ev.preventDefault();
+      ev.stopPropagation();
+      t92OfflineLocate(kind);
+      setTimeout(function () {
+        var target = kind === 'trace' ? qsa('#wbPanel .trace-item')[0] : (kind === 'evidence' ? qsa('#wbPanel [data-evidence-id]')[0] : (qsa('#wbPanel .wb-claim[aria-pressed="true"]')[0] || qsa('#wbPanel .wb-claim')[0]));
+        if (target) {
+          target.classList.add('is-crosslink-target');
+          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+          try { target.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+          try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+        }
+      }, 90);
+      t93Announce('第 ' + (i + 1) + ' / ' + ks.length + ' 个回放目标 · ' + ({ trace: '运行轨迹', evidence: '证据卡', claims: '主张' }[kind]));
+    }, true);
+  }
+
   function boot() {
     init();
     initEnhancements();
@@ -3581,6 +3697,7 @@
     initT92ExportReplay();
     initT93OfflineHarness();
     initT95StateCopy();
+    t994Boot();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

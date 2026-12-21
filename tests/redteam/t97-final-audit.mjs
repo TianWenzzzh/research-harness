@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 941582, sha256: '6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d' },
-  cloud: { file: 'release/study-agent-cloud.html', bytes: 321630, sha256: '947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59' },
-  site: { file: 'site/index.html', bytes: 33855, sha256: '3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40' }
+  harness: { file: 'release/study-agent-harness.html', bytes: 946141, sha256: '208350fb451b0e41a91bd9e556567d8abfcc1638117f4e615cd1e04b69dc929d' },
+  cloud: { file: 'release/study-agent-cloud.html', bytes: 309729, sha256: 'f974769d7439ffca19b1da52533c6e43d5b07aa8717e5ca55b7dd325348d3eee' },
+  site: { file: 'site/index.html', bytes: 33857, sha256: '5bfa345046c99ced930eac908bb3de50442a67406b46f96ddfe20f66b5d6a2ee' }
 };
 
 const chrome = findChrome();
@@ -246,20 +246,20 @@ function main() {
   const deployDoc = readText('docs/qa/g3-landing-deploy.md');
   const lockChecks = {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
-    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*321630/.test(g3Src),
-    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33855/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 941,582 B') && g3Src.includes('云端 321,630 B'),
-    siteHarnessSize: siteHtml.includes('941,582 B') && siteHtml.includes('6e9ab629'),
-    siteCloudSize: siteHtml.includes('321,630 B') && siteHtml.includes('947a9664'),
+    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*309729/.test(g3Src),
+    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33857/.test(g3Src),
+    g3RawFacts: g3Src.includes('离线 946,141 B') && g3Src.includes('云端 309,729 B'),
+    siteHarnessSize: siteHtml.includes('946,141 B') && siteHtml.includes('208350fb'),
+    siteCloudSize: siteHtml.includes('309,729 B') && siteHtml.includes('f974769d'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('941,582'),
-    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('321,630'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('946,141'),
+    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('309,729'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,824'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,857'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),
-    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md T-98.1 记录一致' });
+    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md 当前候选记录一致' });
 
   // T-98.1 记录中的「本脚本口径」CSS 卫生计数与当前 perf_budget 实测对照（P2 文档一致性，不阻断；取文档最后一次记录=最新 T-98 节）
   const hygienePerf = perfJson?.hygiene || {};

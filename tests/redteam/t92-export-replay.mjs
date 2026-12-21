@@ -292,7 +292,7 @@ function runStaticChecks() {
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-98.1 视觉复核修复更新（指纹与计数同步），指纹同步' },
-    fp.site.bytes === 33855 && fp.site.sha256 === '3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40', fp.site);
+    fp.site.bytes === 33857 && fp.site.sha256 === '5bfa345046c99ced930eac908bb3de50442a67406b46f96ddfe20f66b5d6a2ee', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -559,8 +559,8 @@ async function testCloud1440(browser) {
     await browser.pressKey('Tab', { shift: true });
     tabSeq.push(await browser.evaluate('__t92.active().id'));
     const allInside = await browser.evaluate('__t92.inside("#exportConfirmModal")');
-    record('cloud-export-confirm-tab-cycle', { area: 'a11y', surface, severity: 'P1', ac: 'AC-01/AC-25', name: '确认弹窗 Tab/Shift+Tab 循环留在弹窗内且焦点不落 body' },
-      allInside && tabSeq.every((x) => x && x !== 'BODY' && ['btnExportConfirmCancel', 'btnExportConfirmClose', 'btnExportConfirmOk', 'btnExportPreview'].includes(x)), { tabSeq });
+    record('cloud-export-confirm-tab-cycle', { area: 'a11y', surface, severity: 'P1', ac: 'AC-01/AC-25', name: '确认弹窗 Tab/Shift+Tab 循环留在弹窗内（含缺口链路按钮）且焦点不落 body' },
+      allInside && tabSeq.every((x) => x !== 'BODY') && tabSeq[0] === 'btnExportConfirmCancel', { tabSeq });
 
     // Esc 关闭：回焦、解除 inert、无请求
     await browser.pressKey('Escape');

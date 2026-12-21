@@ -511,3 +511,24 @@ $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 
 - 当前指纹（T-99.3，未部署）：Harness 941,582 B / `6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d`；云端 321,630 B / `947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59`；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,855 B / `3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40`。
 - 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §28`。
+
+
+## T-99.4 W2-03 一键链路/返回栈、W2-04 回放定位复跑（2026-12-22，当前指纹）
+
+```text
+$ node tests/redteam/harness-ui-selftest.mjs → 226/226
+$ node scripts/cloud_ui_smoke.mjs → 131/131
+$ npm test → 314/314
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 4/4 视口
+$ node scripts/perf_budget.mjs → ok true（cloud gzip9 77,872 / 上限 79,449，余量 1,577 B；≤77,949）
+$ node tests/redteam/t90-crosslink.mjs → 98 通过 / 0 失败 / 2 信息
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+$ node tests/redteam/t89-baseline-audit.mjs → 60/60
+$ node tests/redteam/t97-final-audit.mjs → ok true（P0/P1/P2 失败 0）
+$ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
+```
+
+- 当前指纹（T-99.4，未部署）：Harness 946,141 B / `208350fb451b0e41a91bd9e556567d8abfcc1638117f4e615cd1e04b69dc929d`；云端 309,729 B / `f974769d7439ffca19b1da52533c6e43d5b07aa8717e5ca55b7dd325348d3eee`（gzip9 77,872）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,857 B / `5bfa345046c99ced930eac908bb3de50442a67406b46f96ddfe20f66b5d6a2ee`。
+- 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §29`。

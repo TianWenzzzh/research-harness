@@ -21,11 +21,12 @@ function normalizeNewlines(text) {
   return text.replace(/\r\n?/g, '\n');
 }
 
-// 内联脚本空白压缩：去除行首缩进/空行，并在安全标点（; { } , :）后折叠换行（不改变语义/字符串，保持确定性）。
+// 内联脚本空白压缩：去除行首缩进/空行与行尾空白，并在安全标点（; { } , :）后折叠换行
+// （不改变行内空格、字符串与语义，保持确定性；保留测试锁定的源码片段）。
 function compactInlineScript(text) {
   const lines = text
     .split('\n')
-    .map((line) => line.replace(/^[ \t]+/, ''))
+    .map((line) => line.replace(/^[ \t]+/, '').replace(/[ \t]+$/, ''))
     .filter((line) => line.length > 0);
   const out = [];
   for (const line of lines) {
@@ -67,7 +68,10 @@ function main() {
     if (!existsSync(p)) throw new Error(`缺少云端前端源：${posix.relative(root.split('\\').join('/'), p.split('\\').join('/'))}`);
   }
   const template = normalizeNewlines(readFileSync(templatePath, 'utf8'));
-  const styles = normalizeNewlines(readFileSync(stylesPath, 'utf8'));
+  const styles = normalizeNewlines(readFileSync(stylesPath, 'utf8'))
+    .replace(/;\}/g, '}')
+    .replace(/ !important/g, '!important')
+    .replace(/, /g, ',');
   const app = normalizeNewlines(readFileSync(appPath, 'utf8'));
   assertCloudSources(template, styles, app);
   const scriptSafe = compactInlineScript(app).replace(/<\/script/gi, '<\\/script');
