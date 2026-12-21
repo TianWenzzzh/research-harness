@@ -21,6 +21,43 @@
 
   function byId(id) { return document.getElementById(id); }
   function qsa(sel) { try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; } }
+  function t96Ordinal(id) {
+    var m = String(id == null ? '' : id).match(/(\d+)\s*$/);
+    return m ? String(parseInt(m[1], 10)) : String(id == null ? '' : id);
+  }
+  function t96HumanizeRefs(value) {
+    return String(value == null ? '' : value)
+      .replace(/主张 clm-(\d+)/g, function (_, n) { return '主张 ' + parseInt(n, 10); })
+      .replace(/审稿发现 fnd-(\d+)/g, function (_, n) { return '审稿发现 ' + parseInt(n, 10); })
+      .replace(/决定 fnd-(\d+)/g, function (_, n) { return '决定 ' + parseInt(n, 10); })
+      .replace(/\bclm-(\d+)\b/g, function (_, n) { return '主张 ' + parseInt(n, 10); })
+      .replace(/\bfnd-(\d+)\b/g, function (_, n) { return '审稿发现 ' + parseInt(n, 10); })
+      .replace(/\bev-(\d+)\b/g, function (_, n) { return '证据卡 ' + parseInt(n, 10); });
+  }
+  function t96OrdinalizeA11y(root) {
+    if (!root || !root.querySelectorAll) return;
+    var ctrls = [];
+    try { ctrls = Array.prototype.slice.call(root.querySelectorAll('button, a[href], [role="button"], [role="tab"], summary')); } catch (e) { return; }
+    ctrls.forEach(function (el) {
+      var aria = el.getAttribute && el.getAttribute('aria-label');
+      if (aria && /(?:clm|fnd|ev)-\d+/.test(aria)) {
+        var nv = t96HumanizeRefs(aria);
+        if (nv !== aria) el.setAttribute('aria-label', nv);
+      }
+      var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      var nodes = [];
+      var cur;
+      while ((cur = walker.nextNode())) nodes.push(cur);
+      nodes.forEach(function (n) {
+        var parent = n.parentElement;
+        if (!parent || parent.closest('button, a[href], [role="button"], [role="tab"], summary') !== el) return;
+        var src = n.nodeValue;
+        if (!src || !/(?:clm|fnd|ev)-\d+/.test(src)) return;
+        var next = t96HumanizeRefs(src);
+        if (next !== src) n.nodeValue = next;
+      });
+    });
+  }
   function resolveTarget(cmd) {
     if (cmd.focus) return byId(cmd.focus.replace(/^#/, ''));
     if (!cmd.selector) return null;
@@ -55,6 +92,7 @@
       '  <div class="hp-head"><span class="hp-title" id="hpTitle">Harness 命令</span><span class="hp-desc" id="hpDesc">Esc 关闭 · ↑↓ 选择 · Enter 执行</span><button type="button" class="hp-close" id="hpClose" aria-label="关闭命令面板">×</button></div>',
       '  <input class="hp-input" id="hpInput" type="text" role="combobox" aria-expanded="true" aria-controls="hpList" aria-autocomplete="list" aria-label="搜索 Harness 命令" placeholder="搜索命令：运行、演示、工作台、导出…" autocomplete="off" spellcheck="false">',
       '  <div class="hp-list" id="hpList" role="listbox" aria-label="可用命令"></div>',
+      '  <div class="hp-status sr-only" id="hpStatus" role="status" aria-live="polite" aria-atomic="true"></div>',
       '  <div class="hp-foot"><span>Study Agent · Harness</span><span><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 打开 · <kbd>Esc</kbd> 关闭</span></div>',
       '</div>'
     ].join('');
@@ -124,14 +162,17 @@
       visible = all.filter(isAvailable);
       if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
       list.textContent = '';
+      var statusEl = byId('hpStatus');
       if (visible.length === 0) {
         var empty = document.createElement('div');
         empty.className = 'hp-empty';
         empty.textContent = all.length === 0 ? '没有匹配的命令' : '当前状态下没有可执行命令';
         list.appendChild(empty);
+        if (statusEl) statusEl.textContent = empty.textContent;
         input.removeAttribute('aria-activedescendant');
         return;
       }
+      if (statusEl) statusEl.textContent = '可用命令 ' + visible.length + ' 条';
       var lastGroup = null;
       visible.forEach(function (cmd, idx) {
         if (!rawQ && cmd.group && cmd.group !== lastGroup) {
@@ -197,7 +238,8 @@
       app.removeAttribute('inert');
       app.removeAttribute('aria-hidden');
       if (!opts || opts.restoreFocus !== false) {
-        try { (lastFocus && document.contains(lastFocus) ? lastFocus : btn).focus(); } catch (e) { /* ignore */ }
+        var restore = (lastFocus && lastFocus !== document.body && lastFocus !== document.documentElement && document.contains(lastFocus)) ? lastFocus : btn;
+        try { restore.focus({ preventScroll: true }); } catch (e) { try { restore.focus(); } catch (e2) { /* ignore */ } }
       }
     }
 
@@ -989,16 +1031,16 @@
             b.type = 'button';
             b.className = 'link-btn harness-ref-link';
             b.setAttribute('data-goto-wb-evidence', id);
-            b.setAttribute('aria-label', '查看证据卡：' + id);
-            b.textContent = id;
+            b.setAttribute('aria-label', '查看证据卡：证据卡 ' + t96Ordinal(id));
+            b.textContent = '证据卡 ' + t96Ordinal(id);
             dd.appendChild(b);
           } else if (t92.claimIds && t92.claimIds[id]) {
             var c = document.createElement('button');
             c.type = 'button';
             c.className = 'link-btn harness-ref-link';
             c.setAttribute('data-jump-claim', id);
-            c.setAttribute('aria-label', '查看主张：' + id);
-            c.textContent = id;
+            c.setAttribute('aria-label', '查看主张：主张 ' + t96Ordinal(id));
+            c.textContent = '主张 ' + t96Ordinal(id);
             dd.appendChild(c);
           } else if (t92.artifactMap && t92.artifactMap[id]) {
             var a = document.createElement('button');
@@ -1055,7 +1097,7 @@
         var pr = panel.getBoundingClientRect(); var tr = target.getBoundingClientRect();
         if (tr.top < pr.top + 8 || tr.bottom > pr.bottom - 8) panel.scrollTop += (tr.top - pr.top) - 12;
       }
-      announceOffT92('已定位到证据卡 ' + id);
+      announceOffT92('已定位到证据卡 ' + t96Ordinal(id));
     }
   }
   function t92OfflineLocate(kind) {
@@ -1772,6 +1814,32 @@
     if (!root) return [];
     try { return Array.prototype.slice.call(root.querySelectorAll(sel)); } catch (e) { return []; }
   }
+  var t96SidebarState = { open: false, ready: false };
+  var t93SuppressOpenSyncOnce = false;
+  function t96SyncSidebarIsolation() {
+    var sidebar = byId('sidebar');
+    var center = byId('center');
+    if (!sidebar || !center) return;
+    var open = window.innerWidth <= 1023 && sidebar.classList.contains('open');
+    if (open) {
+      if (!center.hasAttribute('inert')) { center.setAttribute('inert', ''); center.setAttribute('data-t96-inert-center', '1'); }
+      if (!center.hasAttribute('aria-hidden')) { center.setAttribute('aria-hidden', 'true'); center.setAttribute('data-t96-aria-center', '1'); }
+    } else {
+      if (center.getAttribute('data-t96-inert-center') === '1') { center.removeAttribute('inert'); center.removeAttribute('data-t96-inert-center'); }
+      if (center.getAttribute('data-t96-aria-center') === '1') { center.removeAttribute('aria-hidden'); center.removeAttribute('data-t96-aria-center'); }
+    }
+    if (t96SidebarState.ready && t96SidebarState.open !== open && !t93.scanning && !t93.internalClick) {
+      t93Announce(open ? '已打开导航' : '已收起导航');
+    }
+    t96SidebarState.open = open;
+    t96SidebarState.ready = true;
+  }
+  function t96ReleaseSidebarIsolation() {
+    var center = byId('center');
+    if (!center) return;
+    if (center.getAttribute('data-t96-inert-center') === '1') { center.removeAttribute('inert'); center.removeAttribute('data-t96-inert-center'); }
+    if (center.getAttribute('data-t96-aria-center') === '1') { center.removeAttribute('aria-hidden'); center.removeAttribute('data-t96-aria-center'); }
+  }
   function t93Norm(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
   function t93StripPeriod(s) { return String(s || '').replace(/[.。]\s*$/, ''); }
   function t93SetText(el, text) {
@@ -2121,6 +2189,7 @@
         if (!active || active === document.body || active === document.documentElement || !(wb && wb.contains(active))) {
           t93FocusEl(byId('btnWbClose'));
         }
+        if (!t93.scanning && !t93.internalClick && !t93SuppressOpenSyncOnce) t93Announce('已打开工作台');
       }
     } else if (open && t93.pendingDefaultTab) {
       t93MaybeDefaultTab(mode, false);
@@ -2128,6 +2197,7 @@
       t93ClearCrosslink(true);
       t93.openIntent = '';
       t93RestoreFocusOnClose();
+      if ((prevMode === 'drawer' || prevMode === 'overlay') && !t93.scanning && !t93.internalClick && !t93SuppressOpenSyncOnce) t93Announce('已收起工作台');
     }
     t93.lastMode = mode;
     t93.lastOpen = open;
@@ -2376,10 +2446,10 @@
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn sm ev-claim-link';
-        b.textContent = '关联主张 ' + cid;
+        b.textContent = '关联主张 ' + t96Ordinal(cid);
         b.setAttribute('data-jump-claim', cid);
         b.setAttribute('data-evidence-id', data.id);
-        b.setAttribute('aria-label', '关联主张 ' + cid + '：' + text.slice(0, 20));
+        b.setAttribute('aria-label', '关联主张 ' + t96Ordinal(cid) + '：' + text.slice(0, 20));
         actions.appendChild(b);
       });
     }
@@ -2605,14 +2675,14 @@
       bar.appendChild(btn);
     }
     var origin = cl.origin;
-    var label = origin.kind === 'claim' ? ('来自主张 ' + origin.id) : ('来自' + (origin.kind === 'finding' ? '审稿发现' : (origin.kind === 'decision' ? '决定' : '主张')) + ' ' + origin.id);
+    var label = origin.kind === 'claim' ? ('来自主张 ' + t96Ordinal(origin.id)) : ('来自' + (origin.kind === 'finding' ? '审稿发现' : (origin.kind === 'decision' ? '决定' : '主张')) + ' ' + t96Ordinal(origin.id));
     var textEl = bar.querySelector('#wbCrosslinkBackText');
     if (textEl) t93SetText(textEl, label);
     var backBtn = bar.querySelector('[data-crosslink-back]');
     if (backBtn) {
       var bt = origin.kind === 'claim' ? '返回主张' : (origin.kind === 'finding' ? '返回审稿发现' : '返回决定');
       t93SetText(backBtn, bt);
-      t93SetAttr(backBtn, 'aria-label', bt + ' ' + origin.id);
+      t93SetAttr(backBtn, 'aria-label', bt + ' ' + t96Ordinal(origin.id));
     }
     var subTabs = byId('evSubTabs');
     var host = (subTabs && subTabs.parentNode === panel) ? panel : (byId('evPanel') || panel);
@@ -2717,7 +2787,7 @@
     btn.setAttribute('data-jump-evidence-list', evIds.join(','));
     btn.setAttribute('data-claim-id', claimId);
     btn.textContent = '查看证据' + (evIds.length > 1 ? '（' + evIds.length + '）' : '');
-    btn.setAttribute('aria-label', '查看证据：主张 ' + claimId + '（' + evIds.length + ' 张证据卡）');
+    btn.setAttribute('aria-label', '查看证据：主张 ' + t96Ordinal(claimId) + '（' + evIds.length + ' 张证据卡）');
     head.appendChild(btn);
   }
   function t93EnhanceGateClaims() {
@@ -2745,7 +2815,7 @@
       btn.setAttribute('data-jump-evidence-list', evIds.join(','));
       btn.setAttribute('data-claim-id', claimId);
       btn.textContent = '查看证据' + (evIds.length > 1 ? '（' + evIds.length + '）' : '');
-      btn.setAttribute('aria-label', '查看证据：主张 ' + claimId + '（' + evIds.length + ' 张证据卡）');
+      btn.setAttribute('aria-label', '查看证据：主张 ' + t96Ordinal(claimId) + '（' + evIds.length + ' 张证据卡）');
       foot.appendChild(btn);
     });
   }
@@ -2819,9 +2889,9 @@
     var titleShort = data ? t93Norm(data.title || '未提供标题').slice(0, 24) : '未提供标题';
     var suffix = '';
     if (origin && origin.id) {
-      suffix = origin.kind === 'claim' ? '；来自主张 ' + origin.id
-        : (origin.kind === 'finding' ? '；来自审稿发现 ' + origin.id
-          : (origin.kind === 'decision' ? '；来自决定 ' + origin.id : ''));
+      suffix = origin.kind === 'claim' ? '；来自主张 ' + t96Ordinal(origin.id)
+        : (origin.kind === 'finding' ? '；来自审稿发现 ' + t96Ordinal(origin.id)
+          : (origin.kind === 'decision' ? '；来自决定 ' + t96Ordinal(origin.id) : ''));
     }
     var missingCount = raw.length - existing.length;
     if (missingCount > 0) suffix += '；另有 ' + missingCount + ' 张证据卡未找到';
@@ -2852,8 +2922,8 @@
       }
     }
     if (!row) {
-      t93Announce('未找到对应主张 ' + claimId);
-      t93Toast('未找到对应主张 ' + claimId);
+      t93Announce('未找到对应主张 ' + t96Ordinal(claimId));
+      t93Toast('未找到对应主张 ' + t96Ordinal(claimId));
       return;
     }
     if (row.getAttribute('aria-pressed') !== 'true') {
@@ -2882,7 +2952,7 @@
     for (var i = 0; i < all.length; i += 1) {
       if (all[i].getAttribute('data-claim') === claimId) { idx = i; break; }
     }
-    t93Announce('已定位主张 ' + claimId + (idx >= 0 ? '（第 ' + (idx + 1) + ' / ' + all.length + ' 条）' : ''));
+    t93Announce('已定位主张 ' + t96Ordinal(claimId) + (idx >= 0 ? '（第 ' + (idx + 1) + ' / ' + all.length + ' 条）' : ''));
   }
   function t93BackToClaim(origin) {
     if (!origin || !origin.id) return;
@@ -2899,8 +2969,8 @@
     t93EnhancePanelNow();
     row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
     if (!row) {
-      t93Announce('未找到对应主张 ' + claimId);
-      t93Toast('未找到对应主张 ' + claimId);
+      t93Announce('未找到对应主张 ' + t96Ordinal(claimId));
+      t93Toast('未找到对应主张 ' + t96Ordinal(claimId));
       return;
     }
     row.classList.add('is-crosslink-target');
@@ -2919,7 +2989,7 @@
       if (rr.top < pr.top + 8 || rr.bottom > pr.bottom - 8) panel.scrollTop += (rr.top - pr.top) - 12;
     }
     t93FocusEl(row);
-    t93Announce('已返回主张 ' + claimId);
+    t93Announce('已返回主张 ' + t96Ordinal(claimId));
   }
   function t93RunSig() {
     var status = byId('statusChip');
@@ -2948,6 +3018,7 @@
     var active = document.activeElement;
     var activeId = active && active.id ? active.id : '';
     var activeClaim = active && active.getAttribute ? active.getAttribute('data-claim') : '';
+    var wasClosedBeforeScan = t93Mode() === 'closed';
     t93.scanning = true;
     t93.internalClick = true;
     try {
@@ -2993,6 +3064,27 @@
     t93.scanning = false;
     t93.internalClick = false;
     t93.claimScanSig = sig;
+    // T-96 A-02：扫描期间 app 的合成 click 会把关闭的工作台覆盖层/抽屉打开；扫描结束后必须还原为关闭且无残留
+    if (wasClosedBeforeScan && t93Mode() !== 'closed') {
+      var closeAfterScan = byId('btnWbClose');
+      t93.internalClick = true;
+      t93.scanning = true;
+      try { if (closeAfterScan) closeAfterScan.click(); } catch (e2) { /* ignore */ }
+      t93SuppressOpenSyncOnce = true;
+      t93SyncOpenState();
+      t93SuppressOpenSyncOnce = false;
+      t93.scanning = false;
+      t93.internalClick = false;
+      var wbAfter = byId('workbench');
+      if (active && active !== document.body && active !== document.documentElement && active.isConnected && !(wbAfter && wbAfter.contains(active))) {
+        t93FocusEl(active);
+      } else {
+        var aeNow = document.activeElement;
+        if (aeNow && aeNow !== document.body && aeNow !== document.documentElement && !(wbAfter && wbAfter.contains(aeNow))) {
+          try { aeNow.blur(); } catch (e3) { /* ignore */ }
+        }
+      }
+    }
     var panel2 = byId('wbPanel');
     if (panel2) panel2.scrollTop = origScroll;
     var restore = null;
@@ -3126,6 +3218,53 @@
     t93.lastOpen = t93.lastMode !== 'closed';
     t93ApplyWidth();
     t93SyncOpenState();
+    t96SidebarState.ready = false;
+    t96SyncSidebarIsolation();
+    var sidebarForT96 = byId('sidebar');
+    if (sidebarForT96 && window.MutationObserver) {
+      new MutationObserver(function () { t96SyncSidebarIsolation(); }).observe(sidebarForT96, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // T-96 A-05：在 app 收起侧栏/回焦之前同步解除 #center inert，避免关闭后焦点落到 body
+    document.addEventListener('click', function (e) {
+      var side = byId('sidebar');
+      if (!side || !side.classList.contains('open')) return;
+      var t = e.target && e.target.closest ? e.target.closest('#btnSideClose, #scrim, #btnMobileAgents') : null;
+      if (t) t96ReleaseSidebarIsolation();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var side = byId('sidebar');
+      if (!side || !side.classList.contains('open')) return;
+      var palette = byId('harnessPalette');
+      var em = byId('exportModal');
+      var nm = byId('newModal');
+      if ((palette && !palette.hidden) || (em && !em.hidden) || (nm && !nm.hidden)) return;
+      t96ReleaseSidebarIsolation();
+    }, true);
+
+    // T-96 A-14：页签方向键以当前焦点页签为基准（阻止共享 app.js 以选中页签之外的顺序错位）
+    document.addEventListener('keydown', function (e) {
+      var t = e.target;
+      if (!t || !t.classList || !t.classList.contains('wb-tab')) return;
+      var tabs = qsa('#wbTabs .wb-tab');
+      var idx = tabs.indexOf(t);
+      if (idx < 0 || tabs.length === 0) return;
+      var next = -1;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      if (next < 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var wanted = tabs[next];
+      var wantedId = wanted ? wanted.getAttribute('data-wb-tab') : '';
+      if (!wantedId) return;
+      try { wanted.click(); } catch (err) { /* ignore */ }
+      var focusedTab = byId('wbtab-' + wantedId);
+      if (focusedTab) t93FocusEl(focusedTab);
+    }, true);
 
     // 捕获阶段：记录 opener / 默认页签重置 / 打开入口意图 / 关闭快捷键 / 遮罩
     document.addEventListener('click', function (e) {
@@ -3385,6 +3524,7 @@
           if (nv !== v) el.setAttribute(attr, nv);
         });
       });
+      t96OrdinalizeA11y(root);
     }
     var statusChipEl = byId('statusChip');
     if (statusChipEl) {

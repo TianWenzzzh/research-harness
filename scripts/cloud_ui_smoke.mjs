@@ -481,8 +481,8 @@ async function main() {
     const keyFilterFirst = await evaluate("(document.querySelector('#cloudHpList .hp-item-label') || {}).textContent || ''");
     await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
     await waitFor("!document.getElementById('keyModal').hidden && document.activeElement && document.activeElement.id === 'keyInput'", 'palette key command opens modal', 3000);
-    const palKey = await evaluate(`(() => ({ paletteHidden: document.getElementById('cloudPalette').hidden, modalOpen: !document.getElementById('keyModal').hidden, focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), storage: [localStorage.length, sessionStorage.length] }))()`);
-    check('cloud-palette-exec-key-modal', keyFilterFirst.includes('配置模型 Key') && palKey.paletteHidden && palKey.modalOpen && palKey.focus === 'keyInput' && !palKey.inert && palKey.storage[0] === 0 && palKey.storage[1] === 0, { keyFilterFirst, ...palKey });
+    const palKey = await evaluate(`(() => ({ paletteHidden: document.getElementById('cloudPalette').hidden, modalOpen: !document.getElementById('keyModal').hidden, focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), storage: [localStorage.length, sessionStorage.length] }))()`);
+    check('cloud-palette-exec-key-modal', keyFilterFirst.includes('配置模型 Key') && palKey.paletteHidden && palKey.modalOpen && palKey.focus === 'keyInput' && palKey.inert && palKey.ariaHidden === 'true' && palKey.storage[0] === 0 && palKey.storage[1] === 0, { keyFilterFirst, ...palKey });
     await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
     await waitFor("document.getElementById('keyModal').hidden", 'key modal closed after palette', 3000);
     check('cloud-palette-key-close-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnCloudCmd'"), await evaluate('document.activeElement && document.activeElement.id'));
@@ -615,14 +615,14 @@ async function main() {
     await click('#btnOpenKeyFromStatus');
     await waitFor("!document.getElementById('keyModal').hidden", 'key modal open', 3000);
     await sleep(50);
-    const modal = await evaluate(`(() => { const input = document.getElementById('keyInput'); const modal = document.querySelector('#keyModal .modal'); return { active: document.activeElement && document.activeElement.id, type: input.type, autocomplete: input.getAttribute('autocomplete'), dialogRole: modal.getAttribute('role'), ariaModal: modal.getAttribute('aria-modal'), labelled: modal.getAttribute('aria-labelledby'), value: input.value, providerReadonly: document.getElementById('keyProvider').hasAttribute('readonly'), buttonText: document.getElementById('btnKeySave').textContent, help: document.getElementById('keyHelp').textContent, note: document.getElementById('keyStoreNote').textContent, placeholder: input.getAttribute('placeholder'), describedBy: input.getAttribute('aria-describedby'), modalText: modal.textContent }; })()`);
-    check('key-modal-password-focus-trap-attrs', modal.active === 'keyInput' && modal.type === 'password' && modal.autocomplete === 'off' && modal.dialogRole === 'dialog' && modal.ariaModal === 'true' && modal.labelled === 'keyModalTitle' && modal.value === '' && modal.providerReadonly, modal);
+    const modal = await evaluate(`(() => { const input = document.getElementById('keyInput'); const modal = document.querySelector('#keyModal .modal'); const app = document.getElementById('app'); return { active: document.activeElement && document.activeElement.id, type: input.type, autocomplete: input.getAttribute('autocomplete'), dialogRole: modal.getAttribute('role'), ariaModal: modal.getAttribute('aria-modal'), labelled: modal.getAttribute('aria-labelledby'), value: input.value, providerReadonly: document.getElementById('keyProvider').hasAttribute('readonly'), buttonText: document.getElementById('btnKeySave').textContent, help: document.getElementById('keyHelp').textContent, note: document.getElementById('keyStoreNote').textContent, placeholder: input.getAttribute('placeholder'), describedBy: input.getAttribute('aria-describedby'), appInert: app.hasAttribute('inert'), appAriaHidden: app.getAttribute('aria-hidden'), modalText: modal.textContent }; })()`);
+    check('key-modal-password-focus-trap-attrs', modal.active === 'keyInput' && modal.type === 'password' && modal.autocomplete === 'off' && modal.dialogRole === 'dialog' && modal.ariaModal === 'true' && modal.labelled === 'keyModalTitle' && modal.value === '' && modal.providerReadonly && modal.appInert && modal.appAriaHidden === 'true', modal);
     check('key-modal-copy-honest-no-save', modal.buttonText === '检查配置状态' && modal.help.includes('只检查服务端是否已配置模型 Key') && modal.help.includes('不会被发送到服务端') && modal.help.includes('不会保存到浏览器或服务端') && modal.note.includes('不发送也不保存输入') && modal.placeholder.includes('不会提交') && (modal.describedBy || '').includes('keyStoreNote') && !modal.modalText.includes('保存并验证') && !modal.modalText.includes('仅提交到云端服务端会话'), { buttonText: modal.buttonText, help: modal.help, note: modal.note, placeholder: modal.placeholder, describedBy: modal.describedBy });
     const trap = await evaluate(`(() => { const modal = document.querySelector('#keyModal .modal'); const list = Array.from(modal.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])')).filter((el) => !el.disabled && !el.hidden && el.offsetParent !== null); const last = list[list.length - 1]; last.focus(); last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); const afterForward = document.activeElement.id; const first = list[0]; first.focus(); first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); const afterBackward = document.activeElement.id; return { forward: afterForward, backward: afterBackward }; })()`);
     check('key-modal-focus-trap', trap.forward === 'btnKeyClose' && trap.backward === 'btnKeyCancel', trap);
     await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
     await waitFor("document.getElementById('keyModal').hidden", 'key modal closed by Esc', 3000);
-    check('key-modal-esc-returns-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnOpenKeyFromStatus'"), await evaluate('document.activeElement && document.activeElement.id'));
+    check('key-modal-esc-returns-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnOpenKeyFromStatus' && !document.getElementById('app').hasAttribute('inert') && document.getElementById('app').getAttribute('aria-hidden') === null"), await evaluate("({ active: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden') })"));
     // 重开、输入 secret、保存校验；不泄漏
     await click('#btnOpenKeyFromStatus');
     await waitFor("!document.getElementById('keyModal').hidden", 'key modal reopen', 3000);
@@ -964,14 +964,14 @@ async function main() {
         tabSel: document.getElementById('wbTabEvidence').getAttribute('aria-selected'), paneHidden: document.getElementById('wbPaneEvidence').hidden,
         isTarget: Boolean(card && card.classList.contains('is-crosslink-target')), flag: flag ? flag.textContent : null,
         topRel: cr ? +(cr.top - pr.top).toFixed(1) : null, focused: document.activeElement === card, others,
-        backShown: !back.hidden && /来自主张 clm-001/.test(back.textContent), backBtn: (back.querySelector('[data-crosslink-back]') || {}).textContent,
+        backShown: !back.hidden && /来自主张 1/.test(back.textContent), backBtn: (back.querySelector('[data-crosslink-back]') || {}).textContent,
         ann: document.getElementById('announcer').textContent
       };
     })()`);
     check('cloud-crosslink-claim-evidence-jump',
       xl1.tabSel === 'true' && xl1.paneHidden === false && xl1.isTarget && xl1.flag === '已定位' && xl1.topRel >= 0 && xl1.topRel <= 60 &&
       xl1.focused && xl1.others === 0 && xl1.backShown && xl1.backBtn === '返回主张' &&
-      /已定位证据卡/.test(xl1.ann) && /来自主张 clm-001/.test(xl1.ann), xl1);
+      /已定位证据卡/.test(xl1.ann) && /来自主张 1/.test(xl1.ann), xl1);
     await evaluate("(() => { document.querySelector('#wbCrosslinkBack [data-crosslink-back]').click(); return true; })()");
     await sleep(240);
     const xlBack = await evaluate(`(() => {
@@ -984,7 +984,7 @@ async function main() {
       };
     })()`);
     check('cloud-crosslink-return-to-claim',
-      xlBack.isTarget && xlBack.flag === '已定位' && xlBack.focused && xlBack.evHl === 0 && xlBack.backHidden && /已返回主张 clm-001/.test(xlBack.ann), xlBack);
+      xlBack.isTarget && xlBack.flag === '已定位' && xlBack.focused && xlBack.evHl === 0 && xlBack.backHidden && /已返回主张 1/.test(xlBack.ann), xlBack);
 
     // 证据卡「关联主张 clm-001」→ 主张高亮/聚焦
     await evaluate("(() => { const b = document.getElementById('btnWbToggle'); if (b && !document.getElementById('app').classList.contains('wb-open') && !document.getElementById('workbench').classList.contains('open')) b.click(); const t = document.querySelector('[data-wb-tab=\"evidence\"]'); if (t) t.click(); return true; })()");
@@ -993,7 +993,7 @@ async function main() {
     await sleep(240);
     const xlEvClaim = await evaluate(`(() => { const claim = document.getElementById('claim-clm-001'); const flag = claim && claim.querySelector('.crosslink-flag'); return { isTarget: Boolean(claim && claim.classList.contains('is-crosslink-target')), flag: flag ? flag.textContent : null, focused: document.activeElement === claim, backHidden: document.getElementById('wbCrosslinkBack').hidden, ann: document.getElementById('announcer').textContent }; })()`);
     check('cloud-crosslink-evidence-back-claim',
-      xlEvClaim.isTarget && xlEvClaim.flag === '已定位' && xlEvClaim.focused && xlEvClaim.backHidden && /已定位主张 clm-001/.test(xlEvClaim.ann), xlEvClaim);
+      xlEvClaim.isTarget && xlEvClaim.flag === '已定位' && xlEvClaim.focused && xlEvClaim.backHidden && /已定位主张 1/.test(xlEvClaim.ann), xlEvClaim);
 
     // 复制引用：成功反馈 + 失败回退手动复制
     await evaluate(`(() => {
@@ -1495,8 +1495,8 @@ async function main() {
     await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 'empty app configured', 6000);
     await startRunFromUi('检索为空测试问题');
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-retrieval-empty\"]')", 'retrieval empty card', 15000);
-    const card2 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-retrieval-empty"]'); const h = c.querySelector('.dc-title'); return { title: h.textContent, role: c.getAttribute('role'), active: document.activeElement && document.activeElement.id, headingId: h.id, focusTab: h.getAttribute('tabindex'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length }; })()`);
-    check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text === '修改问题/检索词后重试') && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0, card2);
+    const card2 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-retrieval-empty"]'); const h = c.querySelector('.dc-title'); return { title: h.textContent, role: c.getAttribute('role'), active: document.activeElement && document.activeElement.id, headingId: h.id, focusTab: h.getAttribute('tabindex'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length, announcer: document.getElementById('announcer').textContent }; })()`);
+    check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text === '修改问题/检索词后重试') && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0 && card2.announcer.startsWith('未检索到可核验来源：') && card2.announcer.length > 12, card2);
     const t95Failed = await evaluate(`(() => {
       const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_finished|gate_waiting|run_finished|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
       const appText = (document.getElementById('app') ? document.getElementById('app').innerText : '');
@@ -1540,8 +1540,63 @@ async function main() {
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-upstream\"]')", 'upstream card', 15000);
     const card4 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-upstream"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent }; })()`);
     check('degrade-card-upstream-5xx', card4.title === '上游服务暂时不可用（HTTP 503）' && card4.role === 'alert' && card4.exits.some((x) => x === '重试') && card4.exits.some((x) => x === '导出已有证据') && !card4.exits.some((x) => x.includes('离线')) && card4.tech.includes('技术详情') && !/成功|已完成/.test(card4.status), card4);
-    const activeInCard4 = await evaluate("document.activeElement && document.activeElement.classList.contains('dc-title')");
-    check('degrade-card-upstream-focus-heading', activeInCard4, await evaluate("document.activeElement && document.activeElement.id"));
+    const upstreamA11y = await evaluate("(() => ({ active: document.activeElement && document.activeElement.id, isCardTitle: Boolean(document.activeElement && document.activeElement.classList.contains('dc-title')), announcer: document.getElementById('announcer').textContent, status: document.getElementById('cloudStatus').textContent }))()");
+    check('degrade-card-upstream-focus-heading', upstreamA11y.active === 'cloudQuestion' && !upstreamA11y.isCardTitle && upstreamA11y.announcer.includes('上游服务暂时不可用（HTTP 503）') && upstreamA11y.announcer.includes('证据与人工闸门不受影响') && upstreamA11y.status.includes('等待人工'), upstreamA11y);
+
+    // ================= T-96 云端无障碍与性能收尾（A-04 / A-10 / A-11 / A-12 / A-13 / A-15 / A-19） =================
+    const t96App = await startApp({ env: { CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({}) });
+    appsToClose.push(t96App);
+    await setViewport(1440, 900);
+    await navigate(t96App.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 't96 app configured', 6000);
+    await waitFor("document.activeElement && document.activeElement.id === 'main'", 't96 entry focus main', 3000);
+    const t96EntryFocus = await evaluate(`(() => ({ active: document.activeElement && document.activeElement.id, mainTab: document.getElementById('main').getAttribute('tabindex'), skipFirst: (() => { const a = Array.from(document.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')).filter((el) => { if (el.disabled) return false; const ti = el.getAttribute('tabindex'); if (ti !== null && Number(ti) < 0) return false; if (el.closest('[hidden]') || el.closest('[inert]')) return false; const st = getComputedStyle(el); return st.display !== 'none' && st.visibility !== 'hidden' && (el.getBoundingClientRect().width > 0 || el.getBoundingClientRect().height > 0); }); return a[0] ? (a[0].id || a[0].className || a[0].tagName) : null; })() }))()`);
+    check('cloud-t96-entry-focus-main-a19', t96EntryFocus.active === 'main' && t96EntryFocus.mainTab === '-1' && /skip-link/.test(t96EntryFocus.skipFirst || ''), t96EntryFocus);
+    await pressKey('Tab');
+    await sleep(80);
+    const t96FirstTab = await evaluate("document.activeElement && (document.activeElement.id || document.activeElement.tagName)");
+    check('cloud-t96-first-tab-from-main', t96FirstTab === 'btnOpenKeyFromStatus', t96FirstTab);
+    const t96Skip = await evaluate(`(() => { const s = document.querySelector('.skip-link'); s.focus(); s.click(); return { active: document.activeElement && document.activeElement.id, hash: location.hash }; })()`);
+    check('cloud-t96-skip-link-focus-main-a13', t96Skip.active === 'main', t96Skip);
+
+    await setViewport(320, 640);
+    await sleep(180);
+    const t96Status320 = await evaluate(`(() => { const c = document.getElementById('cloudStatus'); const st = getComputedStyle(c); const r = c.getBoundingClientRect(); const bad = []; for (const el of document.querySelectorAll('a[href], button, summary, [role="button"], [role="tab"], input, select, textarea')) { if (el.disabled || el.type === 'hidden') continue; if (el.closest('[inert]') || el.closest('[hidden]') || el.closest('.sr-only')) continue; const s2 = getComputedStyle(el); if (s2.display === 'none' || s2.visibility === 'hidden') continue; const b = el.getBoundingClientRect(); if (b.width === 0 && b.height === 0) continue; if (b.bottom <= 0 || b.right <= 0 || b.top >= innerHeight || b.left >= innerWidth) continue; if (b.width < 40 || b.height < 40) bad.push({ id: el.id || null, cls: String(el.className).slice(0, 32), w: Math.round(b.width), h: Math.round(b.height), text: String(el.textContent || '').trim().slice(0, 16) }); } return { display: st.display, role: c.getAttribute('role'), live: c.getAttribute('aria-live'), text: c.textContent, w: Math.round(r.width), h: Math.round(r.height), touch: bad.slice(0, 10), touchCount: bad.length }; })()`);
+    check('cloud-t96-status-320-accessible-a10', t96Status320.display !== 'none' && t96Status320.role === 'status' && t96Status320.live === 'polite' && t96Status320.text.length > 0, t96Status320);
+    check('cloud-t96-touch-entry-320', t96Status320.touchCount === 0, { count: t96Status320.touchCount, sample: t96Status320.touch });
+    await setViewport(1440, 900);
+    await sleep(160);
+
+    await startRunFromUi('T-96 云端无障碍测试问题');
+    await waitUiWaiting();
+    await sleep(260);
+    const t96Names = await evaluate(`(() => {
+      const ctrls = Array.from(document.querySelectorAll('#app button, #app a[href], #app [role="button"], #app [role="tab"], #app summary'));
+      const vis = ctrls.filter((el) => { if (el.closest('[inert]') || el.closest('[hidden]') || el.disabled) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; });
+      const name = (el) => String(el.getAttribute('aria-label') || el.textContent || '').replace(/\\s+/g, ' ').trim();
+      const bad = []; const good = [];
+      vis.forEach((el) => { const n = name(el); if (/(?:clm|fnd|ev|run)-\\d+/.test(n)) bad.push(n.slice(0, 60)); if (/查看主张 \\d+|关联主张 \\d+|审稿发现 \\d+/.test(n)) good.push(n.slice(0, 50)); });
+      return { total: vis.length, bad: bad.slice(0, 10), good: good.slice(0, 8) };
+    })()`);
+    check('cloud-t96-a11y-names-ordinal-a15', t96Names.total > 20 && t96Names.bad.length === 0 && t96Names.good.length > 0, t96Names);
+
+    // A-12 抽屉播报 + 焦点回退（768 抽屉态）
+    await setViewport(768, 1024);
+    await sleep(260);
+    const t96Drawer = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const sb = document.getElementById('sidebar'); const wb = document.getElementById('workbench'); const center = document.getElementById('center');
+      document.getElementById('btnMobileAgents').click(); await sleep(260);
+      const sideOpen = { open: sb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: center.hasAttribute('inert'), centerAria: center.getAttribute('aria-hidden'), ann: document.getElementById('announcer').textContent };
+      document.getElementById('btnSideClose').click(); await sleep(260);
+      const sideClosed = { open: sb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: center.hasAttribute('inert'), ann: document.getElementById('announcer').textContent };
+      document.getElementById('btnWbToggle').click(); await sleep(300);
+      const wbOpen = { open: wb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: center.hasAttribute('inert'), centerAria: center.getAttribute('aria-hidden'), ann: document.getElementById('announcer').textContent };
+      document.getElementById('btnWbClose').click(); await sleep(300);
+      const wbClosed = { open: wb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: center.hasAttribute('inert'), ann: document.getElementById('announcer').textContent };
+      return { sideOpen, sideClosed, wbOpen, wbClosed };
+    })()`);
+    check('cloud-t96-drawer-announce-inert-a12', t96Drawer.sideOpen.open && t96Drawer.sideOpen.focus === 'btnSideClose' && t96Drawer.sideOpen.centerInert && t96Drawer.sideOpen.centerAria === 'true' && t96Drawer.sideOpen.ann.includes('已打开导航') && !t96Drawer.sideClosed.open && t96Drawer.sideClosed.focus === 'btnMobileAgents' && !t96Drawer.sideClosed.centerInert && t96Drawer.sideClosed.ann.includes('已收起导航') && t96Drawer.wbOpen.open && t96Drawer.wbOpen.focus === 'btnWbClose' && t96Drawer.wbOpen.centerInert && t96Drawer.wbOpen.centerAria === 'true' && t96Drawer.wbOpen.ann.includes('已打开工作台') && !t96Drawer.wbClosed.open && !t96Drawer.wbClosed.centerInert && t96Drawer.wbClosed.ann.includes('已收起工作台'), t96Drawer);
 
     // ================= 6) 零外部请求/零错误（所有阶段） =================
     const allowedBases = [mainBase, noKey.base, emptyApp.base, budgetApp.base, upApp.base];

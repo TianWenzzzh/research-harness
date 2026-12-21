@@ -621,8 +621,8 @@ function runStaticChecks() {
   }
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-95 状态文案收口更新，指纹同步' }, fp.harness.bytes === 965183 && fp.harness.sha256 === '545478efd6809c1f8583e08ea05c4226c342253915ebd8c425fcf863b58861a9', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-95 更新（320 缩影压缩/中文阶段/新指纹），指纹同步' }, fp.site.bytes === 43824 && fp.site.sha256 === '2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31', fp.site);
+  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-96 无障碍与性能收尾更新，指纹同步' }, fp.harness.bytes === 954598 && fp.harness.sha256 === '2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2', fp.harness);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-96 更新（指纹与计数同步/T-96 焦点环校验），指纹同步' }, fp.site.bytes === 42619 && fp.site.sha256 === '74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -869,7 +869,7 @@ async function testCloudDesktop1440(browser) {
       && cardMap[OPENALEX_ID] && cardMap[OPENALEX_ID].claims.length === 1 && cardMap[OPENALEX_ID].claims[0].target === 'clm-001'
       && cardMap[ARXIV_ID] && cardMap[ARXIV_ID].claims.length === 1 && cardMap[ARXIV_ID].claims[0].target === 'clm-002'
       && cardMap[CROSSREF_ID] && cardMap[CROSSREF_ID].claims.length === 1 && cardMap[CROSSREF_ID].claims[0].target === 'clm-003'
-      && cardMap[OPENALEX_ID].claims[0].text.includes('关联主张 clm-001') && /clm-001/.test(cardMap[OPENALEX_ID].claims[0].aria), { evInfo });
+      && cardMap[OPENALEX_ID].claims[0].text.includes('关联主张 1') && /关联主张 1：/.test(cardMap[OPENALEX_ID].claims[0].aria), { evInfo });
 
     const claimAnchorOk = claimInfo.length === 10 && claimInfo.every((c) => c.domId === 'claim-' + c.id && c.tabindex === '-1');
     record('cloud-anchor-claim-items', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-02', name: '主张项锚点 id=claim-<id> 与 tabindex=-1（10 条）' }, claimAnchorOk, { count: claimInfo.length, items: claimInfo.map((c) => ({ id: c.id, domId: c.domId, tabindex: c.tabindex })) });
@@ -878,15 +878,15 @@ async function testCloudDesktop1440(browser) {
     const noEvOk = claimInfo.filter((c) => !c.hasJumpEvidence).every((c) => /无证据卡/.test(c.metaText));
     const clm009 = claimInfo.find((c) => c.id === 'clm-009');
     const claimButtonsOk = withEv === 'clm-001,clm-002,clm-003'
-      && claimInfo.filter((c) => ['clm-001', 'clm-002', 'clm-003'].includes(c.id)).every((c) => c.jumpText === '查看证据' && /查看证据：主张 clm-/.test(c.jumpAria || ''))
+      && claimInfo.filter((c) => ['clm-001', 'clm-002', 'clm-003'].includes(c.id)).every((c) => c.jumpText === '查看证据' && /查看证据：主张 \d+/.test(c.jumpAria || ''))
       && noEvOk && Boolean(clm009 && /仅分析产物，无证据卡/.test(clm009.metaText));
     record('cloud-claim-view-evidence-buttons', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-02', name: '仅 clm-001/002/003 有「查看证据」；无证据主张降级为无证据卡/仅分析产物' }, claimButtonsOk, { claimInfo: claimInfo.map((c) => ({ id: c.id, has: c.hasJumpEvidence, text: c.jumpText, meta: c.metaText.slice(0, 90) })) });
 
     const reviewAnchorOk = reviewInfo.length === 3 && reviewInfo.every((r) => r.domId === 'finding-' + r.id && r.tabindex === '-1');
-    const reviewClaimOk = reviewInfo.every((r) => r.claimText && /^查看主张 clm-0\d\d$/.test(r.claimText) && r.claimTarget && r.hasEvidence === false);
+    const reviewClaimOk = reviewInfo.every((r) => r.claimText && /^查看主张 \d+$/.test(r.claimText) && r.claimTarget && r.hasEvidence === false);
     record('cloud-anchor-review-items', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-03', name: '审稿发现项锚点与「查看主张」按钮（无证据不显示查看证据）' }, reviewAnchorOk && reviewClaimOk, { reviewInfo });
 
-    const decisionAnchorOk = decisionInfo.length === 3 && decisionInfo.every((d) => !d.record && d.domId === 'decision-' + d.id && d.claimText && /^查看主张 clm-0\d\d$/.test(d.claimText) && d.claimTarget && d.hasEvidence === false && d.descExists && d.descHasInteractive === false);
+    const decisionAnchorOk = decisionInfo.length === 3 && decisionInfo.every((d) => !d.record && d.domId === 'decision-' + d.id && d.claimText && /^查看主张 \d+$/.test(d.claimText) && d.claimTarget && d.hasEvidence === false && d.descExists && d.descHasInteractive === false);
     record('cloud-anchor-decision-items', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-03', name: '待处理决定项锚点/查看主张/aria-describedby 指向纯文本 span' }, decisionAnchorOk, { decisionInfo });
 
     const advisoryCross = await browser.evaluate("(() => { const roots = [document.getElementById('llmSection'), document.querySelector('.model-block')].filter(Boolean); let n = 0; roots.forEach(function (r) { n += r.querySelectorAll('[data-jump-claim],[data-jump-evidence],[data-copy-citation],[data-crosslink-back]').length; }); return { roots: roots.length, crossControls: n }; })()");
@@ -907,7 +907,7 @@ async function testCloudDesktop1440(browser) {
     record('cloud-link-claim-opens-evidence-tab', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-05', name: '「查看证据」打开工作台证据页签' }, jump1.clicked && wb1.open && tab1.evidenceSelected && tab1.paneHidden === false && tab1.panelLabelledby === 'wbTabEvidence', { wb1, tab1 });
     record('cloud-link-claim-target-highlight', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-05', name: '目标证据卡定位到面板顶部、高亮并带「已定位」标记，其余卡不高亮' }, Boolean(target1.exists && target1.isTarget && target1.flagText === '已定位' && target1.inPanel && target1.topRelPanel !== null && target1.topRelPanel >= 0 && target1.topRelPanel <= 60 && target1.othersHighlighted.length === 0), { target1 });
     record('cloud-link-claim-focus-target', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-05', name: '焦点落到目标证据卡（不是 btnWbClose）' }, Boolean(target1.exists && target1.focused && wb1.activeInWb), { target1: { focused: target1.focused, tabindex: target1.tabindex }, active: { tag: wb1.activeTag, id: wb1.activeId, name: wb1.activeName } });
-    record('cloud-link-claim-announcer-backbar', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-05/06', name: '播报已定位证据卡/来自主张，返回条显示来自主张 clm-001 与返回主张' }, /已定位证据卡/.test(ann1.announcer) && /来自主张 clm-001/.test(ann1.announcer) && back1.exists && back1.displayed && /来自主张 clm-001/.test(back1.text) && back1.btnText === '返回主张' && back1.btnAria === '返回主张 clm-001', { ann1, back1 });
+    record('cloud-link-claim-announcer-backbar', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-05/06', name: '播报已定位证据卡/来自主张，返回条显示来自主张 1 与返回主张' }, /已定位证据卡/.test(ann1.announcer) && /来自主张 1/.test(ann1.announcer) && back1.exists && back1.displayed && /来自主张 1/.test(back1.text) && back1.btnText === '返回主张' && back1.btnAria === '返回主张 1', { ann1, back1 });
 
     // AC-06 返回条 → 主张
     await browser.evaluate("(() => { __t90.clickSel('#wbCrosslinkBack [data-crosslink-back]'); return true; })()");
@@ -916,7 +916,7 @@ async function testCloudDesktop1440(browser) {
     const backAfter = await browser.evaluate('__t90.backBar()');
     const targetsAfterBack = await browser.evaluate('__t90.crosslinkTargets()');
     const annBack = await browser.evaluate('__t90.announcer()');
-    record('cloud-link-claim-return-back', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-06', name: '返回条回到来源主张 clm-001：高亮/聚焦/清除证据高亮/隐藏返回条/播报' }, Boolean(claimBack.exists && claimBack.isTarget && claimBack.flagText === '已定位' && claimBack.activeIsSelf && backAfter.hidden === true && targetsAfterBack.every((t) => !/evidence-/.test(t.id || '')) && /已返回主张 clm-001/.test(annBack.announcer)), { claimBack, backAfter, targetsAfterBack, annBack });
+    record('cloud-link-claim-return-back', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-06', name: '返回条回到来源主张 clm-001：高亮/聚焦/清除证据高亮/隐藏返回条/播报' }, Boolean(claimBack.exists && claimBack.isTarget && claimBack.flagText === '已定位' && claimBack.activeIsSelf && backAfter.hidden === true && targetsAfterBack.every((t) => !/evidence-/.test(t.id || '')) && /已返回主张 1/.test(annBack.announcer)), { claimBack, backAfter, targetsAfterBack, annBack });
 
     // 重新查看证据 → 关闭工作台 → 焦点回触发按钮（或 toggle）
     const jumpAgain = await cloudClickClaimJump(browser, 'clm-001');
@@ -981,7 +981,7 @@ async function testCloudDesktop1440(browser) {
     const annAfterBack = await browser.evaluate('__t90.announcer()');
     const backAfterBack = await browser.evaluate('__t90.backBar()');
     const targetsAfterBack2 = await browser.evaluate('__t90.crosslinkTargets()');
-    record('cloud-link-evidence-back-claim', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-09', name: '证据卡「关联主张 clm-001」桌面保持工作台打开、主张高亮/聚焦/播报/清证据高亮' }, evBackClick.clicked && evBackClick.target === 'clm-001' && wbAfterBack.open && claim1.exists && claim1.isTarget && claim1.flagText === '已定位' && claim1.activeIsSelf && /已定位主张 clm-001/.test(annAfterBack.announcer) && backAfterBack.hidden === true && targetsAfterBack2.every((t) => !/evidence-/.test(t.id || '')), { evBackClick, claim1, wbAfterBack: { open: wbAfterBack.open }, annAfterBack, backAfterBack, targetsAfterBack2 });
+    record('cloud-link-evidence-back-claim', { area: 'crosslink', surface, severity: 'P0', ac: 'AC-09', name: '证据卡「关联主张 1」桌面保持工作台打开、主张高亮/聚焦/播报/清证据高亮' }, evBackClick.clicked && evBackClick.target === 'clm-001' && wbAfterBack.open && claim1.exists && claim1.isTarget && claim1.flagText === '已定位' && claim1.activeIsSelf && /已定位主张 1/.test(annAfterBack.announcer) && backAfterBack.hidden === true && targetsAfterBack2.every((t) => !/evidence-/.test(t.id || '')), { evBackClick, claim1, wbAfterBack: { open: wbAfterBack.open }, annAfterBack, backAfterBack, targetsAfterBack2 });
 
     // 审稿发现 fnd-001「查看主张 clm-009」
     const reviewClick = await browser.evaluate(`(() => {
@@ -995,7 +995,7 @@ async function testCloudDesktop1440(browser) {
     await sleep(480);
     const claim9a = await browser.evaluate("__t90.claimAnchor('clm-009')");
     const ann9a = await browser.evaluate('__t90.announcer()');
-    record('cloud-link-review-claim-jump', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-10', name: '审稿发现卡「查看主张 clm-009」→ 主张高亮/聚焦' }, reviewClick.clicked && reviewClick.target === 'clm-009' && claim9a.exists && claim9a.isTarget && claim9a.activeIsSelf && /已定位主张 clm-009/.test(ann9a.announcer), { reviewClick, claim9a, ann9a });
+    record('cloud-link-review-claim-jump', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-10', name: '审稿发现卡「查看主张 9」→ 主张高亮/聚焦' }, reviewClick.clicked && reviewClick.target === 'clm-009' && claim9a.exists && claim9a.isTarget && claim9a.activeIsSelf && /已定位主张 9/.test(ann9a.announcer), { reviewClick, claim9a, ann9a });
 
     // 待处理决定 fnd-001「查看主张 clm-009」
     const decisionClick = await browser.evaluate(`(() => {
@@ -1240,7 +1240,7 @@ async function testCloudDesktop1440(browser) {
     await sleep(420);
     await browser.injectHelpers();
     const completedInfo = await browser.evaluate('__t90.decisionJumpInfo()');
-    const completedAnchorOk = completedInfo.length >= 3 && completedInfo.filter((d) => d.record).length >= 3 && completedInfo.filter((d) => d.record).every((d) => d.domId === 'decision-' + d.id && d.claimText && /^查看主张 clm-0\d\d$/.test(d.claimText));
+    const completedAnchorOk = completedInfo.length >= 3 && completedInfo.filter((d) => d.record).length >= 3 && completedInfo.filter((d) => d.record).every((d) => d.domId === 'decision-' + d.id && d.claimText && /^查看主张 \d+$/.test(d.claimText));
     const completedClick = await browser.evaluate(`(() => {
       const li = document.querySelector('#decisionForm [data-decision-record="fnd-001"]');
       const btn = li ? li.querySelector('[data-jump-claim]') : null;
@@ -1250,7 +1250,7 @@ async function testCloudDesktop1440(browser) {
     })()`);
     await sleep(480);
     const claim9c = await browser.evaluate("__t90.claimAnchor('clm-009')");
-    record('cloud-link-decision-completed-claim-jump', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-10', name: '完成态决定记录「查看主张 clm-009」→ 主张高亮/聚焦' }, completedAnchorOk && completedClick.clicked && completedClick.target === 'clm-009' && claim9c.exists && claim9c.isTarget && claim9c.activeIsSelf, { completedInfo, completedClick, claim9c });
+    record('cloud-link-decision-completed-claim-jump', { area: 'crosslink', surface, severity: 'P1', ac: 'AC-10', name: '完成态决定记录「查看主张 9」→ 主张高亮/聚焦' }, completedAnchorOk && completedClick.clicked && completedClick.target === 'clm-009' && claim9c.exists && claim9c.isTarget && claim9c.activeIsSelf, { completedInfo, completedClick, claim9c });
 
     // 导出
     await browser.evaluate("(() => { const b = document.getElementById('btnCloudExport'); if (b) { b.focus(); b.click(); } return true; })()");
@@ -1306,7 +1306,7 @@ async function testCloudMobile320(browser) {
     record('cloud-mobile-320-jump-opens-drawer', { area: 'responsive', surface, severity: 'P0', ac: 'AC-24', name: '320 主张「查看证据」自动开抽屉：open/scrim/center inert/workbench 非 inert/aria-expanded/证据页签' }, jump.clicked && wb.open && wb.mobile && wb.cls.includes('open') && wb.scrimShown && wb.centerInert === true && wb.centerAriaHidden === 'true' && wb.inert === false && wb.toggleExpanded === 'true' && tab.evidenceSelected, { jump, wb, tab });
     record('cloud-mobile-320-target-highlight', { area: 'responsive', surface, severity: 'P0', ac: 'AC-24', name: '320 目标证据卡在抽屉可视区高亮/已定位、无横向溢出' }, Boolean(target.exists && target.isTarget && target.flagText === '已定位' && target.inPanel && target.inViewport && of.doc <= 1 && of.body <= 1 && panelDims && panelDims.sw <= panelDims.cw), { target, of, panelDims });
     record('cloud-mobile-320-focus-target', { area: 'responsive', surface, severity: 'P0', ac: 'AC-24', name: '320 焦点落到目标证据卡（在抽屉内，不是 btnWbClose）' }, Boolean(target.exists && target.focused && wb.activeInWb && wb.activeId !== 'btnWbClose'), { focused: target.focused, active: { tag: wb.activeTag, id: wb.activeId, name: wb.activeName, inWb: wb.activeInWb } });
-    record('cloud-mobile-320-announcer', { area: 'responsive', surface, severity: 'P1', ac: 'AC-24', name: '320 播报已定位证据卡/来自主张 clm-001' }, /已定位证据卡/.test(ann.announcer) && /来自主张 clm-001/.test(ann.announcer), ann);
+    record('cloud-mobile-320-announcer', { area: 'responsive', surface, severity: 'P1', ac: 'AC-24', name: '320 播报已定位证据卡/来自主张 1' }, /已定位证据卡/.test(ann.announcer) && /来自主张 1/.test(ann.announcer), ann);
 
     // AC-25 三种关闭方式：Esc / btnWbClose / scrim
     await browser.pressKey('Escape');
@@ -1397,7 +1397,7 @@ async function testCloudMobile320(browser) {
     const ann320Back = await browser.evaluate('__t90.announcer()');
     const mainHeight = await browser.evaluate("(() => { const m = document.getElementById('main'); const r = m.getBoundingClientRect(); return { h: +r.height.toFixed(1), top: +r.top.toFixed(1), bottom: +r.bottom.toFixed(1) }; })()");
     await browser.screenshot('cloud-320-evidence-back-claim.png');
-    record('cloud-mobile-320-evidence-back-claim', { area: 'responsive', surface, severity: 'P0', ac: 'AC-09/AC-26', name: '320 证据卡「关联主张」关闭抽屉、展开主张、高亮并聚焦 #claim-clm-001' }, jump6.clicked && wbBeforeEvBack.open && evBack.clicked && evBack.target === 'clm-001' && !wbAfterEvBack.open && wbAfterEvBack.inert === true && wbAfterEvBack.scrimShown === false && wbAfterEvBack.centerInert === false && foldOpen === true && claimBack320.exists && claimBack320.isTarget && claimBack320.flagText === '已定位' && claimBack320.activeIsSelf && /已定位主张 clm-001/.test(ann320Back.announcer), { wbBeforeEvBack: { open: wbBeforeEvBack.open }, evBack, wbAfterEvBack: { open: wbAfterEvBack.open, inert: wbAfterEvBack.inert, scrimShown: wbAfterEvBack.scrimShown, centerInert: wbAfterEvBack.centerInert }, foldOpen, claimBack320, ann320Back, mainHeight, blockedByC02: mainHeight.h < 40 });
+    record('cloud-mobile-320-evidence-back-claim', { area: 'responsive', surface, severity: 'P0', ac: 'AC-09/AC-26', name: '320 证据卡「关联主张」关闭抽屉、展开主张、高亮并聚焦 #claim-clm-001' }, jump6.clicked && wbBeforeEvBack.open && evBack.clicked && evBack.target === 'clm-001' && !wbAfterEvBack.open && wbAfterEvBack.inert === true && wbAfterEvBack.scrimShown === false && wbAfterEvBack.centerInert === false && foldOpen === true && claimBack320.exists && claimBack320.isTarget && claimBack320.flagText === '已定位' && claimBack320.activeIsSelf && /已定位主张 1/.test(ann320Back.announcer), { wbBeforeEvBack: { open: wbBeforeEvBack.open }, evBack, wbAfterEvBack: { open: wbAfterEvBack.open, inert: wbAfterEvBack.inert, scrimShown: wbAfterEvBack.scrimShown, centerInert: wbAfterEvBack.centerInert }, foldOpen, claimBack320, ann320Back, mainHeight, blockedByC02: mainHeight.h < 40 });
     record('cloud-mobile-320-c02-known', { area: 'responsive', surface, severity: 'P2', ac: 'AC-26', name: '记录 320 等待闸门时 #main 可见高度（已知 C-02，不计失败）' }, null, { mainHeight, blockedByC02: mainHeight.h < 40 });
 
     // 触控尺寸 & 溢出 & 安全

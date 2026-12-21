@@ -291,8 +291,8 @@ function runStaticChecks() {
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-94 更新（产品缩影/双 CTA/真实数据），指纹同步' },
-    fp.site.bytes === 43824 && fp.site.sha256 === '2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31', fp.site);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-96 更新（指纹与计数同步），指纹同步' },
+    fp.site.bytes === 42619 && fp.site.sha256 === '74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -1434,13 +1434,13 @@ async function testOffline1440(browser) {
     const realEv = (refs.btns || []).filter((b) => b.ev && /^ev-\d+$/.test(b.ev));
     const realArt = (refs.btns || []).filter((b) => b.art);
     record('offline-dossier-refs-real-buttons', { area, surface, severity: 'P1', ac: 'AC-19/§4.4.3', name: '离线研究档案详情「输入引用」：真实存在的 ev-*/art-* 渲染为可点击按钮（含 aria-label），未命中 ID 保持纯文本不伪造链接' },
-      refs.hasDetail && realEv.length >= 5 && realArt.length >= 5 && realEv.every((b) => b.text === b.ev && b.aria === `查看证据卡：${b.ev}`) && realArt.every((b) => b.aria === `查看产物：${b.text}`) && !refs.rawText.includes('ds-uci-student-mat') , { btnCount: (refs.btns || []).length, realEv: realEv.map((b) => b.ev), realArt: realArt.map((b) => `${b.text}→${b.art}`), rawText: refs.rawText.slice(0, 160) });
+      refs.hasDetail && realEv.length >= 5 && realArt.length >= 5 && realEv.every((b) => b.text === '证据卡 ' + parseInt(b.ev.replace(/^ev-/, ''), 10) && b.aria === '查看证据卡：证据卡 ' + parseInt(b.ev.replace(/^ev-/, ''), 10)) && realArt.every((b) => b.aria === `查看产物：${b.text}`) && !refs.rawText.includes('ds-uci-student-mat') , { btnCount: (refs.btns || []).length, realEv: realEv.map((b) => b.ev), realArt: realArt.map((b) => `${b.text}→${b.art}`), rawText: refs.rawText.slice(0, 160) });
     // 点击证据引用 ev-004 → 证据页签 evidences 子视图、目标高亮+焦点、播报
     await browser.evaluate("(() => { const b = document.querySelector('#wbPanel [data-goto-wb-evidence=\"ev-004\"]'); if (b) { b.focus(); b.click(); } return true; })()");
     await sleep(420);
     const evJump = await browser.evaluate("(() => { const target = document.querySelector('#wbPanel [data-evidence-id=\"ev-004\"]'); const ae = document.activeElement; return { tabSel: document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]') && document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]').getAttribute('data-wb-tab'), sub: document.getElementById('evtab-evidences') ? document.getElementById('evtab-evidences').getAttribute('aria-selected') : null, target: Boolean(target), highlighted: Boolean(target && target.classList.contains('harness-ref-highlight')), focused: Boolean(target && ae === target), announcer: (document.getElementById('routeAnnounce') || {}).textContent || '', focusInWb: __t92.inside('#workbench'), overflow: __t92.overflow().doc }; })()");
-    record('offline-evidence-ref-jump', { area, surface, severity: 'P1', ac: 'AC-19', name: '离线点击证据引用：切证据页签 evidences 子视图、滚动聚焦目标证据卡并临时高亮、播报「已定位到证据卡 ev-004」、焦点在工作台内、无溢出' },
-      evJump.tabSel === 'evidence' && evJump.sub === 'true' && evJump.target && evJump.highlighted && evJump.focused && evJump.announcer === '已定位到证据卡 ev-004' && evJump.focusInWb && evJump.overflow <= 0, evJump);
+    record('offline-evidence-ref-jump', { area, surface, severity: 'P1', ac: 'AC-19', name: '离线点击证据引用：切证据页签 evidences 子视图、滚动聚焦目标证据卡并临时高亮、播报「已定位到证据卡 4」、焦点在工作台内、无溢出' },
+      evJump.tabSel === 'evidence' && evJump.sub === 'true' && evJump.target && evJump.highlighted && evJump.focused && evJump.announcer === '已定位到证据卡 4' && evJump.focusInWb && evJump.overflow <= 0, evJump);
     // 返回产物页签并点击产物引用
     await browser.evaluate("(() => { document.getElementById('wbtab-artifacts').click(); return true; })()");
     await sleep(420);
