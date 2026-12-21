@@ -40,6 +40,20 @@
     OFFLINE_DEMO_FALLBACK: '检索不可用：已降级为离线内置演示（演示语料不代表真实文献）',
     TITLE_ONLY_EVIDENCE: '部分证据卡仅有题录（无摘要），不足以支撑具体结论'
   };
+  // T-81：模型调用状态/用途/原因中文化（可见区域不暴露 cache_hit / advisory 等内部枚举）
+  var LLM_STATUS_LABEL = { ok: '成功', cache_hit: '缓存命中', degraded: '已降级', not_run: '未调用' };
+  var LLM_PURPOSE_LABEL = { advisory: '模型建议生成' };
+  var LLM_REASON_LABEL = {
+    NO_LLM_KEY: '未配置模型 Key', LLM_NOT_CONFIGURED: '模型未配置完整', LLM_BUDGET_EXCEEDED: '模型每日预算已耗尽',
+    LLM_TIMEOUT: '模型调用超时', LLM_ERROR: '模型调用失败'
+  };
+  function actorLabel(actor) {
+    var s = String(actor == null ? '' : actor);
+    if (!s) return '—';
+    if (s === 'human:anonymous') return '你（匿名会话）';
+    if (s.indexOf('human:') === 0) return '人工（' + s.slice(6) + '）';
+    return s;
+  }
 
   var state = {
     session: null,
@@ -996,10 +1010,15 @@
     });
   }
 
-  // 可见文案不暴露内部枚举：把服务端/客户端缺口里的 [blocker/overreach] 映射为 [阻断 · 过度推断]
+  // 可见文案不暴露内部枚举：把服务端/客户端缺口里的 [blocker/overreach] 映射为 [阻断 · 过度推断]，
+  // 并把审稿发现消息里的核验枚举（needs_evidence / weak …）本地化为中文（T-75 / T-81）
   function localizeFindingEnums(text) {
     return String(text == null ? '' : text).replace(/\[(blocker|major|minor)\/([a-z_]+)\]/g, function (m, sev, cat) {
       return '[' + (SEVERITY_LABEL[sev] || sev) + ' · ' + (FINDING_CAT_LABEL[cat] || cat) + ']';
+    }).replace(/主张标为 (supported|weak|needs_evidence|unsupported|contradicted|not_checked) 且缺少证据\/产物支持：/g, function (m, k) {
+      return '主张标为「' + (VERIFY_LABEL[k] || k) + '」且缺少证据/产物支持：';
+    }).replace(/主张核验状态为 (supported|weak|needs_evidence|unsupported|contradicted|not_checked)，证据强度有限：/g, function (m, k) {
+      return '主张核验状态为「' + (VERIFY_LABEL[k] || k) + '」，证据强度有限：';
     });
   }
 
@@ -1096,7 +1115,7 @@
     append(mh, mk('span', 'badge model', '模型建议，非证据'), ' 模型调用状态（仅作建议，不可作为证据）');
     append(metaBlock, mh);
     append(metaBlock, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持。'));
-    append(metaBlock, mk('p', 'meta', '状态：' + llm.status + '；原因：' + (llm.reason || '—') + '；模型：' + (llm.model || '—') + '；缓存：' + (llm.cached ? '是' : '否') + '；尝试：' + (llm.attempts || 0) + ' 次；tokens：' + ((llm.tokens && llm.tokens.prompt) || 0) + '+' + ((llm.tokens && llm.tokens.completion) || 0) + '；估算成本：' + (llm.costUsd || 0) + ' USD（仅留痕）'));
+    append(metaBlock, mk('p', 'meta', '状态：' + (LLM_STATUS_LABEL[llm.status] || llm.status || '—') + '；原因：' + (llm.reason ? (LLM_REASON_LABEL[llm.reason] || llm.reason) : '—') + '；模型：' + (llm.model || '—') + '；缓存：' + (llm.cached ? '是' : '否') + '；尝试：' + (llm.attempts || 0) + ' 次；tokens：' + ((llm.tokens && llm.tokens.prompt) || 0) + '+' + ((llm.tokens && llm.tokens.completion) || 0) + '；估算成本：' + (llm.costUsd || 0) + ' USD（仅留痕）'));
     append(metaBlock, mk('p', 'meta', '模型输出不进入证据卡、主张台账、Workspace 或 Gate；引用未命中本轮检索证据的建议已被拒绝，仅作草稿/审稿提示。'));
     box.appendChild(metaBlock);
     if (llm.advisory) {
@@ -1146,7 +1165,7 @@
       append(callsBlock, mk('h3', null, '模型调用留痕（llm_calls）'));
       var cul = mk('ul');
       snapshot.llmCalls.forEach(function (c) {
-        append(cul, mk('li', null, c.purpose + ' · ' + c.status + (c.errorCode ? ' · ' + c.errorCode : '') + ' · tokens ' + (c.promptTokens || 0) + '+' + (c.completionTokens || 0) + ' · ' + (c.latencyMs || 0) + 'ms'));
+        append(cul, mk('li', null, (LLM_PURPOSE_LABEL[c.purpose] || c.purpose) + ' · ' + (LLM_STATUS_LABEL[c.status] || c.status) + (c.errorCode ? ' · ' + (LLM_REASON_LABEL[c.errorCode] || c.errorCode) : '') + ' · tokens ' + (c.promptTokens || 0) + '+' + (c.completionTokens || 0) + ' · ' + (c.latencyMs || 0) + 'ms'));
       });
       append(callsBlock, cul);
       box.appendChild(callsBlock);
@@ -1241,7 +1260,7 @@
         append(li, ' ');
         var st = mk('span', 'fi-status ' + (f.status || 'open'), findingStatusLabel(snapshot, f));
         append(li, st);
-        append(li, mk('p', 'fi-message', f.message || ''));
+        append(li, mk('p', 'fi-message', localizeFindingEnums(f.message || '')));
         if (f.claimId) append(li, mk('p', 'fi-meta', '相关主张：' + f.claimId));
         if (f.suggestedAction) append(li, mk('p', 'fi-meta', '建议：' + f.suggestedAction));
         if (f.status === 'overridden') append(li, mk('p', 'gd-override', '人工覆盖，不算系统通过'));
@@ -1401,7 +1420,7 @@
         var claimLine = mk('p', 'gd-claim', (f.claimId ? '涉及主张 ' + f.claimId + '：' : '未关联主张：') + (claimText || '未提供主张文本'));
         claimLine.id = claimDescId;
         append(item, claimLine);
-        append(item, mk('p', 'di-message', f.message || ''));
+        append(item, mk('p', 'di-message', localizeFindingEnums(f.message || '')));
         var actions = mk('div', 'f-actions');
         actions.setAttribute('role', 'group');
         actions.setAttribute('aria-label', '人工决定动作：' + f.id);
@@ -1446,7 +1465,7 @@
       var recordClaim = (snapshot.claims || []).filter(function (c) { return c.id === f.claimId; })[0] || null;
       append(li, mk('p', 'gd-claim', '涉及主张 ' + (f.claimId || '—') + '：' + (recordClaim && recordClaim.text ? recordClaim.text : '未提供主张文本')));
       if (d) {
-        append(li, mk('p', 'di-message', '动作：' + (ACTION_LABEL[d.action] || d.action) + ' · actor ' + d.actor + ' · ' + fmtTime(d.at)));
+        append(li, mk('p', 'di-message', '动作：' + (ACTION_LABEL[d.action] || d.action) + ' · 操作者：' + actorLabel(d.actor) + ' · ' + fmtTime(d.at)));
         append(li, mk('p', 'di-message', '理由：' + (d.reason || '（未填写）')));
         if (d.editedText) append(li, mk('p', 'di-message', '手动改写文本：' + d.editedText));
       } else {
