@@ -37,9 +37,9 @@ const CANON = {
   cloudBytes: 336655,
   cloudSha: '27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f',
   urls: [
-    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 35924, expectSha: 'ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce', expectType: /text\/html/i },
-    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 876857, expectSha: '7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be', expectType: /text\/html/i },
-    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 876857, expectSha: '7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be', expectType: /text\/html/i },
+    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 35925, expectSha: '423ef8a28780e2297969cd017ff7d57567d4fe4dee543f3747be5334daec9617', expectType: /text\/html/i },
+    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 955162, expectSha: '928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e', expectType: /text\/html/i },
+    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 955162, expectSha: '928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e', expectType: /text\/html/i },
     { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 336655, expectSha: '27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
@@ -90,7 +90,7 @@ if (checklist) {
   const canonTokens = [
     ['6 证据卡', /6\s*张?证据卡/], ['suggestedClaims=6', /suggestedClaims\s*[=:：]\s*6/], ['reviewNotes=6', /reviewNotes\s*[=:：]\s*6/],
     ['unknown=0', /unknown\s*[=:：]\s*0/], ['3 blocker', /3\s*条?\s*blocker/], ['13,055ms', /13,?055\s*ms/],
-    ['1,486', /1,?486/], ['1,497', /1,?497/], ['47,344 字符', /47,?344\s*字符/], ['699,675 B', /699,?675\s*B/], ['817,164 B', /817,?164\s*B/], ['876,857 B', /876,?857\s*B/], ['303,509 B', /303,?509\s*B/], ['336,655 B', /336,?655\s*B/]
+    ['1,486', /1,?486/], ['1,497', /1,?497/], ['47,344 字符', /47,?344\s*字符/], ['699,675 B', /699,?675\s*B/], ['817,164 B', /817,?164\s*B/], ['876,857 B', /876,?857\s*B/], ['955,162 B', /955,?162\s*B/], ['303,509 B', /303,?509\s*B/], ['336,655 B', /336,?655\s*B/]
   ];
   const missingCanon = canonTokens.filter(([, re]) => !re.test(checklist)).map(([n]) => n);
   add('checklist-canonical-values', 'P1', 'submission-checklist.md 与 docs/qa/cloud-p1-acceptance.md 的 canonical 数字一致', missingCanon.length === 0, { missingCanon });
@@ -401,7 +401,7 @@ if (text.shots !== null) {
     const reB = /([\d,]+)\s*B\b/g; while ((m = reB.exec(t))) {
       const val = Number(m[1].replace(/,/g, '')); const c = ctx(t, m.index);
       if (!/release|离线|云端|单文件|附件|字节|HTML/i.test(c)) continue;
-      if (![699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 876857, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 39089].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 876857, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 39089], snippet: snippet(t, m.index, 36) });
+      if (![699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 39089].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 39089], snippet: snippet(t, m.index, 36) });
     }
   }
   add('materials-metrics-consistency', 'P1', '对外材料真实数据与 docs/qa/cloud-p1-acceptance.md 一致（6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、876,857 B、336,655 B；历史行允许 303,509/298,846/292,476/256,633/253,013/169,571/170,330/797,673/800,150/801,104/170,369/170,375/172,040/172,280/172,285/172,302/804,220/804,240/39089/816,295/226,246 B；无旧值 152,271/717b419a）', problems.length === 0, { problems: problems.slice(0, 12), filesChecked: externalPresent.map((k) => FILES[k]) });

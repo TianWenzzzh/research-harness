@@ -621,8 +621,8 @@ function runStaticChecks() {
   }
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件未被 T-90 改动' }, fp.harness.bytes === 876857 && fp.harness.sha256 === '7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改' }, fp.site.bytes === 35924 && fp.site.sha256 === 'ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce', fp.site);
+  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件未被 T-90 改动（T-93 新指纹）' }, fp.harness.bytes === 955162 && fp.harness.sha256 === '928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e', fp.harness);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改（T-93 仅同步体积/哈希文案）' }, fp.site.bytes === 35925 && fp.site.sha256 === '423ef8a28780e2297969cd017ff7d57567d4fe4dee543f3747be5334daec9617', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};

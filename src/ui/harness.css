@@ -1482,3 +1482,139 @@ body.harness-wb-open .toast.show{transform:translate(-50%,0)}
   #exportModal .modal-foot .btn{min-height:40px}
   #exportModal .modal-actions .btn{min-height:40px}
 }
+
+/* ==========================================================================
+   T-93 离线 Harness 深度打磨
+   - ≥1200 内嵌三栏可调宽（300–560，默认 348，步进 16/48，Home/End，双击复位）；
+     1024–1199 改为固定 360 覆盖式（不占栅格、不挤压中心、无调宽手柄）；
+     ≤1023 抽屉宽统一 min(360px,92vw)。
+   - 闸门以中心列为容器：≥940 三列 / 736–939 两列决定整行在上 / <736 单列；
+     DOM 顺序始终 01 主张 → 02 审稿 → 03 决定，视觉顺序由 grid 显式定位。
+   - 证据搜索筛选 / 复制引用 / 交叉定位与云端 T-90 同名同语言。
+   ========================================================================== */
+.app{transition:none}
+@media (min-width:1200px){
+  .app{grid-template-columns:244px minmax(0,1fr) var(--wb-width,348px)}
+  .app.wb-closed{grid-template-columns:244px minmax(0,1fr)}
+}
+@media (min-width:1024px) and (max-width:1199px){
+  .app,.app.wb-closed{grid-template-columns:244px minmax(0,1fr)}
+  .app:not(.wb-closed) .workbench{
+    position:fixed;right:0;top:0;bottom:0;width:min(360px,92vw);z-index:60;
+    display:flex;transform:none;box-shadow:var(--shadow-md);border-left:1px solid var(--border);
+    overflow:hidden;background:#FFFFFF;
+  }
+  .wb-resizer,.app:not(.wb-closed) .wb-resizer{display:none !important}
+}
+@media (max-width:1023px){
+  .workbench{width:min(360px,92vw)}
+}
+body.harness-t93-overlay-open #scrim{display:block}
+
+/* 闸门列规则（仅桌面容器查询；≤1023 由既有单列规则处理） */
+@media (min-width:1024px){
+  @container center (min-width:940px){
+    .gate-board{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .gate-board > .gate-col{grid-column:auto;grid-row:auto;order:0}
+  }
+  @container center (min-width:736px) and (max-width:939px){
+    .gate-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .gate-board > .gate-col-claim{grid-column:1;grid-row:2;order:0}
+    .gate-board > .gate-col-review{grid-column:2;grid-row:2;order:0}
+    .gate-board > .gate-col-decision{grid-column:1 / -1;grid-row:1;order:0}
+  }
+  @container center (max-width:735px){
+    .gate-board{grid-template-columns:minmax(0,1fr)}
+    .gate-board > .gate-col-claim{grid-column:1;grid-row:1;order:0}
+    .gate-board > .gate-col-review{grid-column:1;grid-row:2;order:0}
+    .gate-board > .gate-col-decision{grid-column:1;grid-row:3;order:0}
+  }
+}
+
+/* 工作台空态统一组件（虚线提示卡） */
+.wb-empty{
+  border:1px dashed #D4D4D8;border-radius:10px;padding:12px;font-size:12px;line-height:1.6;
+  color:#5F5F6A;background:rgba(24,24,27,0.02);
+}
+.wb-empty .wb-empty-title{margin:0 0 4px;font-size:13px;font-weight:700;color:#18181B;line-height:1.45}
+.wb-empty p{margin:0}
+.wb-empty .meta{margin:0;color:#5F5F6A;font-size:12px;line-height:1.6}
+/* 已处理/成功状态文字加深，确保在浅色风险底上仍 ≥4.5:1 */
+.tag.ok,.claim-flag.ok{color:#115E59}
+
+/* 证据页签：返回条 / 搜索筛选 / 操作行 / 高亮与无结果 */
+.wb-crosslink-back{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:7px 9px;margin:0 0 8px;border:1px solid var(--border-strong);
+  border-radius:10px;background:#FAFAFA;color:#18181B;font-size:12px;font-weight:600;
+}
+.wb-crosslink-back[hidden]{display:none !important}
+.ev-tools{display:grid;gap:8px;margin:0 0 8px}
+.ev-search-row{display:flex;align-items:center;gap:6px;min-width:0}
+#evSearch{
+  flex:1 1 auto;min-width:0;min-height:32px;border:1px solid var(--border-strong);
+  border-radius:9px;padding:5px 9px;background:#FAFAFA;color:#18181B;font-size:12px;
+}
+#evSearch:focus{border-color:#18181B;background:#FFFFFF}
+#evSearch::placeholder{color:#6B6B76}
+.ev-filter-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.ev-filter{font-size:11px;color:#5F5F6A;font-weight:600}
+#evFilterCategory,#evFilterRelevance{
+  min-height:32px;max-width:100%;border:1px solid var(--border-strong);
+  border-radius:8px;background:#FFFFFF;color:#18181B;font-size:11.5px;padding:4px 6px;
+}
+#evFilterCount{font-size:11px;color:#5F5F6A}
+.ev-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0 8px}
+.ev-actions .btn{min-height:32px}
+.ev-copy-hint{font-size:11px;color:#5F5F6A}
+.ev-copy-fallback{display:grid;gap:4px;margin-top:4px;width:100%}
+.ev-copy-fallback label{font-size:11px;color:#3F3F46}
+.ev-copy-fallback-text{
+  width:100%;min-height:56px;border:1px solid var(--border-strong);border-radius:8px;
+  background:#FAFAFA;color:#18181B;font-family:var(--mono);font-size:11px;padding:6px 8px;resize:vertical;
+}
+.ev-empty{
+  border:1px dashed #D4D4D8;border-radius:12px;padding:16px 12px;
+  text-align:center;display:grid;gap:6px;justify-items:center;margin:8px 0;
+}
+.ev-empty-title{margin:0;font-size:13px;font-weight:700;color:#18181B}
+.ev-empty-hint{margin:0;color:#5F5F6A}
+.crosslink-flag{
+  display:inline-flex;align-items:center;padding:1px 6px;border-radius:999px;
+  background:#18181B;color:#FFFFFF;font-size:10px;font-weight:700;line-height:1.5;margin-right:4px;
+}
+.is-crosslink-target{background:#F4F4F5;outline:2px solid #18181B;outline-offset:2px}
+.ev-full.is-crosslink-target{border-color:#18181B}
+.is-crosslink-target:focus{outline:2px solid #18181B;outline-offset:2px}
+.ev-full,.wb-claim,.trace-item{scroll-margin-top:12px}
+.ev-copy-btn:focus-visible,.ev-claim-link:focus-visible,.cl-jump-ev:focus-visible,
+#evSearch:focus-visible,#evFilterCategory:focus-visible,#evFilterRelevance:focus-visible,
+#evSearchClear:focus-visible,#evFilterReset:focus-visible,[data-crosslink-back]:focus-visible,[data-ev-reset]:focus-visible{
+  outline:2px solid #18181B;outline-offset:2px;
+}
+
+/* 320 触控与移动端核心目标 */
+@media (max-width:720px){
+  #evSearch,#evFilterCategory,#evFilterRelevance,.ev-actions .btn,.cl-jump-ev{min-height:40px}
+  .wb-crosslink-back .btn{min-height:40px}
+}
+@media (min-width:421px){
+  #exportModal .manifest .m-actions .btn{min-height:32px}
+}
+@media (max-width:420px){
+  #exportModal .manifest .m-actions .btn{min-height:40px}
+}
+@media (max-width:480px){
+  .wb-close,#btnCloseModal,.modal-close{width:40px;height:40px;min-width:40px;min-height:40px}
+  #btnWbToggle{min-height:40px;min-width:40px;padding-top:4px;padding-bottom:4px}
+  .wb-tab{min-height:40px}
+  .wb-crosslink-back{flex-wrap:wrap}
+  .wb-crosslink-back .btn{width:100%;min-height:40px}
+  .ev-filter-row{gap:8px}
+  .ev-actions{gap:8px}
+  .ev-filter-row .btn{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  .app,.workbench,.wb-resizer .wb-resizer-line,.wb-resizer .wb-resizer-grip i,
+  .wb-crosslink-back,.ev-tools,.ev-actions,.ev-empty{transition:none !important;animation:none !important}
+}

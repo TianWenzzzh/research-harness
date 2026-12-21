@@ -645,7 +645,8 @@
     exportData: null, cache: null, replayOpen: false, capturing: false, suppress: false, refreshing: false,
     sig: '', runProbe: { key: '', runId: '—', engine: '—', events: 0, artifacts: '—', runReplay: null },
     probeDoneForSig: '', evidenceIds: null, claimIds: null, artifactMap: null,
-    replayResultText: '', lastExportTrigger: null, errorTrigger: null, copyTimers: {}, highlightTimer: null,
+    replayResultText: '', replaySig: '', pendingReplayCapture: false, runRecordReplay: null,
+    lastExportTrigger: null, errorTrigger: null, copyTimers: {}, highlightTimer: null,
     modalObserver: null, panelObserver: null, tabsObserver: null, workbenchObserver: null
   };
 
@@ -657,7 +658,7 @@
     return isFinite(n) ? n : 0;
   }
   function t92RunSig() {
-    return [t92StatusText(), t92TabCount('trace'), t92TabCount('artifacts'), t92TabCount('evidence')].join('|');
+    return [t92StatusText(), t92TabCount('trace'), t92TabCount('artifacts'), t92TabCount('evidence'), t92TabCount('gate')].join('|');
   }
   function t92EngineFromStream() {
     var stream = byId('stream');
@@ -691,6 +692,7 @@
       t92.artifactMap = null;
       t92.probeDoneForSig = '';
       t92.replayResultText = '';
+      t92.replaySig = '';
     }
     if (t92.runProbe.engine === '—') t92.runProbe.engine = t92EngineFromStream();
   }
@@ -730,9 +732,21 @@
         res.setAttribute('role', 'status');
         res.setAttribute('aria-live', 'polite');
         res.setAttribute('aria-atomic', 'true');
-        t92.replayResultText = String(res.textContent || '').trim();
+        if (t92.pendingReplayCapture) {
+          t92.replayResultText = String(res.textContent || '').trim();
+          t92.replaySig = t92RunSig();
+          t92.pendingReplayCapture = false;
+        }
+      } else if (t92.pendingReplayCapture) {
+        t92.pendingReplayCapture = false;
       }
     }
+  }
+  function t92ClearRunRecord() {
+    t92.runRecordReplay = null;
+    t92.replayResultText = '';
+    t92.replaySig = '';
+    t92.pendingReplayCapture = false;
   }
   function t92ProbeTraceTransient() {
     var cur = t92TabSelected();
@@ -862,12 +876,12 @@
       panel.insertBefore(box, panel.firstChild);
     }
     var rp = t92.runProbe;
-    var rr = rp.runReplay;
+    var rr = t92.runRecordReplay || rp.runReplay;
     var status = rr ? rr.status : 'not_checked';
     var label = rr && rr.label ? rr.label : '回放未检查';
-    var comparedArtifacts = rr && rr.comparedArtifacts && rr.comparedArtifacts !== '—' ? rr.comparedArtifacts : (rp.artifacts !== '—' ? rp.artifacts : '—');
-    var comparedEvents = rr && rr.comparedEvents && rr.comparedEvents !== '—' ? rr.comparedEvents : (rp.events ? String(rp.events) : '—');
-    var resultText = t92.replayResultText || '';
+    var comparedArtifacts = rr && rr.comparedArtifacts && rr.comparedArtifacts !== '—' ? rr.comparedArtifacts : '—';
+    var comparedEvents = rr && rr.comparedEvents && rr.comparedEvents !== '—' ? rr.comparedEvents : '—';
+    var resultText = (t92.replayResultText && t92.replaySig === t92RunSig()) ? t92.replayResultText : '';
     var resKind = resultText.indexOf('回放一致') === 0 ? 'ok' : (resultText.indexOf('回放不一致') === 0 || resultText.indexOf('回放失败') === 0 ? 'bad' : '');
     var sig = [status, label, comparedArtifacts, comparedEvents, rp.runId, rp.engine, resultText].join('|');
     if (box.getAttribute('data-sig') === sig) return;
@@ -887,7 +901,7 @@
     box.appendChild(head);
     var info = document.createElement('p');
     info.className = 'lp wbr-info';
-    info.textContent = '运行 ID ' + rp.runId + ' · 引擎 ' + rp.engine + ' · 对比产物 ' + comparedArtifacts + ' · 事件 ' + comparedEvents;
+    info.textContent = '运行 ID ' + rp.runId + ' · 引擎 ' + rp.engine + ' · 运行记录（定稿前）对比产物 ' + comparedArtifacts + ' · 事件 ' + comparedEvents;
     box.appendChild(info);
     var desc = document.createElement('p');
     desc.className = 'lp wbr-desc';
@@ -896,7 +910,7 @@
     if (resultText) {
       var rtitle = document.createElement('p');
       rtitle.className = 'mini-note wbr-result-title';
-      rtitle.textContent = '只读回放结果';
+      rtitle.textContent = '只读回放结果（当前运行全量）';
       box.appendChild(rtitle);
       var res = document.createElement('p');
       res.className = 'lp ' + resKind;
@@ -923,6 +937,7 @@
       b.type = 'button';
       b.className = 'btn sm';
       b.setAttribute('data-harness-locate', item[0]);
+      b.setAttribute('data-replay-locate', item[0]);
       b.textContent = item[1];
       actions.appendChild(b);
     });
@@ -986,18 +1001,33 @@
   function t92OfflineLocateEvidence(id) {
     var evBtn = byId('wbtab-evidence');
     if (!evBtn) return;
+    if (typeof t93PrepareEvidenceJump === 'function') t93PrepareEvidenceJump();
     t92.suppress = true;
     try {
       if (evBtn.getAttribute('aria-selected') !== 'true') evBtn.click();
       var sub = byId('evtab-evidences');
       if (sub && sub.getAttribute('aria-selected') !== 'true') sub.click();
     } finally { t92.suppress = false; }
+    if (typeof t93EnhancePanelNow === 'function') t93EnhancePanelNow();
     var panel = byId('wbPanel');
     var target = null;
     qsa('#wbPanel [data-evidence-id]').some(function (el) { if (el.getAttribute('data-evidence-id') === id) { target = el; return true; } return false; });
     if (target) {
       if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
       target.classList.add('harness-ref-highlight');
+      target.classList.add('is-crosslink-target');
+      if (!target.querySelector('.crosslink-flag')) {
+        var flag = document.createElement('span');
+        flag.className = 'crosslink-flag';
+        flag.setAttribute('aria-hidden', 'true');
+        flag.setAttribute('data-t93-flag', '1');
+        flag.textContent = '已定位';
+        var actionsEl = target.querySelector('.ev-actions');
+        if (actionsEl) actionsEl.insertBefore(flag, actionsEl.firstChild); else target.insertBefore(flag, target.firstChild);
+      }
+      if (typeof t93 !== 'undefined') {
+        t93.crosslink = { kind: 'evidence', ids: [id], primaryId: id, origin: null };
+      }
       if (t92.highlightTimer) clearTimeout(t92.highlightTimer);
       (function (node) {
         t92.highlightTimer = setTimeout(function () { if (node && node.classList) node.classList.remove('harness-ref-highlight'); t92.highlightTimer = null; }, 1600);
@@ -1310,7 +1340,10 @@
     };
     if (meta.runId !== '—') t92.runProbe.runId = meta.runId;
     if (meta.engine !== '—') t92.runProbe.engine = meta.engine;
-    if (meta.runReplay) t92.runProbe.runReplay = meta.runReplay;
+    if (meta.runReplay) {
+      t92.runProbe.runReplay = meta.runReplay;
+      t92.runRecordReplay = meta.runReplay;
+    }
     if (fresh) t92.previewOpen = false;
     t92.open = true;
     t92.error = null;
@@ -1516,7 +1549,7 @@
         t92ProbeOfflineData();
         if (t92TabSelected() === 'artifacts') {
           var dpr = t92ParseDossierReplay();
-          if (dpr) t92.runProbe.runReplay = dpr;
+          if (dpr) { t92.runProbe.runReplay = dpr; t92.runRecordReplay = dpr; }
           t92InjectReplayBox();
           t92EnhanceArtifactRefs();
         }
@@ -1604,6 +1637,7 @@
       var btn = e.target && e.target.closest ? e.target.closest('[data-replay]') : null;
       if (!btn) return;
       if (btn.closest('#exportModal')) return;
+      t92.pendingReplayCapture = true;
       var fromArtifacts = btn.getAttribute('data-replay') === 'artifacts' || Boolean(btn.closest('#wbReplayBox'));
       setTimeout(function () {
         if (fromArtifacts) {
@@ -1618,6 +1652,7 @@
           var tb = document.querySelector('#wbPanel .replay-box [data-replay]');
           if (tb) { try { tb.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
         }
+        t92.pendingReplayCapture = false;
       }, 40);
     }, false);
     // 错误弹窗键盘（app 的 modalOpen=false，不接管错误弹窗）
@@ -1649,7 +1684,7 @@
         t92.evidenceIds = null;
         t92.claimIds = null;
         t92.artifactMap = null;
-        t92.replayResultText = '';
+        t92ClearRunRecord();
         t92.sig = '';
       }, true);
     });
@@ -1663,6 +1698,1583 @@
     t92ScheduleRefresh();
   }
 
+  /* ---------------- T-93 离线 Harness 深度打磨（仅 Harness 层） ----------------
+     不改 app.js/styles.css/legacy：通过 DOM 观察、事件捕获与样式覆盖实现。
+     1) ≥1200 内嵌工作台调宽（300–560，默认 348，步进 16/48，Home/End，双击复位，仅内存）；
+        1024–1199 改固定 360 覆盖式（不挤压中心、无调宽手柄）；≤1023 抽屉宽 min(360px,92vw)。
+     2) 默认页签 evidence；关闭重开保留；回焦 opener → #btnWbToggle。
+     3) 1024–1199 覆盖式与 ≤1023 抽屉：background inert + aria-hidden、Tab 陷阱、Esc/遮罩关闭。
+     4) 闸门 DOM 顺序固定 主张→审稿→决定；容器阈值 940/736/735 由 CSS 处理。
+     5) 证据搜索/类别/相关度筛选、关联主张/复制引用/查看证据跳转、空态与回放定位文案对齐云端。 */
+  var T93_WB_MIN = 300;
+  var T93_WB_MAX = 560;
+  var T93_WB_DEFAULT = 348;
+  var T93_WB_STEP = 16;
+  var T93_WB_SHIFT_STEP = 48;
+  var T93_CAT_OPTIONS = [
+    ['all', '全部类别'], ['real_public', '真实公开数据/文献'], ['demo_corpus', '演示语料'],
+    ['synthetic', '合成反例'], ['model_generated', '模型生成内容'], ['user_provided', '用户材料']
+  ];
+  var T93_REL_OPTIONS = [['all', '全部相关度'], ['high', '高相关'], ['medium', '中相关'], ['background', '背景'], ['weak', '弱相关']];
+  var T93_CAT_ALIASES = {
+    '真实公开来源': 'real_public', '真实公开数据/文献': 'real_public', '演示语料': 'demo_corpus',
+    '合成反例': 'synthetic', '用户提供': 'user_provided', '用户材料': 'user_provided',
+    '模型生成': 'model_generated', '模型生成内容': 'model_generated'
+  };
+  var T93_CAT_LABELS = { real_public: '真实公开数据/文献', demo_corpus: '演示语料', synthetic: '合成反例', model_generated: '模型生成内容', user_provided: '用户材料' };
+  var T93_REL_LABELS = { high: '高', medium: '中', background: '背景', weak: '弱' };
+
+  var t93 = {
+    width: T93_WB_DEFAULT,
+    mode: 'closed',
+    lastMode: 'closed',
+    lastOpen: false,
+    openIntent: '',
+    opener: null,
+    openerDesc: null,
+    pendingDefaultTab: true,
+    suppressOpenSync: false,
+    internalClick: false,
+    autoSwitching: false,
+    pendingCloseFocus: null,
+    evQuery: '',
+    evCategory: 'all',
+    evRelevance: 'all',
+    cardData: {},
+    claimData: {},
+    evToClaims: {},
+    crosslink: null,
+    copyTimers: {},
+    highlightTimer: null,
+    panelRaf: 0,
+    gateRaf: 0,
+    initialized: false
+  };
+
+  function qsaIn(root, sel) {
+    if (!root) return [];
+    try { return Array.prototype.slice.call(root.querySelectorAll(sel)); } catch (e) { return []; }
+  }
+  function t93Norm(v) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+  function t93StripPeriod(s) { return String(s || '').replace(/[.。]\s*$/, ''); }
+  function t93SetText(el, text) {
+    if (!el) return;
+    var next = String(text == null ? '' : text);
+    if (el.textContent !== next) el.textContent = next;
+  }
+  function t93SetHidden(el, hidden) {
+    if (!el) return;
+    if (el.hidden !== Boolean(hidden)) el.hidden = Boolean(hidden);
+  }
+  function t93Announce(text) {
+    var el = byId('routeAnnounce') || byId('gateAnnouncement');
+    if (el) t93SetText(el, text);
+  }
+  function t93Toast(text) {
+    if (typeof showToast === 'function') { /* app 内部函数不可直接访问 */ }
+    var toast = byId('toast');
+    if (!toast) return;
+    toast.hidden = false;
+    toast.removeAttribute('aria-hidden');
+    toast.textContent = String(text || '');
+    toast.classList.add('show');
+    if (t93.toastTimer) clearTimeout(t93.toastTimer);
+    t93.toastTimer = setTimeout(function () { if (toast) toast.classList.remove('show'); t93.toastTimer = null; }, 2400);
+  }
+  function t93FocusEl(el) {
+    if (!el || !el.isConnected || typeof el.focus !== 'function') return false;
+    try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) { return false; } }
+    return document.activeElement === el;
+  }
+  function t93IsVisible(el) {
+    if (!el || !el.isConnected || el.hidden) return false;
+    if (el.closest && (el.closest('[hidden]') || el.closest('[inert]'))) return false;
+    var st = window.getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function t93SafeHttpUrl(u) {
+    var s = t93Norm(u);
+    if (!s) return '';
+    try {
+      var x = new URL(s);
+      return (x.protocol === 'http:' || x.protocol === 'https:') ? s : '';
+    } catch (e) { return ''; }
+  }
+  function t93EffectiveMaxWidth() {
+    if (window.innerWidth < 1200) return T93_WB_MAX;
+    var raw = window.innerWidth - 244 - 420;
+    return Math.max(T93_WB_MIN, Math.min(T93_WB_MAX, Math.floor(raw)));
+  }
+  function t93ClampWidth(w) {
+    var n = Math.round(Number(w));
+    if (!isFinite(n)) return T93_WB_DEFAULT;
+    var max = window.innerWidth >= 1200 ? t93EffectiveMaxWidth() : T93_WB_MAX;
+    return Math.max(T93_WB_MIN, Math.min(max, n));
+  }
+  function t93Mode() {
+    var app = byId('app');
+    var wb = byId('workbench');
+    if (!app || !wb) return 'closed';
+    if (window.innerWidth <= 1023) return wb.classList.contains('open') ? 'drawer' : 'closed';
+    if (window.innerWidth <= 1199) return app.classList.contains('wb-closed') ? 'closed' : 'overlay';
+    return app.classList.contains('wb-closed') ? 'closed' : 'inline';
+  }
+  function t93SetAttr(el, name, value) {
+    if (el && el.getAttribute(name) !== String(value)) el.setAttribute(name, String(value));
+  }
+  function t93RenderedWidthForAria(mode) {
+    if (mode === 'overlay' || mode === 'drawer') return Math.round(Math.min(360, window.innerWidth * 0.92));
+    return t93.width;
+  }
+  function t93ApplyWidth() {
+    var app = byId('app');
+    var resizer = byId('wbResizer');
+    var mode = t93Mode();
+    var inline = window.innerWidth >= 1200;
+    if (inline) t93.width = t93ClampWidth(t93.width);
+    if (app && inline) {
+      var desired = t93.width + 'px';
+      if (app.style.getPropertyValue('--wb-width') !== desired) app.style.setProperty('--wb-width', desired);
+    }
+    if (resizer) {
+      var max = inline ? t93EffectiveMaxWidth() : T93_WB_MAX;
+      var now = inline ? t93.width : t93RenderedWidthForAria(mode === 'closed' ? (window.innerWidth <= 1023 ? 'drawer' : 'overlay') : mode);
+      t93SetAttr(resizer, 'aria-valuemin', T93_WB_MIN);
+      t93SetAttr(resizer, 'aria-valuemax', max);
+      t93SetAttr(resizer, 'aria-valuenow', now);
+      t93SetAttr(resizer, 'aria-valuetext', now + ' 像素');
+      if (inline && mode === 'inline') {
+        t93SetAttr(resizer, 'tabindex', '0');
+        if (resizer.hasAttribute('aria-hidden')) resizer.removeAttribute('aria-hidden');
+      } else {
+        t93SetAttr(resizer, 'tabindex', '-1');
+        t93SetAttr(resizer, 'aria-hidden', 'true');
+      }
+    }
+  }
+  function t93SetWidth(w) {
+    var next = t93ClampWidth(w);
+    if (next === t93.width) { t93ApplyWidth(); return; }
+    t93.width = next;
+    t93ApplyWidth();
+  }
+  function t93InitResizer() {
+    var old = byId('wbResizer');
+    if (!old || !old.parentNode) return;
+    var resizer = old.cloneNode(true);
+    old.parentNode.replaceChild(resizer, old);
+    var drag = null;
+    resizer.addEventListener('pointerdown', function (e) {
+      if (window.innerWidth < 1200 || t93Mode() !== 'inline') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: t93.width };
+      try { resizer.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      resizer.classList.add('dragging');
+      document.body.classList.add('wb-resizing');
+      var app = byId('app');
+      if (app) app.classList.add('resizing');
+      e.preventDefault();
+    });
+    resizer.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      var next = t93ClampWidth(drag.startWidth - (e.clientX - drag.startX));
+      if (next !== t93.width) { t93.width = next; t93ApplyWidth(); }
+      e.preventDefault();
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+      try { resizer.releasePointerCapture(drag.pointerId); } catch (err) { /* ignore */ }
+      drag = null;
+      resizer.classList.remove('dragging');
+      document.body.classList.remove('wb-resizing');
+      var app = byId('app');
+      if (app) app.classList.remove('resizing');
+    }
+    resizer.addEventListener('pointerup', endDrag);
+    resizer.addEventListener('pointercancel', endDrag);
+    resizer.addEventListener('lostpointercapture', endDrag);
+    resizer.addEventListener('dblclick', function (e) {
+      e.preventDefault();
+      if (window.innerWidth < 1200 || t93Mode() !== 'inline') return;
+      t93SetWidth(T93_WB_DEFAULT);
+    });
+    resizer.addEventListener('keydown', function (e) {
+      if (window.innerWidth < 1200 || t93Mode() !== 'inline') return;
+      var step = e.shiftKey ? T93_WB_SHIFT_STEP : T93_WB_STEP;
+      var next = null;
+      if (e.key === 'ArrowLeft') next = t93.width - step;
+      else if (e.key === 'ArrowRight') next = t93.width + step;
+      else if (e.key === 'Home') next = T93_WB_MIN;
+      else if (e.key === 'End') next = t93EffectiveMaxWidth();
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = T93_WB_DEFAULT;
+      else return;
+      e.preventDefault();
+      e.stopPropagation();
+      t93SetWidth(next);
+    });
+  }
+  function t93SetInert(el, on, key) {
+    if (!el) return;
+    var inertAttr = 'data-t93-inert-' + key;
+    var ariaAttr = 'data-t93-aria-' + key;
+    if (on) {
+      if (!el.hasAttribute('inert')) { el.setAttribute('inert', ''); el.setAttribute(inertAttr, '1'); }
+      if (!el.hasAttribute('aria-hidden')) { el.setAttribute('aria-hidden', 'true'); el.setAttribute(ariaAttr, '1'); }
+    } else {
+      if (el.getAttribute(inertAttr) === '1') { el.removeAttribute('inert'); el.removeAttribute(inertAttr); }
+      if (el.getAttribute(ariaAttr) === '1') { el.removeAttribute('aria-hidden'); el.removeAttribute(ariaAttr); }
+    }
+  }
+  function t93SyncWorkbenchIsolation(mode, open) {
+    var center = byId('center');
+    var sidebar = byId('sidebar');
+    var wb = byId('workbench');
+    var scrim = byId('scrim');
+    var overlay = open && (mode === 'overlay' || mode === 'drawer');
+    document.body.classList.toggle('harness-t93-overlay-open', overlay);
+    t93SetInert(center, overlay, 'center');
+    if (overlay) {
+      if (mode === 'overlay') t93SetInert(sidebar, true, 'sidebar');
+      else {
+        t93SetInert(sidebar, false, 'sidebar');
+        if (sidebar) {
+          if (!sidebar.hasAttribute('aria-hidden')) { sidebar.setAttribute('aria-hidden', 'true'); sidebar.setAttribute('data-t93-aria-sidebar-d', '1'); }
+        }
+      }
+    } else {
+      t93SetInert(sidebar, false, 'sidebar');
+      if (sidebar && sidebar.getAttribute('data-t93-aria-sidebar-d') === '1') {
+        sidebar.removeAttribute('aria-hidden');
+        sidebar.removeAttribute('data-t93-aria-sidebar-d');
+      }
+    }
+    if (scrim) {
+      if (overlay) {
+        if (!scrim.classList.contains('show')) scrim.classList.add('show');
+      } else if (!(sidebar && sidebar.classList.contains('open'))) {
+        if (scrim.classList.contains('show')) scrim.classList.remove('show');
+      }
+    }
+    if (wb) {
+      if (open) {
+        if (wb.getAttribute('data-t93-aria-wb') === '1') {
+          wb.removeAttribute('aria-hidden');
+          wb.removeAttribute('data-t93-aria-wb');
+        }
+        if (wb.getAttribute('data-t93-inert-wb') === '1') {
+          wb.removeAttribute('inert');
+          wb.removeAttribute('data-t93-inert-wb');
+        }
+      } else {
+        if (!wb.hasAttribute('aria-hidden')) {
+          wb.setAttribute('aria-hidden', 'true');
+          wb.setAttribute('data-t93-aria-wb', '1');
+        }
+      }
+    }
+  }
+  function t93GetFocusables(container) {
+    if (!container) return [];
+    var sel = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]';
+    return qsaIn(container, sel).filter(function (el) {
+      if (el.getAttribute('tabindex') === '-1') return false;
+      if (el.disabled) return false;
+      if (el.hidden || el.closest('[hidden]')) return false;
+      if (el.closest('[inert]')) return false;
+      var st = window.getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      return el.getClientRects().length > 0;
+    });
+  }
+  function t93TrapTab(e) {
+    var wb = byId('workbench');
+    if (!wb) return false;
+    var list = t93GetFocusables(wb);
+    if (list.length === 0) { e.preventDefault(); return true; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    var idx = list.indexOf(active);
+    var next;
+    if (idx === -1) next = e.shiftKey ? last : first;
+    else if (e.shiftKey) next = idx === 0 ? last : list[idx - 1];
+    else next = idx === list.length - 1 ? first : list[idx + 1];
+    e.preventDefault();
+    t93FocusEl(next);
+    return true;
+  }
+  function t93OpenerDescriptor(el) {
+    if (!el || !el.getAttribute) return null;
+    if (el.id) return '#' + el.id;
+    var claim = el.closest ? el.closest('[data-gate-claim]') : null;
+    if (claim && el.hasAttribute('data-jump-claim')) return '#gateCard [data-gate-claim="' + claim.getAttribute('data-gate-claim') + '"] [data-jump-claim]';
+    if (claim && el.hasAttribute('data-harness-jump-evidence')) return '#gateCard [data-gate-claim="' + claim.getAttribute('data-gate-claim') + '"] [data-harness-jump-evidence]';
+    if (el.hasAttribute('data-open-evidence')) return '#streamInner [data-open-evidence]';
+    var streamClaim = el.closest ? el.closest('.claim[data-claim]') : null;
+    if (streamClaim) return '#streamInner .claim[data-claim="' + streamClaim.getAttribute('data-claim') + '"]';
+    return null;
+  }
+  function t93SetOpener(el) {
+    t93.opener = el || null;
+    t93.openerDesc = el ? t93OpenerDescriptor(el) : null;
+  }
+  function t93RestoreFocusOnClose() {
+    var opener = t93.opener;
+    var desc = t93.openerDesc;
+    t93.opener = null;
+    t93.openerDesc = null;
+    var wb = byId('workbench');
+    var toggle = byId('btnWbToggle');
+    var target = opener;
+    if (!target || !t93IsVisible(target) || (wb && wb.contains(target))) {
+      var alt = desc ? document.querySelector(desc) : null;
+      target = (alt && t93IsVisible(alt)) ? alt : toggle;
+    }
+    var active = document.activeElement;
+    var activeOk = active && active !== document.body && active !== document.documentElement && t93IsVisible(active) && !(wb && wb.contains(active));
+    if (t93.pendingCloseFocus) {
+      var pf = t93.pendingCloseFocus;
+      t93.pendingCloseFocus = null;
+      if (pf && t93IsVisible(pf)) { t93FocusEl(pf); return; }
+    }
+    if (!activeOk) { t93FocusEl(target); return; }
+    if (active === toggle && target && target !== toggle && t93IsVisible(target)) { t93FocusEl(target); return; }
+    if (active.id === 'btnWbClose') t93FocusEl(target);
+  }
+  function t93ClearCrosslink(clearState) {
+    qsa('#wbPanel .ev-full.is-crosslink-target, #wbPanel .wb-claim.is-crosslink-target').forEach(function (el) { el.classList.remove('is-crosslink-target'); });
+    qsa('#wbPanel .crosslink-flag').forEach(function (f) { if (f.getAttribute('data-t93-flag') === '1') f.remove(); });
+    qsa('#wbPanel [data-t93-tabindex]').forEach(function (el) { el.removeAttribute('tabindex'); el.removeAttribute('data-t93-tabindex'); });
+    var bar = byId('wbCrosslinkBack');
+    if (bar) bar.remove();
+    if (clearState) t93.crosslink = null;
+  }
+  function t93MaybeDefaultTab(mode, isNewOpen) {
+    if (!t93.pendingDefaultTab || t93.autoSwitching || t93.scanning) return false;
+    var artSel = document.querySelector('#wbTabs .wb-tab[aria-selected="true"][data-wb-tab="artifacts"]');
+    if (!artSel) {
+      // 进入人工闸门时 app 会主动切到 gate（上下文入口）；初始/重置/新运行后的旧默认 artifacts 才升级为 evidence。
+      if (isNewOpen) t93.pendingDefaultTab = false;
+      return false;
+    }
+    if (t93.openIntent === 'entry') { t93.pendingDefaultTab = false; return false; }
+    var evTab = byId('wbtab-evidence');
+    if (!evTab || evTab.getAttribute('aria-selected') === 'true') { t93.pendingDefaultTab = false; return false; }
+    var prevActive = document.activeElement;
+    t93.suppressOpenSync = true;
+    t93.autoSwitching = true;
+    try { evTab.click(); } catch (e) { /* ignore */ }
+    t93.autoSwitching = false;
+    t93.suppressOpenSync = false;
+    t93.pendingDefaultTab = false;
+    t93.openIntent = '';
+    if (mode === 'inline') {
+      if (prevActive && prevActive !== document.body && prevActive !== document.documentElement && prevActive.isConnected && t93IsVisible(prevActive)) t93FocusEl(prevActive);
+      else if (isNewOpen) {
+        var op = t93.opener;
+        if (op && op.id === 'btnWbToggle') t93FocusEl(op);
+      }
+    } else if (isNewOpen) {
+      t93FocusEl(byId('btnWbClose'));
+    } else if (prevActive && prevActive !== document.body && prevActive.isConnected && byId('workbench') && byId('workbench').contains(prevActive)) {
+      t93FocusEl(prevActive);
+    } else if (!document.activeElement || document.activeElement === document.body) {
+      t93FocusEl(byId('btnWbClose'));
+    }
+    return true;
+  }
+  function t93SyncOpenState() {
+    if (t93.suppressOpenSync) return;
+    var mode = t93Mode();
+    var open = mode !== 'closed';
+    var prevOpen = t93.lastOpen;
+    var prevMode = t93.lastMode;
+    t93.mode = mode;
+    t93SyncWorkbenchIsolation(mode, open);
+    t93ApplyWidth();
+    if (open && (!prevOpen || prevMode !== mode)) {
+      t93MaybeDefaultTab(mode, true);
+      t93.openIntent = '';
+      if (mode === 'drawer' || mode === 'overlay') {
+        var wb = byId('workbench');
+        var active = document.activeElement;
+        if (!active || active === document.body || active === document.documentElement || !(wb && wb.contains(active))) {
+          t93FocusEl(byId('btnWbClose'));
+        }
+      }
+    } else if (open && t93.pendingDefaultTab) {
+      t93MaybeDefaultTab(mode, false);
+    } else if (!open && prevOpen) {
+      t93ClearCrosslink(true);
+      t93.openIntent = '';
+      t93RestoreFocusOnClose();
+    }
+    t93.lastMode = mode;
+    t93.lastOpen = open;
+  }
+
+  // ---------- 闸门 DOM 顺序与工作台空态 ----------
+  function t93ReorderGateColumns() {
+    var board = byId('gateBoard');
+    if (!board) return;
+    var claim = null, review = null, decision = null;
+    Array.prototype.forEach.call(board.children, function (ch) {
+      if (ch.classList.contains('gate-col-claim')) claim = ch;
+      else if (ch.classList.contains('gate-col-review')) review = ch;
+      else if (ch.classList.contains('gate-col-decision')) decision = ch;
+    });
+    if (!claim || !review || !decision) return;
+    var cur = Array.prototype.slice.call(board.children).filter(function (ch) { return ch.classList.contains('gate-col'); });
+    if (cur.length === 3 && cur[0] === claim && cur[1] === review && cur[2] === decision) return;
+    var ae = document.activeElement;
+    var activeInside = !!(ae && board.contains(ae));
+    board.appendChild(claim);
+    board.appendChild(review);
+    board.appendChild(decision);
+    if (activeInside && ae && ae.isConnected) t93FocusEl(ae);
+  }
+  function t93EnhanceEmptyStates() {
+    var panel = byId('wbPanel');
+    if (!panel) return;
+    var evTab = byId('wbtab-evidence');
+    var traceTab = byId('wbtab-trace');
+    if (evTab && evTab.getAttribute('aria-selected') === 'true' && !byId('evPanel')) {
+      var empty = panel.querySelector('.wb-empty');
+      if (empty) {
+        var txt = t93Norm(empty.textContent);
+        if (txt.indexOf('证据卡与主张尚未生成') >= 0 || txt.indexOf('尚无证据卡') === 0) {
+          if (empty.getAttribute('data-t93-empty') !== 'evidence') {
+            empty.setAttribute('data-t93-empty', 'evidence');
+            empty.textContent = '';
+            var t = document.createElement('p');
+            t.className = 'wb-empty-title';
+            t.textContent = '尚无证据卡';
+            var p = document.createElement('p');
+            p.className = 'meta';
+            p.textContent = '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。';
+            empty.appendChild(t);
+            empty.appendChild(p);
+          }
+        }
+      }
+    }
+    if (traceTab && traceTab.getAttribute('aria-selected') === 'true') {
+      qsa('#wbPanel .wb-empty').forEach(function (em) {
+        var t2 = t93Norm(em.textContent);
+        if (t2.indexOf('尚未运行') >= 0 && t2.indexOf('运行记录事件') >= 0 && em.getAttribute('data-t93-empty') !== 'trace') {
+          em.setAttribute('data-t93-empty', 'trace');
+          em.textContent = '';
+          var tt = document.createElement('p');
+          tt.className = 'wb-empty-title';
+          tt.textContent = '尚无运行事件';
+          var pp = document.createElement('p');
+          pp.className = 'meta';
+          pp.textContent = '运行开始后，事件会按 seq 追加显示在这里。';
+          em.appendChild(tt);
+          em.appendChild(pp);
+        }
+      });
+    }
+  }
+
+  // ---------- 证据卡解析 / 复制引用 / 筛选 / 交叉定位 ----------
+  function t93ParseEvidenceCard(cardEl) {
+    if (!cardEl) return null;
+    var id = cardEl.getAttribute('data-evidence-id') || '';
+    var h4 = cardEl.querySelector('h4');
+    var title = t93Norm(h4 ? h4.textContent : '') || '未提供标题';
+    var quoteEl = cardEl.querySelector('.ef-quote');
+    var quote = t93Norm(quoteEl ? quoteEl.textContent : '').replace(/^[“"]+|[”"]+$/g, '').trim();
+    var limitsEl = cardEl.querySelector('.ef-limits');
+    var limitations = t93Norm(limitsEl ? limitsEl.textContent : '').replace(/^局限[:：]\s*/, '');
+    var sourceEl = cardEl.querySelector('.ef-source');
+    var sourceText = t93Norm(sourceEl ? sourceEl.textContent : '').replace(/^来源[:：]\s*/, '');
+    var parts = sourceText.split(/\s+·\s+/);
+    var year = '', authors = '', source = sourceText;
+    if (parts.length >= 3) {
+      year = parts[parts.length - 1];
+      authors = parts[parts.length - 2];
+      source = parts.slice(0, parts.length - 2).join(' · ');
+    } else if (parts.length === 2) {
+      if (/^(\d{4}|—)$/.test(parts[1])) { year = parts[1]; source = parts[0]; }
+      else { authors = parts[1]; source = parts[0]; }
+    }
+    if (year === '—') year = '';
+    var doiMatch = source.match(/DOI[:：]\s*([^\s；;，,）)]+)/i);
+    var doi = doiMatch ? doiMatch[1].replace(/[.。]+$/, '') : '';
+    var url = '';
+    var tech = cardEl.querySelector('.tech-details');
+    if (tech) {
+      var um = t93Norm(tech.textContent).match(/\burl\s+(https?:\/\/[^\s]+)/i);
+      if (um) url = t93SafeHttpUrl(um[1]);
+    }
+    if (!url) {
+      var um2 = source.match(/https?:\/\/[^\s；;，,）)]+/i);
+      if (um2) url = t93SafeHttpUrl(um2[0]);
+    }
+    var venue = t93StripPeriod(t93Norm(source.replace(/\s*[（(][^（）()]*(?:DOI[:：]|https?:\/\/)[^（）()]*[)）]\s*/ig, ' ')));
+    var tags = qsaIn(cardEl, '.ef-tags .tag').map(function (t) { return t93Norm(t.textContent); });
+    var catRaw = tags[0] || '';
+    var relRaw = '';
+    tags.forEach(function (t) { if (t.indexOf('相关性') >= 0) relRaw = t.replace(/^.*相关性[:：]\s*/, '').trim(); });
+    var category = T93_CAT_ALIASES[catRaw] || '';
+    if (!category) {
+      Object.keys(T93_CAT_LABELS).some(function (k) {
+        if (T93_CAT_LABELS[k] === catRaw || catRaw.indexOf(T93_CAT_LABELS[k]) >= 0) { category = k; return true; }
+        return false;
+      });
+    }
+    var relevance = '';
+    Object.keys(T93_REL_LABELS).some(function (k) {
+      if (relRaw === T93_REL_LABELS[k] || relRaw.indexOf(T93_REL_LABELS[k]) >= 0) { relevance = k; return true; }
+      return false;
+    });
+    if (!relevance) {
+      if (relRaw.indexOf('高') >= 0) relevance = 'high';
+      else if (relRaw.indexOf('中') >= 0) relevance = 'medium';
+      else if (relRaw.indexOf('背景') >= 0) relevance = 'background';
+      else if (relRaw.indexOf('弱') >= 0) relevance = 'weak';
+    }
+    return {
+      id: id, title: title, authors: t93Norm(authors), year: year, venue: venue,
+      doi: doi, url: url, quote: quote, limitations: limitations,
+      category: category, relevance: relevance, source: source
+    };
+  }
+  function t93MissingField(v) {
+    var s = t93Norm(v);
+    return !s || s === '—' || s.indexOf('未提供') === 0;
+  }
+  function t93SearchValue(v) {
+    var s = t93Norm(v);
+    if (!s || s === '—' || s === '未说明局限' || s.indexOf('未提供') === 0) return '';
+    return s;
+  }
+  function t93CardCitation(card) {
+    if (!card) return '';
+    var authors = t93MissingField(card.authors) ? '' : t93StripPeriod(t93Norm(card.authors));
+    var year = t93MissingField(card.year) ? '' : t93Norm(card.year);
+    var title = t93MissingField(card.title) ? '未提供标题' : (t93StripPeriod(t93Norm(card.title)) || '未提供标题');
+    var source = t93MissingField(card.source) ? '' : t93StripPeriod(t93Norm(card.source));
+    var doi = '';
+    if (!t93MissingField(card.doi)) doi = t93Norm(card.doi);
+    else if (card.source) {
+      var dm = String(card.source).match(/(?:DOI:|doi:)\s*([^\s；;，,）)]+)/);
+      if (dm) doi = dm[1].replace(/[.。]+$/, '');
+    }
+    var url = t93SafeHttpUrl(card.url);
+    var head = [authors, year ? '(' + year + ')' : ''].filter(Boolean).join(' ');
+    var body = [title, source,
+      (doi && !(source && source.indexOf(doi) >= 0)) ? 'DOI: ' + doi : '',
+      (url && !(source && source.indexOf(url) >= 0)) ? 'URL: ' + url : ''
+    ].filter(Boolean).join('. ');
+    return (head ? head + '. ' : '') + body + '.';
+  }
+  function t93EnsureCardData(cardEl) {
+    if (!cardEl) return null;
+    var data = t93ParseEvidenceCard(cardEl);
+    cardEl._t93Data = data;
+    if (data && data.id) t93.cardData[data.id] = data;
+    return data;
+  }
+  function t93CardMatches(card, q, category, relevance) {
+    if (!card) return false;
+    if (category && category !== 'all' && card.category !== category) return false;
+    if (relevance && relevance !== 'all' && card.relevance !== relevance) return false;
+    var needle = String(q || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!needle) return true;
+    var fields = [card.title, card.authors, card.year, card.source, card.url, card.quote, card.limitations];
+    if (card.doi) fields.push('DOI: ' + card.doi);
+    var hay = fields.map(function (x) { return t93SearchValue(x).toLowerCase(); }).filter(Boolean).join(' \u0000 ');
+    return hay.indexOf(needle) >= 0;
+  }
+  function t93CollectClaimData() {
+    if (!t93.claimData) t93.claimData = {};
+    if (!t93.evToClaims) t93.evToClaims = {};
+    var claims = t93.claimData;
+    var evToClaims = t93.evToClaims;
+    function addClaim(id, text, evIds) {
+      if (!id) return;
+      var cleanText = t93Norm(text || '');
+      if (!claims[id]) claims[id] = { id: id, text: cleanText };
+      else if (cleanText && cleanText.length > (claims[id].text || '').length) claims[id].text = cleanText;
+      (evIds || []).forEach(function (ev) {
+        if (!ev) return;
+        if (!evToClaims[ev]) evToClaims[ev] = [];
+        if (evToClaims[ev].indexOf(id) < 0) evToClaims[ev].push(id);
+      });
+    }
+    function parseEvIds(container) {
+      var ids = qsaIn(container, '[data-gate-evidence]').map(function (e) { return e.getAttribute('data-gate-evidence'); });
+      if (!ids.length) {
+        var tech = container.querySelector('.tech-details');
+        if (tech) {
+          var m = t93Norm(tech.textContent).match(/evidenceIds\s+([^\s]+(?:\s*,\s*[^\s]+)*)/);
+          if (m && m[1] && m[1] !== '—') ids = m[1].split(/\s*,\s*/).filter(Boolean);
+        }
+      }
+      return ids.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+    }
+    qsa('#gateCard [data-gate-claim]').forEach(function (article) {
+      var id = article.getAttribute('data-gate-claim');
+      var tEl = article.querySelector('.gate-claim-text') || article.querySelector('.gate-claim-summary-text');
+      addClaim(id, tEl ? tEl.textContent : '', parseEvIds(article));
+    });
+    qsa('#wbPanel [data-claim-detail]').forEach(function (detail) {
+      var id = detail.getAttribute('data-claim-detail');
+      var tEl = detail.querySelector('.dc-text');
+      var evIds = qsaIn(detail, '[data-evidence-id]').map(function (e) { return e.getAttribute('data-evidence-id'); });
+      addClaim(id, tEl ? tEl.textContent : '', evIds.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; }));
+    });
+    qsa('#wbPanel .wb-claim[data-claim]').forEach(function (btn) {
+      var id = btn.getAttribute('data-claim');
+      var tEl = btn.querySelector('.wc-text');
+      if (id && (!claims[id] || !claims[id].text)) addClaim(id, tEl ? tEl.textContent : '', []);
+    });
+    qsa('#draftClaims .claim[data-claim], #streamInner .claim[data-claim]').forEach(function (btn) {
+      var id = btn.getAttribute('data-claim');
+      var tEl = btn.querySelector('.claim-text') || btn.querySelector('.wc-text');
+      if (id && (!claims[id] || !claims[id].text)) addClaim(id, tEl ? tEl.textContent : '', []);
+    });
+  }
+  function t93EnhanceEvidenceCardActions(cardEl, data) {
+    if (!cardEl || !data) return;
+    if (cardEl.getAttribute('data-t93-actions') === '1') return;
+    cardEl.setAttribute('data-t93-actions', '1');
+    var actions = document.createElement('div');
+    actions.className = 'ev-actions';
+    var refs = ((t93.evToClaims && t93.evToClaims[data.id]) || []).slice().sort(function (a, b) { return a < b ? -1 : (a > b ? 1 : 0); });
+    if (!refs.length) {
+      var none = document.createElement('span');
+      none.className = 'ev-no-claim meta';
+      none.textContent = '未被主张引用';
+      actions.appendChild(none);
+    } else {
+      refs.forEach(function (cid) {
+        var claim = t93.claimData && t93.claimData[cid];
+        var text = claim ? claim.text : '';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn sm ev-claim-link';
+        b.textContent = '关联主张 ' + cid;
+        b.setAttribute('data-jump-claim', cid);
+        b.setAttribute('data-evidence-id', data.id);
+        b.setAttribute('aria-label', '关联主张 ' + cid + '：' + text.slice(0, 20));
+        actions.appendChild(b);
+      });
+    }
+    var copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'btn sm ev-copy-btn';
+    copyBtn.textContent = '复制引用';
+    copyBtn.setAttribute('data-copy-citation', data.id);
+    copyBtn.setAttribute('aria-label', '复制引用：' + (data.title || '未提供标题'));
+    var safeId = String(data.id || 'ev').replace(/[^a-zA-Z0-9_-]/g, '-');
+    var hintId = 'ev-copy-hint-' + safeId;
+    copyBtn.setAttribute('aria-describedby', hintId);
+    var hint = document.createElement('span');
+    hint.className = 'ev-copy-hint meta';
+    hint.id = hintId;
+    actions.appendChild(copyBtn);
+    actions.appendChild(hint);
+    var h4 = cardEl.querySelector('h4');
+    if (h4 && h4.parentNode === cardEl) cardEl.insertBefore(actions, h4.nextSibling);
+    else if (cardEl.firstChild) cardEl.insertBefore(actions, cardEl.firstChild);
+    else cardEl.appendChild(actions);
+  }
+  function t93EnsureEvidenceTools(panel) {
+    if (!panel) return null;
+    var tools = byId('evTools');
+    if (tools && tools.parentNode === panel) return tools;
+    if (tools && tools.parentNode) tools.parentNode.removeChild(tools);
+    var wrap = document.createElement('div');
+    wrap.className = 'ev-tools';
+    wrap.id = 'evTools';
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', '证据搜索与筛选');
+    var row1 = document.createElement('div');
+    row1.className = 'ev-search-row';
+    var input = document.createElement('input');
+    input.type = 'search';
+    input.id = 'evSearch';
+    input.setAttribute('aria-label', '搜索证据卡');
+    input.setAttribute('aria-controls', 'evCardList');
+    input.placeholder = '搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.className = 'btn sm';
+    clearBtn.id = 'evSearchClear';
+    clearBtn.setAttribute('aria-label', '清空证据搜索');
+    clearBtn.textContent = '清空';
+    row1.appendChild(input);
+    row1.appendChild(clearBtn);
+    var row2 = document.createElement('div');
+    row2.className = 'ev-filter-row';
+    var lab1 = document.createElement('label');
+    lab1.className = 'ev-filter';
+    lab1.setAttribute('for', 'evFilterCategory');
+    lab1.textContent = '类别';
+    var catSel = document.createElement('select');
+    catSel.id = 'evFilterCategory';
+    T93_CAT_OPTIONS.forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = opt[0];
+      o.textContent = opt[1];
+      catSel.appendChild(o);
+    });
+    var lab2 = document.createElement('label');
+    lab2.className = 'ev-filter';
+    lab2.setAttribute('for', 'evFilterRelevance');
+    lab2.textContent = '相关度';
+    var relSel = document.createElement('select');
+    relSel.id = 'evFilterRelevance';
+    T93_REL_OPTIONS.forEach(function (opt) {
+      var o = document.createElement('option');
+      o.value = opt[0];
+      o.textContent = opt[1];
+      relSel.appendChild(o);
+    });
+    var resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'btn sm';
+    resetBtn.id = 'evFilterReset';
+    resetBtn.textContent = '重置筛选';
+    var count = document.createElement('span');
+    count.id = 'evFilterCount';
+    count.className = 'meta';
+    count.setAttribute('role', 'status');
+    count.setAttribute('aria-live', 'polite');
+    count.setAttribute('aria-atomic', 'true');
+    count.textContent = '显示 0 / 0 张';
+    row2.appendChild(lab1);
+    row2.appendChild(catSel);
+    row2.appendChild(lab2);
+    row2.appendChild(relSel);
+    row2.appendChild(resetBtn);
+    row2.appendChild(count);
+    wrap.appendChild(row1);
+    wrap.appendChild(row2);
+    panel.insertBefore(wrap, panel.firstChild);
+    input.value = t93.evQuery;
+    catSel.value = t93.evCategory;
+    relSel.value = t93.evRelevance;
+    input.addEventListener('input', function () {
+      t93.evQuery = input.value;
+      t93ClearCrosslink(true);
+      t93ApplyEvidenceFilter();
+    });
+    clearBtn.addEventListener('click', function () {
+      input.value = '';
+      t93.evQuery = '';
+      t93ClearCrosslink(true);
+      t93ApplyEvidenceFilter();
+      t93FocusEl(input);
+    });
+    catSel.addEventListener('change', function () {
+      t93.evCategory = catSel.value;
+      t93ClearCrosslink(true);
+      t93ApplyEvidenceFilter();
+    });
+    relSel.addEventListener('change', function () {
+      t93.evRelevance = relSel.value;
+      t93ClearCrosslink(true);
+      t93ApplyEvidenceFilter();
+    });
+    resetBtn.addEventListener('click', function () { t93ResetEvidenceFilter(); });
+    return wrap;
+  }
+  function t93ApplyEvidenceFilter() {
+    var panel = byId('evPanel');
+    if (!panel) return;
+    var cards = qsa('#evCardList .ev-full[data-evidence-id]');
+    if (!cards.length) cards = qsa('#evPanel .ev-full[data-evidence-id]');
+    var tools = byId('evTools');
+    if (!cards.length) {
+      t93SetHidden(tools, true);
+      var cnt0 = byId('evFilterCount');
+      if (cnt0) t93SetText(cnt0, '显示 0 / 0 张');
+      return;
+    }
+    var shown = 0;
+    cards.forEach(function (card) {
+      var data = card._t93Data || t93EnsureCardData(card);
+      if (!data) return;
+      var ok = t93CardMatches(data, t93.evQuery, t93.evCategory, t93.evRelevance);
+      t93SetHidden(card, !ok);
+      if (ok) shown += 1;
+    });
+    var total = cards.length;
+    t93SetHidden(tools, false);
+    var count = byId('evFilterCount');
+    if (count) t93SetText(count, '显示 ' + shown + ' / ' + total + ' 张');
+    var input = byId('evSearch');
+    if (input && input.value !== t93.evQuery) input.value = t93.evQuery;
+    var clearBtn = byId('evSearchClear');
+    if (clearBtn) t93SetHidden(clearBtn, t93.evQuery.trim() === '');
+    var catSel = byId('evFilterCategory');
+    if (catSel && catSel.value !== t93.evCategory) catSel.value = t93.evCategory;
+    var relSel = byId('evFilterRelevance');
+    if (relSel && relSel.value !== t93.evRelevance) relSel.value = t93.evRelevance;
+    var dirty = t93.evQuery.trim() !== '' || t93.evCategory !== 'all' || t93.evRelevance !== 'all';
+    var resetBtn = byId('evFilterReset');
+    if (resetBtn) t93SetHidden(resetBtn, !dirty);
+    var empty = byId('evEmptyState');
+    if (shown === 0) {
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'ev-empty';
+        empty.id = 'evEmptyState';
+        var t = document.createElement('p');
+        t.className = 'ev-empty-title';
+        t.textContent = '没有匹配的证据卡';
+        var h = document.createElement('p');
+        h.className = 'ev-empty-hint meta';
+        h.textContent = '试试更短的关键词，或重置类别/相关度筛选。';
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn sm';
+        b.setAttribute('data-ev-reset', '');
+        b.textContent = '重置筛选';
+        empty.appendChild(t);
+        empty.appendChild(h);
+        empty.appendChild(b);
+        var listHost = byId('evCardList') || panel;
+        listHost.insertBefore(empty, cards[0]);
+      }
+      t93SetHidden(empty, false);
+      var hostEl = byId('evCardList') || panel;
+      if (!empty.parentNode || empty.parentNode !== hostEl) hostEl.insertBefore(empty, cards[0]);
+    } else {
+      t93SetHidden(empty, true);
+    }
+  }
+  function t93ResetEvidenceFilter() {
+    t93.evQuery = '';
+    t93.evCategory = 'all';
+    t93.evRelevance = 'all';
+    t93ClearCrosslink(true);
+    t93ApplyEvidenceFilter();
+    var input = byId('evSearch');
+    if (input) t93FocusEl(input);
+    var total = qsa('#evCardList .ev-full[data-evidence-id]').length || qsa('#evPanel .ev-full[data-evidence-id]').length;
+    t93Announce('已重置筛选，显示 ' + total + ' / ' + total + ' 张');
+  }
+  function t93RenderCrosslinkBack() {
+    var panel = byId('wbPanel');
+    if (!panel) return;
+    var bar = byId('wbCrosslinkBack');
+    var cl = t93.crosslink;
+    if (!cl || cl.kind !== 'evidence' || !cl.origin) {
+      if (bar) bar.remove();
+      return;
+    }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.className = 'wb-crosslink-back';
+      bar.id = 'wbCrosslinkBack';
+      var txt = document.createElement('span');
+      txt.id = 'wbCrosslinkBackText';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn sm';
+      btn.setAttribute('data-crosslink-back', '');
+      btn.textContent = '返回主张';
+      bar.appendChild(txt);
+      bar.appendChild(btn);
+    }
+    var origin = cl.origin;
+    var label = origin.kind === 'claim' ? ('来自主张 ' + origin.id) : ('来自' + (origin.kind === 'finding' ? '审稿发现' : (origin.kind === 'decision' ? '决定' : '主张')) + ' ' + origin.id);
+    var textEl = bar.querySelector('#wbCrosslinkBackText');
+    if (textEl) t93SetText(textEl, label);
+    var backBtn = bar.querySelector('[data-crosslink-back]');
+    if (backBtn) {
+      var bt = origin.kind === 'claim' ? '返回主张' : (origin.kind === 'finding' ? '返回审稿发现' : '返回决定');
+      t93SetText(backBtn, bt);
+      t93SetAttr(backBtn, 'aria-label', bt + ' ' + origin.id);
+    }
+    var subTabs = byId('evSubTabs');
+    var host = (subTabs && subTabs.parentNode === panel) ? panel : (byId('evPanel') || panel);
+    if (host === panel) {
+      if (bar.parentNode !== panel || bar.nextSibling !== subTabs) panel.insertBefore(bar, subTabs || panel.firstChild);
+    } else if (bar.parentNode !== host) {
+      host.insertBefore(bar, host.firstChild);
+    }
+    bar.hidden = false;
+  }
+  function t93CopyCitation(id, btn) {
+    var card = document.querySelector('#wbPanel .ev-full[data-evidence-id="' + id + '"]');
+    var data = card ? (card._t93Data || t93EnsureCardData(card)) : (t93.cardData ? t93.cardData[id] : null);
+    if (!data) return;
+    var citation = t93CardCitation(data);
+    var safeId = String(id || 'ev').replace(/[^a-zA-Z0-9_-]/g, '-');
+    var hint = card ? card.querySelector('#ev-copy-hint-' + safeId) : null;
+    var titleShort = t93Norm(data.title || '未提供标题').slice(0, 24);
+    function finish(ok) {
+      if (btn && btn.isConnected) {
+        t93SetText(btn, ok ? '已复制' : '复制失败');
+        btn.setAttribute('data-copy-state', ok ? 'ok' : 'error');
+      }
+      if (hint) t93SetText(hint, ok ? '已复制引用（纯文本）' : '复制失败：无法写入剪贴板，请在下方手动复制。');
+      if (ok) {
+        if (card) {
+          var old = card.querySelector('.ev-copy-fallback');
+          if (old) old.remove();
+        }
+        t93Announce('已复制引用：' + titleShort);
+      } else {
+        if (card) {
+          var fb = card.querySelector('.ev-copy-fallback');
+          if (!fb) {
+            fb = document.createElement('div');
+            fb.className = 'ev-copy-fallback';
+            var label = document.createElement('label');
+            label.textContent = '纯文本引用（手动复制）';
+            label.setAttribute('for', 'ev-copy-fallback-' + safeId);
+            var ta = document.createElement('textarea');
+            ta.className = 'ev-copy-fallback-text';
+            ta.id = 'ev-copy-fallback-' + safeId;
+            ta.readOnly = true;
+            ta.rows = 2;
+            ta.addEventListener('focus', function () { try { ta.select(); } catch (e) { /* ignore */ } });
+            ta.addEventListener('click', function () { try { ta.select(); } catch (e) { /* ignore */ } });
+            fb.appendChild(label);
+            fb.appendChild(ta);
+            var actions = card.querySelector('.ev-actions');
+            if (actions) actions.appendChild(fb); else card.appendChild(fb);
+          }
+          var ta2 = fb.querySelector('textarea');
+          if (ta2) ta2.value = citation;
+        }
+        t93Announce('复制失败：请手动复制引用文本');
+      }
+      if (btn) {
+        if (t93.copyTimers[safeId]) clearTimeout(t93.copyTimers[safeId]);
+        t93.copyTimers[safeId] = setTimeout(function () {
+          delete t93.copyTimers[safeId];
+          if (btn.isConnected) {
+            t93SetText(btn, '复制引用');
+            btn.removeAttribute('data-copy-state');
+          }
+        }, ok ? 1800 : 2400);
+      }
+    }
+    var p;
+    try {
+      if (typeof navigator === 'undefined' || !navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        finish(false);
+        return;
+      }
+      p = navigator.clipboard.writeText(citation);
+    } catch (e) {
+      finish(false);
+      return;
+    }
+    Promise.resolve(p).then(function () { finish(true); }, function () { finish(false); });
+  }
+  function t93EnhanceClaimDetailEl(detailEl) {
+    if (!detailEl || detailEl.getAttribute('data-t93-jump') === '1') return;
+    var claimId = detailEl.getAttribute('data-claim-detail') || '';
+    var evIds = qsaIn(detailEl, '[data-evidence-id]').map(function (e) { return e.getAttribute('data-evidence-id'); });
+    if (!evIds.length) {
+      var tech = detailEl.querySelector('.tech-details');
+      if (tech) {
+        var m = t93Norm(tech.textContent).match(/evidenceIds\s+([^\s]+(?:\s*,\s*[^\s]+)*)/);
+        if (m && m[1] && m[1] !== '—') evIds = m[1].split(/\s*,\s*/).filter(Boolean);
+      }
+    }
+    evIds = evIds.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+    detailEl.setAttribute('data-t93-jump', '1');
+    if (!evIds.length) return;
+    var head = detailEl.querySelector('.dc-head');
+    if (!head) return;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn sm cl-jump-ev';
+    btn.setAttribute('data-harness-jump-evidence', evIds.join(','));
+    btn.setAttribute('data-jump-evidence', evIds[0]);
+    btn.setAttribute('data-jump-evidence-list', evIds.join(','));
+    btn.setAttribute('data-claim-id', claimId);
+    btn.textContent = '查看证据' + (evIds.length > 1 ? '（' + evIds.length + '）' : '');
+    btn.setAttribute('aria-label', '查看证据：主张 ' + claimId + '（' + evIds.length + ' 张证据卡）');
+    head.appendChild(btn);
+  }
+  function t93EnhanceGateClaims() {
+    qsa('#gateCard [data-gate-claim]').forEach(function (article) {
+      if (article.getAttribute('data-t93-jump') === '1') return;
+      var claimId = article.getAttribute('data-gate-claim') || '';
+      var evIds = qsaIn(article, '[data-gate-evidence]').map(function (e) { return e.getAttribute('data-gate-evidence'); });
+      if (!evIds.length) {
+        var tech = article.querySelector('.tech-details');
+        if (tech) {
+          var m = t93Norm(tech.textContent).match(/evidenceIds\s+([^\s]+(?:\s*,\s*[^\s]+)*)/);
+          if (m && m[1] && m[1] !== '—') evIds = m[1].split(/\s*,\s*/).filter(Boolean);
+        }
+      }
+      evIds = evIds.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+      article.setAttribute('data-t93-jump', '1');
+      if (!evIds.length) return;
+      var foot = article.querySelector('.gate-claim-foot');
+      if (!foot) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'link-btn cl-jump-ev';
+      btn.setAttribute('data-harness-jump-evidence', evIds.join(','));
+      btn.setAttribute('data-jump-evidence', evIds[0]);
+      btn.setAttribute('data-jump-evidence-list', evIds.join(','));
+      btn.setAttribute('data-claim-id', claimId);
+      btn.textContent = '查看证据' + (evIds.length > 1 ? '（' + evIds.length + '）' : '');
+      btn.setAttribute('aria-label', '查看证据：主张 ' + claimId + '（' + evIds.length + ' 张证据卡）');
+      foot.appendChild(btn);
+    });
+  }
+  function t93OpenEvidenceAt(ids, origin, trigger) {
+    var raw = (Array.isArray(ids) ? ids : [ids]).filter(Boolean);
+    t93.evQuery = '';
+    t93.evCategory = 'all';
+    t93.evRelevance = 'all';
+    var wasOpen = t93Mode() !== 'closed';
+    if (!wasOpen) {
+      if (trigger) t93SetOpener(trigger);
+      t93.openIntent = 'entry';
+      t93.pendingDefaultTab = false;
+      var toggle = byId('btnWbToggle');
+      if (toggle) {
+        t93.internalClick = true;
+        try { toggle.click(); } catch (e) { /* ignore */ }
+        t93.internalClick = false;
+      }
+    } else {
+      t93.pendingDefaultTab = false;
+    }
+    var evTab = byId('wbtab-evidence');
+    if (evTab && evTab.getAttribute('aria-selected') !== 'true') evTab.click();
+    var subEv = byId('evtab-evidences');
+    if (subEv && subEv.getAttribute('aria-selected') !== 'true') subEv.click();
+    t93EnhancePanelNow();
+    var cards = qsa('#evCardList .ev-full[data-evidence-id]');
+    if (!cards.length) cards = qsa('#evPanel .ev-full[data-evidence-id]');
+    var existing = [];
+    raw.forEach(function (id) {
+      if (!id || existing.indexOf(id) >= 0) return;
+      var found = cards.some(function (c) { return c.getAttribute('data-evidence-id') === id; });
+      if (found) existing.push(id);
+    });
+    if (!existing.length) {
+      t93Announce('未找到对应证据卡');
+      t93Toast('未找到对应证据卡');
+      return false;
+    }
+    t93.crosslink = { kind: 'evidence', ids: existing, primaryId: existing[0], origin: origin || null };
+    t93ClearCrosslink(false);
+    existing.forEach(function (id) {
+      var card = document.querySelector('#evPanel .ev-full[data-evidence-id="' + id + '"]');
+      if (!card) return;
+      card.classList.add('is-crosslink-target');
+      if (!card.hasAttribute('tabindex')) {
+        card.setAttribute('tabindex', '-1');
+        card.setAttribute('data-t93-tabindex', '1');
+      }
+      var actions = card.querySelector('.ev-actions');
+      if (actions && !actions.querySelector('.crosslink-flag')) {
+        var flag = document.createElement('span');
+        flag.className = 'crosslink-flag';
+        flag.setAttribute('aria-hidden', 'true');
+        flag.setAttribute('data-t93-flag', '1');
+        flag.textContent = '已定位';
+        actions.insertBefore(flag, actions.firstChild);
+      }
+    });
+    t93RenderCrosslinkBack();
+    var firstCard = document.querySelector('#evPanel .ev-full[data-evidence-id="' + existing[0] + '"]');
+    var panel = byId('wbPanel');
+    if (panel && firstCard) {
+      var pr = panel.getBoundingClientRect();
+      var cr = firstCard.getBoundingClientRect();
+      if (cr.top < pr.top + 12 || cr.bottom > pr.bottom - 8) panel.scrollTop += (cr.top - pr.top) - 12;
+    }
+    t93FocusEl(firstCard);
+    var data = firstCard ? (firstCard._t93Data || t93EnsureCardData(firstCard)) : null;
+    var titleShort = data ? t93Norm(data.title || '未提供标题').slice(0, 24) : '未提供标题';
+    var suffix = '';
+    if (origin && origin.id) {
+      suffix = origin.kind === 'claim' ? '；来自主张 ' + origin.id
+        : (origin.kind === 'finding' ? '；来自审稿发现 ' + origin.id
+          : (origin.kind === 'decision' ? '；来自决定 ' + origin.id : ''));
+    }
+    var missingCount = raw.length - existing.length;
+    if (missingCount > 0) suffix += '；另有 ' + missingCount + ' 张证据卡未找到';
+    t93Announce('已定位证据卡：' + titleShort + (existing.length > 1 ? ' 等 ' + existing.length + ' 张' : '') + suffix);
+    t93SyncOpenState();
+    t93.lastMode = t93Mode();
+    t93.lastOpen = t93.lastMode !== 'closed';
+    return true;
+  }
+  function t93PrepareEvidenceJump() {
+    t93.evQuery = '';
+    t93.evCategory = 'all';
+    t93.evRelevance = 'all';
+    t93ClearCrosslink(true);
+  }
+  function t93AfterJumpToClaim(claimId, trigger) {
+    if (!claimId) return;
+    if (t93Mode() === 'closed') return;
+    t93ClearCrosslink(false);
+    t93.crosslink = { kind: 'claim', ids: [claimId], primaryId: claimId, origin: trigger && trigger.isConnected ? { kind: 'claim', trigger: trigger } : null };
+    var row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
+    if (!row) {
+      var subClaims = byId('evtab-claims');
+      if (subClaims && subClaims.getAttribute('aria-selected') !== 'true' && !subClaims.disabled) {
+        subClaims.click();
+        t93EnhancePanelNow();
+        row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
+      }
+    }
+    if (!row) {
+      t93Announce('未找到对应主张 ' + claimId);
+      t93Toast('未找到对应主张 ' + claimId);
+      return;
+    }
+    if (row.getAttribute('aria-pressed') !== 'true') {
+      row.click();
+      row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
+    }
+    if (!row) return;
+    row.classList.add('is-crosslink-target');
+    if (!row.querySelector('.crosslink-flag')) {
+      var flag = document.createElement('span');
+      flag.className = 'crosslink-flag';
+      flag.setAttribute('aria-hidden', 'true');
+      flag.setAttribute('data-t93-flag', '1');
+      flag.textContent = '已定位';
+      row.insertBefore(flag, row.firstChild);
+    }
+    var panel = byId('wbPanel');
+    if (panel) {
+      var pr = panel.getBoundingClientRect();
+      var rr = row.getBoundingClientRect();
+      if (rr.top < pr.top + 8 || rr.bottom > pr.bottom - 8) panel.scrollTop += (rr.top - pr.top) - 12;
+    }
+    t93FocusEl(row);
+    var all = qsa('#wbPanel .wb-claim[data-claim]');
+    var idx = -1;
+    for (var i = 0; i < all.length; i += 1) {
+      if (all[i].getAttribute('data-claim') === claimId) { idx = i; break; }
+    }
+    t93Announce('已定位主张 ' + claimId + (idx >= 0 ? '（第 ' + (idx + 1) + ' / ' + all.length + ' 条）' : ''));
+  }
+  function t93BackToClaim(origin) {
+    if (!origin || !origin.id) return;
+    var claimId = origin.id;
+    var subClaims = byId('evtab-claims');
+    if (subClaims && subClaims.getAttribute('aria-selected') !== 'true') subClaims.click();
+    t93EnhancePanelNow();
+    var row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
+    if (row && row.getAttribute('aria-pressed') !== 'true') {
+      row.click();
+    }
+    t93.crosslink = null;
+    t93ClearCrosslink(true);
+    t93EnhancePanelNow();
+    row = document.querySelector('#wbPanel .wb-claim[data-claim="' + claimId + '"]');
+    if (!row) {
+      t93Announce('未找到对应主张 ' + claimId);
+      t93Toast('未找到对应主张 ' + claimId);
+      return;
+    }
+    row.classList.add('is-crosslink-target');
+    if (!row.querySelector('.crosslink-flag')) {
+      var flag = document.createElement('span');
+      flag.className = 'crosslink-flag';
+      flag.setAttribute('aria-hidden', 'true');
+      flag.setAttribute('data-t93-flag', '1');
+      flag.textContent = '已定位';
+      row.insertBefore(flag, row.firstChild);
+    }
+    var panel = byId('wbPanel');
+    if (panel) {
+      var pr = panel.getBoundingClientRect();
+      var rr = row.getBoundingClientRect();
+      if (rr.top < pr.top + 8 || rr.bottom > pr.bottom - 8) panel.scrollTop += (rr.top - pr.top) - 12;
+    }
+    t93FocusEl(row);
+    t93Announce('已返回主张 ' + claimId);
+  }
+  function t93RunSig() {
+    var status = byId('statusChip');
+    var c1 = document.querySelector('#wbtab-evidence .cnt');
+    var c2 = document.querySelector('#wbtab-trace .cnt');
+    var c3 = document.querySelector('#wbtab-artifacts .cnt');
+    return [status ? t93Norm(status.textContent) : '', c1 ? t93Norm(c1.textContent) : '', c2 ? t93Norm(c2.textContent) : '', c3 ? t93Norm(c3.textContent) : ''].join('|');
+  }
+  // 离线 DOM 仅在选中主张时渲染其证据卡；首次进入证据页签时同步遍历 12 条主张，补齐“证据卡 → 关联主张”真实反向映射（只读，不写存储）。
+  function t93EnsureClaimMapScanned() {
+    var sig = t93RunSig();
+    if (t93.claimScanSig === sig) return false;
+    var evTab = byId('wbtab-evidence');
+    if (!evTab || evTab.getAttribute('aria-selected') !== 'true') return false;
+    var cntEl = document.querySelector('#wbtab-evidence .cnt');
+    var total = cntEl ? parseInt(t93Norm(cntEl.textContent).replace(/[^0-9]/g, ''), 10) : 0;
+    if (!isFinite(total) || total <= 0) return false;
+    var panel = byId('wbPanel');
+    if (!panel) return false;
+    var subClaims = byId('evtab-claims');
+    if (!subClaims || subClaims.disabled) return false;
+    var origSub = (subClaims.getAttribute('aria-selected') === 'true') ? 'claims' : 'evidences';
+    var origClaimBtn = document.querySelector('#wbPanel .wb-claim[aria-pressed="true"]');
+    var origClaimId = origClaimBtn ? origClaimBtn.getAttribute('data-claim') : null;
+    var origScroll = panel.scrollTop;
+    var active = document.activeElement;
+    var activeId = active && active.id ? active.id : '';
+    var activeClaim = active && active.getAttribute ? active.getAttribute('data-claim') : '';
+    t93.scanning = true;
+    t93.internalClick = true;
+    try {
+      if (origSub !== 'claims') subClaims.click();
+      var claimIds = qsa('#wbPanel .wb-claim[data-claim]').map(function (b) { return b.getAttribute('data-claim'); }).filter(Boolean);
+      claimIds.forEach(function (id) {
+        var b = document.querySelector('#wbPanel .wb-claim[data-claim="' + id + '"]');
+        if (!b) return;
+        b.click();
+        var detail = document.querySelector('#wbPanel [data-claim-detail]');
+        if (!detail) return;
+        var tEl = detail.querySelector('.dc-text');
+        var evIds = qsaIn(detail, '[data-evidence-id]').map(function (e) { return e.getAttribute('data-evidence-id'); });
+        if (!evIds.length) {
+          var tech = detail.querySelector('.tech-details');
+          if (tech) {
+            var m = t93Norm(tech.textContent).match(/evidenceIds\s+([^\s]+(?:\s*,\s*[^\s]+)*)/);
+            if (m && m[1] && m[1] !== '—') evIds = m[1].split(/\s*,\s*/).filter(Boolean);
+          }
+        }
+        evIds = evIds.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+        var cleanText = t93Norm(tEl ? tEl.textContent : '');
+        if (!t93.claimData) t93.claimData = {};
+        if (!t93.evToClaims) t93.evToClaims = {};
+        if (!t93.claimData[id]) t93.claimData[id] = { id: id, text: cleanText };
+        else if (cleanText && cleanText.length > (t93.claimData[id].text || '').length) t93.claimData[id].text = cleanText;
+        evIds.forEach(function (ev) {
+          if (!t93.evToClaims[ev]) t93.evToClaims[ev] = [];
+          if (t93.evToClaims[ev].indexOf(id) < 0) t93.evToClaims[ev].push(id);
+        });
+      });
+      if (origSub === 'evidences') {
+        var s = byId('evtab-evidences');
+        if (s) s.click();
+      } else if (origClaimId) {
+        var rb = document.querySelector('#wbPanel .wb-claim[data-claim="' + origClaimId + '"]');
+        if (rb) rb.click();
+      } else {
+        var sc = byId('evtab-claims');
+        if (sc && sc.getAttribute('aria-selected') !== 'true') sc.click();
+      }
+    } catch (e) { /* ignore */ }
+    t93.scanning = false;
+    t93.internalClick = false;
+    t93.claimScanSig = sig;
+    var panel2 = byId('wbPanel');
+    if (panel2) panel2.scrollTop = origScroll;
+    var restore = null;
+    if (activeId) restore = byId(activeId);
+    if (!restore && activeClaim) restore = document.querySelector('#wbPanel [data-claim="' + activeClaim + '"]');
+    if (!restore && active && active.getAttribute && active.hasAttribute && active.hasAttribute('data-copy-citation')) {
+      restore = document.querySelector('#wbPanel [data-copy-citation="' + active.getAttribute('data-copy-citation') + '"]');
+    }
+    if (restore && restore.isConnected) t93FocusEl(restore);
+    return true;
+  }
+  function t93EnhanceEvidence() {
+    if (t93.scanning) return;
+    t93EnsureClaimMapScanned();
+    var panel = byId('wbPanel');
+    if (!panel) return;
+    t93CollectClaimData();
+    var evTab = byId('wbtab-evidence');
+    if (!evTab || evTab.getAttribute('aria-selected') !== 'true') {
+      var staleTools = byId('evTools');
+      if (staleTools) staleTools.remove();
+      var staleBar = byId('wbCrosslinkBack');
+      if (staleBar) staleBar.remove();
+      return;
+    }
+    var cards = qsa('#evPanel .ev-full[data-evidence-id], #wbPanel .detail-card .ev-full[data-evidence-id]');
+    cards.forEach(function (card) {
+      var data = t93EnsureCardData(card);
+      t93EnhanceEvidenceCardActions(card, data);
+    });
+    qsa('#wbPanel [data-claim-detail]').forEach(t93EnhanceClaimDetailEl);
+    var subEv = byId('evtab-evidences');
+    var inEvidences = !!(subEv && subEv.getAttribute('aria-selected') === 'true');
+    if (inEvidences) {
+      var evPanel = byId('evPanel');
+      var directCards = qsa('#evPanel > .ev-full[data-evidence-id]');
+      var listEl = byId('evCardList');
+      if (evPanel && directCards.length > 0) {
+        if (!listEl) {
+          listEl = document.createElement('div');
+          listEl.className = 'ev-card-list';
+          listEl.id = 'evCardList';
+          listEl.setAttribute('aria-label', '证据卡列表');
+          var summaryEl = evPanel.querySelector('.wb-summary');
+          if (summaryEl && summaryEl.parentNode === evPanel) evPanel.insertBefore(listEl, summaryEl.nextSibling);
+          else { t93EnsureEvidenceTools(evPanel); evPanel.appendChild(listEl); }
+        }
+        directCards.forEach(function (c) { listEl.appendChild(c); });
+      }
+      var allCards = listEl ? qsaIn(listEl, '.ev-full[data-evidence-id]') : qsa('#evPanel .ev-full[data-evidence-id]');
+      if (allCards.length > 0) {
+        t93EnsureEvidenceTools(evPanel);
+        t93ApplyEvidenceFilter();
+        t93RenderCrosslinkBack();
+      } else {
+        var tools = byId('evTools');
+        if (tools) tools.remove();
+        t93RenderCrosslinkBack();
+      }
+    } else {
+      var t = byId('evTools');
+      if (t) t.remove();
+      var bar = byId('wbCrosslinkBack');
+      if (bar) bar.remove();
+      var emp = byId('evEmptyState');
+      if (emp) emp.remove();
+    }
+  }
+  function t93EnhanceClaimDataOnly() {
+    var panel = byId('wbPanel');
+    if (!panel) return;
+    t93CollectClaimData();
+    var cards = qsa('#evPanel .ev-full[data-evidence-id], #wbPanel .detail-card .ev-full[data-evidence-id]');
+    cards.forEach(function (card) {
+      var data = t93EnsureCardData(card);
+      t93EnhanceEvidenceCardActions(card, data);
+    });
+    qsa('#wbPanel [data-claim-detail]').forEach(t93EnhanceClaimDetailEl);
+  }
+  function t93EnhancePanelNow() {
+    if (t93.scanning) return;
+    if (t93.pendingDefaultTab && t93Mode() !== 'closed') {
+      if (t93MaybeDefaultTab(t93Mode(), false)) {
+        t93.lastMode = t93Mode();
+        t93.lastOpen = t93.lastMode !== 'closed';
+        return;
+      }
+    }
+    t93ReorderGateColumns();
+    t93EnhanceGateClaims();
+    t93EnhanceEmptyStates();
+    t93EnhanceEvidence();
+  }
+  function t93ScheduleEnhance() {
+    if (t93.panelRaf) return;
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    t93.panelRaf = raf(function () {
+      t93.panelRaf = 0;
+      t93EnhancePanelNow();
+    });
+  }
+  function t93ResetEvidenceState() {
+    t93.evQuery = '';
+    t93.evCategory = 'all';
+    t93.evRelevance = 'all';
+    t93.cardData = {};
+    t93.claimData = {};
+    t93.evToClaims = {};
+    t93.claimScanSig = '';
+    Object.keys(t93.copyTimers || {}).forEach(function (k) { clearTimeout(t93.copyTimers[k]); });
+    t93.copyTimers = {};
+    t93ClearCrosslink(true);
+  }
+  function t93ApplyOpenFromEntry(entry) {
+    if (!entry) return;
+    var mode = t93Mode();
+    if (mode === 'closed') {
+      t93.pendingDefaultTab = false;
+    }
+  }
+  function initT93OfflineHarness() {
+    if (t93.initialized || window.__studyAgentT93OfflineHarness) return;
+    t93.initialized = true;
+    window.__studyAgentT93OfflineHarness = true;
+    var app = byId('app');
+    var wb = byId('workbench');
+    if (!app || !wb) return;
+    t93InitResizer();
+    t93.pendingDefaultTab = true;
+    t93.lastMode = t93Mode();
+    t93.lastOpen = t93.lastMode !== 'closed';
+    t93ApplyWidth();
+    t93SyncOpenState();
+
+    // 捕获阶段：记录 opener / 默认页签重置 / 打开入口意图 / 关闭快捷键 / 遮罩
+    document.addEventListener('click', function (e) {
+      if (t93.internalClick) return;
+      var target = e.target && e.target.closest ? e.target : null;
+      if (!target) return;
+      var tabClick = target.closest('[data-wb-tab]');
+      if (tabClick && !t93.autoSwitching && !t93.scanning) t93.pendingDefaultTab = false;
+      var toggle = target.closest('#btnWbToggle');
+      if (toggle) {
+        var openNow = t93Mode() !== 'closed';
+        if (!openNow) {
+          t93SetOpener(toggle);
+          t93.openIntent = 'toggle';
+        } else {
+          t93.openIntent = 'close';
+        }
+        return;
+      }
+      var entry = target.closest('[data-open-evidence],[data-goto-artifact],[data-jump-claim],[data-goto-finding],[data-goto-gate],[data-artifact],[data-replay],[data-harness-jump-evidence]');
+      if (entry) {
+        t93.pendingDefaultTab = false;
+        if (t93Mode() === 'closed') {
+          t93SetOpener(entry);
+          t93.openIntent = 'entry';
+        }
+        return;
+      }
+      if (target.closest('#btnReset, #btnNew, [data-load-demo]')) {
+        t93.pendingDefaultTab = true;
+        t93.width = T93_WB_DEFAULT;
+        t93ResetEvidenceState();
+        if (typeof t92ClearRunRecord === 'function') t92ClearRunRecord();
+        setTimeout(function () { t93ApplyWidth(); t93SyncOpenState(); t93ScheduleEnhance(); }, 0);
+        return;
+      }
+      if (target.closest('#btnRun')) {
+        var statusEl = byId('statusChip');
+        var st = statusEl ? String(statusEl.textContent || '') : '';
+        if (!/运行中|已暂停|可定稿|等你拍板/.test(st)) {
+          t93.pendingDefaultTab = true;
+          t93.width = T93_WB_DEFAULT;
+          t93ResetEvidenceState();
+          if (typeof t92ClearRunRecord === 'function') t92ClearRunRecord();
+          setTimeout(function () { t93ApplyWidth(); t93ScheduleEnhance(); }, 0);
+        }
+      }
+    }, true);
+    document.addEventListener('click', function (e) {
+      if (t93.internalClick) return;
+      var jumpClaimEl = e.target && e.target.closest ? e.target.closest('[data-jump-claim]') : null;
+      if (jumpClaimEl) {
+        t93AfterJumpToClaim(jumpClaimEl.getAttribute('data-jump-claim'), jumpClaimEl);
+        return;
+      }
+      var target = e.target && e.target.closest ? e.target.closest('[data-copy-citation],[data-harness-jump-evidence],[data-crosslink-back],[data-ev-reset]') : null;
+      if (!target) return;
+      if (target.hasAttribute('data-copy-citation')) {
+        e.preventDefault();
+        e.stopPropagation();
+        t93CopyCitation(target.getAttribute('data-copy-citation'), target);
+        return;
+      }
+      if (target.hasAttribute('data-ev-reset')) {
+        e.preventDefault();
+        e.stopPropagation();
+        t93ResetEvidenceFilter();
+        return;
+      }
+      if (target.hasAttribute('data-crosslink-back')) {
+        e.preventDefault();
+        e.stopPropagation();
+        var origin = t93.crosslink && t93.crosslink.origin;
+        t93BackToClaim(origin);
+        return;
+      }
+      if (target.hasAttribute('data-harness-jump-evidence')) {
+        e.preventDefault();
+        e.stopPropagation();
+        var ids = String(target.getAttribute('data-harness-jump-evidence') || '').split(',').filter(Boolean);
+        var claimId = target.getAttribute('data-claim-id') || '';
+        t93OpenEvidenceAt(ids, claimId ? { kind: 'claim', id: claimId, trigger: target } : null, target);
+      }
+    }, false);
+    document.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || t.id !== 'scrim') return;
+      if (t93Mode() !== 'overlay') return;
+      e.preventDefault();
+      e.stopPropagation();
+      var closeBtn = byId('btnWbClose');
+      if (closeBtn) closeBtn.click();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      var mode = t93Mode();
+      if (e.key === 'Escape') {
+        var palette = byId('harnessPalette');
+        if (palette && !palette.hidden) return;
+        var em = byId('exportModal');
+        if (em && !em.hidden) return;
+        var nm = byId('newModal');
+        if (nm && !nm.hidden) return;
+        var search = byId('evSearch');
+        if (search && e.target === search && String(search.value || '').trim() !== '') {
+          e.preventDefault();
+          e.stopPropagation();
+          search.value = '';
+          t93.evQuery = '';
+          t93ClearCrosslink(true);
+          t93ApplyEvidenceFilter();
+          t93FocusEl(search);
+          return;
+        }
+        if (mode === 'overlay') {
+          e.preventDefault();
+          e.stopPropagation();
+          var closeBtn = byId('btnWbClose');
+          if (closeBtn) closeBtn.click();
+          return;
+        }
+        return;
+      }
+      if (e.key === 'Tab' && (mode === 'overlay' || mode === 'drawer')) {
+        var em2 = byId('exportModal');
+        if ((em2 && !em2.hidden) || (byId('newModal') && !byId('newModal').hidden) || (byId('harnessPalette') && !byId('harnessPalette').hidden)) return;
+        t93TrapTab(e);
+        e.stopPropagation();
+      }
+    }, true);
+
+    window.addEventListener('resize', function () {
+      t93.lastMode = t93Mode();
+      t93ApplyWidth();
+      t93SyncOpenState();
+      t93ScheduleEnhance();
+    });
+
+    if (window.MutationObserver) {
+      new MutationObserver(function () { t93SyncOpenState(); }).observe(app, { attributes: true, attributeFilter: ['class', 'style'] });
+      new MutationObserver(function () { t93SyncOpenState(); }).observe(wb, { attributes: true, attributeFilter: ['class'] });
+      var resizer = byId('wbResizer');
+      if (resizer) new MutationObserver(function () { t93ApplyWidth(); }).observe(resizer, { attributes: true, attributeFilter: ['aria-valuenow', 'aria-valuetext', 'aria-valuemax', 'tabindex', 'aria-hidden'] });
+      var scrim = byId('scrim');
+      if (scrim) {
+        new MutationObserver(function () {
+          var mode = t93Mode();
+          var overlay = mode === 'overlay' || mode === 'drawer';
+          if (overlay) {
+            if (!scrim.classList.contains('show')) scrim.classList.add('show');
+          } else if (!(byId('sidebar') && byId('sidebar').classList.contains('open')) && scrim.classList.contains('show')) {
+            scrim.classList.remove('show');
+          }
+        }).observe(scrim, { attributes: true, attributeFilter: ['class'] });
+      }
+      var wbPanel = byId('wbPanel');
+      if (wbPanel) new MutationObserver(function () { t93ScheduleEnhance(); }).observe(wbPanel, { childList: true, subtree: true });
+      var wbTabs = byId('wbTabs');
+      if (wbTabs) new MutationObserver(function () { t93ScheduleEnhance(); }).observe(wbTabs, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+      var streamInner = byId('streamInner');
+      if (streamInner) new MutationObserver(function () { t93ScheduleEnhance(); }).observe(streamInner, { childList: true, subtree: true });
+      var s = byId('stream');
+      if (s) new MutationObserver(function () { t93ScheduleEnhance(); }).observe(s, { childList: true, subtree: false });
+    }
+    t93ScheduleEnhance();
+  }
+
   function boot() {
     init();
     initEnhancements();
@@ -1670,6 +3282,7 @@
     initFindingDedupe();
     initCopyPolish();
     initT92ExportReplay();
+    initT93OfflineHarness();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

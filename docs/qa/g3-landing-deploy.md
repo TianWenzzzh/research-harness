@@ -307,3 +307,10 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 测试：`cloud_ui_smoke` **101/101**；`tests/unit/t92-export-replay.test.js` 3/3；`harness-ui-selftest` 145/145；`t90-crosslink.mjs` 98 通过/0 失败/2 信息项；Node **297/297**；g3 25/25；t30a openP0/P1=0；t30b exit 0；check/privacy 0 命中。
 - 新指纹（待部署）：落地页 **35,924 B / `ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce`**（短 `ef6920dd…35ce`，仅同步云端/Harness 体积与哈希文案）；Harness **876,857 B / `7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be`**（短 `7c8c660e…92be`）；云端 **336,655 B / `27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f`**（短 `27361e6d…6a9f`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 截图：`private/t92/shots/`（云端 6 张 + 离线 5 张；真实 Chrome/CDP + fixture；未入公开仓库）。部署状态：SSH 22 端口仍超时阻塞，未部署；线上仍为 T-88（旧指纹）。
+
+## 18. T-93 离线 Harness 深度打磨（待部署记录，2026-12-21）
+
+- 设计规格 `design/t-93-offline-harness.md` 随 #160 合并（main `148b5b0`）；实现分支 `feat/t-93-offline-harness`：仅改 `src/ui/harness.js` / `harness.css`（不改共享 `app.js`/`styles.css`/`template.html` 与 `src/harness/*`、`src/data/*`），覆盖 H-01～H-11 / D-01～D-07——离线调宽有效最大/ARIA 同步、1024–1199 覆盖式 360、默认页签 `evidence`、抽屉/覆盖式 inert+aria-hidden+Tab 陷阱+Esc/遮罩+360 宽、闸门容器 940/736/735 与 DOM 固定 claim→review→decision、证据搜索筛选/操作行/复制引用/查看证据/返回条/D-04、产物详情引用、回放双口径与 runSig 失效、空态/计数/320 触控/reduced-motion。
+- 测试：`harness-ui-selftest` **178/178**（新增 33 项 `t93-*`）；`tests/unit/t93-offline-harness.test.js` 3/3；`cloud_ui_smoke` **101/101**；Node **300/300**；g3 25/25；t30a 20/21（openP0/P1=0，仅已知 P2）；t30b 2/2；check/privacy 0 命中；`t90-crosslink` 100 项 98 通过/0 失败/2 信息项。
+- 新指纹（待部署）：落地页 **35,925 B / `423ef8a28780e2297969cd017ff7d57567d4fe4dee543f3747be5334daec9617`**（短 `423ef8a2…9617`，仅同步离线体积/哈希文案）；Harness **955,162 B / `928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e`**（短 `928ad4eb…c105e`）；云端 **336,655 B / `27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f`**（短 `27361e6d…6a9f`，未变）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 截图：`private/t93/shots/`（10 张：空闲默认 evidence、1440 证据卡工具栏/空结果/跳转返回条/调宽 560 单列、1024 关闭两列+覆盖式、768 抽屉、320 关闭+抽屉证据触控；真实 Chrome/CDP + 内置演示；未入公开仓库）。部署状态：SSH 22 端口仍阻塞，未部署；线上仍为 T-88（旧指纹）。

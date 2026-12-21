@@ -285,3 +285,22 @@ $ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/
 
 - 截图 `private/t92/shots/`：云端 `cloud-1440-export-confirm.png`、`cloud-1440-artifacts-cards.png`、`cloud-1440-markdown-preview.png`、`cloud-1440-artifacts-replay.png`、`cloud-1440-replay-detail.png`、`cloud-320-artifacts.png`；离线 `offline-1440-export-modal.png`、`offline-1440-preview.png`、`offline-1440-replay.png`、`offline-1440-dossier-refs.png`、`offline-320-export-modal.png`（真实 Chrome/CDP + fixture，未提交）。
 - 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88。
+
+## O. T-93 离线 Harness 深度打磨本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_harness.mjs
+  Harness 955,162 B / 928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e（T-93 离线 Harness 层）
+  云端 336,655 B / 27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f（未变）
+  落地页 35,925 B / 423ef8a28780e2297969cd017ff7d57567d4fe4dee543f3747be5334daec9617（仅同步离线体积/哈希文案）
+  legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node tests/redteam/harness-ui-selftest.mjs → 178/178（新增 33 项 t93-* 断言）
+$ tests/unit/t93-offline-harness.test.js → 3/3；Node 300/300
+$ node scripts/cloud_ui_smoke.mjs → 101/101
+$ tests/redteam/t90-crosslink.mjs → 100 项：98 通过 / 0 失败 / 2 信息项
+$ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/privacy 0 命中
+```
+
+- 截图 `private/t93/shots/`（10 张）：`offline-t93-01-idle-1440-wb-default-evidence.png`、`offline-t93-02-gate-1440-evidence-cards-tools.png`、`offline-t93-03-gate-1440-evidence-empty-result.png`、`offline-t93-04-gate-1440-claim-to-evidence-backbar.png`、`offline-t93-05-gate-1440-wb-max-560-gate-single-col.png`、`offline-t93-06-gate-1024-closed-two-col-decision-top.png`、`offline-t93-07-gate-1024-overlay-360-not-squeezed.png`、`offline-t93-08-gate-768-drawer-360-inert.png`、`offline-t93-09-gate-320-closed-single-col.png`、`offline-t93-10-gate-320-drawer-evidence-touch.png`（真实 Chrome/CDP + 内置演示，未提交）。
+- 口径：G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0；未做真人测试/读屏器实测；未部署（SSH 仍阻塞）；线上仍为 T-88。
