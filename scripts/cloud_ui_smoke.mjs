@@ -417,6 +417,18 @@ async function main() {
     }))()`);
     check('cloud-harness-shell-entry', shellEntry.agents === 6 && shellEntry.sidebarVisible && shellEntry.progressHidden && shellEntry.composerHidden && shellEntry.title.includes('Study Agent · 云端增强') && shellEntry.env.includes('CLOUD · HARNESS') && shellEntry.navLinks === 0, shellEntry);
 
+    // T-100：首屏后惰性加载一次；命令面板/帮助节点不重复绑定；不写 storage
+    await waitFor("window.__cloudLazyReady === true && window.__cloudLazyLoads === 1", 'cloud lazy init once', 5000);
+    const lazyCloud = await evaluate(`(() => ({
+      ready: window.__cloudLazyReady === true,
+      loads: window.__cloudLazyLoads,
+      paletteCount: document.querySelectorAll('#cloudPalette').length,
+      helpCount: document.querySelectorAll('#cloudHelp').length,
+      blockRetained: Boolean(document.querySelector('script[data-lazy-block="cloud"]')),
+      storage: [localStorage.length, sessionStorage.length]
+    }))()`);
+    check('t100-cloud-lazy-init-once-no-dup', lazyCloud.ready && lazyCloud.loads === 1 && lazyCloud.paletteCount === 1 && lazyCloud.helpCount === 1 && lazyCloud.blockRetained && lazyCloud.storage[0] === 0 && lazyCloud.storage[1] === 0, lazyCloud);
+
     // T-89：云端 ⌘K 命令面板（入口态：键盘打开 / aria / 搜索高亮 / 空态 / 焦点陷阱与返回 / 命令执行 / 不写 storage）
     const beforePaletteFocus = await evaluate("document.activeElement && document.activeElement.id");
     await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); true");

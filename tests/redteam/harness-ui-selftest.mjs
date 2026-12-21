@@ -129,6 +129,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     touch: window.innerWidth <= 1024 ? (${TOUCH_FN})() : null,
     visual: (${VISUAL_FN})(),
     oldName: document.documentElement.outerHTML.includes('研枢'),
+    lazy: { ready: window.__harnessLazyReady === true, loads: window.__harnessLazyLoads, paletteCount: document.querySelectorAll('#harnessPalette').length, helpCount: document.querySelectorAll('#harnessHelp').length, blockRetained: Boolean(document.querySelector('script[data-lazy-block="offline-app"]')), storage: [localStorage.length, sessionStorage.length] },
     externalRequests: 0
   }))()`);
   metrics.externalRequests = external.length; metrics.requestCount = requests.length;
@@ -1178,6 +1179,7 @@ async function main() {
     const metricsById = (id) => results.find((r) => r.id === id).metrics;
     const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v844 = metricsById('844x390'); const v320s = metricsById('320x568'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
     const v1180 = metricsById('1180x800'); const v1024 = metricsById('1024x768'); const v768 = metricsById('768x1024'); const v320 = metricsById('320x720');
+    check('t100-offline-lazy-init-once-no-dup', Boolean(v1440.lazy && v1440.lazy.ready && v1440.lazy.loads === 1 && v1440.lazy.paletteCount === 1 && v1440.lazy.helpCount === 1 && v1440.lazy.blockRetained && v1440.lazy.storage[0] === 0 && v1440.lazy.storage[1] === 0), v1440.lazy);
     check('1280-gate-board', Boolean(v1280.gate?.gateBoardVisible && v1280.gate.cols.length === 3 && v1280.gate.contrast.violationCount === 0), { cols: v1280.gate?.cols?.length, first: v1280.gate?.firstActionDistance });
     check('1366-gate-board', Boolean(v1366.gate?.gateBoardVisible && v1366.gate.cols.length === 3 && v1366.gate.contrast.violationCount === 0), { cols: v1366.gate?.cols?.length, first: v1366.gate?.firstActionDistance });
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
