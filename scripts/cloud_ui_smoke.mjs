@@ -3,7 +3,7 @@
 // 四类降级卡/三栏闸门（1440 三栏、1024–1199 两栏+决定整行、768/320 单列与阈值）/导出/320×640 首屏/零外链/零错误。
 // 用法：node scripts/cloud_ui_smoke.mjs
 import { spawn } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +14,16 @@ import { parseOpenAlexResponse } from '../server/adapters/retrieval/openalex.js'
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
+const shotsIdx = process.argv.indexOf('--screenshots');
+const SHOTS_DIR = shotsIdx >= 0 && process.argv[shotsIdx + 1] ? resolve(process.argv[shotsIdx + 1]) : null;
+if (SHOTS_DIR) mkdirSync(SHOTS_DIR, { recursive: true });
+async function captureShot(name) {
+  if (!SHOTS_DIR || !sendPageRef) return;
+  try {
+    const r = await sendPageRef('Page.captureScreenshot', { format: 'png' });
+    if (r && r.data) writeFileSync(join(SHOTS_DIR, name), Buffer.from(r.data, 'base64'));
+  } catch { /* 截图不影响断言 */ }
+}
 const OFFLINE_BYTES = 699675;
 const OFFLINE_SHA = '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba';
 
@@ -588,7 +598,7 @@ async function main() {
       emptyClosed.evCount === '0' && emptyClosed.trCount === '0' && emptyClosed.arCount === '0' && emptyClosed.evToolsHidden &&
       /尚无证据卡/.test(emptyClosed.evText) && /运行并完成检索后/.test(emptyClosed.evText) &&
       /尚无运行事件/.test(emptyClosed.trText) && /运行开始后，事件会按 seq 追加显示在这里。/.test(emptyClosed.trText) &&
-      /尚未导出文件/.test(emptyClosed.arText) && /完成人工闸门并导出后/.test(emptyClosed.arText) &&
+      /尚未导出文件/.test(emptyClosed.arText) && /完成人工闸门后，在「导出与回放」中确认导出/.test(emptyClosed.arText) &&
       emptyOpen.open && emptyOpen.toolsHidden && /尚无证据卡/.test(emptyOpen.evText) && emptyOpen.tabsTi === '0,-1,-1' && emptyOpen.sel === 'true,false,false' &&
       emptyCloseFocus === 'btnWbToggle', { emptyClosed, emptyOpen, emptyCloseFocus });
 
@@ -1247,10 +1257,159 @@ async function main() {
     await waitFor("document.getElementById('replayChip').textContent.includes('回放一致') && !document.getElementById('btnCloudExport').disabled && document.getElementById('cloudStatus').textContent.includes('已完成')", 'run done UI', 15000);
     const doneInfo = await evaluate(`(() => ({ status: document.getElementById('cloudStatus').textContent, replay: document.getElementById('replayChip').textContent, exportEnabled: !document.getElementById('btnCloudExport').disabled, records: document.getElementById('decisionForm').textContent, body: document.body.textContent, stepDone: document.querySelectorAll('#stepList .step.done').length, stageText: document.getElementById('latestEvent').textContent, gaps: Array.from(document.querySelectorAll('#exportGaps [data-gap-id]')).length }))()`);
     check('decisions-three-actions-state-and-done', doneInfo.exportEnabled && doneInfo.replay.includes('回放一致') && doneInfo.stepDone >= 7 && doneInfo.records.includes('已写理由覆盖') && doneInfo.records.includes('已手动改写') && doneInfo.records.includes('已接受修改') && !/全部通过|成功保证/.test(doneInfo.body), { status: doneInfo.status, replay: doneInfo.replay, stepDone: doneInfo.stepDone, records: doneInfo.records.slice(0, 260) });
+    const exportReqCount = () => requestUrls.filter((u) => /\/api\/runs\/[^/]+\/export$/.test(u)).length;
+    const preExportT92 = await evaluate(`(() => { const h = document.getElementById('artifactsEmptyHint'); return { hidden: h.hidden, text: document.getElementById('artifactsEmptyText').textContent, summaryHidden: document.getElementById('exportSummaryBar').hidden, files: document.querySelectorAll('#exportFiles .export-file').length }; })()`);
+    check('cloud-t92-pre-export-artifacts-hint',
+      !preExportT92.hidden && preExportT92.text.includes('在「导出与回放」中确认导出后') && !preExportT92.text.includes('完成人工闸门后') && preExportT92.summaryHidden && preExportT92.files === 0, preExportT92);
+
+    // T-92 AC-01/02：导出前确认（打开不发请求，Esc 关闭回焦，重开再确认）
+    const reqBeforeConfirm = exportReqCount();
     await click('#btnCloudExport');
+    await waitFor("!document.getElementById('exportConfirmModal').hidden", 'export confirm modal', 3000);
+    await sleep(60);
+    await captureShot('cloud-1440-export-confirm.png');
+    const confirm1 = await evaluate(`(() => { const m = document.getElementById('exportConfirmModal'); const dlg = m.querySelector('[role="dialog"]'); const a = document.activeElement; return { hidden: m.hidden, role: dlg.getAttribute('role'), ariaModal: dlg.getAttribute('aria-modal'), labelled: dlg.getAttribute('aria-labelledby'), described: dlg.getAttribute('aria-describedby'), title: document.getElementById('exportConfirmTitle').textContent, scope: document.getElementById('exportConfirmScope').textContent, appInert: document.getElementById('app').hasAttribute('inert'), appHidden: document.getElementById('app').getAttribute('aria-hidden'), focus: a && a.id, gapIds: Array.from(document.querySelectorAll('#exportConfirmGaps [data-gap-id]')).map((x) => x.getAttribute('data-gap-id')), exportIds: Array.from(document.querySelectorAll('#exportGaps [data-gap-id]')).map((x) => x.getAttribute('data-gap-id')), gapTitle: document.getElementById('exportConfirmGapsTitle').textContent, gapNote: document.getElementById('exportConfirmGapsNote').textContent, model: document.getElementById('exportConfirmModel').textContent, degrade: document.getElementById('exportConfirmDegrade').textContent, note: document.getElementById('exportConfirmReviewNote').textContent, text: m.textContent, checkboxes: Array.from(m.querySelectorAll('input[type="checkbox"], select')).length, btnDisabled: document.getElementById('btnCloudExport').disabled }; })()`);
+    const confirmTab = await evaluate("(() => { const list = Array.from(document.querySelectorAll('#exportConfirmModal button')).filter((b) => !b.disabled && b.getClientRects().length > 0); const ids = list.map((b) => b.id); document.getElementById('btnExportConfirmCancel').focus(); document.getElementById('btnExportConfirmCancel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })); const afterTab = document.activeElement && document.activeElement.id; document.getElementById('btnExportConfirmCancel').focus(); document.getElementById('btnExportConfirmCancel').dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })); const afterShift = document.activeElement && document.activeElement.id; return { ids, afterTab, afterShift }; })()");
+    await pressKey('Escape');
+    await sleep(120);
+    const confirmEsc = await evaluate("(() => ({ hidden: document.getElementById('exportConfirmModal').hidden, appInert: document.getElementById('app').hasAttribute('inert'), appHidden: document.getElementById('app').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id }))()");
+    check('cloud-t92-export-confirm-modal',
+      !confirm1.hidden && confirm1.role === 'dialog' && confirm1.ariaModal === 'true' && confirm1.labelled === 'exportConfirmTitle' && confirm1.described === 'exportConfirmScope' &&
+      confirm1.title === '确认导出研究档案' && confirm1.scope === '导出会生成 3 个文件并保存到本次运行；未解决缺口与模型建议标注会随文件公开披露。' &&
+      confirm1.appInert && confirm1.appHidden === 'true' && confirm1.focus === 'btnExportConfirmCancel' && confirm1.btnDisabled === false &&
+      confirm1.gapIds.length > 0 && confirm1.gapIds.join(',') === confirm1.exportIds.join(',') && confirm1.gapTitle.includes('未解决缺口（' + confirm1.gapIds.length + ' 项）') &&
+      confirm1.gapNote.includes('不会被隐藏或改写') && confirm1.model.includes('模型建议（非证据）') && confirm1.degrade.includes('本次未标记降级') &&
+      confirm1.text.includes('research-dossier.md') && confirm1.text.includes('run-bundle.json') && confirm1.text.includes('cloud-supplement.json') &&
+      confirm1.note.includes('不受当前证据筛选影响') && confirm1.note.includes('复核失败则不落盘') && confirm1.checkboxes === 0 &&
+      confirmTab.afterTab && confirmTab.afterShift && confirmTab.ids.includes(confirmTab.afterTab) && confirmTab.ids.includes(confirmTab.afterShift) &&
+      confirmEsc.hidden && !confirmEsc.appInert && confirmEsc.appHidden === null && confirmEsc.focus === 'btnCloudExport' && exportReqCount() === reqBeforeConfirm,
+      { confirm1: { ...confirm1, text: confirm1.text.slice(0, 500) }, confirmTab, confirmEsc, reqBeforeConfirm, exportReqAfter: exportReqCount() });
+
+    // T-92 AC-03：确认后加载态 + 单次请求；成功后产物页签自动打开
+    await click('#btnCloudExport');
+    await waitFor("!document.getElementById('exportConfirmModal').hidden", 'export confirm modal reopen', 3000);
+    const reqBeforeExport = exportReqCount();
+    await evaluate("(() => { const ok = document.getElementById('btnExportConfirmOk'); ok.click(); document.getElementById('btnCloudExport').click(); document.getElementById('btnCloudExport').click(); ok.click(); return true; })()");
+    const loadingT92 = await evaluate("(() => ({ modalHidden: document.getElementById('exportConfirmModal').hidden, btnDisabled: document.getElementById('btnCloudExport').disabled, ariaBusy: document.getElementById('exportSection').getAttribute('aria-busy'), msg: document.getElementById('exportMessage').textContent }))()");
     await waitFor("document.querySelectorAll('#exportFiles .export-file').length === 3", 'export files UI', 15000);
-    const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map((x) => x.textContent), msg: document.getElementById('exportMessage').textContent, exportGapsCount: document.getElementById('exportGaps').getAttribute('data-gap-count'), streamGapsCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), wbOpen: document.getElementById('app').classList.contains('wb-open'), artifactsSel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), artifactsCount: document.getElementById('wbArtifactsCount').textContent }))()`);
+    const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map((x) => x.textContent), msg: document.getElementById('exportMessage').textContent, exportGapsCount: document.getElementById('exportGaps').getAttribute('data-gap-count'), streamGapsCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), wbOpen: document.getElementById('app').classList.contains('wb-open'), artifactsSel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), artifactsCount: document.getElementById('wbArtifactsCount').textContent, ariaBusy: document.getElementById('exportSection').getAttribute('aria-busy'), btnDisabled: document.getElementById('btnCloudExport').disabled, announcer: document.getElementById('announcer').textContent }))()`);
+    check('cloud-t92-export-loading-single-request',
+      loadingT92.modalHidden && loadingT92.btnDisabled && loadingT92.ariaBusy === 'true' && loadingT92.msg === '正在导出并复核…' &&
+      expInfo.ariaBusy === 'false' && expInfo.btnDisabled === false && expInfo.msg.startsWith('导出完成：') && expInfo.msg.includes('未解决缺口 3 项') &&
+      expInfo.announcer.includes('导出完成，已在产物页签显示 3 个文件') && exportReqCount() === reqBeforeExport + 1,
+      { loadingT92, expInfo, reqBeforeExport, reqAfter: exportReqCount() });
     check('export-three-files-and-gaps-same-count', expInfo.files.length === 3 && expInfo.files.includes('research-dossier.md') && expInfo.files.includes('run-bundle.json') && expInfo.files.includes('cloud-supplement.json') && expInfo.msg.includes('导出完成') && expInfo.msg.includes('未解决缺口') && expInfo.exportGapsCount === expInfo.streamGapsCount && expInfo.wbOpen && expInfo.artifactsSel === 'true' && expInfo.artifactsCount === '3', expInfo);
+
+    // T-92 AC-04/07/08：完整 64 位哈希 / 时间大小字符数 / 上次导出摘要 / 空态隐藏
+    const cardsT92 = await evaluate(`(() => { const fmt = (iso) => { const d = new Date(iso); const p = (n) => n < 10 ? '0' + n : String(n); return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }; const bar = document.getElementById('exportSummaryBar'); const exportedAt = bar.getAttribute('data-exported-at'); const cards = Array.from(document.querySelectorAll('#exportFiles .export-file')).map((c) => ({ name: c.querySelector('.ef-name').textContent, facts: c.querySelector('.ef-facts').textContent, hash: c.querySelector('.ef-hash').textContent, text: c.textContent, previews: Array.from(c.querySelectorAll('[data-preview-file]')).map((b) => b.getAttribute('data-preview-file')), copy: Array.from(c.querySelectorAll('[data-copy-hash]')).map((b) => b.getAttribute('data-copy-hash')), downloads: Array.from(c.querySelectorAll('[data-download-file]')).map((b) => b.textContent) })); return { exportedAt, fmt: fmt(exportedAt), cards, summaryHidden: bar.hidden, summaryText: bar.textContent, summaryGap: bar.getAttribute('data-gap-count'), summaryFiles: bar.getAttribute('data-file-count'), exportGaps: document.getElementById('exportGaps').getAttribute('data-gap-count'), msg: document.getElementById('exportMessage').textContent, filesText: document.getElementById('exportFiles').textContent, hintHidden: document.getElementById('artifactsEmptyHint').hidden, count: document.getElementById('wbArtifactsCount').textContent, storage: [localStorage.length, sessionStorage.length] }; })()`);
+    check('cloud-t92-cards-complete-meta',
+      cardsT92.cards.length === 3 && cardsT92.cards.map((c) => c.name).join(',') === 'research-dossier.md,run-bundle.json,cloud-supplement.json' &&
+      cardsT92.cards.every((c) => /^SHA-256 [0-9a-f]{64}$/.test(c.hash) && c.text.includes(c.hash.slice(8)) && c.facts.includes('导出时间 ' + cardsT92.fmt) && /大小 [\d,]+ B/.test(c.facts) && /字符数 [\d,]+ 字符/.test(c.facts) && c.copy.length === 1 && c.downloads.length === 1 && c.downloads[0].startsWith('下载 ')) &&
+      cardsT92.cards[0].previews.join(',') === 'research-dossier.md' && cardsT92.cards[1].previews.length === 0 && cardsT92.cards[2].previews.length === 0,
+      cardsT92);
+    await captureShot('cloud-1440-artifacts-cards.png');
+    const msgGapMatch = (cardsT92.msg.match(/未解决缺口 (\d+) 项/) || [])[1];
+    check('cloud-t92-summary-and-empty-state',
+      !cardsT92.summaryHidden && cardsT92.summaryText.startsWith('上次导出：' + cardsT92.fmt + ' · 3 个文件 · 未解决缺口 ') &&
+      cardsT92.summaryGap === cardsT92.exportGaps && cardsT92.summaryGap === msgGapMatch && cardsT92.summaryFiles === '3' &&
+      !cardsT92.summaryText.includes('含降级说明') && !cardsT92.filesText.includes('上次导出') &&
+      cardsT92.hintHidden && cardsT92.count === '3' && cardsT92.storage[0] === 0 && cardsT92.storage[1] === 0,
+      { summaryText: cardsT92.summaryText, summaryGap: cardsT92.summaryGap, exportGaps: cardsT92.exportGaps, msgGapMatch, hintHidden: cardsT92.hintHidden, count: cardsT92.count, storage: cardsT92.storage });
+
+    // T-92 AC-05：复制哈希成功（2s 恢复）与失败回退
+    await evaluate("(() => { window.__copied = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__copied = t; return Promise.resolve(); } }, configurable: true }); const b = document.querySelector('#exportFiles .export-file [data-copy-hash]'); b.focus(); b.click(); return true; })()");
+    await waitFor("document.querySelector('#exportFiles .export-file [data-copy-hash]').textContent === '已复制'", 'copy hash success', 3000);
+    const copyOk = await evaluate("(() => { const card = document.querySelector('#exportFiles .export-file'); const b = card.querySelector('[data-copy-hash]'); const sha = card.querySelector('.ef-hash').textContent.replace(/^SHA-256 /, ''); return { copied: window.__copied, sha, text: b.textContent, focus: document.activeElement === b, announcer: document.getElementById('announcer').textContent, name: card.querySelector('.ef-name').textContent }; })()");
+    await sleep(2150);
+    const copyReset = await evaluate("document.querySelector('#exportFiles .export-file [data-copy-hash]').textContent");
+    await evaluate("(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) }, configurable: true }); const cards = document.querySelectorAll('#exportFiles .export-file'); const b = cards[1].querySelector('[data-copy-hash]'); b.focus(); b.click(); return true; })()");
+    await waitFor("document.querySelectorAll('#exportFiles .export-file')[1].querySelector('[data-copy-hash]').textContent === '复制失败'", 'copy hash failure', 3000);
+    const copyFail = await evaluate("(() => { const card = document.querySelectorAll('#exportFiles .export-file')[1]; const b = card.querySelector('[data-copy-hash]'); const err = card.querySelector('.ef-copy-error'); const ta = card.querySelector('.ef-copy-fallback'); return { text: b.textContent, errText: err ? err.textContent : '', role: err ? err.getAttribute('role') : null, taValue: ta ? ta.value : '', sha: card.querySelector('.ef-hash').textContent.replace(/^SHA-256 /, ''), focusKept: document.activeElement === b, announcer: document.getElementById('announcer').textContent, copiedMark: card.textContent.includes('已复制') }; })()");
+    check('cloud-t92-copy-hash-success-failure',
+      copyOk.copied === copyOk.sha && /^[0-9a-f]{64}$/.test(copyOk.sha) && copyOk.text === '已复制' && copyOk.focus && copyOk.announcer.includes('已复制 ' + copyOk.name + ' 的 SHA-256 哈希') &&
+      copyReset === '复制哈希' &&
+      copyFail.text === '复制失败' && copyFail.errText.includes('复制失败，请手动选择上方哈希复制') && copyFail.role === 'status' && copyFail.taValue === copyFail.sha && copyFail.sha.length === 64 && copyFail.focusKept && !copyFail.copiedMark && copyFail.announcer.includes('复制失败'),
+      { copyOk, copyReset, copyFail: { ...copyFail, taValue: copyFail.taValue.slice(0, 12) + '…' } });
+
+    // T-92 AC-06：Markdown 原文预览（textContent / 纯文本 / 焦点 / 无请求 / tab 与滚动不变）
+    const panelBeforePreview = await evaluate("(() => ({ scrollTop: document.getElementById('wbPanel').scrollTop, tab: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), reqs: 0 }))()");
+    const reqBeforePreview = requestUrls.length;
+    await evaluate("(() => { const b = document.querySelector('#exportFiles [data-preview-file]'); b.focus(); b.click(); return true; })()");
+    await waitFor("!document.getElementById('exportPreviewModal').hidden", 'export preview modal', 3000);
+    await sleep(60);
+    await captureShot('cloud-1440-markdown-preview.png');
+    const previewInfo = await evaluate(`(() => { const m = document.getElementById('exportPreviewModal'); const dlg = m.querySelector('[role="dialog"]'); const pre = document.getElementById('exportPreviewText'); const meta = document.getElementById('exportPreviewMeta').textContent; const charsMatch = meta.match(/共 ([0-9,]+) 字符/); return { role: dlg.getAttribute('role'), ariaModal: dlg.getAttribute('aria-modal'), labelled: dlg.getAttribute('aria-labelledby'), described: dlg.getAttribute('aria-describedby'), title: document.getElementById('exportPreviewTitle').textContent, meta, charsOk: Boolean(charsMatch), metaLen: charsMatch ? Number(charsMatch[1].replace(/,/g, '')) : -1, preLen: pre.textContent.length, childCount: pre.children.length, blocked: pre.querySelectorAll('a,script,iframe,img,link,style').length, text: pre.textContent, appInert: document.getElementById('app').hasAttribute('inert'), appHidden: document.getElementById('app').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, truncHidden: document.getElementById('exportPreviewTruncNote').hidden, tab: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), scrollTop: document.getElementById('wbPanel').scrollTop, titleAttr: pre.getAttribute('aria-label') }; })()`);
+    await pressKey('Escape');
+    await sleep(140);
+    const previewEsc = await evaluate("(() => ({ hidden: document.getElementById('exportPreviewModal').hidden, appInert: document.getElementById('app').hasAttribute('inert'), focusIsPreviewBtn: Boolean(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-preview-file') === 'research-dossier.md'), tab: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), scrollTop: document.getElementById('wbPanel').scrollTop }))()");
+    check('cloud-t92-preview-modal-focus-plaintext',
+      previewInfo.role === 'dialog' && previewInfo.ariaModal === 'true' && previewInfo.labelled === 'exportPreviewTitle' && previewInfo.described === 'exportPreviewMeta' &&
+      previewInfo.title === 'Markdown 原文预览（只读）' && previewInfo.meta.startsWith('research-dossier.md · 共 ') && previewInfo.meta.includes('纯文本显示：不执行 HTML，不加载外部链接、图片或字体。') &&
+      previewInfo.charsOk && previewInfo.preLen === previewInfo.metaLen && previewInfo.childCount === 0 && previewInfo.blocked === 0 && previewInfo.text.length > 100 &&
+      previewInfo.truncHidden === true && previewInfo.appInert && previewInfo.appHidden === 'true' && previewInfo.focus === 'exportPreviewText' && previewInfo.titleAttr.includes('Markdown 原文预览：research-dossier.md（只读）') &&
+      previewInfo.tab === 'true' && previewInfo.scrollTop === panelBeforePreview.scrollTop &&
+      previewEsc.hidden && !previewEsc.appInert && previewEsc.focusIsPreviewBtn && previewEsc.tab === 'true' && previewEsc.scrollTop === panelBeforePreview.scrollTop &&
+      requestUrls.length === reqBeforePreview,
+      { previewInfo: { ...previewInfo, text: previewInfo.text.slice(0, 80) + '…', meta: previewInfo.meta.slice(0, 120) }, previewEsc, panelBeforePreview, reqDelta: requestUrls.length - reqBeforePreview });
+
+    // T-92 AC-09：只读回放记录 + 详情；AC-10：定位 trace/evidence/claims（保留 T-90 筛选）
+    await captureShot('cloud-1440-artifacts-replay.png');
+    const replayInfo = await evaluate(`(() => { const b = document.getElementById('wbReplayBox'); const toggle = b.querySelector('[data-wb-replay-toggle]'); return { hidden: b.hidden, title: b.querySelector('.wbr-title') ? b.querySelector('.wbr-title').textContent : '', chip: b.querySelector('.chip') ? b.querySelector('.chip').textContent : '', summary: b.querySelector('.wbr-summary') ? b.querySelector('.wbr-summary').textContent : '', desc: b.querySelector('.wbr-desc') ? b.querySelector('.wbr-desc').textContent : '', toggleText: toggle ? toggle.textContent : '', expanded: toggle ? toggle.getAttribute('aria-expanded') : null, detail: Boolean(document.getElementById('wbReplayDetail')), locators: Array.from(b.querySelectorAll('[data-replay-locate]')).map((x) => x.getAttribute('data-replay-locate')), hasRerun: Boolean(b.querySelector('[data-replay]')), progress: /正在回放/.test(b.textContent) }; })()`);
+    await evaluate("(() => { const t = document.querySelector('#wbReplayBox [data-wb-replay-toggle]'); t.focus(); t.click(); return true; })()");
+    await sleep(120);
+    await captureShot('cloud-1440-replay-detail.png');
+    const replayDetail = await evaluate("(() => { const t = document.querySelector('#wbReplayBox [data-wb-replay-toggle]'); const d = document.getElementById('wbReplayDetail'); return { expanded: t.getAttribute('aria-expanded'), text: d ? d.textContent : '', focus: document.activeElement === t, toggleText: t.textContent, id: d ? d.id : null }; })()");
+    check('cloud-t92-replay-box-readonly-detail',
+      !replayInfo.hidden && replayInfo.title === '回放记录（只读）' && replayInfo.chip === '回放一致' &&
+      /对比产物 \d+ · 事件 \d+ · 主张 \d+ · 发现 \d+ · 决定 \d+ · 检查点 \d+/.test(replayInfo.summary) &&
+      replayInfo.desc.includes('只读') && replayInfo.desc.includes('不会修改当前运行') &&
+      replayInfo.locators.join(',') === 'trace,evidence,claims' && !replayInfo.hasRerun && !replayInfo.progress &&
+      replayInfo.toggleText === '查看回放详情' && replayInfo.expanded === 'false' && !replayInfo.detail &&
+      replayDetail.expanded === 'true' && replayDetail.id === 'wbReplayDetail' && replayDetail.toggleText === '收起回放详情' && replayDetail.focus &&
+      replayDetail.text.includes('运行 ID：') && replayDetail.text.includes('完成时间：') && replayDetail.text.includes('引擎版本：') && replayDetail.text.includes('回放模式：同环境确定性回放') && replayDetail.text.includes('回放说明：') && replayDetail.text.includes('未发现差异'),
+      { replayInfo, replayDetail: { ...replayDetail, text: replayDetail.text.slice(0, 260) } });
+
+    await evaluate("document.querySelector('#wbReplayBox [data-replay-locate=\"trace\"]').click(); true");
+    await sleep(160);
+    const locTrace = await evaluate("(() => ({ traceSel: document.getElementById('wbTabTrace').getAttribute('aria-selected'), traceTi: document.getElementById('wbTabTrace').getAttribute('tabindex'), panelLabel: document.getElementById('wbPanel').getAttribute('aria-labelledby'), paneHidden: document.getElementById('wbPaneTrace').hidden, scrollTop: document.getElementById('wbPanel').scrollTop, focus: document.activeElement && document.activeElement.id, announcer: document.getElementById('announcer').textContent }))()");
+    await evaluate("document.getElementById('wbTabArtifacts').click(); true");
+    await sleep(140);
+    await evaluate("(() => { const s = document.getElementById('evSearch'); s.value = 'doi'; s.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+    await sleep(140);
+    const searchBeforeLoc = await evaluate("(() => ({ val: document.getElementById('evSearch').value, count: document.getElementById('evFilterCount').textContent }))()");
+    await evaluate("document.querySelector('#wbReplayBox [data-replay-locate=\"evidence\"]').click(); true");
+    await sleep(160);
+    const locEvidence = await evaluate("(() => ({ evSel: document.getElementById('wbTabEvidence').getAttribute('aria-selected'), evTi: document.getElementById('wbTabEvidence').getAttribute('tabindex'), search: document.getElementById('evSearch').value, count: document.getElementById('evFilterCount').textContent, focus: document.activeElement && document.activeElement.id, announcer: document.getElementById('announcer').textContent, paneHidden: document.getElementById('wbPaneEvidence').hidden }))()");
+    await evaluate("document.getElementById('evFilterReset').click(); true");
+    await sleep(120);
+    await evaluate("document.getElementById('wbTabArtifacts').click(); true");
+    await sleep(140);
+    await evaluate("window.scrollTo(0,0); document.getElementById('main').scrollTop = 0; true");
+    await evaluate("document.querySelector('#wbReplayBox [data-replay-locate=\"claims\"]').click(); true");
+    await sleep(180);
+    const locClaims = await evaluate("(() => { const first = document.querySelector('#claimsList .claim-item'); const main = document.getElementById('main'); const gc = document.getElementById('gateClaims'); const fold = document.querySelector('[data-gate-fold=\"claim\"]'); return { foldOpen: fold ? fold.open : null, focusIsClaim: Boolean(first && document.activeElement === first), ti: first ? first.getAttribute('tabindex') : null, mainScroll: main.scrollTop, mainTop: Math.round(main.getBoundingClientRect().top), gateTop: Math.round(gc.getBoundingClientRect().top), announcer: document.getElementById('announcer').textContent, wbOpen: document.getElementById('app').classList.contains('wb-open'), focusTag: document.activeElement && document.activeElement.className }; })()");
+    check('cloud-t92-locators-trace-evidence-claims',
+      locTrace.traceSel === 'true' && locTrace.traceTi === '0' && locTrace.panelLabel === 'wbTabTrace' && locTrace.paneHidden === false && locTrace.scrollTop === 0 && locTrace.focus === 'wbTabTrace' && locTrace.announcer.includes('已定位到运行轨迹') &&
+      locEvidence.evSel === 'true' && locEvidence.evTi === '0' && locEvidence.paneHidden === false && locEvidence.search === 'doi' && locEvidence.count === searchBeforeLoc.count && locEvidence.count !== '显示 0 / 0 张' && locEvidence.focus === 'wbTabEvidence' && locEvidence.announcer.includes('已定位到证据卡（') &&
+      locClaims.foldOpen === true && locClaims.focusIsClaim === true && locClaims.ti === '-1' && locClaims.mainScroll >= 0 && locClaims.announcer.includes('已定位到主张列表（') && locClaims.wbOpen === true && locClaims.focusTag !== '',
+      { locTrace, searchBeforeLoc, locEvidence, locClaims });
+
+    await evaluate("document.getElementById('wbTabArtifacts').click(); true");
+    await sleep(160);
+
+    // T-92 AC-27：320 产物抽屉完整哈希折行 / 触控 ≥40 / 无横向溢出；随后回到 1440 三栏
+    await setViewport(320, 640); await sleep(200);
+    await evaluate("(() => { const b = document.getElementById('btnWbToggle'); b.focus(); b.click(); return true; })()");
+    await sleep(220);
+    const w320T92 = await evaluate(`(() => { const cards = Array.from(document.querySelectorAll('#exportFiles .export-file')); const bad = cards.filter((c) => c.scrollWidth > c.clientWidth + 1 || Array.from(c.querySelectorAll('.ef-hash,.ef-facts')).some((x) => x.scrollWidth > x.clientWidth + 1)); const btns = Array.from(document.querySelectorAll('#exportFiles .ef-actions .btn')); return { open: document.getElementById('workbench').classList.contains('open'), wbW: +document.getElementById('workbench').getBoundingClientRect().width.toFixed(1), cards: cards.length, bad: bad.length, hashes: cards.map((c) => c.querySelector('.ef-hash').textContent), btnHeights: btns.map((b) => Math.round(b.getBoundingClientRect().height)), over: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+    check('cloud-t92-320-artifacts-wrap',
+      w320T92.open && w320T92.cards === 3 && w320T92.bad === 0 && w320T92.hashes.every((h) => /^SHA-256 [0-9a-f]{64}$/.test(h)) && w320T92.btnHeights.length === 7 && w320T92.btnHeights.every((h) => h >= 40) && w320T92.over <= 0, w320T92);
+    await captureShot('cloud-320-artifacts.png');
+    await evaluate("document.querySelector('#btnWbClose').click(); true");
+    await sleep(150);
+    await setViewport(1440, 900); await sleep(200);
+    await evaluate("(() => { const app = document.getElementById('app'); if (!app.classList.contains('wb-open')) document.getElementById('btnWbToggle').click(); const tab = document.getElementById('wbTabArtifacts'); if (tab) tab.click(); return true; })()");
+    await sleep(220);
     // 无外部请求 & 无 console/page errors（主流程）
     const phaseRequests = requestUrls.slice(reqStart);
     const allowedMain = activeMain.base;

@@ -2534,6 +2534,69 @@ body::before{display:none}
   .topbar .hcmd-label{display:none}
 }
 
+/* ==========================================================================
+   T-92 Harness：导出弹窗哈希/预览/错误态 + 产物页签只读回放/定位
+   ========================================================================== */
+#exportScopeSummary{
+  margin:8px 0 10px;padding:9px 11px;border:1px solid var(--border);border-radius:10px;
+  background:rgba(24,24,27,0.038);color:#3F3F46;font-size:11.5px;line-height:1.55;display:grid;gap:2px;
+}
+#exportScopeSummary p{margin:0;overflow-wrap:anywhere}
+#exportModal .manifest li{min-width:0}
+#exportModal .manifest .m-name{overflow-wrap:anywhere;word-break:break-word}
+#exportModal .manifest .m-facts{color:#52525B;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+#exportModal .manifest .m-hash{
+  display:block;width:100%;padding:4px 6px;border:1px solid var(--border);border-radius:6px;
+  background:#FAFAFA;color:#3F3F46;font-family:var(--mono);font-size:10px;line-height:1.5;
+  overflow-wrap:anywhere;word-break:break-all;user-select:all;
+}
+#exportModal .manifest .m-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:2px}
+#exportModal .manifest .m-actions .btn{min-height:30px}
+#exportPreviewMeta{margin:0 0 6px;color:#3F3F46;font-size:11.5px;line-height:1.5;overflow-wrap:anywhere}
+.preview-trunc-note{
+  margin:0 0 6px;padding:7px 9px;border:1px solid rgba(180,83,9,0.3);border-radius:8px;
+  background:rgba(180,83,9,0.08);color:#92400E;font-size:11.5px;line-height:1.5;
+}
+#exportPreview{max-height:min(52vh,420px);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0}
+.export-modal-error{
+  margin-top:10px;padding:9px 11px;border:1px solid rgba(185,28,28,0.3);border-radius:9px;
+  background:rgba(185,28,28,0.08);color:#991B1B;font-size:12px;line-height:1.55;overflow-wrap:anywhere;
+}
+.export-modal-error[hidden]{display:none}
+.harness-copy-error{margin-top:6px;display:grid;gap:4px;color:#991B1B;font-size:11.5px}
+.harness-copy-error textarea{
+  width:100%;min-height:44px;font-family:var(--mono);font-size:10.5px;color:#18181B;
+  border:1px solid var(--border);border-radius:7px;background:#FFFFFF;padding:5px 7px;resize:vertical;
+  overflow-wrap:anywhere;word-break:break-all;
+}
+.wb-replay-box{margin:0 0 10px;padding:10px 11px;border:1px solid var(--border);border-radius:11px;background:rgba(24,24,27,0.038);display:grid;gap:5px}
+.wbr-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+.replay-readonly-title{margin:0;font-size:12px;font-weight:700;color:#18181B;line-height:1.45}
+.wb-replay-box .lp,.wb-replay-box .mini-note{margin:0;font-size:11.5px;line-height:1.55;overflow-wrap:anywhere;color:#3F3F46}
+.wb-replay-box .lp.ok{color:#115E59}
+.wb-replay-box .lp.bad{color:#991B1B}
+.wbr-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.harness-ref-link{padding:0 2px;min-height:22px;text-decoration:underline;text-underline-offset:2px}
+.harness-ref-highlight{outline:2px solid #18181B;outline-offset:2px;border-radius:8px}
+body.harness-wb-open .toast{top:10px;bottom:auto;transform:translate(-50%,-8px)}
+body.harness-wb-open .toast.show{transform:translate(-50%,0)}
+@media (max-width:420px){
+  #exportModal:not([hidden]) ~ .toast{top:10px;bottom:auto;transform:translate(-50%,-8px)}
+  #exportModal:not([hidden]) ~ .toast.show{transform:translate(-50%,0)}
+  #exportModal .manifest .m-actions .btn{min-height:40px}
+  #exportModal .preview-toggle-row .btn{min-height:40px}
+  #exportPreview{max-height:min(40vh,300px)}
+  .wbr-actions .btn{min-height:40px}
+}
+@media (prefers-reduced-motion:reduce){
+  .wb-replay-box,.harness-copy-error,#exportModal .modal,#exportSummaryBar,#exportScopeSummary{transition:none !important;animation:none !important}
+}
+@media (max-width:420px){
+  #exportModal .modal-foot{flex-wrap:wrap;gap:8px}
+  #exportModal .modal-foot .btn{min-height:40px}
+  #exportModal .modal-actions .btn{min-height:40px}
+}
+
 </style>
 </head>
 <body tabindex="-1">
@@ -15280,12 +15343,1114 @@ __require("src/ui/app.js");
     });
   }
 
+  /* ---------------- T-92 导出弹窗 / 只读回放 / 产物定位（仅 Harness 单文件） ----------------
+     只改 Harness 层：不触碰 app.js / legacy 模板；通过 DOM 捕获与 MutationObserver 增强。
+     所有哈希、字节数、字符数基于与下载相同的精确字符串；不写 storage、不联网。 */
+  function escOffT92(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function utf8BytesT92(str) {
+    if (typeof TextEncoder !== 'undefined') return new TextEncoder().encode(str);
+    var s = unescape(encodeURIComponent(str));
+    var out = new Uint8Array(s.length);
+    for (var i = 0; i < s.length; i += 1) out[i] = s.charCodeAt(i);
+    return out;
+  }
+  function sha256HexT92(str) {
+    var bytes = utf8BytesT92(str);
+    var K = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+    var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+    var l = bytes.length;
+    var total = ((l + 9 + 63) >> 6) << 6;
+    var p = new Uint8Array(total);
+    p.set(bytes);
+    p[l] = 0x80;
+    var bitLen = l * 8;
+    var hi = Math.floor(bitLen / 4294967296);
+    var lo = bitLen >>> 0;
+    p[total - 8] = (hi >>> 24) & 255; p[total - 7] = (hi >>> 16) & 255; p[total - 6] = (hi >>> 8) & 255; p[total - 5] = hi & 255;
+    p[total - 4] = (lo >>> 24) & 255; p[total - 3] = (lo >>> 16) & 255; p[total - 2] = (lo >>> 8) & 255; p[total - 1] = lo & 255;
+    function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+    var w = new Uint32Array(64);
+    for (var off = 0; off < total; off += 64) {
+      for (var i = 0; i < 16; i += 1) {
+        w[i] = ((p[off + i * 4] << 24) | (p[off + i * 4 + 1] << 16) | (p[off + i * 4 + 2] << 8) | p[off + i * 4 + 3]) >>> 0;
+      }
+      for (var j = 16; j < 64; j += 1) {
+        var s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+        var s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+        w[j] = (w[j - 16] + s0 + w[j - 7] + s1) >>> 0;
+      }
+      var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (var t = 0; t < 64; t += 1) {
+        var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+        var ch = (e & f) ^ (~e & g);
+        var temp1 = (h + S1 + ch + K[t] + w[t]) >>> 0;
+        var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+        var maj = (a & b) ^ (a & c) ^ (b & c);
+        var temp2 = (S0 + maj) >>> 0;
+        h = g; g = f; f = e; e = (d + temp1) >>> 0; d = c; c = b; b = a; a = (temp1 + temp2) >>> 0;
+      }
+      H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+      H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+    }
+    var hex = '';
+    for (var k = 0; k < 8; k += 1) hex += ('00000000' + H[k].toString(16)).slice(-8);
+    return hex;
+  }
+  function fmtOffNum(n) { var v = Number(n); return isFinite(v) ? v.toLocaleString('en-US') : '—'; }
+  function fmtOffTime(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso);
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function announceOffT92(text) {
+    var el = byId('routeAnnounce') || byId('gateAnnouncement');
+    if (el) el.textContent = String(text || '');
+  }
+  function clearNodeT92(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
+
+  var t92 = {
+    open: false, componentOpen: false, error: null, errorAddedInert: false, previewOpen: false,
+    exportData: null, cache: null, replayOpen: false, capturing: false, suppress: false, refreshing: false,
+    sig: '', runProbe: { key: '', runId: '—', engine: '—', events: 0, artifacts: '—', runReplay: null },
+    probeDoneForSig: '', evidenceIds: null, claimIds: null, artifactMap: null,
+    replayResultText: '', lastExportTrigger: null, errorTrigger: null, copyTimers: {}, highlightTimer: null,
+    modalObserver: null, panelObserver: null, tabsObserver: null, workbenchObserver: null
+  };
+
+  function t92StatusText() { var el = byId('statusChip'); return el ? String(el.textContent || '').trim() : ''; }
+  function t92TabCount(tab) {
+    var el = byId('wbtab-' + tab);
+    var cnt = el ? el.querySelector('.cnt') : null;
+    var n = cnt ? parseInt(String(cnt.textContent || '0').replace(/[^0-9]/g, ''), 10) : 0;
+    return isFinite(n) ? n : 0;
+  }
+  function t92RunSig() {
+    return [t92StatusText(), t92TabCount('trace'), t92TabCount('artifacts'), t92TabCount('evidence')].join('|');
+  }
+  function t92EngineFromStream() {
+    var stream = byId('stream');
+    var m = stream ? String(stream.textContent || '').match(/(study-agent-harness@[0-9A-Za-z._-]+)/) : null;
+    return m ? m[1] : '—';
+  }
+  function t92TabSelected() {
+    var btn = document.querySelector('#wbTabs .wb-tab[aria-selected="true"]');
+    return btn ? btn.getAttribute('data-wb-tab') : '';
+  }
+  function t92WorkbenchOpen() {
+    var app = byId('app');
+    var wb = byId('workbench');
+    if (!app || !wb) return false;
+    if (wb.classList.contains('open')) return true;
+    if (window.innerWidth <= 1023) return false;
+    return !app.classList.contains('wb-closed');
+  }
+  function t92SyncBodyClass() {
+    document.body.classList.toggle('harness-wb-open', t92WorkbenchOpen());
+  }
+
+  // ---------- 运行记录 / 回放结果探测（只读 DOM，不改运行数据） ----------
+  function t92SyncSig() {
+    var sig = t92RunSig();
+    if (sig !== t92.sig) {
+      t92.sig = sig;
+      t92.runProbe = { key: sig, runId: '—', engine: t92EngineFromStream(), events: t92TabCount('trace'), artifacts: '—', runReplay: null };
+      t92.evidenceIds = null;
+      t92.claimIds = null;
+      t92.artifactMap = null;
+      t92.probeDoneForSig = '';
+      t92.replayResultText = '';
+    }
+    if (t92.runProbe.engine === '—') t92.runProbe.engine = t92EngineFromStream();
+  }
+  function t92ReadTracePanel() {
+    var items = qsa('#wbPanel .trace-item');
+    if (items.length > 0) {
+      var firstDetail = items[0].querySelector('.trace-detail');
+      var fd = firstDetail ? firstDetail.textContent : '';
+      var rm = fd.match(/runId=([^\s·]+)/);
+      if (rm && rm[1] && rm[1] !== '—') t92.runProbe.runId = rm[1];
+      var em = fd.match(/engine=([^\s·]+)/);
+      if (em && em[1] && em[1] !== '—') t92.runProbe.engine = em[1];
+      for (var i = 0; i < items.length; i += 1) {
+        if (String(items[i].textContent || '').indexOf('run_finished') >= 0) {
+          var td = items[i].querySelector('.trace-detail');
+          var am = td ? String(td.textContent || '').match(/artifacts=(\d+)/) : null;
+          if (am) t92.runProbe.artifacts = am[1];
+        }
+      }
+    }
+    var summary = document.querySelector('#wbPanel .wb-summary');
+    if (summary) {
+      var sm = String(summary.textContent || '').match(/(study-agent-harness@[0-9A-Za-z._-]+)/);
+      if (sm) t92.runProbe.engine = sm[1];
+    }
+    t92.runProbe.events = t92TabCount('trace') || items.length || t92.runProbe.events;
+    var box = document.querySelector('#wbPanel .replay-box');
+    if (box) {
+      if (!box.querySelector('.replay-readonly-title')) {
+        var h = document.createElement('h3');
+        h.className = 'replay-readonly-title';
+        h.textContent = '回放记录（只读）';
+        box.insertBefore(h, box.firstChild);
+      }
+      var res = box.querySelector('.lp.ok, .lp.bad');
+      if (res) {
+        res.setAttribute('role', 'status');
+        res.setAttribute('aria-live', 'polite');
+        res.setAttribute('aria-atomic', 'true');
+        t92.replayResultText = String(res.textContent || '').trim();
+      }
+    }
+  }
+  function t92ProbeTraceTransient() {
+    var cur = t92TabSelected();
+    if (cur === 'trace') { t92ReadTracePanel(); return; }
+    if (!t92WorkbenchOpen()) return;
+    var traceBtn = byId('wbtab-trace');
+    if (!traceBtn) return;
+    var backTab = cur || 'artifacts';
+    var panel = byId('wbPanel');
+    var panelScroll = panel ? panel.scrollTop : 0;
+    var stream = byId('stream');
+    var streamScroll = stream ? stream.scrollTop : 0;
+    t92.suppress = true;
+    try {
+      traceBtn.click();
+      t92ReadTracePanel();
+      var backBtn = byId('wbtab-' + backTab);
+      if (backBtn) backBtn.click();
+    } catch (e) { /* ignore */ }
+    t92.suppress = false;
+    if (panel) panel.scrollTop = panelScroll;
+    if (stream) stream.scrollTop = streamScroll;
+  }
+  function t92ParseDossierReplay() {
+    var items = qsa('#wbPanel .dossier-preview .dp-item');
+    for (var i = 0; i < items.length; i += 1) {
+      var k = items[i].querySelector('.dp-k');
+      if (!k || String(k.textContent || '').trim() !== '回放状态') continue;
+      var v = items[i].querySelector('.dp-v');
+      var sub = items[i].querySelector('.dp-sub');
+      var label = v ? String(v.textContent || '').trim() : '';
+      var subText = sub ? String(sub.textContent || '').trim() : '';
+      var status = label.indexOf('一致') >= 0 && label.indexOf('不一致') < 0 ? 'consistent'
+        : (label.indexOf('不一致') >= 0 ? 'inconsistent' : (label.indexOf('失败') >= 0 ? 'failed' : 'not_checked'));
+      var am = subText.match(/产物\s+(\d+)/);
+      var em = subText.match(/事件\s+(\d+)/);
+      return {
+        status: status, label: label || '回放未检查', sub: subText,
+        comparedArtifacts: am ? am[1] : '—', comparedEvents: em ? em[1] : '—'
+      };
+    }
+    return null;
+  }
+  function t92CollectArtifactMap() {
+    var map = {};
+    qsa('#wbPanel .artifact-row').forEach(function (row) {
+      var key = row.getAttribute('data-artifact');
+      if (!key) return;
+      var meta = row.querySelector('.a-meta');
+      var text = meta ? String(meta.textContent || '') : '';
+      var re = /art-[a-z0-9]+(?:-[a-z0-9]+)*-v\d+/g;
+      var m = text.match(re) || [];
+      m.forEach(function (id) { map[id] = key; });
+      // 当前产物 id 也可能只显示在详情版本行；按行文本兜底
+      if (m.length === 0) {
+        var t = String(row.textContent || '').match(re) || [];
+        t.forEach(function (id) { map[id] = key; });
+      }
+    });
+    t92.artifactMap = map;
+  }
+  function t92ProbeOfflineData() {
+    t92SyncSig();
+    if (t92.probeDoneForSig === t92.sig) return;
+    if (!t92WorkbenchOpen()) return;
+    if (t92TabSelected() !== 'artifacts') return;
+    if (!(t92TabCount('trace') > 0)) return;
+    var statusText = t92StatusText();
+    if (/运行中|已暂停|等待/.test(statusText)) return;
+    var active = document.activeElement;
+    if (active && active.closest && active.closest('#wbReplayBox')) return;
+    var activeKey = active && active.getAttribute ? active.getAttribute('data-artifact') : null;
+    var activeId = active && active.id && active.id !== 'wbPanel' ? active.id : null;
+    var panel = byId('wbPanel');
+    var panelScroll = panel ? panel.scrollTop : 0;
+    var stream = byId('stream');
+    var streamScroll = stream ? stream.scrollTop : 0;
+    t92.suppress = true;
+    try {
+      var traceBtn = byId('wbtab-trace');
+      if (traceBtn) traceBtn.click();
+      t92ReadTracePanel();
+      var evBtn = byId('wbtab-evidence');
+      if (evBtn) evBtn.click();
+      var claimsSet = {};
+      var evSet = {};
+      var origSub = t92TabSelected() !== 'trace' && byId('evtab-claims') && byId('evtab-claims').getAttribute('aria-selected') === 'true' ? 'claims' : 'evidences';
+      function collectEvidencePanel() {
+        qsa('#wbPanel [data-claim]').forEach(function (el) { var id = el.getAttribute('data-claim'); if (id) claimsSet[id] = true; });
+        qsa('#wbPanel [data-evidence-id]').forEach(function (el) { var id = el.getAttribute('data-evidence-id'); if (id) evSet[id] = true; });
+      }
+      collectEvidencePanel();
+      var subEv = byId('evtab-evidences');
+      if (subEv && subEv.getAttribute('aria-selected') !== 'true') { subEv.click(); collectEvidencePanel(); }
+      var subClaims = byId('evtab-claims');
+      if (origSub === 'claims' && subClaims && subClaims.getAttribute('aria-selected') !== 'true') { subClaims.click(); collectEvidencePanel(); }
+      t92.claimIds = claimsSet;
+      t92.evidenceIds = evSet;
+      var artBtn = byId('wbtab-artifacts');
+      if (artBtn) artBtn.click();
+      t92CollectArtifactMap();
+    } catch (e) { /* ignore */ }
+    t92.suppress = false;
+    if (panel) panel.scrollTop = panelScroll;
+    if (stream) stream.scrollTop = streamScroll;
+    t92.probeDoneForSig = t92.sig;
+    var target = null;
+    if (activeKey) target = document.querySelector('#wbPanel [data-artifact="' + activeKey + '"]');
+    if (!target && activeId) { var cand = document.getElementById(activeId); if (cand && cand.isConnected) target = cand; }
+    if (target && target.isConnected) {
+      try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }
+  }
+
+  // ---------- 产物页签：回放块 + 输入引用真实定位 ----------
+  function t92InjectReplayBox() {
+    var panel = byId('wbPanel');
+    if (!panel) return;
+    var box = byId('wbReplayBox');
+    var idle = t92TabCount('trace') === 0 && /待运行|未运行|空闲|尚未/.test(t92StatusText());
+    if (idle) { if (box) box.remove(); return; }
+    if (!box) {
+      box = document.createElement('section');
+      box.id = 'wbReplayBox';
+      box.className = 'replay-box wb-replay-box';
+      box.setAttribute('aria-label', '回放记录（只读）');
+      panel.insertBefore(box, panel.firstChild);
+    }
+    var rp = t92.runProbe;
+    var rr = rp.runReplay;
+    var status = rr ? rr.status : 'not_checked';
+    var label = rr && rr.label ? rr.label : '回放未检查';
+    var comparedArtifacts = rr && rr.comparedArtifacts && rr.comparedArtifacts !== '—' ? rr.comparedArtifacts : (rp.artifacts !== '—' ? rp.artifacts : '—');
+    var comparedEvents = rr && rr.comparedEvents && rr.comparedEvents !== '—' ? rr.comparedEvents : (rp.events ? String(rp.events) : '—');
+    var resultText = t92.replayResultText || '';
+    var resKind = resultText.indexOf('回放一致') === 0 ? 'ok' : (resultText.indexOf('回放不一致') === 0 || resultText.indexOf('回放失败') === 0 ? 'bad' : '');
+    var sig = [status, label, comparedArtifacts, comparedEvents, rp.runId, rp.engine, resultText].join('|');
+    if (box.getAttribute('data-sig') === sig) return;
+    var prevActive = document.activeElement;
+    var wasReplayBtn = Boolean(prevActive && prevActive.getAttribute && (prevActive.getAttribute('data-replay') === 'artifacts' || prevActive.getAttribute('data-harness-locate')));
+    clearNodeT92(box);
+    var head = document.createElement('div');
+    head.className = 'wbr-head';
+    var title = document.createElement('h3');
+    title.className = 'replay-readonly-title';
+    title.textContent = '回放记录（只读）';
+    head.appendChild(title);
+    var chip = document.createElement('span');
+    chip.className = 'tag ' + (status === 'consistent' ? 'ok' : (status === 'inconsistent' || status === 'failed' ? 'bad' : ''));
+    chip.textContent = label;
+    head.appendChild(chip);
+    box.appendChild(head);
+    var info = document.createElement('p');
+    info.className = 'lp wbr-info';
+    info.textContent = '运行 ID ' + rp.runId + ' · 引擎 ' + rp.engine + ' · 对比产物 ' + comparedArtifacts + ' · 事件 ' + comparedEvents;
+    box.appendChild(info);
+    var desc = document.createElement('p');
+    desc.className = 'lp wbr-desc';
+    desc.textContent = '运行记录来自本次运行真值；回放只读重算，不修改当前运行状态、证据、主张、决定或产物。';
+    box.appendChild(desc);
+    if (resultText) {
+      var rtitle = document.createElement('p');
+      rtitle.className = 'mini-note wbr-result-title';
+      rtitle.textContent = '只读回放结果';
+      box.appendChild(rtitle);
+      var res = document.createElement('p');
+      res.className = 'lp ' + resKind;
+      res.id = 'wbReplayResultArtifacts';
+      res.setAttribute('role', 'status');
+      res.setAttribute('aria-live', 'polite');
+      res.setAttribute('aria-atomic', 'true');
+      res.textContent = resultText;
+      box.appendChild(res);
+    }
+    var actions = document.createElement('div');
+    actions.className = 'wbr-actions';
+    var events = t92TabCount('trace');
+    var running = /运行中|已暂停|等待/.test(t92StatusText());
+    var replayBtn = document.createElement('button');
+    replayBtn.type = 'button';
+    replayBtn.className = 'btn sm';
+    replayBtn.setAttribute('data-replay', 'artifacts');
+    replayBtn.textContent = '回放本次运行';
+    replayBtn.disabled = events === 0 || running;
+    actions.appendChild(replayBtn);
+    [['trace', '查看运行轨迹'], ['evidence', '查看证据'], ['claims', '查看主张']].forEach(function (item) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn sm';
+      b.setAttribute('data-harness-locate', item[0]);
+      b.textContent = item[1];
+      actions.appendChild(b);
+    });
+    box.appendChild(actions);
+    box.setAttribute('data-sig', sig);
+    if (wasReplayBtn) {
+      var focusTarget = box.querySelector('[data-replay="artifacts"], [data-harness-locate="' + (prevActive.getAttribute('data-harness-locate') || '') + '"]') || box.querySelector('[data-replay="artifacts"]');
+      if (focusTarget) { try { focusTarget.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    }
+  }
+  function t92EnhanceArtifactRefs() {
+    if (!t92.evidenceIds || !t92.claimIds || !t92.artifactMap) return;
+    var dls = qsa('#wbPanel .artifact-detail dl.kv');
+    dls.forEach(function (dl) {
+      var children = Array.prototype.slice.call(dl.children || []);
+      for (var i = 0; i < children.length - 1; i += 1) {
+        var dt = children[i];
+        if (!dt || dt.tagName !== 'DT' || String(dt.textContent || '').trim() !== '输入引用') continue;
+        var dd = children[i + 1];
+        if (!dd || dd.tagName !== 'DD' || dd.getAttribute('data-harness-refs') === '1') continue;
+        dd.setAttribute('data-harness-refs', '1');
+        var raw = String(dd.textContent || '').trim();
+        if (!raw || raw === '—') continue;
+        var tokens = raw.split(/\s*,\s*/).filter(Boolean);
+        clearNodeT92(dd);
+        tokens.forEach(function (tok, idx) {
+          if (idx > 0) dd.appendChild(document.createTextNode(', '));
+          var id = String(tok || '').trim();
+          if (!id) return;
+          if (t92.evidenceIds && t92.evidenceIds[id]) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'link-btn harness-ref-link';
+            b.setAttribute('data-goto-wb-evidence', id);
+            b.setAttribute('aria-label', '查看证据卡：' + id);
+            b.textContent = id;
+            dd.appendChild(b);
+          } else if (t92.claimIds && t92.claimIds[id]) {
+            var c = document.createElement('button');
+            c.type = 'button';
+            c.className = 'link-btn harness-ref-link';
+            c.setAttribute('data-jump-claim', id);
+            c.setAttribute('aria-label', '查看主张：' + id);
+            c.textContent = id;
+            dd.appendChild(c);
+          } else if (t92.artifactMap && t92.artifactMap[id]) {
+            var a = document.createElement('button');
+            a.type = 'button';
+            a.className = 'link-btn harness-ref-link';
+            a.setAttribute('data-artifact', t92.artifactMap[id]);
+            a.setAttribute('aria-label', '查看产物：' + id);
+            a.textContent = id;
+            dd.appendChild(a);
+          } else {
+            dd.appendChild(document.createTextNode(id));
+          }
+        });
+      }
+    });
+  }
+  function t92OfflineLocateEvidence(id) {
+    var evBtn = byId('wbtab-evidence');
+    if (!evBtn) return;
+    t92.suppress = true;
+    try {
+      if (evBtn.getAttribute('aria-selected') !== 'true') evBtn.click();
+      var sub = byId('evtab-evidences');
+      if (sub && sub.getAttribute('aria-selected') !== 'true') sub.click();
+    } finally { t92.suppress = false; }
+    var panel = byId('wbPanel');
+    var target = null;
+    qsa('#wbPanel [data-evidence-id]').some(function (el) { if (el.getAttribute('data-evidence-id') === id) { target = el; return true; } return false; });
+    if (target) {
+      if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+      target.classList.add('harness-ref-highlight');
+      if (t92.highlightTimer) clearTimeout(t92.highlightTimer);
+      (function (node) {
+        t92.highlightTimer = setTimeout(function () { if (node && node.classList) node.classList.remove('harness-ref-highlight'); t92.highlightTimer = null; }, 1600);
+      })(target);
+      try { target.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+      try { target.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      if (panel) {
+        var pr = panel.getBoundingClientRect(); var tr = target.getBoundingClientRect();
+        if (tr.top < pr.top + 8 || tr.bottom > pr.bottom - 8) panel.scrollTop += (tr.top - pr.top) - 12;
+      }
+      announceOffT92('已定位到证据卡 ' + id);
+    }
+  }
+  function t92OfflineLocate(kind) {
+    t92.suppress = true;
+    try {
+      if (kind === 'trace') {
+        var tb = byId('wbtab-trace');
+        if (tb && tb.getAttribute('aria-selected') !== 'true') tb.click();
+      } else {
+        var eb = byId('wbtab-evidence');
+        if (eb && eb.getAttribute('aria-selected') !== 'true') eb.click();
+        if (kind === 'evidence') {
+          var subEv = byId('evtab-evidences');
+          if (subEv && subEv.getAttribute('aria-selected') !== 'true') subEv.click();
+        } else {
+          var subCl = byId('evtab-claims');
+          if (subCl && subCl.getAttribute('aria-selected') !== 'true') subCl.click();
+        }
+      }
+    } finally { t92.suppress = false; }
+    var panel = byId('wbPanel');
+    if (kind === 'trace') {
+      var tabT = byId('wbtab-trace');
+      if (panel) panel.scrollTop = 0;
+      if (tabT) { try { tabT.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      t92ReadTracePanel();
+      announceOffT92('已定位到运行轨迹');
+      return;
+    }
+    if (kind === 'evidence') {
+      var cards = qsa('#wbPanel [data-evidence-id]');
+      var tabE = byId('wbtab-evidence');
+      if (panel) panel.scrollTop = 0;
+      if (tabE) { try { tabE.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      announceOffT92('已定位到证据卡（' + cards.length + ' 张）');
+      return;
+    }
+    if (kind === 'claims') {
+      var list = qsa('#wbPanel .wb-claim');
+      var selected = document.querySelector('#wbPanel .wb-claim[aria-pressed="true"]');
+      if (list.length === 0) {
+        if (panel) panel.scrollTop = 0;
+        announceOffT92('已定位到主张（0 条）');
+        return;
+      }
+      if (!selected || selected.getAttribute('aria-pressed') !== 'true') {
+        var firstBtn = list[0];
+        t92.suppress = true;
+        try { firstBtn.click(); } catch (e) { /* ignore */ }
+        t92.suppress = false;
+        selected = document.querySelector('#wbPanel .wb-claim[aria-pressed="true"]') || list[0];
+      }
+      if (selected) {
+        if (!selected.hasAttribute('tabindex')) selected.setAttribute('tabindex', '-1');
+        if (panel) {
+          var pr = panel.getBoundingClientRect(); var sr = selected.getBoundingClientRect();
+          if (sr.top < pr.top + 8 || sr.bottom > pr.bottom - 8) panel.scrollTop += (sr.top - pr.top) - 12;
+        }
+        try { selected.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+      }
+      var mCount = qsa('#wbPanel .wb-claim').length;
+      announceOffT92('已定位到主张（' + mCount + ' 条）');
+    }
+  }
+
+  // ---------- 导出弹窗增强（哈希 / 预览 / 失败态 / 复制） ----------
+  function t92ClearTransientToast() {
+    var toast = byId('toast');
+    if (toast) { toast.classList.remove('show'); toast.textContent = ''; }
+  }
+  function t92ShowHarnessToast(text) {
+    var toast = byId('toast');
+    if (!toast) return;
+    toast.hidden = false;
+    toast.removeAttribute('aria-hidden');
+    toast.textContent = text;
+    toast.classList.add('show');
+    if (t92.toastTimer) clearTimeout(t92.toastTimer);
+    t92.toastTimer = setTimeout(function () { if (toast) toast.classList.remove('show'); t92.toastTimer = null; }, 2600);
+  }
+  function t92ParseBundleMeta(bundleText, markdown) {
+    var out = { runId: '—', engine: '—', limitationsCount: 0, runReplay: null };
+    try {
+      var bundle = JSON.parse(bundleText);
+      if (bundle && typeof bundle === 'object') {
+        if (bundle.engineVersion) out.engine = String(bundle.engineVersion);
+        var events = Array.isArray(bundle.session) ? bundle.session : [];
+        for (var i = 0; i < events.length; i += 1) {
+          var ev = events[i];
+          if (ev && ev.payload && ev.payload.runId) { out.runId = String(ev.payload.runId); break; }
+        }
+        if (out.runId === '—' && bundle.mission && bundle.mission.runId) out.runId = String(bundle.mission.runId);
+        out.limitationsCount = Array.isArray(bundle.limitations) ? bundle.limitations.length : 0;
+        var vs = bundle.verificationSummary && typeof bundle.verificationSummary === 'object' ? bundle.verificationSummary : null;
+        var rp = vs && vs.replay && typeof vs.replay === 'object' ? vs.replay : null;
+        if (rp) {
+          var stt = rp.status || (vs && vs.replayStatus) || 'not_checked';
+          var lbl = vs && vs.replayStatusLabel ? String(vs.replayStatusLabel) : (stt === 'consistent' ? '回放一致' : (stt === 'inconsistent' ? '回放不一致' : (stt === 'failed' ? '回放失败' : '回放未检查')));
+          out.runReplay = {
+            status: stt, label: lbl,
+            comparedArtifacts: rp.comparedArtifacts != null ? String(rp.comparedArtifacts) : '—',
+            comparedEvents: rp.comparedEvents != null ? String(rp.comparedEvents) : '—',
+            comparedClaims: rp.comparedClaims != null ? rp.comparedClaims : null,
+            note: rp.note || '', mode: rp.mode || ''
+          };
+        }
+      }
+    } catch (e) { /* ignore */ }
+    if (out.runId === '—' && markdown) {
+      var mm = String(markdown).match(/run-00\d+/);
+      if (mm) out.runId = mm[0];
+    }
+    if (out.engine === '—' && markdown) {
+      var em = String(markdown).match(/(study-agent-harness@[0-9A-Za-z._-]+)/);
+      if (em) out.engine = em[1];
+    }
+    return out;
+  }
+  function t92RenderExportModal(modal, fresh) {
+    var data = t92.exportData;
+    modal.setAttribute('data-harness-enhanced', '1');
+    var prevActive = document.activeElement;
+    var prevId = prevActive && prevActive.id ? prevActive.id : '';
+    var prevCopy = prevActive && prevActive.getAttribute ? prevActive.getAttribute('data-copy-hash') : '';
+    var index = arguments[3] || null;
+    if (!index) {
+      index = { reviewHtml: '', dossierHtml: '', techHtml: '', closeIcon: '', descs: {} };
+      var std = modal.querySelector('.modal');
+      if (std) {
+        var reviewEl = std.querySelector('#exportReview');
+        if (reviewEl) index.reviewHtml = reviewEl.outerHTML;
+        var dossierEl = std.querySelector('.dossier-preview');
+        if (dossierEl) index.dossierHtml = dossierEl.outerHTML;
+        var techEl = std.querySelector('.modal-body > .tech-details');
+        if (techEl) index.techHtml = techEl.outerHTML;
+        var closeEl = std.querySelector('#btnCloseModal');
+        if (closeEl) index.closeIcon = closeEl.innerHTML;
+        qsa('#exportModal .manifest li').forEach(function (li) {
+          var n = li.querySelector('.m-name'); var d = li.querySelector('.m-desc');
+          if (n && d) index.descs[String(n.textContent || '').trim()] = String(d.textContent || '').trim();
+        });
+      }
+    }
+    var files = data.files;
+    var md = files['research-dossier.md'];
+    var chars = md ? md.chars : 0;
+    var trunc = chars > 200000;
+    var previewLabel = t92.previewOpen ? '收起预览' : '预览';
+    var previewAria = t92.previewOpen ? '收起 Markdown 原文预览：research-dossier.md' : '预览 Markdown 原文：research-dossier.md';
+    var previewText = trunc ? md.content.slice(0, 200000) : (md ? md.content : '');
+    var noteHtml = trunc ? '<p class="preview-trunc-note" id="exportPreviewTruncNote" role="note">文件较大（共 ' + escOffT92(fmtOffNum(chars)) + ' 字符），预览仅显示前 200,000 字符；完整内容请下载原文件。</p>' : '';
+    var names = ['research-dossier.md', 'run-bundle.json', 'trace.jsonl'];
+    var manifestHtml = names.map(function (name) {
+      var f = files[name] || { bytes: 0, chars: 0, sha256: null, content: '' };
+      var desc = index.descs[name] || (name === 'research-dossier.md' ? '研究档案 Markdown：问题、证据、分析、草稿、审稿与人工决定' : (name === 'run-bundle.json' ? '结构化数据包：产物、证据、主张、审稿发现、人工决定与哈希' : '运行轨迹：按顺序记录'));
+      var hashHtml = f.sha256 ? 'SHA-256 ' + f.sha256 : '哈希暂不可用（不影响下载）';
+      var noteId = 'hashNote-' + name.replace(/[^a-z0-9]/gi, '-');
+      var copyBtn = f.sha256
+        ? '<button type="button" class="btn sm" data-copy-hash="' + escOffT92(name) + '" aria-label="复制 SHA-256 哈希：' + escOffT92(name) + '">复制哈希</button>'
+        : '<button type="button" class="btn sm" data-copy-hash="' + escOffT92(name) + '" aria-label="复制 SHA-256 哈希：' + escOffT92(name) + '" aria-describedby="' + noteId + '" disabled>复制哈希</button><span class="meta" id="' + noteId + '">哈希暂不可用（不影响下载）</span>';
+      return '<li>' +
+        '<span class="m-name">' + escOffT92(name) + '</span>' +
+        '<span class="m-desc">' + escOffT92(desc) + '</span>' +
+        '<span class="tag ok">真实导出</span>' +
+        '<span class="m-facts">' + escOffT92(fmtOffNum(f.bytes) + ' B · ' + fmtOffNum(f.chars) + ' 字符 · 导出时间 ' + fmtOffTime(data.exportedAt)) + '</span>' +
+        '<span class="m-hash">' + escOffT92(hashHtml) + '</span>' +
+        '<span class="m-actions">' + copyBtn +
+        '<button type="button" class="btn sm" data-download="' + escOffT92(name) + '">下载 ' + escOffT92(name) + '</button>' +
+        '</span></li>';
+    }).join('');
+    var html = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">' +
+      '<div class="modal-body">' +
+      '<div class="modal-head"><h2 id="exportTitle">研究档案已生成</h2>' +
+      '<button type="button" class="modal-close" id="btnCloseModal" aria-label="关闭导出清单">' + (index.closeIcon || '×') + '</button></div>' +
+      '<p class="modal-sub">以下文件由本地运行时生成，点击按钮即可下载。</p>' +
+      '<section class="export-scope" id="exportScopeSummary" aria-label="导出范围">' +
+      '<p>本次导出 3 个文件：research-dossier.md、run-bundle.json、trace.jsonl；文件仅由本地运行时生成，不上传、不写浏览器存储。</p>' +
+      '<p>运行 ID ' + escOffT92(data.runId) + ' · 引擎 ' + escOffT92(data.engine) + ' · 导出时间 ' + escOffT92(fmtOffTime(data.exportedAt)) + '（本地）</p>' +
+      '<p>已知局限 ' + escOffT92(String(data.limitationsCount)) + ' 条（随档案披露） · 本次不含模型建议（离线 · 0 模型调用）。</p>' +
+      '</section>' +
+      '<div class="preview-toggle-row"><button type="button" class="btn sm preview-toggle" id="btnTogglePreview" data-toggle-preview="1" aria-expanded="' + (t92.previewOpen ? 'true' : 'false') + '" aria-controls="exportPreviewBox" aria-label="' + escOffT92(previewAria) + '">' + previewLabel + '</button></div>' +
+      '<div class="preview-box" id="exportPreviewBox"' + (t92.previewOpen ? '' : ' hidden') + '>' +
+      '<p class="preview-meta" id="exportPreviewMeta">Markdown 原文预览（只读） · 共 ' + escOffT92(fmtOffNum(chars)) + ' 字符 · 纯文本显示：不执行 HTML，不加载外部链接、图片或字体。</p>' +
+      noteHtml +
+      '<pre id="exportPreview" tabindex="0" aria-label="Markdown 原文预览：research-dossier.md（只读）"></pre>' +
+      '</div>' +
+      index.reviewHtml +
+      '<ul class="manifest" aria-busy="false">' + manifestHtml + '</ul>' +
+      index.dossierHtml +
+      index.techHtml +
+      '<div class="export-modal-error" id="exportDownloadError" role="alert" hidden></div>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+      '<button type="button" class="btn primary" data-download="research-dossier.md">下载 research-dossier.md</button>' +
+      '<button type="button" class="btn" data-download="run-bundle.json">下载 run-bundle.json</button>' +
+      '<button type="button" class="btn" data-download="trace.jsonl">下载 trace.jsonl</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" id="btnCloseModal2">关闭</button>' +
+      '</div></div>';
+    modal.innerHTML = html;
+    var pre = byId('exportPreview');
+    if (pre) pre.textContent = previewText;
+    modal.hidden = false;
+    var focusEl = null;
+    if (fresh) focusEl = byId('btnCloseModal');
+    else if (prevCopy) focusEl = document.querySelector('#exportModal [data-copy-hash="' + prevCopy + '"]');
+    else if (prevId) focusEl = byId(prevId);
+    if (!focusEl) focusEl = byId('btnCloseModal');
+    if (focusEl) { try { focusEl.focus({ preventScroll: true }); } catch (e) { try { focusEl.focus(); } catch (e2) { /* ignore */ } } }
+  }
+  function t92EnhanceExportModal(modal) {
+    if (t92.capturing) return;
+    var fresh = !t92.open;
+    var reviewHtml = '';
+    var dossierHtml = '';
+    var techHtml = '';
+    var closeIcon = '';
+    var descs = {};
+    var preEl = modal.querySelector('#exportPreview');
+    var markdown = preEl ? String(preEl.textContent || '') : '';
+    var std = modal.querySelector('.modal');
+    if (std) {
+      var reviewEl = std.querySelector('#exportReview'); if (reviewEl) reviewHtml = reviewEl.outerHTML;
+      var dossierEl = std.querySelector('.dossier-preview'); if (dossierEl) dossierHtml = dossierEl.outerHTML;
+      var techEl = std.querySelector('.modal-body > .tech-details'); if (techEl) techHtml = techEl.outerHTML;
+      var closeEl = std.querySelector('#btnCloseModal'); if (closeEl) closeIcon = closeEl.innerHTML;
+      qsa('#exportModal .manifest li').forEach(function (li) {
+        var n = li.querySelector('.m-name'); var d = li.querySelector('.m-desc');
+        if (n && d) descs[String(n.textContent || '').trim()] = String(d.textContent || '').trim();
+      });
+    }
+    var origButtons = {};
+    qsa('#exportModal [data-download]').forEach(function (b) { origButtons[b.getAttribute('data-download')] = b; });
+    var captured = {};
+    var OrigBlob = window.Blob;
+    var origCreate = URL.createObjectURL;
+    var origClick = HTMLAnchorElement.prototype.click;
+    var curName = '';
+    window.Blob = function (parts, opts) {
+      if (t92.capturing) {
+        var val = parts && parts.length ? parts[0] : '';
+        captured[curName] = typeof val === 'string' ? val : String(val == null ? '' : val);
+      }
+      return new OrigBlob(parts, opts);
+    };
+    URL.createObjectURL = function (blob) {
+      if (t92.capturing) return 'blob:harness-capture';
+      return origCreate.call(URL, blob);
+    };
+    HTMLAnchorElement.prototype.click = function () {
+      if (t92.capturing) return;
+      return origClick.apply(this, arguments);
+    };
+    try {
+      ['research-dossier.md', 'run-bundle.json', 'trace.jsonl'].forEach(function (name) {
+        var btn = origButtons[name];
+        if (!btn) return;
+        curName = name;
+        t92.capturing = true;
+        try { btn.click(); } catch (e) { /* ignore */ }
+      });
+    } finally {
+      t92.capturing = false;
+      window.Blob = OrigBlob;
+      URL.createObjectURL = origCreate;
+      HTMLAnchorElement.prototype.click = origClick;
+      t92ClearTransientToast();
+    }
+    var contents = {
+      'research-dossier.md': captured['research-dossier.md'] != null ? captured['research-dossier.md'] : markdown,
+      'run-bundle.json': captured['run-bundle.json'] != null ? captured['run-bundle.json'] : '',
+      'trace.jsonl': captured['trace.jsonl'] != null ? captured['trace.jsonl'] : ''
+    };
+    if (!contents['run-bundle.json'] || !contents['trace.jsonl']) {
+      t92ShowOfflineExportError('导出准备未返回完整文件，未生成假文件或假哈希。', t92.lastExportTrigger, { reviewHtml: reviewHtml, dossierHtml: dossierHtml, techHtml: techHtml, closeIcon: closeIcon, descs: descs });
+      return;
+    }
+    var cacheKey = '';
+    try { cacheKey = sha256HexT92(contents['research-dossier.md'] + '\u0000' + contents['run-bundle.json'] + '\u0000' + contents['trace.jsonl']); } catch (e) { cacheKey = ''; }
+    var exportedAt = (t92.cache && cacheKey && t92.cache.key === cacheKey) ? t92.cache.exportedAt : new Date().toISOString();
+    if (cacheKey) t92.cache = { key: cacheKey, exportedAt: exportedAt };
+    var files = {};
+    ['research-dossier.md', 'run-bundle.json', 'trace.jsonl'].forEach(function (name) {
+      var content = contents[name];
+      var bytes = 0;
+      var sha = null;
+      try { bytes = utf8BytesT92(content).length; } catch (e) { bytes = content.length; }
+      try { sha = sha256HexT92(content); } catch (e) { sha = null; }
+      files[name] = { content: content, bytes: bytes, chars: content.length, sha256: sha };
+    });
+    var meta = t92ParseBundleMeta(contents['run-bundle.json'], contents['research-dossier.md']);
+    t92.exportData = {
+      exportedAt: exportedAt,
+      files: files,
+      runId: meta.runId,
+      engine: meta.engine,
+      limitationsCount: meta.limitationsCount,
+      runReplay: meta.runReplay
+    };
+    if (meta.runId !== '—') t92.runProbe.runId = meta.runId;
+    if (meta.engine !== '—') t92.runProbe.engine = meta.engine;
+    if (meta.runReplay) t92.runProbe.runReplay = meta.runReplay;
+    if (fresh) t92.previewOpen = false;
+    t92.open = true;
+    t92.error = null;
+    t92RenderExportModal(modal, fresh, null, { reviewHtml: reviewHtml, dossierHtml: dossierHtml, techHtml: techHtml, closeIcon: closeIcon, descs: descs });
+    // 触发一次工作台回放块刷新（数据更完整）
+    t92RefreshWorkbench();
+  }
+  function t92ShowOfflineExportError(reason, trigger, index) {
+    var modal = byId('exportModal');
+    if (!modal) return;
+    t92ClearTransientToast();
+    t92.errorTrigger = trigger || t92.lastExportTrigger || byId('btnRun');
+    var app = byId('app');
+    t92.errorAddedInert = false;
+    if (app && !app.hasAttribute('inert')) {
+      app.setAttribute('inert', '');
+      app.setAttribute('aria-hidden', 'true');
+      t92.errorAddedInert = true;
+    }
+    modal.setAttribute('data-harness-enhanced', '1');
+    modal.innerHTML = '<div class="modal harness-export-error" role="dialog" aria-modal="true" aria-labelledby="exportErrorTitle">' +
+      '<div class="modal-body">' +
+      '<div class="modal-head"><h2 id="exportErrorTitle">导出失败</h2>' +
+      '<button type="button" class="modal-close" id="btnExportErrorCloseBtn" aria-label="关闭导出失败提示">×</button></div>' +
+      '<div class="export-modal-error" id="exportErrorMessage" role="alert">导出失败：' + escOffT92(reason || '未知原因') + '</div>' +
+      '<p class="modal-sub">未渲染文件清单、下载按钮或假哈希；请检查后重试。</p>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+      '<button type="button" class="btn primary" id="btnExportRetry">重试</button>' +
+      '<span class="spacer"></span>' +
+      '<button type="button" class="btn ghost" id="btnExportErrorClose">关闭</button>' +
+      '</div></div>';
+    modal.hidden = false;
+    t92.error = reason || '未知原因';
+    t92.open = true;
+    t92.exportData = null;
+    setTimeout(function () { var r = byId('btnExportRetry'); if (r) { try { r.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }, 0);
+  }
+  function t92CloseOfflineExportError() {
+    var modal = byId('exportModal');
+    var trigger = t92.errorTrigger || t92.lastExportTrigger;
+    if (modal) { modal.hidden = true; modal.innerHTML = ''; modal.removeAttribute('data-harness-enhanced'); }
+    if (t92.errorAddedInert) {
+      var app = byId('app');
+      if (app) { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); }
+      t92.errorAddedInert = false;
+    }
+    t92.error = null;
+    t92.open = false;
+    t92.errorTrigger = null;
+    if (trigger && trigger.isConnected) { try { trigger.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  function t92RetryOfflineExport() {
+    var trigger = t92.errorTrigger || t92.lastExportTrigger;
+    t92CloseOfflineExportError();
+    var target = trigger && trigger.isConnected ? trigger : document.querySelector('#finalizeCard [data-export], #alertSlot [data-export]');
+    if (target) {
+      t92.lastExportTrigger = target;
+      try { target.click(); } catch (e) { /* ignore */ }
+      setTimeout(function () { t92CheckExportFailure(target); }, 20);
+    }
+  }
+  function t92CheckExportFailure(trigger) {
+    var modal = byId('exportModal');
+    var toast = byId('toast');
+    var toastText = toast ? String(toast.textContent || '') : '';
+    if (modal && modal.hidden && toastText.indexOf('导出准备失败') === 0) {
+      var reason = toastText.replace(/^导出准备失败[:：]\s*/, '') || '导出准备失败';
+      setTimeout(function () {
+        if (modal.hidden) t92ShowOfflineExportError(reason, trigger || t92.lastExportTrigger, null);
+      }, 0);
+    }
+  }
+  function t92TogglePreview(force) {
+    t92.previewOpen = force !== undefined ? Boolean(force) : !t92.previewOpen;
+    var btn = byId('btnTogglePreview');
+    var box = byId('exportPreviewBox');
+    if (btn) {
+      btn.textContent = t92.previewOpen ? '收起预览' : '预览';
+      btn.setAttribute('aria-expanded', t92.previewOpen ? 'true' : 'false');
+      btn.setAttribute('aria-label', t92.previewOpen ? '收起 Markdown 原文预览：research-dossier.md' : '预览 Markdown 原文：research-dossier.md');
+    }
+    if (box) box.hidden = !t92.previewOpen;
+    if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  }
+  function t92CopyText(text) {
+    return new Promise(function (resolve, reject) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(resolve, reject);
+        } else reject(new Error('clipboard_unavailable'));
+      } catch (e) { reject(e); }
+    });
+  }
+  function t92CopyHash(name, btn) {
+    var data = t92.exportData;
+    var f = data && data.files ? data.files[name] : null;
+    if (!f || !f.sha256) {
+      if (btn) btn.textContent = '复制失败';
+      announceOffT92('复制失败，请手动选择上方哈希复制');
+      return;
+    }
+    if (t92.copyTimers[name]) { clearTimeout(t92.copyTimers[name]); delete t92.copyTimers[name]; }
+    var li = btn && btn.closest ? btn.closest('li') : null;
+    t92CopyText(f.sha256).then(function () {
+      btn.textContent = '已复制';
+      var old = li ? li.querySelector('.harness-copy-error') : null;
+      if (old) old.remove();
+      announceOffT92('已复制 ' + name + ' 的 SHA-256 哈希');
+      t92.copyTimers[name] = setTimeout(function () {
+        if (btn && btn.isConnected) btn.textContent = '复制哈希';
+        delete t92.copyTimers[name];
+      }, 2000);
+      try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }).catch(function () {
+      btn.textContent = '复制失败';
+      var old = li ? li.querySelector('.harness-copy-error') : null;
+      if (old) old.remove();
+      if (li) {
+        var wrap = document.createElement('div');
+        wrap.className = 'harness-copy-error';
+        wrap.setAttribute('role', 'status');
+        var msg = document.createElement('span');
+        msg.textContent = '复制失败，请手动选择上方哈希复制';
+        wrap.appendChild(msg);
+        var ta = document.createElement('textarea');
+        ta.readOnly = true;
+        ta.rows = 2;
+        ta.value = f.sha256;
+        ta.setAttribute('aria-label', '手动复制 SHA-256 哈希：' + name);
+        wrap.appendChild(ta);
+        li.appendChild(wrap);
+      }
+      announceOffT92('复制失败，请手动选择上方哈希复制');
+      try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+  }
+  function t92ClearDownloadError() {
+    var el = byId('exportDownloadError');
+    if (el) { el.hidden = true; el.textContent = ''; }
+  }
+  function t92ShowDownloadError() {
+    var el = byId('exportDownloadError');
+    if (!el) return;
+    el.textContent = '下载失败：无法创建下载文件，请重试。';
+    el.hidden = false;
+    announceOffT92('下载失败：无法创建下载文件，请重试。');
+  }
+  function t92OfflineDownload(name) {
+    var data = t92.exportData;
+    var f = data && data.files ? data.files[name] : null;
+    if (!f) return;
+    t92ClearDownloadError();
+    try {
+      var mime = name === 'research-dossier.md' ? 'text/markdown;charset=utf-8' : (name === 'run-bundle.json' ? 'application/json;charset=utf-8' : 'application/x-ndjson;charset=utf-8');
+      var blob = new Blob([f.content], { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.rel = 'noopener';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { try { a.remove(); } catch (e) { /* ignore */ } try { URL.revokeObjectURL(url); } catch (e2) { /* ignore */ } }, 0);
+      var toastText = name === 'research-dossier.md' ? '已导出 Markdown 档案' : (name === 'run-bundle.json' ? '已导出 JSON 数据包' : '已导出运行轨迹');
+      t92ShowHarnessToast(toastText);
+    } catch (e) {
+      t92ShowDownloadError();
+    }
+  }
+
+  function t92SyncExportModal() {
+    var modal = byId('exportModal');
+    if (!modal) return;
+    if (modal.hidden || !modal.innerHTML.trim()) {
+      if (t92.error) {
+        if (t92.errorAddedInert) { var app = byId('app'); if (app) { app.removeAttribute('inert'); app.removeAttribute('aria-hidden'); } t92.errorAddedInert = false; }
+        t92.error = null;
+      }
+      t92.open = false;
+      t92.exportData = null;
+      t92.lastExportTrigger = null;
+      t92.previewOpen = false;
+      return;
+    }
+    if (modal.querySelector('[data-harness-export-error]')) return;
+    if (modal.getAttribute('data-harness-enhanced') === '1' && t92.open && t92.exportData) return;
+    if (!modal.querySelector('#exportPreview')) return;
+    if (t92.capturing) return;
+    t92EnhanceExportModal(modal);
+  }
+  function t92RefreshWorkbench() {
+    if (t92.suppress || t92.refreshing) return;
+    t92.refreshing = true;
+    try {
+      t92SyncSig();
+      t92SyncBodyClass();
+      var tab = t92TabSelected();
+      if (tab === 'trace') {
+        t92ReadTracePanel();
+      } else if (tab === 'artifacts') {
+        t92ProbeOfflineData();
+        if (t92TabSelected() === 'artifacts') {
+          var dpr = t92ParseDossierReplay();
+          if (dpr) t92.runProbe.runReplay = dpr;
+          t92InjectReplayBox();
+          t92EnhanceArtifactRefs();
+        }
+      }
+    } finally {
+      t92.refreshing = false;
+    }
+  }
+  function t92ScheduleRefresh() {
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () { t92RefreshWorkbench(); });
+  }
+  function initT92ExportReplay() {
+    if (window.__studyAgentT92ExportReplay) return;
+    window.__studyAgentT92ExportReplay = true;
+    var modal = byId('exportModal');
+    var panel = byId('wbPanel');
+    if (window.MutationObserver) {
+      if (modal) {
+        t92.modalObserver = new MutationObserver(function () { t92SyncExportModal(); });
+        t92.modalObserver.observe(modal, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      }
+      if (panel) {
+        t92.panelObserver = new MutationObserver(function () { t92ScheduleRefresh(); });
+        t92.panelObserver.observe(panel, { childList: true, subtree: true });
+      }
+      var wb = byId('workbench');
+      var app = byId('app');
+      if (wb) t92.workbenchObserver = new MutationObserver(function () { t92SyncBodyClass(); t92ScheduleRefresh(); });
+      if (wb) t92.workbenchObserver.observe(wb, { attributes: true, attributeFilter: ['class'] });
+      if (app) t92.workbenchObserver.observe(app, { attributes: true, attributeFilter: ['class'] });
+      var wbTabs = byId('wbTabs');
+      if (wbTabs) {
+        t92.tabsObserver = new MutationObserver(function () { t92ScheduleRefresh(); });
+        t92.tabsObserver.observe(wbTabs, { childList: true, subtree: true, attributes: true, attributeFilter: ['aria-selected'] });
+      }
+    }
+    // 捕获阶段：增强按钮与自定义定位
+    document.addEventListener('click', function (e) {
+      if (t92.capturing) return;
+      var target = e.target && e.target.closest ? e.target.closest('[data-copy-hash], #btnTogglePreview, #btnExportRetry, #btnExportErrorClose, #btnExportErrorCloseBtn, #ExportErrorClose, [data-goto-wb-evidence], [data-harness-locate], [data-download]') : null;
+      if (!target) return;
+      if (target.hasAttribute('data-copy-hash')) {
+        if (!target.closest('#exportModal')) return;
+        e.preventDefault(); e.stopPropagation();
+        t92CopyHash(target.getAttribute('data-copy-hash'), target);
+        return;
+      }
+      if (target.id === 'btnTogglePreview') {
+        if (!target.closest('#exportModal')) return;
+        e.preventDefault(); e.stopPropagation();
+        t92TogglePreview();
+        return;
+      }
+      if (target.id === 'btnExportRetry') { e.preventDefault(); e.stopPropagation(); t92RetryOfflineExport(); return; }
+      if (target.id === 'btnExportErrorClose' || target.id === 'btnExportErrorCloseBtn') { e.preventDefault(); e.stopPropagation(); t92CloseOfflineExportError(); return; }
+      if (target.hasAttribute('data-goto-wb-evidence')) {
+        e.preventDefault(); e.stopPropagation();
+        t92OfflineLocateEvidence(target.getAttribute('data-goto-wb-evidence'));
+        return;
+      }
+      if (target.hasAttribute('data-harness-locate')) {
+        e.preventDefault(); e.stopPropagation();
+        t92OfflineLocate(target.getAttribute('data-harness-locate'));
+        return;
+      }
+      if (target.hasAttribute('data-download')) {
+        if (!target.closest('#exportModal')) return;
+        if (modal && modal.getAttribute('data-harness-enhanced') !== '1') return;
+        e.preventDefault(); e.stopPropagation();
+        t92OfflineDownload(target.getAttribute('data-download'));
+        return;
+      }
+    }, true);
+    // 记录导出触发按钮；准备失败时进入弹窗错误态（不显示假成功）
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-export]') : null;
+      if (b) {
+        t92.lastExportTrigger = b;
+        setTimeout(function () { t92CheckExportFailure(b); }, 0);
+      }
+    }, true);
+    // 气泡阶段（app 处理器之后）：回放按钮之后聚焦恢复与结果同步
+    document.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-replay]') : null;
+      if (!btn) return;
+      if (btn.closest('#exportModal')) return;
+      var fromArtifacts = btn.getAttribute('data-replay') === 'artifacts' || Boolean(btn.closest('#wbReplayBox'));
+      setTimeout(function () {
+        if (fromArtifacts) {
+          t92ProbeTraceTransient();
+          t92RefreshWorkbench();
+          var target = document.querySelector('#wbReplayBox [data-replay="artifacts"]');
+          if (target) { try { target.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+          announceOffT92('回放已完成，结果已显示在回放记录（只读）');
+        } else {
+          t92ReadTracePanel();
+          t92ScheduleRefresh();
+          var tb = document.querySelector('#wbPanel .replay-box [data-replay]');
+          if (tb) { try { tb.focus({ preventScroll: true }); } catch (err) { /* ignore */ } }
+        }
+      }, 40);
+    }, false);
+    // 错误弹窗键盘（app 的 modalOpen=false，不接管错误弹窗）
+    document.addEventListener('keydown', function (e) {
+      if (t92.error && modal && !modal.hidden) {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); t92CloseOfflineExportError(); return; }
+        if (e.key === 'Tab') {
+          var list = qsa('#exportModal button, #exportModal [tabindex]:not([tabindex="-1"])').filter(function (el) { return !el.disabled && el.getClientRects().length > 0; });
+          if (list.length === 0) { e.preventDefault(); return; }
+          var first = list[0]; var last = list[list.length - 1]; var active = document.activeElement; var idx = list.indexOf(active); var next;
+          if (idx === -1) next = e.shiftKey ? last : first;
+          else if (e.shiftKey) next = idx === 0 ? last : list[idx - 1];
+          else next = idx === list.length - 1 ? first : list[idx + 1];
+          e.preventDefault(); e.stopPropagation();
+          try { next.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+        }
+        return;
+      }
+      if (e.key === 'Escape' && modal && !modal.hidden && modal.getAttribute('data-harness-enhanced') === '1') {
+        // 正常导出弹窗由 app closeExportModal 处理；此处只保证预览按钮状态在关闭后复位
+      }
+    }, true);
+    // 重置/新建时清空运行态缓存（不写 storage）
+    ['btnReset', 'btnNew'].forEach(function (id) {
+      var b = byId(id);
+      if (b) b.addEventListener('click', function () {
+        t92.runProbe = { key: '', runId: '—', engine: '—', events: 0, artifacts: '—', runReplay: null };
+        t92.probeDoneForSig = '';
+        t92.evidenceIds = null;
+        t92.claimIds = null;
+        t92.artifactMap = null;
+        t92.replayResultText = '';
+        t92.sig = '';
+      }, true);
+    });
+    ['btnWbToggle', 'btnWbClose', 'btnMobileAgents', 'btnSideClose'].forEach(function (id) {
+      var b = byId(id);
+      if (b) b.addEventListener('click', function () { setTimeout(t92ScheduleRefresh, 30); });
+    });
+    window.addEventListener('resize', function () { t92SyncBodyClass(); t92ScheduleRefresh(); });
+    t92SyncExportModal();
+    t92SyncBodyClass();
+    t92ScheduleRefresh();
+  }
+
   function boot() {
     init();
     initEnhancements();
     initClaimJumpReveal();
     initFindingDedupe();
     initCopyPolish();
+    initT92ExportReplay();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

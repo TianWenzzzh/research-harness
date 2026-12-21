@@ -185,10 +185,12 @@
             <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。</p>
             <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
             <div class="actions">
-              <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
+              <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案</button>
               <button type="button" class="btn" data-open-wb="artifacts">查看产物</button>
+              <button type="button" class="btn" id="btnOpenReplay" data-open-replay disabled>查看回放记录</button>
               <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
             </div>
+            <div class="export-error" id="exportError" role="alert" hidden></div>
           </section>
         </div>
       </div>
@@ -291,8 +293,10 @@
         <div class="wb-pane-head"><h3>导出文件</h3><span class="meta">导出前复核 · 哈希登记</span></div>
         <div class="empty-hint wb-empty" id="artifactsEmptyHint">
           <p class="wb-empty-title">尚未导出文件</p>
-          <p class="meta">完成人工闸门并导出后，research-dossier.md / run-bundle.json / cloud-supplement.json 会显示在这里。</p>
+          <p class="meta" id="artifactsEmptyText">尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。</p>
         </div>
+        <div class="export-summary-bar" id="exportSummaryBar" hidden></div>
+        <section class="wb-replay-box" id="wbReplayBox" aria-label="回放记录（只读）" hidden></section>
         <div id="exportFiles" class="export-files"></div>
       </section>
     </div>
@@ -321,6 +325,53 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="exportConfirmModal" hidden>
+  <div class="modal export-modal" role="dialog" aria-modal="true" aria-labelledby="exportConfirmTitle" aria-describedby="exportConfirmScope">
+    <div class="modal-head">
+      <h2 id="exportConfirmTitle">确认导出研究档案</h2>
+      <button type="button" class="modal-close" id="btnExportConfirmClose" aria-label="关闭导出确认">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-sub" id="exportConfirmScope">导出会生成 3 个文件并保存到本次运行；未解决缺口与模型建议标注会随文件公开披露。</p>
+      <div class="export-confirm-block" id="exportConfirmFiles">
+        <h3>导出范围</h3>
+        <ul class="export-scope-list">
+          <li><code>research-dossier.md</code><span>研究档案 Markdown：问题、证据、分析、草稿、审稿、人工决定，以及云端来源、未解决缺口、降级与回放章节；不复述模型建议正文。</span></li>
+          <li><code>run-bundle.json</code><span>可回放 RunBundle：产物、证据、主张、审稿发现、人工决定、哈希、限制与验证摘要。</span></li>
+          <li><code>cloud-supplement.json</code><span>云端补充：检索来源、模型调用记录、回放、未解决缺口与降级说明；模型建议仅在此留痕并标注「模型建议，非证据」。</span></li>
+        </ul>
+      </div>
+      <div class="export-confirm-block" id="exportConfirmGapsBlock">
+        <h3 id="exportConfirmGapsTitle">未解决缺口（0 项）</h3>
+        <div class="gaps-block gaps-inline" id="exportConfirmGaps" data-gap-count="0"></div>
+        <p class="meta" id="exportConfirmGapsNote">以下缺口会在导出中公开披露，不会被隐藏或改写。</p>
+      </div>
+      <p class="export-confirm-note" id="exportConfirmModel">本次未包含模型建议。</p>
+      <p class="export-confirm-note" id="exportConfirmDegrade">本次未标记降级。</p>
+      <p class="meta" id="exportConfirmReviewNote">导出包含完整运行结果与全部证据卡，不受当前证据筛选影响；导出前会独立复核运行日志、主张与溯源，复核失败则不落盘。</p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn primary" id="btnExportConfirmOk">确认导出</button>
+      <button type="button" class="btn" id="btnExportConfirmCancel">取消</button>
+    </div>
+  </div>
+</div>
+<div class="modal-backdrop" id="exportPreviewModal" hidden>
+  <div class="modal export-modal preview-modal" role="dialog" aria-modal="true" aria-labelledby="exportPreviewTitle" aria-describedby="exportPreviewMeta">
+    <div class="modal-head">
+      <h2 id="exportPreviewTitle">Markdown 原文预览（只读）</h2>
+      <button type="button" class="modal-close" id="btnExportPreviewClose" aria-label="关闭 Markdown 预览">×</button>
+    </div>
+    <div class="modal-body">
+      <p class="meta" id="exportPreviewMeta"></p>
+      <p class="preview-trunc-note" id="exportPreviewTruncNote" role="note" hidden></p>
+      <pre id="exportPreviewText" tabindex="0" aria-label="Markdown 原文预览：research-dossier.md（只读）"></pre>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnExportPreviewClose2">关闭</button>
+    </div>
+  </div>
+</div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div id="announcer" class="sr-only" role="status" aria-live="polite"></div>
 <script>

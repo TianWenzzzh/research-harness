@@ -144,7 +144,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   }
   // T-91 规格对齐（W-01…W-16 / AC-01…AC-28）
   assert.ok(html.indexOf('id="gateClaims"') < html.indexOf('id="gateReview"') && html.indexOf('id="gateReview"') < html.indexOf('id="gateDecision"'), '闸门 DOM/焦点顺序应为 主张 → 审稿 → 决定（W-06）');
-  for (const text of ['尚无证据卡', '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。', '尚无运行事件', '运行开始后，事件会按 seq 追加显示在这里。', '尚未导出文件', '完成人工闸门并导出后，research-dossier.md / run-bundle.json / cloud-supplement.json 会显示在这里。']) {
+  for (const text of ['尚无证据卡', '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。', '尚无运行事件', '运行开始后，事件会按 seq 追加显示在这里。', '尚未导出文件', '尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。']) {
     assert.ok(html.includes(text), `工作台空态文案缺少（AC-21）：${text}`);
   }
   assert.equal(html.includes('title="工作台：证据 / 轨迹 / 产物"'), false, '工作台按钮 title 应与离线一致移除（AC-26）');
@@ -190,8 +190,8 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.ok(html.includes("REPLAY_STATUS_LABEL = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' }"), '云端应含回放状态中文化映射');
   assert.equal(/'、checkpoint ' \+/.test(html), false, '回放摘要不得直接输出 checkpoint');
   assert.equal(/'导出完成：' \+ res\.json\.exportedAt/.test(html), false, '导出消息不得直接输出原始 ISO 时间');
-  assert.ok(html.includes('fmtTime(res.json.exportedAt)'), '导出消息应使用 fmtTime 格式化时间');
-  assert.ok(html.includes("(Number(info.bytes) || 0).toLocaleString('en-US')"), '导出文件字节数应带千分位');
+  assert.ok(html.includes('fmtExportTime(res.json.exportedAt)'), '导出消息应使用 fmtExportTime 格式化时间');
+  assert.ok(html.includes("function fmtNumEn(n) { var v = Number(n); return isFinite(v) ? v.toLocaleString('en-US') : '—'; }") && html.includes("function fmtBytes(n) { return Number(n) >= 0 ? fmtNumEn(n) + ' B' : '—'; }") && html.includes('fmtBytes(bytes)'), '导出文件字节数应带千分位');
   // T-83：云端可见文案去英文残留（resetAt / supported / Workspace / Gate / llm_calls / final dossier）
   for (const forbidden of ['resetAt 为准', '草稿不得标 supported', 'Workspace 或 Gate', '（llm_calls）', 'final dossier']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得出现：${forbidden}`);

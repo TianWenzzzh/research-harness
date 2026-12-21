@@ -300,3 +300,10 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 新指纹（待部署）：云端 **303,509 B / `a7ff40806cef2c2b6fc1cc6c17a5e9f4d2d5e274379cf69e44fa5382be0a13dc`**（短 `a7ff4080…13dc`）；落地页 **35,924 B / `628abee69a02def795264b458951b76733030f049b68e046a5598f826504941b`**（短 `628abee6…941b`，仅同步云端体积/哈希文案）；Harness 817,164 B / `6379f16e…ff12` 与 legacy 699,675 B / `39c4d3fc…13ba` 不变。
 - 截图沿用 `private/t91/shots/`（T-91 调宽/窄中心/页签/响应式隐藏）；未新增截图二进制到仓库。
 - 部署状态：SSH 22 端口仍超时阻塞，未部署；线上仍为 T-88。
+
+## 17. T-92 导出与回放（待部署记录，2026-12-21）
+
+- 设计规格 `design/t-92-export-replay.md` 随 #158 合并；实现分支 `feat/t-92-export-replay`：云端导出前确认/产物卡完整哈希/复制/预览（`textContent` + 200k 截断）/上次导出/失败重试/只读回放与定位；离线 Harness 仅在 `src/ui/harness.js` / `harness.css` 增强弹窗/回放/定位，不改 `src/ui/app.js` / `src/ui/template.html`。
+- 测试：`cloud_ui_smoke` **101/101**；`tests/unit/t92-export-replay.test.js` 3/3；`harness-ui-selftest` 145/145；`t90-crosslink.mjs` 98 通过/0 失败/2 信息项；Node **297/297**；g3 25/25；t30a openP0/P1=0；t30b exit 0；check/privacy 0 命中。
+- 新指纹（待部署）：落地页 **35,924 B / `ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce`**（短 `ef6920dd…35ce`，仅同步云端/Harness 体积与哈希文案）；Harness **876,857 B / `7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be`**（短 `7c8c660e…92be`）；云端 **336,655 B / `27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f`**（短 `27361e6d…6a9f`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 截图：`private/t92/shots/`（云端 6 张 + 离线 5 张；真实 Chrome/CDP + fixture；未入公开仓库）。部署状态：SSH 22 端口仍超时阻塞，未部署；线上仍为 T-88（旧指纹）。
