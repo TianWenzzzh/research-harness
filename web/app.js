@@ -964,10 +964,10 @@
       };
       append(dl, mk('dt', null, '作者'), mk('dd', null, card.authors || '未提供作者'));
       append(dl, mk('dt', null, '年份'), mk('dd', null, card.year || '未提供年份'));
-      append(dl, mk('dt', null, '来源 venue'), mk('dd', null, card.venue || '未提供来源 venue'));
+      append(dl, mk('dt', null, '发表来源'), mk('dd', null, card.venue || '未提供发表来源'));
       var doiDd = mk('dd');
       if (card.doi) {
-        append(doiDd, 'DOI: ' + card.doi + ' ');
+        append(doiDd, String(card.doi) + ' ');
         var doiLink = extLink('https://doi.org/' + encodeURI(card.doi), '打开 DOI ↗', '在新窗口打开 DOI（外部链接）');
         if (doiLink) append(doiDd, doiLink); else append(doiDd, '（DOI 非有效链接）');
       } else append(doiDd, '未提供 DOI');

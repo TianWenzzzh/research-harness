@@ -456,7 +456,7 @@ async function main() {
       doi: src.firstText.includes('10.1234/ui.1001'),
       url: src.firstText.includes('https://example.org/ui/1001'),
       badges: src.firstBadges.includes('真实公开来源') && (src.firstBadges.includes('高相关') || src.firstBadges.includes('中相关')),
-      dl: src.firstDl.includes('作者') && src.firstDl.includes('年份') && src.firstDl.includes('来源 venue') && src.firstDl.includes('DOI') && src.firstDl.includes('URL') && src.firstDl.includes('类别') && src.firstDl.includes('相关度') && src.firstDl.includes('局限'),
+      dl: src.firstDl.includes('作者') && src.firstDl.includes('年份') && src.firstDl.includes('发表来源') && src.firstDl.includes('DOI') && src.firstDl.includes('URL') && src.firstDl.includes('类别') && src.firstDl.includes('相关度') && src.firstDl.includes('局限'),
       missing: src.hasMissingDoi && src.hasMissingLimitation,
       links: allLinksSafe
     };
