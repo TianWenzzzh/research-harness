@@ -63,7 +63,7 @@
   - T-96：`private/t-96-impl/scripts/shots/` 14 张（landing 1440 first/focus、cloud gate/failed/key-modal/sidebar-drawer/wb-evidence/focus-gate、offline gate 320/done/export-modal/sidebar-drawer/palette/focus-gate）。
 - 说明：截图为各任务当时真实 Chrome/CDP 证据图，**不冒充当前实现验收图**；T-96 审计复跑截图见 `private/t-96-impl/scripts/shots/`。
 
-## 5. 部署尝试（SSH 仍阻塞）与可复跑脚本
+## 5. 部署尝试与可复跑脚本（§5.4 已在具备 SSH 凭据环境执行并验收）
 
 ### 5.1 本轮实际尝试与真实错误
 
@@ -124,6 +124,27 @@ systemctl restart study-agent-cloud
 # 只读复核回到部署前线上指纹（本轮记录为：/ 35,924 d9261120…cf89；/harness 与 /study-agent.html 816,295 48b9153d…5baf；/cloud 226,246 831d7931…76a2）
 ```
 
+### 5.4 部署执行记录（2026-12-21 22:39 CST，具备 SSH 凭据环境）
+
+- 环境：`root@47.114.38.125:22` 可 `BatchMode=yes` 登录（与 §5.1 沙箱网络不同；未改 Caddy/密钥/环境变量）。
+- 命令：`node scripts/deploy_release.mjs --execute`（本地四份指纹校验通过 → 远端备份 → 上传 `.new` → 原子替换 → `systemctl restart study-agent-cloud`）。
+- 结果：`BACKUP_OK:20261221T143932Z`、`APPLY_OK`；服务 `active (running)`，`llmConfigured:true`。
+- 瞬态：脚本重启后立即并发校验，`/cloud` 首次返回 **502**（服务尚未监听完成），脚本按设计提示回滚但未执行回滚；约 1–2 秒后服务就绪。已将 `scripts/deploy_release.mjs` 校验改为逐 URL 重试（约 15s）避免误报；未改产品产物。
+- 部署后只读 curl 复核（2026-12-21 22:40 CST）：
+
+| 路径 | 状态 | 字节 | sha256 | 与仓库对比 |
+|---|---|---:|---|---|
+| `/` | 200 | 42,619 | `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c` | 一致 |
+| `/harness` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 一致 |
+| `/study-agent-harness.html` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 一致 |
+| `/study-agent.html` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 一致（已指向新 Harness，不再是 legacy） |
+| `/cloud` | 200 | 344,573 | `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06` | 一致 |
+| `/api/healthz` | 200 | — | — | 正常 |
+| `/server/app.js` | 404 | — | — | 不暴露源码 |
+
+- 备份：远端 `*.bak-20261221T143932Z`（落地页 / Harness / study-agent.html / 云端）；回滚方式见 §5.3。
+- 本地复核：`harness-ui-selftest` 205/205、`cloud_ui_smoke` 110/110、Node 302/302、`g3_material_check --strict` 25/25、`t30a --strict --no-network` openP0/P1=0（P2 `site-link-count-zero`）、`check` 0 problems、`privacy_scan` 0 findings、`t30b` exit 0、`perf_budget` 通过。
+
 ## 6. 「连续 3 轮无新增 P0/P1」证据汇总
 
 | 轮次 | 独立审计 / 门禁结论 | P0/P1 |
@@ -140,7 +161,7 @@ systemctl restart study-agent-cloud
 
 ## 7. 未解决项与边界
 
-- **部署未执行**：SSH 22 端口连接超时（exit 255 / 脚本 preflight exit 2）；线上仍为 T-88 旧指纹（见 §5.1）。需负责人或具备 SSH 凭据的授权环境执行 §5.2 脚本；本轮未改 Caddy/密钥，未伪造线上结果。
+- **部署已执行并验收**：§5.1 的 SSH 超时为沙箱网络限制；已在具备 SSH 凭据环境执行 `node scripts/deploy_release.mjs --execute`（§5.4），线上 `/`、`/harness`、`/study-agent-harness.html`、`/study-agent.html`、`/cloud` 指纹与仓库逐字节一致，`/api/healthz` 200。首次并发校验的 `/cloud` 502 为重启瞬态，已修复脚本校验重试；未改 Caddy/密钥，未伪造线上结果。
 - 未做真人测试、读屏器人工走查、真机触屏、跨浏览器；G1 Gate 未签核；结构化 5 秒 / 60 秒 / T0–T1 保持 0/0；截图归档为历史任务证据图，非本轮新拍。
 - `t30a` P2 `site-link-count-zero` 保留；`t30a` 的 `links` 公网项在 `--no-network` 下未跑。
 - `cloud_ui_smoke` 偶发时序抖动历史记录保留；本轮 110/110 通过。

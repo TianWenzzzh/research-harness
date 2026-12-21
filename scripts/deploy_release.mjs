@@ -71,6 +71,16 @@ async function fetchFingerprint(url) {
   }
 }
 
+async function fetchWithRetry(url, expected, attempts = 15, delayMs = 1000) {
+  let last = null;
+  for (let i = 0; i < attempts; i += 1) {
+    last = await fetchFingerprint(url);
+    if (last.ok && last.bytes === expected.bytes && last.sha256 === expected.sha256) return last;
+    if (i < attempts - 1) await new Promise((r) => setTimeout(r, delayMs));
+  }
+  return last;
+}
+
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const stamp = args.stamp || new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
@@ -108,13 +118,14 @@ async function main() {
   if (r.code !== 0) { console.error('应用/重启失败：' + (r.stderr || r.error)); console.error(`回滚：按 docs/qa/t-97-release-audit.md 使用 *.bak-${stamp}`); process.exit(5); }
   console.log(r.stdout);
   const base = args.publicBase.replace(/\/+$/, '');
-  const verify = await Promise.all([
-    fetchFingerprint(base + '/'),
-    fetchFingerprint(base + '/harness'),
-    fetchFingerprint(base + '/study-agent.html'),
-    fetchFingerprint(base + '/cloud')
-  ]);
   const exp = [EXPECTED.site, EXPECTED.harness, EXPECTED.harness, EXPECTED.cloud];
+  // 重启后服务/Caddy 可能有短暂 502：逐个 URL 重试到指纹匹配或超时（约 15s），避免误报失败。
+  const verify = await Promise.all([
+    fetchWithRetry(base + '/', exp[0]),
+    fetchWithRetry(base + '/harness', exp[1]),
+    fetchWithRetry(base + '/study-agent.html', exp[2]),
+    fetchWithRetry(base + '/cloud', exp[3])
+  ]);
   const checks = verify.map((v, i) => ({ ...v, expected: { bytes: exp[i].bytes, sha256: exp[i].sha256 }, match: v.ok && v.bytes === exp[i].bytes && v.sha256 === exp[i].sha256 }));
   console.log(JSON.stringify({ verify: checks }, null, 2));
   if (!checks.every((c) => c.match)) {

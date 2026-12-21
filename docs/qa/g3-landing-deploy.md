@@ -202,8 +202,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-89 wave-45 后，本地构建，待部署；部署后以 curl 实测为准）：落地页 `site/index.html` **35,924 B / `f00b948f…6be0`**；Harness `release/study-agent-harness.html` **817,164 B / `6379f16e…ff12`**；云端 `release/study-agent-cloud.html` **253,013 B / `282e1605…224b`**；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
-- 线上验收（最近成功部署为 T-88，2026-12-21）：`/` 35,924 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 816,295 B（同一 Harness 文件）；`/cloud` 226,246 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。T-89 wave-45 待有 SSH 凭据后部署并 curl 复核。
+- 新指纹（T-97 部署后，2026-12-21 22:40 CST）：落地页 `site/index.html` **42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`**（短 `74bedeaa…a67c`）；Harness `release/study-agent-harness.html` **954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`**（短 `2958492b…40c2`）；云端 `release/study-agent-cloud.html` **344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`**（短 `a7202c77…3f06`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-21 22:40 CST，T-97 部署后）：`/` 42,619 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 954,598 B（同一 Harness 文件，`/study-agent.html` 已指向新 Harness 而非 legacy）；`/cloud` 344,573 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
 - T-39 wave-7 追加：≤420 阶段读数独占一行不再省略；路线卡/画像标题程序化聚焦不再显示输入框式描边；云端工作区卡片加 `scroll-margin-top`。详见 `design/t-39-harness-wave7.md`。
@@ -369,4 +369,23 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 四份当前指纹（未部署，与 T-96 最终一致）：Harness **954,598 B / `2958492b…40c2`**；云端 **344,573 B / `a7202c77…3f06`**；legacy **699,675 B / `39c4d3fc…13ba`**；落地页 **42,619 B / `74bedeaa…a67c`**。
 - 截图归档：本地 `private/t-97/archive/` 50 张真实 PNG（T-90～T-96；含 `index.json`/`INDEX.md` 来源索引；T-89 本环境/共享盘无 PNG，如实记 0 张未伪造；未入库）。
 - 部署尝试：`ssh -o BatchMode=yes -o ConnectTimeout=8 root@47.114.38.125` → **`ssh: connect to host 47.114.38.125 port 22: Connection timed out`（exit 255）**；`node scripts/deploy_release.mjs --execute` → SSH 前置失败 exit 2；未执行备份/上传/重启/线上校验，未改 Caddy/密钥。只读线上探测仍为 T-88（`/` 35,924 `d9261120…cf89`；`/harness` 与 `/study-agent.html` 816,295 `48b9153d…5baf`；`/cloud` 226,246 `831d7931…76a2`）。
-- 连续无新增 P0/P1：T-92（115/115）、T-93（178/178 + 101/101）、T-95（180/180 + 103/103）、T-96（205/205 + 110/110）、T-97（本轮）均 P0/P1=0；T-89 基线 2 项 P1 已在 T-89/T-90 关闭。遗留 P2 记录于 `docs/qa/t-97-release-audit.md` §7；部署仍阻塞，线上仍为旧版。
+- 连续无新增 P0/P1：T-92（115/115）、T-93（178/178 + 101/101）、T-95（180/180 + 103/103）、T-96（205/205 + 110/110）、T-97（本轮）均 P0/P1=0；T-89 基线 2 项 P1 已在 T-89/T-90 关闭。遗留 P2 记录于 `docs/qa/t-97-release-audit.md` §7；部署已在具备 SSH 凭据环境完成（见 §23）。
+
+## 23. T-97 发布终审部署验收（2026-12-21）
+
+- 部署命令：`node scripts/deploy_release.mjs --execute`（本地四份指纹校验通过；远端备份 `*.bak-20261221T143932Z`；`BACKUP_OK:20261221T143932Z`、`APPLY_OK`；`study-agent-cloud` active running，`llmConfigured:true`）。
+- 部署后 curl 实测（2026-12-21 22:40 CST）：
+
+| 路径 | 状态 | 字节 | sha256 | 结果 |
+|---|---|---:|---|---|
+| `/` | 200 | 42,619 | `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c` | 与仓库一致 |
+| `/harness` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 与仓库一致 |
+| `/study-agent-harness.html` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 与仓库一致 |
+| `/study-agent.html` | 200 | 954,598 | `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2` | 与仓库一致（新 Harness，非 legacy） |
+| `/cloud` | 200 | 344,573 | `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06` | 与仓库一致 |
+| `/api/healthz` | 200 | — | — | 正常 |
+| `/server/app.js` | 404 | — | — | 不暴露源码 |
+
+- 瞬态与修复：重启后脚本立即并发校验，`/cloud` 首次 502（服务尚未监听完成），约 1–2 秒后恢复 200；`scripts/deploy_release.mjs` 校验已改为逐 URL 重试约 15s，避免误报。未回滚、未改 Caddy/密钥。
+- 本地复核：`harness-ui-selftest` 205/205、`cloud_ui_smoke` 110/110、Node 302/302、`g3_material_check --strict` 25/25、`t30a --strict --no-network` openP0/P1=0、`check` 0 problems、`privacy_scan` 0 findings、`t30b` exit 0、`perf_budget` ok。
+- 遗留（非阻断）：`t30a` P2 `site-link-count-zero`（favicon `data:,`）；未做真人/读屏器/真机/跨浏览器验收；G1 Gate 未签核。
