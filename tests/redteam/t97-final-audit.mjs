@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 956173, sha256: 'dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c' },
-  cloud: { file: 'release/study-agent-cloud.html', bytes: 342288, sha256: '0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb' },
-  site: { file: 'site/index.html', bytes: 33048, sha256: 'b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af' }
+  harness: { file: 'release/study-agent-harness.html', bytes: 943170, sha256: 'a8c2137c251d97d9f8e76400b632e1ef1045d0c82dc32376af562d1b141ef4c5' },
+  cloud: { file: 'release/study-agent-cloud.html', bytes: 326875, sha256: '68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05' },
+  site: { file: 'site/index.html', bytes: 33824, sha256: 'a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a' }
 };
 
 const chrome = findChrome();
@@ -126,14 +126,14 @@ function main() {
   const harnessRun = run(['tests/redteam/harness-ui-selftest.mjs', '--report', harnessReport], { timeout: 900000, extraEnv });
   outputs.harnessUi = harnessRun;
   const harnessJson = extractJson(harnessRun.stdout) || (existsSync(harnessReport) ? JSON.parse(readFileSync(harnessReport, 'utf8')) : null);
-  record('gate-harness-ui-selftest', 'gate', 'P0', Boolean(harnessRun.status === 0 && harnessJson && harnessJson.ok && harnessJson.total >= 215 && harnessJson.failed === 0),
+  record('gate-harness-ui-selftest', 'gate', 'P0', Boolean(harnessRun.status === 0 && harnessJson && harnessJson.ok && harnessJson.total >= 217 && harnessJson.failed === 0),
     { command: harnessRun.command, exit: harnessRun.status, total: harnessJson?.total, passed: harnessJson?.passed, failed: harnessJson?.failed, failedChecks: harnessJson?.failedChecks, report: harnessReport, ms: harnessRun.ms });
 
   // 1.3 云端 UI smoke（>=110）
   const cloudRun = run(['scripts/cloud_ui_smoke.mjs'], { timeout: 900000, extraEnv });
   outputs.cloudUi = cloudRun;
   const cloudJson = extractJson(cloudRun.stdout);
-  record('gate-cloud-ui-smoke', 'gate', 'P0', Boolean(cloudRun.status === 0 && cloudJson && cloudJson.ok && cloudJson.total >= 113 && cloudJson.failed === 0),
+  record('gate-cloud-ui-smoke', 'gate', 'P0', Boolean(cloudRun.status === 0 && cloudJson && cloudJson.ok && cloudJson.total >= 114 && cloudJson.failed === 0),
     { command: cloudRun.command, exit: cloudRun.status, total: cloudJson?.total, passed: cloudJson?.passed, failed: cloudJson?.failed, ms: cloudRun.ms, error: cloudRun.status === 0 ? null : trimErr(cloudRun) });
 
   // 1.4 G3 材料静态检查（25/25）
@@ -246,22 +246,22 @@ function main() {
   const deployDoc = readText('docs/qa/g3-landing-deploy.md');
   const lockChecks = {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
-    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*342288/.test(g3Src),
-    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33048/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 956,173 B') && g3Src.includes('云端 342,288 B'),
-    siteHarnessSize: siteHtml.includes('956,173 B') && siteHtml.includes('dc82ff88'),
-    siteCloudSize: siteHtml.includes('342,288 B') && siteHtml.includes('0cea45c5'),
+    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*326875/.test(g3Src),
+    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33824/.test(g3Src),
+    g3RawFacts: g3Src.includes('离线 943,170 B') && g3Src.includes('云端 326,875 B'),
+    siteHarnessSize: siteHtml.includes('943,170 B') && siteHtml.includes('a8c2137c'),
+    siteCloudSize: siteHtml.includes('326,875 B') && siteHtml.includes('68a023a9'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('956,173'),
-    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('342,288'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('943,170'),
+    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('326,875'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,048'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,824'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),
-    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md T-98 记录一致' });
+    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md T-98.1 记录一致' });
 
-  // T-98 记录中的「本脚本口径」CSS 卫生计数与当前 perf_budget 实测对照（P2 文档一致性，不阻断；取文档最后一次记录=最新 T-98 节）
+  // T-98.1 记录中的「本脚本口径」CSS 卫生计数与当前 perf_budget 实测对照（P2 文档一致性，不阻断；取文档最后一次记录=最新 T-98 节）
   const hygienePerf = perfJson?.hygiene || {};
   const hygieneMatches = [...deployDoc.matchAll(/本脚本口径：web dup (\d+) \/ overridden (\d+) \/ important (\d+)；harness dup (\d+) \/ overridden (\d+) \/ important (\d+)/g)];
   const docHygieneMatch = hygieneMatches.length ? hygieneMatches[hygieneMatches.length - 1] : null;
@@ -283,8 +283,8 @@ function main() {
     docHygiene.harness.duplicateSelectors === actualHygiene.harness.duplicateSelectors &&
     docHygiene.harness.overriddenDeclarations === actualHygiene.harness.overriddenDeclarations &&
     docHygiene.harness.important === actualHygiene.harness.important);
-  record('doc-t98-hygiene-claims-match-perf', 'release', 'P2', docHygieneConsistent,
-    { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, note: 'T-98 记录「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致；硬上限检查仍通过（perf_budget ok）' });
+  record('doc-t981-hygiene-claims-match-perf', 'release', 'P2', docHygieneConsistent,
+    { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, note: 'T-98.1 记录「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致；硬上限检查仍通过（perf_budget ok）' });
 
   // ============================================================
   // 4. 部署就绪（读文档 + SSH not-run + 可选 --online 实测）
@@ -417,9 +417,9 @@ function main() {
   if (!docHygieneConsistent) {
     residuals.push({
       id: 'RISK-08', severity: 'P2',
-      title: 'docs/qa/g3-landing-deploy.md T-98 节记录的「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致',
+      title: 'docs/qa/g3-landing-deploy.md T-98.1 节记录的「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致',
       evidence: { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, hardBudget: { ok: perfJson?.ok, problems: perfJson?.problems } },
-      note: 'T-98 节记录应与当前 perf_budget 实测一致；硬上限见 perf_budget LIMITS，非发布阻断。'
+      note: 'T-98.1 节记录应与当前 perf_budget 实测一致；硬上限见 perf_budget LIMITS，非发布阻断。'
     });
   }
 

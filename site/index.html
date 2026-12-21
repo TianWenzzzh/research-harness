@@ -10,7 +10,7 @@
 <meta name="description" content="Study Agent · 科研协作 Harness：可核验、可复算、人工拍板的科研协作工作台。离线演示无需联网/Key；云端增强走真实检索与模型建议（非证据）。">
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#fff;--surface:#fff;--surface-2:#fafafa;--surface-3:#f4f4f5;--border:#e4e4e7;--border-strong:#d4d4d8;--text:#18181b;--text-2:#3f3f46;--muted:#6b6b76;--primary:#18181b;--primary-hover:#27272a;--ok:#0b5e58;--warn:#92400e;--danger:#b91c1c;--radius-sm:6px;--radius-md:8px;--radius-lg:10px;--sans:ui-sans-serif,system-ui,-apple-system,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+:root{--bg:#fff;--surface:#fff;--surface-2:#fafafa;--surface-3:#f4f4f5;--border:#e4e4e7;--border-strong:#d4d4d8;--text:#18181b;--text-2:#3f3f46;--muted:#71717a;--primary:#18181b;--primary-hover:#27272a;--ok:#0b5e58;--warn:#92400e;--danger:#b91c1c;--radius-sm:6px;--radius-md:8px;--radius-lg:10px;--sans:ui-sans-serif,system-ui,-apple-system,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;background:#fff}
 body{margin:0;background:#fff;color:var(--text);font-family:var(--sans);font-size:13px;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
@@ -29,24 +29,25 @@ a{color:inherit}
 .nav-link:hover,.ext:hover{background:#f4f4f5;color:#18181b}
 #main{padding:20px 0 36px}
 .hero{padding:0;margin:0 0 24px;scroll-margin-top:64px}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:16px;align-items:start;background:#fff;border:1px solid var(--border);border-radius:10px;padding:20px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);gap:16px;align-items:center;background:#fff;border:1px solid var(--border);border-radius:10px;padding:20px}
 .hero-copy{min-width:0;text-align:left}
 .eyebrow{margin:0 0 6px;font-size:12px;line-height:1.4;color:var(--muted);font-weight:500}
-#hero-title{margin:0 0 6px;font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.01em;color:#18181b}
-.sub{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--text-2)}
+#hero-title{margin:0 0 6px;font-size:24px;line-height:1.3;font-weight:600;letter-spacing:-.01em;color:#18181b}
+.sub{margin:0 0 10px;font-size:14px;line-height:1.5;color:var(--text-2)}
 .cta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:0 14px;border-radius:6px;border:1px solid var(--border-strong);background:#fff;color:#18181b;font-family:inherit;font-size:13px;font-weight:500;line-height:1.2;text-decoration:none;cursor:pointer;box-shadow:none;transition:background .12s,border-color .12s}
 .btn:hover{background:#f4f4f5}
 .btn:active{background:#e4e4e7}
 .btn.primary{background:#18181b;border-color:#18181b;color:#fff}
 .btn.primary:hover{background:#27272a;border-color:#27272a}
-.btn.primary:active{background:#0f0f12}
+.btn.primary:active{background:#09090b}
 .btn.ghost{background:transparent;border-color:transparent;color:#18181b;padding:0 8px}
 .btn.ghost:hover{background:#f4f4f5}
-.btn:disabled{background:#f4f4f5;color:#6b6b76;border-color:#e4e4e7;cursor:not-allowed}
+.btn:disabled{background:#f4f4f5;color:#52525b;border-color:#e4e4e7;cursor:not-allowed}
 .hero-fine{grid-column:1/-1;margin:0;padding-top:8px;border-top:1px solid var(--border)}
 .fine{font-size:12px;line-height:1.45;color:var(--muted);margin:0}
-.microcosm{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;min-width:0}
+small{font-size:12px}
+.microcosm{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:12px;min-width:0;container-type:inline-size}
 .mc-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px;flex-wrap:wrap}
 .mc-title{font-size:12px;font-weight:600;margin:0;color:#18181b}
 .mc-static{font-size:12px;color:var(--muted)}
@@ -54,16 +55,16 @@ a{color:inherit}
 .mc-dots{display:none}
 .mc-badge{font-size:12px;border:1px solid var(--border);border-radius:4px;padding:0 4px;background:#fff}
 .mc-now{margin-left:auto;font-family:var(--sans);font-size:12px;font-weight:500;color:#18181b;background:#fff;border:1px solid var(--border);border-radius:6px;padding:1px 6px;line-height:1.4}
-.mc-body{display:grid;grid-template-columns:minmax(0,138px) minmax(0,1fr);gap:10px;margin-top:8px}
+.mc-body{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:10px;margin-top:8px}
 .mc-k{font-size:12px;font-weight:600;margin:0 0 4px;color:#18181b;display:flex;gap:6px;justify-content:space-between;align-items:baseline}
 .mc-k span{font-weight:400;color:var(--muted);font-size:12px}
 .mc-agents{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.mc-agents li{font-size:12px;display:flex;gap:6px;align-items:center;color:var(--text-2);min-height:18px}
+.mc-agents li{font-size:12px;display:grid;grid-template-columns:16px minmax(0,auto);grid-template-rows:auto auto;column-gap:6px;row-gap:0;align-items:center;color:var(--text-2);min-height:18px}.mc-agents li>b{grid-column:1;grid-row:1/span 2}.mc-agents li>span:not(.mc-en){grid-column:2;grid-row:1;white-space:nowrap}.mc-en{grid-column:2;grid-row:2;margin-left:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .mc-agents b{width:16px;height:16px;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--border);border-radius:4px;font-size:12px;font-weight:500;color:#3f3f46;background:#fff}
 .mc-en{color:var(--muted);font-family:var(--mono);font-size:12px;margin-left:auto}
 .mc-stages{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-wrap:wrap;gap:4px}
 .mc-stages li{font-size:12px;color:var(--text-2);border:1px solid var(--border);border-radius:6px;padding:1px 5px;background:#fff;line-height:1.4}
-.mc-gate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.mc-gate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}@container (max-width:460px){.mc-gate{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-decision{grid-column:1/-1}}@container (max-width:300px){.mc-gate{grid-template-columns:minmax(0,1fr)}.mc-decision{grid-column:auto}}
 .mc-col{border:1px solid var(--border);border-radius:6px;padding:6px;background:#fff;min-width:0}
 .mc-col-title{font-size:12px;margin:2px 0;font-weight:600;line-height:1.35}
 .mc-col-p{font-size:12px;color:var(--text-2);margin:2px 0;line-height:1.4}
@@ -78,7 +79,7 @@ a{color:inherit}
 .mc-foot{font-size:12px;line-height:1.4;color:var(--muted);margin:8px 0 0}
 .section{margin:24px 0 0;padding:0}
 .kicker{margin:0 0 2px;font-family:var(--mono);font-size:12px;color:var(--muted)}
-.section h2{margin:0 0 4px;font-size:16px;line-height:1.35;font-weight:600;color:#18181b}
+.section h2{margin:0 0 4px;font-size:20px;line-height:1.35;font-weight:600;color:#18181b}
 .lead{margin:0 0 10px;font-size:13px;line-height:1.45;color:var(--text-2);max-width:840px}
 .update-note{font-size:12px;color:var(--muted);margin:0 0 8px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
@@ -126,10 +127,10 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
 .foot-links{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .foot a{color:var(--text-2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
 .foot a:hover{color:#18181b;text-decoration:underline}
-@media (max-width:900px){.hero-grid{grid-template-columns:minmax(0,1fr)}.mc-body{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.hero-grid{grid-template-columns:minmax(0,1fr)}}@media (max-width:1023px){.mc-body{grid-template-columns:minmax(0,1fr)}.grid3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:767px){.grid2{grid-template-columns:minmax(0,1fr)}.test-counts{grid-template-columns:minmax(0,1fr)}.mc-gate{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:420px){.wrap{padding:0 14px}.top-links .nav-link{display:none}.hero-grid{padding:14px}.def-row,.pr-row{grid-template-columns:minmax(0,1fr);gap:2px}.links .k{min-width:0}.mc-stages li{font-size:12px}}
-@media (max-width:1023px){.btn,.nav-link,.ext,.brand,.links a,.foot a{min-height:40px}.btn{padding-left:12px;padding-right:12px}.hero-grid{padding:16px}}
+@media (max-width:420px){#hero-title{font-size:20px}.wrap{padding:0 14px}.top-links .nav-link{display:none}.hero-grid{padding:14px}.def-row,.pr-row{grid-template-columns:minmax(0,1fr);gap:2px}.links .k{min-width:0}.mc-stages li{font-size:12px}}
+@media (max-width:1024px){.skip{display:inline-flex;align-items:center;min-height:40px;min-width:40px}.btn,.nav-link,.ext,.brand,.links a,.foot a{min-height:40px;display:inline-flex;align-items:center}.btn{padding-left:12px;padding-right:12px}.hero-grid{padding:16px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -229,7 +230,7 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
           <p class="mc-foot">产品缩影为静态示意（结构取自离线 Harness）；数值与来源见下方「真实数据」。</p>
         </aside>
         <div class="hero-fine">
-          <p class="fine">离线版 956,173 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
+          <p class="fine">离线版 943,170 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
         </div>
       </div>
     </section>
@@ -254,8 +255,8 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
         <article class="card feature">
           <div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
           <h3>离线可复现 + 云端增强双轨</h3>
-          <p>离线单文件 956,173 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-          <p class="meta">离线 956,173 B（0 外部请求）；云端前端 342,288 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
+          <p>离线单文件 943,170 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
+          <p class="meta">离线 943,170 B（0 外部请求）；云端前端 326,875 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
         </article>
       </div>
     </section>
@@ -264,10 +265,10 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
       <p class="kicker">02 · 实测</p>
       <h2 id="real-data-title">真实运行与实测数据（2026-12-20）</h2>
       <p class="lead">以下为真实环境实测记录（非 fixture）；延迟为首次真实 LLM 调用，非性能承诺；只说明本次运行结果，不代表所有问题都能得到相同结果。</p>
-      <p class="update-note">构建指纹与自动化测试计数更新于 2026-12-21（T-98 视觉语言 v3；来源：docs/qa/g3-landing-deploy.md §24；本地 wc -c + sha256sum）。</p>
+      <p class="update-note">构建指纹与自动化测试计数更新于 2026-12-22（T-98.1 视觉复核修复；来源：docs/qa/g3-landing-deploy.md §25；本地 wc -c + sha256sum）。</p>
       <div class="snapshot">
         <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 956,173 B · 云端 342,288 B · legacy 699,675 B · 自检 215/215 · 云端 UI 113/113 · Node 304/304</p>
+        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 943,170 B · 云端 326,875 B · legacy 699,675 B · 自检 217/217 · 云端 UI 114/114 · Node 304/304</p>
       </div>
       <div class="grid2">
         <article class="card data-card">
@@ -290,21 +291,21 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
         </article>
         <article class="card data-card">
           <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-          <p class="val"><span class="metric">离线 956,173 B</span> · <span class="metric">云端 342,288 B</span></p>
-          <p>Harness：release/study-agent-harness.html 956,173 B（dc82ff88…c69c；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 342,288 B（0cea45c5…30eb）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
-          <p class="src">来源：本地 wc -c + sha256sum，2026-12-21；docs/qa/g3-landing-deploy.md §24（T-98 视觉语言 v3 与指纹；待部署记录）</p>
+          <p class="val"><span class="metric">离线 943,170 B</span> · <span class="metric">云端 326,875 B</span></p>
+          <p>Harness：release/study-agent-harness.html 943,170 B（a8c2137c…f4c5；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 326,875 B（68a023a9…fa05）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
+          <p class="src">来源：本地 wc -c + sha256sum，2026-12-22；docs/qa/g3-landing-deploy.md §25（T-98.1 视觉复核修复与指纹；待部署记录）</p>
         </article>
         <article class="card data-card wide">
           <div class="dc-head"><h3>自动化测试计数</h3><span class="dc-tag">TESTS</span></div>
           <div class="test-counts">
             <div class="tc">
               <p class="tc-name">harness-ui-selftest</p>
-              <p class="tc-val">215/215</p>
+              <p class="tc-val">217/217</p>
               <p class="tc-note">离线 Harness 自检（真实 Chrome/CDP：调宽/页签/抽屉/闸门/证据/回放/320）</p>
             </div>
             <div class="tc">
               <p class="tc-name">cloud_ui_smoke</p>
-              <p class="tc-val">113/113</p>
+              <p class="tc-val">114/114</p>
               <p class="tc-note">云端 UI 冒烟（真实 Chrome/CDP + fixture 注入；未访问真实外网/模型）</p>
             </div>
             <div class="tc">
@@ -313,7 +314,7 @@ dd{margin:0;font-size:13px;color:var(--text-2);line-height:1.45;min-width:0}
               <p class="tc-note">Node 单测与契约测试（node --test，fail 0）</p>
             </div>
           </div>
-          <p class="src">来源：docs/qa/g3-landing-deploy.md §24，2026-12-21；T-98 复跑计数 215/215、113/113、304/304。内部自动化；非真人测试、非读屏器人工走查、非合规认证；不代表用户可用。</p>
+          <p class="src">来源：docs/qa/g3-landing-deploy.md §25，2026-12-22；T-98.1 复跑计数 217/217、114/114、304/304。内部自动化；非真人测试、非读屏器人工走查、非合规认证；不代表用户可用。</p>
         </article>
       </div>
       <p class="fine">实测记录仅说明本次真实运行与自动化验收结果；真实反馈仅 1 位用户自由反馈（非结构化），结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0；G1 Gate 未签核。</p>

@@ -28,13 +28,13 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 342288,
-    sha256: '0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb',
-    short: '0cea45c5…30eb'
+    bytes: 326875,
+    sha256: '68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05',
+    short: '68a023a9…fa05'
   },
   site: {
-    bytes: 33048,
-    sha256: 'b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af'
+    bytes: 33824,
+    sha256: 'a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -54,8 +54,8 @@ const RAW_FACTS = [
   '47,344 字符导出',
   '320 1,170px',
   '1024 两栏',
-  '离线 956,173 B',
-  '云端 342,288 B'
+  '离线 943,170 B',
+  '云端 326,875 B'
 ];
 
 function stripTags(html) {
@@ -218,8 +218,8 @@ function main() {
   ];
   const missingRequired = requiredText.filter((s) => !text.includes(s));
   add('required-copy-and-boundaries', missingRequired.length === 0, missingRequired);
-  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 956,173 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
-  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('阻断项未处理不得定稿') && text.includes('离线单文件 956,173 B'));
+  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 943,170 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
+  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('阻断项未处理不得定稿') && text.includes('离线单文件 943,170 B'));
   add('boundaries-and-validation', text.includes('未做 L3/L4') && text.includes('G1 Gate 未签核') && text.includes('0/0') && text.includes('1 位用户自由反馈') && text.includes('L0–L2：确定性校验 + 同环境回放（已做）'));
 
   // 8) 真实数据与 QA 记录 / release 指纹一致（防写死/防漂移）
