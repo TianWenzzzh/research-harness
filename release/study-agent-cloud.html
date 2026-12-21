@@ -14,7 +14,13 @@
 .modal{border-radius:10px}.entry-quota{display:inline-flex;flex-wrap:wrap;align-items:center;gap:0 4px;white-space:normal}.ico{width:16px;height:16px}.btn:not(:disabled):active,.btn.primary:not(:disabled):active,.btn.secondary:not(:disabled):active,.btn.ghost:not(:disabled):active,.btn.danger:not(:disabled):active,.harness-cmd-btn:active,.wb-toggle:active,.icon-btn:active{transform:none!important;box-shadow:none!important}@media (max-width:480px){.topbar .token-progress{display:block;width:28px;height:4px}}
 .hp-item.is-disabled{opacity:.62;cursor:not-allowed}.hp-reason{display:block;font-size:12px;line-height:1.35;color:#92400E}.hp-help-list{max-height:min(64vh,520px);overflow:auto}.help-row{display:flex;gap:12px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.5}.help-keys{flex:0 0 190px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.help-keys kbd{padding:0 5px;border:1px solid var(--border);border-radius:4px;background:#FAFAFA;font-size:12px}.help-desc{flex:1 1 auto;min-width:0;color:var(--text-2)}
 .entry-status-inline{min-height:18px}.entry-status-inline .chip{min-width:168px}.entry-quota{min-width:256px;min-height:18px;white-space:nowrap}#btnPrimaryAction{min-width:136px}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active:not(:disabled),.btn.primary:active:not(:disabled){transform:none!important}}
+.gate-jump-btn{flex:none;white-space:nowrap;padding:0 9px}
+#app.has-gate-jump .harness-env,#app.has-gate-jump #cloudStatus{display:none}
+#app.has-gate-jump .progress-wrap{padding-top:4px;padding-bottom:5px}
+#app.has-gate-jump .stream-inner{padding-top:8px}
+@media (max-width:1199px){.topbar.has-gate-jump #tokenProgress{display:none}}
+@media (max-width:480px){.topbar.has-gate-jump .title-wrap,.topbar.has-gate-jump #cloudStatus{display:none}.topbar.has-gate-jump .gate-jump-btn{padding:0 6px}}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active:not(:disabled),.btn.primary:active:not(:disabled){transform:none!important}.export-summary-bar,#exportPreviewText{transition:none}}
 </style>
 </head>
 <body>
@@ -53,6 +59,7 @@
 </div>
 <div class="topbar-right" role="group" aria-label="匿名会话与限额">
 <button type="button" class="harness-cmd-btn" id="btnCloudCmd" aria-haspopup="dialog" aria-controls="cloudPalette" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K" title="命令面板（Ctrl/⌘ K）"><span class="kbd">⌘K</span><span class="hcmd-label">命令</span></button>
+<button type="button" class="btn primary sm gate-jump-btn" id="btnGateJump" hidden aria-label="处理人工闸门">待处理 0 项 · 去处理</button>
 <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS <span class="env-sep">·</span> <span id="cloudBadge">云端增强</span></span>
 <span class="chip" id="cloudStatus" role="status" aria-live="polite">加载中</span>
 <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
@@ -1720,6 +1727,8 @@ setText('streamStateChip', STATE_COPY.idle.label);
 setText('phaseChip', '阶段：—');
 setText('cloudStatus', STATE_COPY.idle.label);
 byId('cloudStatus').className = 'chip';
+syncGatePlacement(false);
+syncGateJumpUi();
 byId('streamStateChip').className = 'chip';
 var banner = byId('reconnectBanner');
 banner.hidden = true;
@@ -1822,6 +1831,62 @@ OFFLINE_DEMO_FALLBACK: '检索不可用：已降级为离线内置演示', TITLE
 function openBlockerCount() {
 var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
 return findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+}
+function syncGateJumpUi() {
+var btn = byId('btnGateJump');
+var topbar = document.querySelector ? document.querySelector('.topbar') : null;
+var appEl = byId('app');
+var waiting = state.view === 'workspace' && !!(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human');
+if (topbar) {
+if (waiting) topbar.classList.add('has-gate-jump');
+else topbar.classList.remove('has-gate-jump');
+}
+if (appEl) {
+if (waiting) appEl.classList.add('has-gate-jump');
+else appEl.classList.remove('has-gate-jump');
+}
+if (!btn) return;
+if (!waiting) { btn.hidden = true; return; }
+var n = openBlockerCount();
+btn.hidden = false;
+btn.textContent = '待处理 ' + n + ' 项 · 去处理';
+btn.setAttribute('aria-label', '处理人工闸门：待处理 ' + n + ' 项');
+}
+function syncGatePlacement(waiting) {
+var ws = byId('workspaceView');
+var gate = byId('gateSection');
+if (!ws || !gate) return;
+if (waiting) {
+if (ws.firstElementChild !== gate) ws.insertBefore(gate, ws.firstElementChild);
+} else if (ws.firstElementChild === gate) {
+var exp = byId('exportSection');
+if (exp && exp.parentNode === ws) ws.insertBefore(gate, exp);
+else ws.appendChild(gate);
+}
+}
+function jumpToGateFromTopbar() {
+var gate = byId('gateSection');
+if (!gate) return;
+var item = gate.querySelector('#decisionForm [data-decision-for]');
+var target = null;
+if (item) {
+target = item.querySelector('[data-gate-action="accept"]:not(:disabled)') ||
+item.querySelector('[data-gate-action]:not(:disabled)') ||
+item.querySelector('textarea:not(:disabled)') ||
+item.querySelector('[data-decision-confirm]:not(:disabled)');
+}
+if (!target) {
+target = gate.querySelector('#decisionForm [data-gate-action]:not(:disabled)') || byId('gateSummary') || byId('gateTitle') || gate;
+if (target && !target.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+}
+try { gate.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { try { gate.scrollIntoView(); } catch (e2) { /* ignore */ } }
+if (target) {
+try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+try {
+var r = target.getBoundingClientRect();
+if (r.top < 8 || r.bottom > window.innerHeight - 8) target.scrollIntoView({ block: 'center' });
+} catch (e3) { /* ignore */ }
+}
 }
 function currentFailReason() {
 var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
@@ -1954,6 +2019,7 @@ if (el) el.setAttribute('aria-busy', busy);
 var ws = byId('workspaceView');
 if (ws) ws.setAttribute('aria-busy', (state.creatingRun || key === 'loading') ? 'true' : 'false');
 updateRunButtonLabel(key);
+syncGateJumpUi();
 return copy;
 }
 function renderProgress() {
@@ -3028,6 +3094,8 @@ var box = byId('decisionForm');
 if (!box) return;
 clear(box);
 var run = snapshot.run;
+syncGatePlacement(run.status === 'waiting_human');
+syncGateJumpUi();
 var findings = Array.isArray(snapshot.findings) ? snapshot.findings : [];
 var decisions = Array.isArray(snapshot.decisions) ? snapshot.decisions : [];
 var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
@@ -4586,6 +4654,8 @@ var closeP = byId('btnPrivacyClose');
 if (closeP) closeP.addEventListener('click', function () { togglePrivacy(closeP); });
 var runBtn = byId('btnCloudRun');
 if (runBtn) runBtn.addEventListener('click', startRun);
+var gateJumpBtn = byId('btnGateJump');
+if (gateJumpBtn) gateJumpBtn.addEventListener('click', jumpToGateFromTopbar);
 var newBtn = byId('btnNewRun');
 if (newBtn) newBtn.addEventListener('click', returnToEntry);
 var pauseBtn = byId('btnPauseDisplay');

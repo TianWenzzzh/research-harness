@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 953,011 B · 云端 330,586 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-98.1，未部署）：Harness 953,011 B / `5b729562…8184`；云端 330,586 B / `c92bd312…081b`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,854 B / `83feea97…344f`。历史 T-30B/T-96/T-98 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 954,170 B · 云端 307,048 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-99.2，未部署）：Harness 954,170 B / `1cc39cb5…806a`；云端 307,048 B / `cf660503…f558`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,914 B / `241b00ab…5936`。历史 T-30B/T-96/T-98/T-99.1 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-98.1 视觉复核修复，2026-12-22，未部署）：33,854 B（33854）与 83feea978ce85c847793c38dbe3059b7a916af66264832c61b647561af55344f；CSP meta/安全头存在；无外链资源
+# 当前候选（T-99.2，2026-12-22，未部署）：33,914 B（33914）与 241b00ab612576bd860c349d897941cb2f4314513129beadb33ca5b129825936；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-98.1，2026-12-22，未部署）：953,011 B（953011）与 5b7295620b578cf9c82b9ca8abe3ffb958685ceabd07da4fe232840297038184（/harness 同文件同指纹）
+# 当前候选（T-99.2，2026-12-22，未部署）：954,170 B（954170）与 1cc39cb5f44469ae56cb4183a0fe6d1469730dd87dcb1c3caec38f2b12af806a（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选（T-98.1，2026-12-22，未部署）：330,586 B（330586）与 c92bd312b930a7e05dab7f12fbe0a11efc960eefd436f28f246484ec21e5081b
+# 当前候选（T-99.2，2026-12-22，未部署）：307,048 B（307048）与 cf660503f1c6b20208d9336d8247c10a40e02d8425d4eacb7d2cd66c2d47f558
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -433,3 +433,22 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 体积风险：cloud gzip9 79,419 / 上限 79,449，**余量仅 30 B**（T-98.1 的 2KB 余量被 T-99.1 新增键盘/面板/帮助逻辑消耗；未上调任何预算，后续波次必须先做清理/拆分决策卡，不能继续加 CSS/JS）。
 - 截图（本地，不入库）：`private/t-99-1/shots/` 与 `private/t-99-1/review-fix/shots/`（复用复核脚本确认布局无回归）。
 - 部署状态：本机 SSH `root@47.114.38.125:22` 仍超时，未部署；线上仍为 T-97 部署的 T-96 候选（见 §23）；`deploy_release.mjs` dry-run 本地四份指纹通过。
+
+## 27. T-99.2 CSS 余量清理、W1-01 闸门首屏直达、W1-04 云端 320 入口（待部署记录，2026-12-22）
+
+- 基线 main `7ded5f7`（T-99.1 合并）；分支 `feat/t-99-2-css-w1`。未改共享 `src/ui/app.js` / `src/ui/styles.css` / `src/ui/template.html`；legacy 逐字节不变；`perf_budget` 硬上限未上调。
+- CSS 卫生清理（无视觉变化）：合并 `web/styles.css` 5 个与 `src/ui/harness.css` 7 个 `prefers-reduced-motion` 块各为 1；删除被覆盖的顶层声明（web 10 条、harness 31 条）与死选择器；`web/app.js` 去除行首注释 50 行与空行 79 个；`scripts/build_cloud.mjs` 新增确定性内联脚本空白压缩（去行首缩进与空行，仅影响 release 产物，不改变语义/字符串）。
+  - `web/styles.css`：raw 67,845 → 67,176 B，gzip9 12,767 → 12,659；重复选择器 470 → 454，被覆盖声明 253 → 239，`!important` 25 → 17（W1 后 rules 875，dup/overridden/important 为 456/239/17，deadTokens 0）。
+  - `src/ui/harness.css`：raw 73,327 → 71,900 B，gzip9 13,734 → 13,538；重复选择器 506 → 478，被覆盖声明 330 → 297，`!important` 30 → 19，deadTokens 0。
+  - 云端 release：清理前 330,586 B / gzip9 79,419（硬上限余量 30 B）；CSS+JS 清理与构建空白压缩后 303,753 B / 75,002；完成 W1 后 **307,048 B / 75,869**（≤77,449 目标；相对硬上限 79,449 余量 **3,580 B** ≥2KB）。
+  - 本脚本口径：web dup 456 / overridden 239 / important 17；harness dup 479 / overridden 297 / important 19；预算上限未上调（web 480/270、harness 515/350）。
+- W1-01 闸门首屏直达（云端 + 离线同名）：
+  - 云端等待人工时顶栏显示真实 `<button id="btnGateJump">`「待处理 N 项 · 去处理」（非装饰 chip；等待态隐藏原状态 chip 与环境徽标以让位，顶栏无溢出）；点击滚动到 `#gateSection`，聚焦首个 blocker 的「接受修改/手动改写/写理由覆盖」，焦点动作不可见时滚入视口。
+  - 等待人工时 `#gateSection` 置为 `#workspaceView` 首个子卡；实测 `top`：1440×900 = **175.2px**、1024×768 = 175.2px、320×640 = **113.8px**（目标 ≤200px）；移动端 320 顶栏按钮高 40px、顶栏 57px、无横向溢出。
+  - 离线 `#alertSlot .gate-fixed-bar .gfb-btn` 文案经 `harness.js` 覆写为同名「待处理 N 项 · 去处理」（保留箭头图标）；点击后在原滚动定位基础上聚焦首个 blocker 动作按钮（320 将动作滚入可视区）。
+- W1-04 云端 320 入口实测（320×640）：入口卡 bottom **516.6px**（≤640）；主 CTA top 286.6 / bottom 326.6（首屏可见，高 40px）；Key 状态与配额各占一行（不同 row）且 `scrollWidth <= clientWidth` 不裁切；顶栏高 **57px**（≤64px）；横向溢出 0；1024×768 与 1440×900 入口卡/CTA/状态/顶栏/溢出全部通过，不回归。
+- 测试新增：`cloud_ui_smoke` 118→**125**（`cloud-w104-entry-320/1024/1440`、`cloud-w101-topbar-button-desktop/mobile-320`、`cloud-w101-click-focus-action-desktop/mobile-320`）；`harness-ui-selftest` 221→**223**（`t992-offline-gate-bar-copy-focus-1440/320`）；Node 保持 306/306。
+- 门禁（本机 2026-12-22 复跑）：`harness-ui-selftest` **223/223**；`cloud_ui_smoke` **125/125**；Node **306/306**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`t30b-site-chrome` **3/3**；`perf_budget` ok true；`t90-crosslink` **100 项 98 通过 / 0 失败 / 2 信息**；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true（P0/P1/P2 失败 0）；`check`/`privacy_scan` 0 命中。
+- 四份当前指纹（未部署，2026-12-22 实测）：Harness **954,170 B / `1cc39cb5f44469ae56cb4183a0fe6d1469730dd87dcb1c3caec38f2b12af806a`**（短 `1cc39cb5…806a`，gzip9 221,082）；云端 **307,048 B / `cf660503f1c6b20208d9336d8247c10a40e02d8425d4eacb7d2cd66c2d47f558`**（短 `cf660503…f558`，gzip9 75,869）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,914 B / `241b00ab612576bd860c349d897941cb2f4314513129beadb33ca5b129825936`**（短 `241b00ab…5936`，gzip9 10,066）。
+- 体积余量：cloud gzip9 75,869 / 硬上限 79,449，**余量 3,580 B**（满足 ≥2KB 目标与 ≤77,449 目标）；harness gzip9 221,082 / 224,933，余量 3,851 B。
+- 未解决风险：SSH 仍超时未部署；W1 未做真人测试/读屏器人工走查；旧 `g1-ui-chrome` 等历史脚本中离线固定条文案/聚焦断言未在本次门禁范围内同步。

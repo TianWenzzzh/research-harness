@@ -1118,7 +1118,7 @@ body{font-family:var(--font);font-size:13px;line-height:1.45;font-variant-numeri
 .welcome-entry-btn .we-label{flex:0 0 auto}.welcome-entry-btn .we-hint{flex:1 1 80px}.modal{border-radius:10px}.ico{width:16px;height:16px}.btn:not(:disabled):active,.btn.primary:not(:disabled):active,.btn.danger:not(:disabled):active,.welcome-entry-btn:active:not(:disabled),.harness-cmd-btn:active,.wb-toggle:active,.icon-btn:active{transform:none!important;box-shadow:none!important}.welcome-entry-btn:active:not(:disabled){box-shadow:none!important}@media (max-width:560px){.welcome-entries{grid-template-columns:1fr}}@media (max-width:420px){.topbar{flex-wrap:nowrap;padding:2px 6px;gap:4px;min-height:0}.title-wrap{flex:1 1 60px;min-width:0}.topbar-right{flex:0 0 auto;flex-wrap:nowrap;gap:3px}.topbar-right .wb-toggle{padding:0;width:40px;height:40px;min-width:40px;justify-content:center}.topbar-right .wb-toggle>span:not(.wt-ico):not(.wb-badge){display:none}.topbar-right .harness-cmd-btn{padding:4px 6px}.topbar .harness-env{display:none}}
 :is(.alert .alert-text b,.art-ico,.artifact-detail h3,.avatar,.blocker-summary .bs-title,.brand-badge,.brand-name,.claim-flag,.dc-sec-title,.detail-card h3,.dp-head h3,.dp-head h4,.dp-head h5,.dp-section-title,.er-title,.ev-matrix .em-id,.ev-matrix thead th,.f-result b,.gate-claim-evline strong,.gate-col-head h2,.gate-col-k,.gate-field strong,.gate-fixed-bar .gfb-text,.gate-rule strong,.gate-sec-title,.gd-claim strong,.gd-legend-item h3,.gd-override,.gd-record strong,.local-result h3,.modal-head h2,.msg-head b,.msg-you,.override-callout strong,.plan-q,.route-title,.scope-grid dt,.side-head .t,.skip-link,.stage-dot,.stat-table th,.suggest-box .sb-label,.topbar h1,.wb-title-row h2,.wb-toggle .wb-badge,.welcome-mech .mech-idx,.welcome-title){font-weight:600!important}
 .hp-item.is-disabled{opacity:.62;cursor:not-allowed}.hp-item.is-disabled:hover{background:transparent}.hp-reason{display:block;margin-top:2px;font-size:12px;line-height:1.35;color:#92400E}.hp-recent{display:inline-block;margin-left:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:12px;line-height:1.5;color:#3F3F46;background:#FAFAFA;vertical-align:middle}.hp-help-dialog{width:min(660px,calc(100vw - 24px))}.hp-help-list{padding:4px 0;overflow:auto;max-height:min(64vh,520px)}.hp-help-list .hp-group{padding:8px 12px 2px;font-size:12px;font-weight:500;color:var(--muted)}.help-row{display:flex;align-items:flex-start;gap:12px;padding:7px 12px;border-bottom:1px solid var(--border);font-size:12px;line-height:1.5}.help-row:last-child{border-bottom:0}.help-keys{flex:0 0 190px;display:flex;flex-wrap:wrap;gap:4px;align-items:center}.help-keys kbd{display:inline-flex;align-items:center;min-height:20px;padding:0 5px;border:1px solid var(--border);border-radius:4px;background:#FAFAFA;font-family:var(--mono);font-size:12px;color:#3F3F46}.help-desc{flex:1 1 auto;min-width:0;color:var(--text-2)}
-@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.btn:active:not(:disabled),.btn.primary:active:not(:disabled),.welcome-entry-btn:hover:not(:disabled),.gate-fixed-bar.gfb-away,.welcome-entry-btn:hover:not(:disabled) .we-arrow{transform:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.wb-replay-box{transition:none}.btn:active:not(:disabled),.btn.primary:active:not(:disabled),.welcome-entry-btn:hover:not(:disabled),.gate-fixed-bar.gfb-away,.welcome-entry-btn:hover:not(:disabled) .we-arrow{transform:none!important}}
 </style>
 </head>
 <body tabindex="-1">
@@ -13500,6 +13500,7 @@ __require("src/ui/app.js");
       decorateWelcome();
       polishExportModal();
       syncGateBar();
+      syncGateBarCopy();
     }
     function schedule() {
       if (raf) return;
@@ -13523,6 +13524,50 @@ __require("src/ui/app.js");
       if (away) bar.classList.add('gfb-away');
       else bar.classList.remove('gfb-away');
     }
+
+    // T-99.2 W1-01：离线固定条按钮与云端同名（待处理 N 项 · 去处理），保留箭头图标。
+    function syncGateBarCopy() {
+      var bar = alertSlot ? alertSlot.querySelector('.gate-fixed-bar') : null;
+      var btn = bar ? bar.querySelector('.gfb-btn') : null;
+      if (!bar || !btn) return;
+      var n = 0;
+      var textEl = bar.querySelector('.gfb-text');
+      var m = textEl ? String(textEl.textContent || '').match(/(\d+)\s*处/) : null;
+      if (m) n = parseInt(m[1], 10);
+      if (!n) n = document.querySelectorAll('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]').length;
+      var label = '待处理 ' + n + ' 项 · 去处理';
+      if (btn.getAttribute('data-w1-label') === label) return;
+      btn.setAttribute('data-w1-label', label);
+      var nodes = btn.childNodes;
+      for (var i = 0; i < nodes.length; i += 1) {
+        if (nodes[i].nodeType === 3 && /去处理|待处理/.test(nodes[i].nodeValue || '')) {
+          nodes[i].nodeValue = label + ' ';
+          return;
+        }
+      }
+      btn.insertBefore(document.createTextNode(label + ' '), btn.firstChild);
+    }
+
+    // T-99.2 W1-01：固定条点击后聚焦首个 blocker 的闸门动作按钮（保留原滚动定位）。
+    document.addEventListener('click', function (e) {
+      var trigger = e.target && e.target.closest ? e.target.closest('#alertSlot .gate-fixed-bar [data-goto-gate]') : null;
+      if (!trigger) return;
+      setTimeout(function () {
+        var item = document.querySelector('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]');
+        var target = item ? (item.querySelector('[data-gate-action="accept"]:not(:disabled)') || item.querySelector('[data-gate-action]:not(:disabled)')) : null;
+        if (!target) target = document.querySelector('#gateCard [data-decision-for] [data-gate-action]:not(:disabled)') || document.querySelector('#gateCard .gate-decision-item .f-actions .btn');
+        if (!target) return;
+        try { target.focus({ preventScroll: true }); } catch (err) { try { target.focus(); } catch (err2) { /* ignore */ } }
+        var sc = byId('stream');
+        if (sc) {
+          var tr = target.getBoundingClientRect();
+          var sr = sc.getBoundingClientRect();
+          if (tr.top < sr.top + 8 || tr.bottom > sr.bottom - 8) {
+            try { target.scrollIntoView({ block: 'center' }); } catch (err3) { /* ignore */ }
+          }
+        }
+      }, 0);
+    }, true);
 
     decorateWelcome();
     polishExportModal();

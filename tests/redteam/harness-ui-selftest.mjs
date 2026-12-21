@@ -794,6 +794,44 @@ async function runT96Suite(cdp) {
     // ===== 2) 1440 闸门：A-15 可访问名 / A-14 页签 roving / A-02 无自开 / A-06 对比度 / A-07 浅底 =====
     await openPage(1440, 900);
     await loadGate();
+    // ===== T-99.2 W1-01 离线固定条同名文案与首 blocker 动作聚焦 =====
+    const t992GateText = await ev(`(() => {
+      const bar = document.querySelector('#alertSlot .gate-fixed-bar');
+      const btn = bar ? bar.querySelector('.gfb-btn') : null;
+      const openCount = document.querySelectorAll('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]').length;
+      return { exists: Boolean(bar && btn), tag: btn ? btn.tagName : null, type: btn ? btn.getAttribute('type') : null, text: btn ? btn.textContent.replace(/\s+/g, ' ').trim() : '', openCount, label: btn ? btn.getAttribute('data-w1-label') : null };
+    })()`);
+    await ev(`(() => { const s = document.getElementById('stream'); s.scrollTop = Math.max(0, s.scrollHeight - s.clientHeight); return true; })()`);
+    await sleep(220);
+    const t992GateClick = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const bar = document.querySelector('#alertSlot .gate-fixed-bar'); const btn = bar ? bar.querySelector('.gfb-btn') : null;
+      if (!btn) return { clicked: false };
+      const before = { away: bar.classList.contains('gfb-away') };
+      btn.click(); await sleep(280);
+      const a = document.activeElement; const stream = document.getElementById('stream'); const sr = stream.getBoundingClientRect();
+      const item = document.querySelector('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]');
+      const ar = a ? a.getBoundingClientRect() : null;
+      return { clicked: true, before, activeTag: a && a.tagName, activeAction: a && a.getAttribute && a.getAttribute('data-gate-action'), activeFinding: a && a.getAttribute && a.getAttribute('data-finding'), inFirstBlockerItem: Boolean(item && a && item.contains(a)), activeVisible: Boolean(ar && ar.width > 0 && ar.height > 0 && ar.bottom > sr.top && ar.top < sr.bottom), overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    check('t992-offline-gate-bar-copy-focus-1440', Boolean(t992GateText.exists && t992GateText.tag === 'BUTTON' && t992GateText.type === 'button' && t992GateText.openCount >= 1 && t992GateText.text === ('待处理 ' + t992GateText.openCount + ' 项 · 去处理') && t992GateText.label === t992GateText.text && t992GateClick.clicked && ['accept', 'rewrite', 'ignore'].includes(t992GateClick.activeAction) && t992GateClick.inFirstBlockerItem && t992GateClick.activeVisible && t992GateClick.overflow <= 0), { t992GateText, t992GateClick });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false });
+    await sleep(260);
+    const t992Gate320 = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const stream = document.getElementById('stream'); stream.scrollTop = Math.max(0, stream.scrollHeight - stream.clientHeight); await sleep(200);
+      const bar = document.querySelector('#alertSlot .gate-fixed-bar'); const btn = bar ? bar.querySelector('.gfb-btn') : null;
+      if (!btn) return { exists: false };
+      const br = btn.getBoundingClientRect();
+      const before = { away: bar.classList.contains('gfb-away'), barW: Math.round(bar.getBoundingClientRect().width), btnRight: Math.round(br.right), btnH: Math.round(br.height) };
+      btn.click(); await sleep(280);
+      const a = document.activeElement; const item = document.querySelector('#gateCard .gate-decision-item[data-decision-status="open"][data-decision-severity="blocker"]');
+      const ar = a ? a.getBoundingClientRect() : null; const sr = stream.getBoundingClientRect();
+      return { exists: true, text: btn.textContent.replace(/\s+/g, ' ').trim(), before, activeAction: a && a.getAttribute && a.getAttribute('data-gate-action'), inFirstBlockerItem: Boolean(item && a && item.contains(a)), activeVisible: Boolean(ar && ar.width > 0 && ar.height > 0 && ar.bottom > sr.top && ar.top < sr.bottom), overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    check('t992-offline-gate-bar-copy-focus-320', Boolean(t992Gate320.exists && t992Gate320.text === ('待处理 ' + t992GateText.openCount + ' 项 · 去处理') && t992Gate320.before.btnRight <= 321 && t992Gate320.before.btnH >= 40 && !t992Gate320.before.away && ['accept', 'rewrite', 'ignore'].includes(t992Gate320.activeAction) && t992Gate320.inFirstBlockerItem && t992Gate320.activeVisible && t992Gate320.overflow <= 0), t992Gate320);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    await sleep(220);
     const t96NamesGate = await ev(`(() => {
       const ctrls = Array.from(document.querySelectorAll('#app button, #app a[href], #app [role="button"], #app [role="tab"], #app summary'));
       const vis = ctrls.filter((el) => { if (el.closest('[inert]') || el.closest('[hidden]') || el.disabled) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; });

@@ -1643,8 +1643,32 @@ async function main() {
     const t98Entry320 = await evaluate(`(${T98_VISUAL_FN})()`);
     check('cloud-t98-entry-visual-320', Boolean(t98Entry320.body.fs === 13 && parseFloat(t98Entry320.title.fs) >= 20 && parseFloat(t98Entry320.title.fs) <= 24 && t98Entry320.card && parseFloat(t98Entry320.card.pad) <= 20 && parseFloat(t98Entry320.card.radius) <= 10 && t98Entry320.card.shadow === 'none' && t98Entry320.primaryCount === 1 && t98Entry320.prim[0].h >= 40 && t98Entry320.gradientCount === 0 && t98Entry320.shadowCount === 0 && t98Entry320.radiusOver === 0 && t98Entry320.emoji.length === 0 && t98Entry320.smallCount === 0 && t98Entry320.btnHeights.every((b) => b.h >= 40) && t98Entry320.heavyCount === 0 && t98Entry320.quota.runsInEntry && t98Entry320.quota.runs.vis && t98Entry320.quota.progress.vis && t98Entry320.overflow <= 0), t98Entry320);
     await captureShot('cloud-t98-entry-320.png');
+    // ================= T-99.2 W1-04 云端 320 入口（卡底 ≤640、CTA 首屏、配额/Key 单列不裁切、顶栏 ≤64、1024/1440 不回归） =================
+    const w104Metrics = () => `(() => {
+      const rect = (sel) => { const el = document.querySelector(sel); if (!el) return null; const r = el.getBoundingClientRect(); return { top: +r.top.toFixed(1), bottom: +r.bottom.toFixed(1), left: +r.left.toFixed(1), right: +r.right.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; };
+      const vis = (el) => { if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth; };
+      const clip = (el) => { if (!el) return null; return { sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight, ok: el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1 }; };
+      const chip = document.getElementById('keyStatusChip'); const quota = document.querySelector('.entry-quota'); const cta = document.getElementById('btnPrimaryAction'); const tb = document.querySelector('.topbar');
+      const cr = chip ? chip.getBoundingClientRect() : null; const qr = quota ? quota.getBoundingClientRect() : null;
+      return {
+        vp: { w: innerWidth, h: innerHeight }, card: rect('#entryView .entry-card'), cta: { rect: rect('#btnPrimaryAction'), vis: vis(cta), disabled: cta ? cta.disabled : null },
+        chip: { rect: rect('#keyStatusChip'), clip: clip(chip) }, quota: { rect: rect('.entry-quota'), clip: clip(quota), runs: clip(document.getElementById('quotaRuns')), tokens: clip(document.getElementById('quotaTokens')) },
+        separateRows: Boolean(cr && qr && qr.top >= cr.bottom - 1), sameRow: Boolean(cr && qr && Math.abs(cr.top - qr.top) < 8),
+        topbarH: +(tb ? tb.getBoundingClientRect().height : 0).toFixed(1), topbarOverflow: tb ? tb.scrollWidth - tb.clientWidth : 0,
+        gateJumpHidden: (document.getElementById('btnGateJump') || {}).hidden === true,
+        overflow: document.documentElement.scrollWidth - innerWidth
+      };
+    })()`;
+    const w104Entry320 = await evaluate(w104Metrics());
+    check('cloud-w104-entry-320', Boolean(w104Entry320.vp.w === 320 && w104Entry320.card && w104Entry320.card.top >= 0 && w104Entry320.card.bottom <= 640 && w104Entry320.cta.vis && w104Entry320.cta.disabled === false && w104Entry320.cta.rect.top >= 0 && w104Entry320.cta.rect.bottom <= 640 && w104Entry320.chip.clip.ok && w104Entry320.quota.clip.ok && w104Entry320.quota.runs.ok && w104Entry320.quota.tokens.ok && w104Entry320.separateRows && !w104Entry320.sameRow && w104Entry320.quota.rect.right <= w104Entry320.card.right && w104Entry320.topbarH <= 64 && w104Entry320.topbarOverflow <= 0 && w104Entry320.gateJumpHidden && w104Entry320.overflow <= 0), w104Entry320);
+    await setViewport(1024, 768);
+    await sleep(180);
+    const w104Entry1024 = await evaluate(w104Metrics());
+    check('cloud-w104-entry-1024', Boolean(w104Entry1024.vp.w === 1024 && w104Entry1024.card && w104Entry1024.card.bottom <= 768 && w104Entry1024.cta.vis && w104Entry1024.cta.rect.top >= 0 && w104Entry1024.cta.rect.bottom <= 768 && w104Entry1024.chip.clip.ok && w104Entry1024.quota.clip.ok && w104Entry1024.topbarH <= 64 && w104Entry1024.topbarOverflow <= 0 && w104Entry1024.gateJumpHidden && w104Entry1024.overflow <= 0), w104Entry1024);
     await setViewport(1440, 900);
     await sleep(180);
+    const w104Entry1440 = await evaluate(w104Metrics());
+    check('cloud-w104-entry-1440', Boolean(w104Entry1440.vp.w === 1440 && w104Entry1440.card && w104Entry1440.card.bottom <= 900 && w104Entry1440.cta.vis && w104Entry1440.cta.rect.top >= 0 && w104Entry1440.cta.rect.bottom <= 900 && w104Entry1440.chip.clip.ok && w104Entry1440.quota.clip.ok && w104Entry1440.topbarH <= 64 && w104Entry1440.topbarOverflow <= 0 && w104Entry1440.overflow <= 0), w104Entry1440);
     await startRunFromUi('T-98 视觉语言云端工作台测试问题');
     await waitUiWaiting();
     await sleep(300);
@@ -1736,6 +1760,61 @@ async function main() {
       return { runClicks, shiftPrevented: !shiftDispatch, enterPrevented: !enterDispatch, hasConfirm: Boolean(confirm), gateClicks, gatePrevented, confirmText, beforePaused, afterEsc, afterResume, gateBefore };
     })()`);
     check('cloud-t991-enter-gate-esc', Boolean(t991Keys.runClicks === 1 && !t991Keys.shiftPrevented && t991Keys.enterPrevented && t991Keys.hasConfirm && t991Keys.gateClicks === 1 && t991Keys.gatePrevented && t991Keys.beforePaused === 'false' && t991Keys.afterEsc.pressed === 'true' && t991Keys.afterEsc.note.includes('已暂停展示，服务端仍在运行') && t991Keys.afterEsc.gate === t991Keys.gateBefore && t991Keys.afterResume.pressed === 'false'), t991Keys);
+
+    // ================= T-99.2 W1-01 闸门首屏直达（云端；等待人工态，1440 桌面 + 320 移动） =================
+    const w101Measure = async () => evaluate(`(() => {
+      const rect = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return { top: +r.top.toFixed(1), bottom: +r.bottom.toFixed(1), left: +r.left.toFixed(1), right: +r.right.toFixed(1), w: +r.width.toFixed(1), h: +r.height.toFixed(1) }; };
+      const main = document.getElementById('main'); const gate = document.getElementById('gateSection'); const tb = document.querySelector('.topbar'); const btn = document.getElementById('btnGateJump');
+      const mr = main.getBoundingClientRect(); const gr = gate.getBoundingClientRect(); const br = btn ? btn.getBoundingClientRect() : null;
+      const overlap = Math.max(0, Math.min(gr.bottom, mr.bottom) - Math.max(gr.top, mr.top));
+      return {
+        vp: { w: innerWidth, h: innerHeight }, firstChild: document.getElementById('workspaceView').firstElementChild && document.getElementById('workspaceView').firstElementChild.id,
+        mainScrollTop: main.scrollTop, gate: rect(gate), main: rect(main), overlap: +overlap.toFixed(1), gateTop: +gr.top.toFixed(1),
+        btn: btn ? { tag: btn.tagName, type: btn.getAttribute('type'), hidden: btn.hidden, text: btn.textContent.trim(), inTopbar: Boolean(btn.closest('.topbar')), rect: rect(btn), visible: getComputedStyle(btn).display !== 'none' && getComputedStyle(btn).visibility !== 'hidden' && br.width > 0 && br.height > 0 && br.top >= 0 && br.bottom <= innerHeight && br.left >= 0 && br.right <= innerWidth } : null,
+        blockers: document.querySelectorAll('#decisionForm [data-decision-for]').length,
+        topbarH: +(tb ? tb.getBoundingClientRect().height : 0).toFixed(1), topbarOverflow: tb ? tb.scrollWidth - tb.clientWidth : 0,
+        overflow: document.documentElement.scrollWidth - innerWidth
+      };
+    })()`);
+    const w101Desktop = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const main = document.getElementById('main'); main.scrollTop = 0; await sleep(80);
+      const gate = document.getElementById('gateSection'); const mr = main.getBoundingClientRect(); const gr = gate.getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(gr.bottom, mr.bottom) - Math.max(gr.top, mr.top));
+      const btn = document.getElementById('btnGateJump'); const item = document.querySelector('#decisionForm [data-decision-for]'); const fid = item ? item.getAttribute('data-decision-for') : null;
+      const count = document.querySelectorAll('#decisionForm [data-decision-for]').length;
+      main.scrollTop = 500; await sleep(60);
+      const before = { scrollTop: main.scrollTop, active: document.activeElement && (document.activeElement.id || document.activeElement.tagName) };
+      btn.click(); await sleep(260);
+      const a = document.activeElement; const ar = a ? a.getBoundingClientRect() : null;
+      const gr2 = gate.getBoundingClientRect(); const mr2 = main.getBoundingClientRect();
+      const overlap2 = Math.max(0, Math.min(gr2.bottom, mr2.bottom) - Math.max(gr2.top, mr2.top));
+      return { gateTop: gr.top, overlap, btnText: btn.textContent.trim(), tag: btn.tagName, type: btn.getAttribute('type'), inTopbar: Boolean(btn.closest('.topbar')), count, fid, before,
+        after: { scrollTop: main.scrollTop, activeTag: a && a.tagName, activeAction: a && a.getAttribute && a.getAttribute('data-gate-action'), activeFinding: a && a.getAttribute && a.getAttribute('data-finding'), inFirst: Boolean(a && item && item.contains(a)), inGate: Boolean(a && gate.contains(a)), activeVisible: Boolean(ar && ar.width > 0 && ar.height > 0 && ar.bottom > mr2.top && ar.top < mr2.bottom), gateOverlap: +overlap2.toFixed(1), gateTop: +gr2.top.toFixed(1), overflow: document.documentElement.scrollWidth - innerWidth } };
+    })()`);
+    check('cloud-w101-topbar-button-desktop', Boolean(w101Desktop.tag === 'BUTTON' && w101Desktop.type === 'button' && w101Desktop.inTopbar && w101Desktop.btnText === ('待处理 ' + w101Desktop.count + ' 项 · 去处理') && w101Desktop.count >= 1 && w101Desktop.gateTop <= 200 && w101Desktop.overlap >= 200), w101Desktop);
+    check('cloud-w101-click-focus-action-desktop', Boolean(w101Desktop.before.scrollTop > 100 && ['accept', 'edit', 'override'].includes(w101Desktop.after.activeAction) && w101Desktop.after.activeFinding === w101Desktop.fid && w101Desktop.after.inFirst && w101Desktop.after.inGate && w101Desktop.after.activeVisible && w101Desktop.after.gateOverlap > 0 && w101Desktop.after.overflow <= 0), w101Desktop.after);
+    await setViewport(320, 640);
+    await sleep(220);
+    const w101Mobile = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const main = document.getElementById('main'); main.scrollTop = 0; await sleep(80);
+      const gate = document.getElementById('gateSection'); const mr = main.getBoundingClientRect(); const gr = gate.getBoundingClientRect();
+      const overlap = Math.max(0, Math.min(gr.bottom, mr.bottom) - Math.max(gr.top, mr.top));
+      const tb = document.querySelector('.topbar'); const btn = document.getElementById('btnGateJump'); const br = btn.getBoundingClientRect();
+      const item = document.querySelector('#decisionForm [data-decision-for]'); const fid = item ? item.getAttribute('data-decision-for') : null;
+      const count = document.querySelectorAll('#decisionForm [data-decision-for]').length;
+      main.scrollTop = 400; await sleep(60);
+      btn.click(); await sleep(260);
+      const a = document.activeElement; const ar = a ? a.getBoundingClientRect() : null; const mr2 = main.getBoundingClientRect(); const gr2 = gate.getBoundingClientRect();
+      return { gateTop: +gr.top.toFixed(1), overlap: +overlap.toFixed(1), btnText: btn.textContent.trim(), tag: btn.tagName, hidden: btn.hidden, visible: getComputedStyle(btn).display !== 'none' && br.width > 0 && br.height > 0 && br.top >= 0 && br.bottom <= innerHeight && br.left >= 0 && br.right <= innerWidth, btnH: +br.height.toFixed(1), count, fid,
+        topbarH: +tb.getBoundingClientRect().height.toFixed(1), topbarOverflow: tb.scrollWidth - tb.clientWidth, overflow: document.documentElement.scrollWidth - innerWidth,
+        after: { activeAction: a && a.getAttribute && a.getAttribute('data-gate-action'), activeFinding: a && a.getAttribute && a.getAttribute('data-finding'), inFirst: Boolean(a && item && item.contains(a)), inGate: Boolean(a && gate.contains(a)), activeVisible: Boolean(ar && ar.width > 0 && ar.height > 0 && ar.bottom > mr2.top && ar.top < mr2.bottom), gateOverlap: Math.max(0, Math.min(gr2.bottom, mr2.bottom) - Math.max(gr2.top, mr2.top)) } };
+    })()`);
+    check('cloud-w101-topbar-button-mobile-320', Boolean(w101Mobile.tag === 'BUTTON' && !w101Mobile.hidden && w101Mobile.visible && w101Mobile.btnH >= 40 && w101Mobile.btnText === ('待处理 ' + w101Mobile.count + ' 项 · 去处理') && w101Mobile.gateTop <= 200 && w101Mobile.overlap >= 160 && w101Mobile.topbarH <= 64 && w101Mobile.topbarOverflow <= 0 && w101Mobile.overflow <= 0), w101Mobile);
+    check('cloud-w101-click-focus-action-mobile-320', Boolean(['accept', 'edit', 'override'].includes(w101Mobile.after.activeAction) && w101Mobile.after.activeFinding === w101Mobile.fid && w101Mobile.after.inFirst && w101Mobile.after.inGate && w101Mobile.after.activeVisible && w101Mobile.after.gateOverlap > 0), w101Mobile.after);
+    await setViewport(1440, 900);
+    await sleep(160);
 
     // ================= 6) 零外部请求/零错误（所有阶段） =================
     const allowedBases = [mainBase, noKey.base, emptyApp.base, budgetApp.base, upApp.base];

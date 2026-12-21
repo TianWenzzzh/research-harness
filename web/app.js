@@ -1354,6 +1354,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('phaseChip', '阶段：—');
     setText('cloudStatus', STATE_COPY.idle.label);
     byId('cloudStatus').className = 'chip';
+    syncGatePlacement(false);
+    syncGateJumpUi();
     byId('streamStateChip').className = 'chip';
     var banner = byId('reconnectBanner');
     banner.hidden = true;
@@ -1456,6 +1458,62 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
   function openBlockerCount() {
     var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
     return findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+  }
+  function syncGateJumpUi() {
+    var btn = byId('btnGateJump');
+    var topbar = document.querySelector ? document.querySelector('.topbar') : null;
+    var appEl = byId('app');
+    var waiting = state.view === 'workspace' && !!(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human');
+    if (topbar) {
+      if (waiting) topbar.classList.add('has-gate-jump');
+      else topbar.classList.remove('has-gate-jump');
+    }
+    if (appEl) {
+      if (waiting) appEl.classList.add('has-gate-jump');
+      else appEl.classList.remove('has-gate-jump');
+    }
+    if (!btn) return;
+    if (!waiting) { btn.hidden = true; return; }
+    var n = openBlockerCount();
+    btn.hidden = false;
+    btn.textContent = '待处理 ' + n + ' 项 · 去处理';
+    btn.setAttribute('aria-label', '处理人工闸门：待处理 ' + n + ' 项');
+  }
+  function syncGatePlacement(waiting) {
+    var ws = byId('workspaceView');
+    var gate = byId('gateSection');
+    if (!ws || !gate) return;
+    if (waiting) {
+      if (ws.firstElementChild !== gate) ws.insertBefore(gate, ws.firstElementChild);
+    } else if (ws.firstElementChild === gate) {
+      var exp = byId('exportSection');
+      if (exp && exp.parentNode === ws) ws.insertBefore(gate, exp);
+      else ws.appendChild(gate);
+    }
+  }
+  function jumpToGateFromTopbar() {
+    var gate = byId('gateSection');
+    if (!gate) return;
+    var item = gate.querySelector('#decisionForm [data-decision-for]');
+    var target = null;
+    if (item) {
+      target = item.querySelector('[data-gate-action="accept"]:not(:disabled)') ||
+        item.querySelector('[data-gate-action]:not(:disabled)') ||
+        item.querySelector('textarea:not(:disabled)') ||
+        item.querySelector('[data-decision-confirm]:not(:disabled)');
+    }
+    if (!target) {
+      target = gate.querySelector('#decisionForm [data-gate-action]:not(:disabled)') || byId('gateSummary') || byId('gateTitle') || gate;
+      if (target && !target.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+    }
+    try { gate.scrollIntoView({ block: 'start', behavior: 'auto' }); } catch (e) { try { gate.scrollIntoView(); } catch (e2) { /* ignore */ } }
+    if (target) {
+      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+      try {
+        var r = target.getBoundingClientRect();
+        if (r.top < 8 || r.bottom > window.innerHeight - 8) target.scrollIntoView({ block: 'center' });
+      } catch (e3) { /* ignore */ }
+    }
   }
   function currentFailReason() {
     var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
@@ -1588,6 +1646,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var ws = byId('workspaceView');
     if (ws) ws.setAttribute('aria-busy', (state.creatingRun || key === 'loading') ? 'true' : 'false');
     updateRunButtonLabel(key);
+    syncGateJumpUi();
     return copy;
   }
   function renderProgress() {
@@ -2662,6 +2721,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (!box) return;
     clear(box);
     var run = snapshot.run;
+    syncGatePlacement(run.status === 'waiting_human');
+    syncGateJumpUi();
     var findings = Array.isArray(snapshot.findings) ? snapshot.findings : [];
     var decisions = Array.isArray(snapshot.decisions) ? snapshot.decisions : [];
     var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
@@ -4220,6 +4281,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (closeP) closeP.addEventListener('click', function () { togglePrivacy(closeP); });
     var runBtn = byId('btnCloudRun');
     if (runBtn) runBtn.addEventListener('click', startRun);
+    var gateJumpBtn = byId('btnGateJump');
+    if (gateJumpBtn) gateJumpBtn.addEventListener('click', jumpToGateFromTopbar);
     var newBtn = byId('btnNewRun');
     if (newBtn) newBtn.addEventListener('click', returnToEntry);
     var pauseBtn = byId('btnPauseDisplay');
