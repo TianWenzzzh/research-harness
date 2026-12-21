@@ -188,8 +188,11 @@ export function validateDecisionsRequest(body, config) {
 
 export function validateExportBody(body) {
   if (!isPlainObject(body)) throw new HttpError(400, 'VALIDATION_ERROR', '请求体必须是 JSON 对象');
+  let preview = false;
   for (const key of Object.keys(body)) {
-    throw new HttpError(400, 'VALIDATION_ERROR', `不允许的字段：${key}`, { details: { field: key } });
+    if (key !== 'preview') throw new HttpError(400, 'VALIDATION_ERROR', `不允许的字段：${key}`, { details: { field: key } });
+    if (body.preview !== true) throw new HttpError(400, 'VALIDATION_ERROR', 'preview 仅允许为 true', { details: { field: 'preview' } });
+    preview = true;
   }
-  return {};
+  return { preview };
 }

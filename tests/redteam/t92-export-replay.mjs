@@ -292,7 +292,7 @@ function runStaticChecks() {
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-98.1 视觉复核修复更新（指纹与计数同步），指纹同步' },
-    fp.site.bytes === 33914 && fp.site.sha256 === '241b00ab612576bd860c349d897941cb2f4314513129beadb33ca5b129825936', fp.site);
+    fp.site.bytes === 33855 && fp.site.sha256 === '3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -560,7 +560,7 @@ async function testCloud1440(browser) {
     tabSeq.push(await browser.evaluate('__t92.active().id'));
     const allInside = await browser.evaluate('__t92.inside("#exportConfirmModal")');
     record('cloud-export-confirm-tab-cycle', { area: 'a11y', surface, severity: 'P1', ac: 'AC-01/AC-25', name: '确认弹窗 Tab/Shift+Tab 循环留在弹窗内且焦点不落 body' },
-      allInside && tabSeq.every((x) => x && x !== 'BODY' && ['btnExportConfirmCancel', 'btnExportConfirmClose', 'btnExportConfirmOk'].includes(x)), { tabSeq });
+      allInside && tabSeq.every((x) => x && x !== 'BODY' && ['btnExportConfirmCancel', 'btnExportConfirmClose', 'btnExportConfirmOk', 'btnExportPreview'].includes(x)), { tabSeq });
 
     // Esc 关闭：回焦、解除 inert、无请求
     await browser.pressKey('Escape');
@@ -636,7 +636,7 @@ async function testCloud1440(browser) {
       const copyOk = c.copies.length === 1 && c.copies[0].name === name && c.copies[0].aria === `复制 SHA-256 哈希：${name}` && c.copies[0].text === '复制哈希';
       const dlOk = c.downloads.length === 1 && c.downloads[0].name === name && c.downloads[0].aria === `下载 ${name}` && c.downloads[0].text === `下载 ${name}`;
       const pvOk = name === 'research-dossier.md'
-        ? (c.previews.length === 1 && c.previews[0].file === name && c.previews[0].aria === `预览 Markdown 原文：${name}` && c.previews[0].text === '预览')
+        ? (c.previews.length === 1 && c.previews[0].file === name && c.previews[0].aria === `预览研究档案（只读）：${name}` && c.previews[0].text === '预览研究档案（只读）')
         : c.previews.length === 0;
       return { name, ok: c.name === name && factsOk && hashOk && copyOk && dlOk && pvOk, factsOk, hashOk, copyOk, dlOk, pvOk, sha, facts: c.facts, hashText: c.hashText, previews: c.previews, copies: c.copies, downloads: c.downloads };
     });
@@ -982,12 +982,12 @@ async function testCloud1024AndT91(browser) {
     // 1024 页签键盘（Home/End/Arrow）
     await browser.evaluate("document.getElementById('wbTabArtifacts').focus(); true");
     await browser.pressKey('Home');
-    const kHome = await browser.evaluate("({ active: document.activeElement.id, sel: document.getElementById('wbTabEvidence').getAttribute('aria-selected'), ti: document.getElementById('wbTabEvidence').getAttribute('tabindex'), lbl: document.getElementById('wbPanel').getAttribute('aria-labelledby'), scrollTop: document.getElementById('wbPanel').scrollTop })");
+    const kHome = await browser.evaluate("({ active: document.activeElement.id, sel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), ti: document.getElementById('wbTabArtifacts').getAttribute('tabindex'), lbl: document.getElementById('wbPanel').getAttribute('aria-labelledby'), scrollTop: document.getElementById('wbPanel').scrollTop })");
     await browser.pressKey('End');
-    const kEnd = await browser.evaluate("({ active: document.activeElement.id, sel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), ti: document.getElementById('wbTabArtifacts').getAttribute('tabindex'), lbl: document.getElementById('wbPanel').getAttribute('aria-labelledby'), scrollTop: document.getElementById('wbPanel').scrollTop, selCount: document.querySelectorAll('[data-wb-tab][aria-selected=\"true\"]').length, tiZero: Array.from(document.querySelectorAll('[data-wb-tab]')).filter((t) => t.getAttribute('tabindex') === '0').map((t) => t.id) })");
-    record('cloud-t91-tab-keys-1024', { area: 'regression', surface, severity: 'P1', ac: 'T-91 AC-10', name: 'T-91 页签键盘（1024）：Home→evidence、End→artifacts、焦点/aria-selected/tabindex/aria-labelledby/scrollTop 同步、唯一选中' },
-      kHome.active === 'wbTabEvidence' && kHome.sel === 'true' && kHome.ti === '0' && kHome.lbl === 'wbTabEvidence' && kHome.scrollTop === 0 &&
-      kEnd.active === 'wbTabArtifacts' && kEnd.sel === 'true' && kEnd.ti === '0' && kEnd.lbl === 'wbTabArtifacts' && kEnd.scrollTop === 0 && kEnd.selCount === 1 && JSON.stringify(kEnd.tiZero) === JSON.stringify(['wbTabArtifacts']), { kHome, kEnd });
+    const kEnd = await browser.evaluate("({ active: document.activeElement.id, sel: document.getElementById('wbTabTrace').getAttribute('aria-selected'), ti: document.getElementById('wbTabTrace').getAttribute('tabindex'), lbl: document.getElementById('wbPanel').getAttribute('aria-labelledby'), scrollTop: document.getElementById('wbPanel').scrollTop, selCount: document.querySelectorAll('[data-wb-tab][aria-selected=\"true\"]').length, tiZero: Array.from(document.querySelectorAll('[data-wb-tab]')).filter((t) => t.getAttribute('tabindex') === '0').map((t) => t.id) })");
+    record('cloud-t91-tab-keys-1024', { area: 'regression', surface, severity: 'P1', ac: 'T-91 AC-10', name: 'T-91 页签键盘（1024，四页签）：Home→artifacts、End→trace、焦点/aria-selected/tabindex/aria-labelledby/scrollTop 同步、唯一选中' },
+      kHome.active === 'wbTabArtifacts' && kHome.sel === 'true' && kHome.ti === '0' && kHome.lbl === 'wbTabArtifacts' && kHome.scrollTop === 0 &&
+      kEnd.active === 'wbTabTrace' && kEnd.sel === 'true' && kEnd.ti === '0' && kEnd.lbl === 'wbTabTrace' && kEnd.scrollTop === 0 && kEnd.selCount === 1 && JSON.stringify(kEnd.tiZero) === JSON.stringify(['wbTabTrace']), { kHome, kEnd });
 
     // 关闭/重开保留当前页签（trace）
     await browser.evaluate("document.getElementById('wbTabTrace').click(); true");
@@ -1350,7 +1350,7 @@ async function testOffline1440(browser) {
       modal.items.length === 3 && modal.items.every((it, i) => it.name === ['research-dossier.md', 'run-bundle.json', 'trace.jsonl'][i] && it.desc && it.tag === '真实导出' && /^SHA-256 [0-9a-f]{64}$/.test(it.hash || '') && /\d[\d,]* B · \d[\d,]* 字符 · 导出时间 \d{4}\/\d{2}\/\d{2} \d{2}:\d{2}:\d{2}/.test(it.facts || '')) &&
       modal.items.every((it) => it.actions.length === 2 && it.actions[0].text === '复制哈希' && it.actions[0].copy === it.name && it.actions[0].aria === `复制 SHA-256 哈希：${it.name}` && it.actions[1].text === `下载 ${it.name}` && it.actions[1].dl === it.name) &&
       modal.foot.length === 4 && modal.foot[0].text === '下载 research-dossier.md' && modal.foot[1].text === '下载 run-bundle.json' && modal.foot[2].text === '下载 trace.jsonl' && modal.foot[3].text === '关闭' &&
-      modal.review && modal.dossierPreview && modal.tech && modal.previewBtn && modal.previewBtn.text === '预览' && modal.previewBtn.expanded === 'false' && modal.previewBtn.controls === 'exportPreviewBox' && modal.previewBtn.aria === '预览 Markdown 原文：research-dossier.md' &&
+      modal.review && modal.dossierPreview && modal.tech && modal.previewBtn && modal.previewBtn.text === '预览研究档案（只读）' && modal.previewBtn.expanded === 'false' && modal.previewBtn.controls === 'exportPreviewBox' && modal.previewBtn.aria === '预览研究档案（只读）：research-dossier.md' &&
       modal.manifestCols === 3 && modal.modalW >= 700 && modal.overflow <= 0 && modal.items.every((it) => it.scrollW <= it.clientW + 1);
     record('offline-export-modal-unified', { area, surface, severity: 'P0', ac: 'AC-12', name: '离线导出弹窗统一语言：dialog/inert/初始焦点/范围摘要（3 文件/不上传/运行 ID/引擎/时间/局限/0 模型）/3 行元数据+完整哈希/复制+下载命名/保留复核与档案预览/3 列≥700' },
       hookOk && modalOk, { hook, modal: { ...modal, items: modal.items.map((it) => ({ ...it, hash: (it.hash || '').slice(0, 24) + '…' })) } });
@@ -1396,7 +1396,7 @@ async function testOffline1440(browser) {
     await sleep(200);
     const opv = await browser.evaluate("(() => { const btn = document.getElementById('btnTogglePreview'); const box = document.getElementById('exportPreviewBox'); const pre = document.getElementById('exportPreview'); const meta = document.getElementById('exportPreviewMeta'); return { hidden: box.hidden, btnText: btn.textContent, expanded: btn.getAttribute('aria-expanded'), aria: btn.getAttribute('aria-label'), focus: document.activeElement === btn, meta: meta ? meta.textContent : '', preLen: pre.textContent.length, children: pre.children.length, blocked: pre.querySelectorAll('a,script,iframe,img').length, ariaLabel: pre.getAttribute('aria-label'), tabindex: pre.getAttribute('tabindex'), preText: pre.textContent }; })()");
     await browser.screenshot('offline-export-preview-1440.png');
-    const opvOk = !opv.hidden && opv.btnText === '收起预览' && opv.expanded === 'true' && opv.aria === '收起 Markdown 原文预览：research-dossier.md' && opv.focus &&
+    const opvOk = !opv.hidden && opv.btnText === '收起研究档案预览' && opv.expanded === 'true' && opv.aria === '收起研究档案预览：research-dossier.md' && opv.focus &&
       opv.meta === `Markdown 原文预览（只读） · 共 ${dl['research-dossier.md'].chars.toLocaleString('en-US')} 字符 · 纯文本显示：不执行 HTML，不加载外部链接、图片或字体。` &&
       opv.preLen === dl['research-dossier.md'].chars && opv.preText === dl['research-dossier.md'].text && opv.children === 0 && opv.blocked === 0 && opv.ariaLabel === 'Markdown 原文预览：research-dossier.md（只读）' && opv.tabindex === '0';
     record('offline-preview-plaintext-toggle', { area, surface, severity: 'P0', ac: 'AC-13', name: '离线 Markdown 预览：开关文案 预览↔收起预览/aria-expanded/aria-controls/焦点留在开关/纯文本 textContent 等于下载内容/无子元素与可执行标签' },
@@ -1405,7 +1405,7 @@ async function testOffline1440(browser) {
     await sleep(160);
     const opvClosed = await browser.evaluate("({ hidden: document.getElementById('exportPreviewBox').hidden, btnText: document.getElementById('btnTogglePreview').textContent, expanded: document.getElementById('btnTogglePreview').getAttribute('aria-expanded'), focus: document.activeElement && document.activeElement.id })");
     record('offline-preview-toggle-collapse', { area, surface, severity: 'P2', ac: 'AC-13', name: '离线预览收起：文案回「预览」、aria-expanded=false、焦点留在开关' },
-      opvClosed.hidden && opvClosed.btnText === '预览' && opvClosed.expanded === 'false' && opvClosed.focus === 'btnTogglePreview', opvClosed);
+      opvClosed.hidden && opvClosed.btnText === '预览研究档案（只读）' && opvClosed.expanded === 'false' && opvClosed.focus === 'btnTogglePreview', opvClosed);
 
     // 关闭/重开：导出时间/哈希/字节/字符稳定（缓存），焦点回触发按钮，storage 0
     const beforeClose = await browser.evaluate("({ facts: Array.from(document.querySelectorAll('#exportModal .manifest .m-facts')).map((x) => x.textContent), hashes: Array.from(document.querySelectorAll('#exportModal .manifest .m-hash')).map((x) => x.textContent), url: location.href, storage: __t92.storageState() })");
@@ -1772,7 +1772,7 @@ async function testOffline320(browser) {
     const p320 = await browser.evaluate("(() => { const box = document.getElementById('exportPreviewBox'); const pre = document.getElementById('exportPreview'); const s = getComputedStyle(pre); const r = __t92.rect(pre); return { hidden: box.hidden, maxH: s.maxHeight, overflowY: s.overflowY, scrollable: pre.scrollHeight > pre.clientHeight, preLen: pre.textContent.length, children: pre.children.length, rect: r, docOverflow: __t92.overflow().doc, btnText: document.getElementById('btnTogglePreview').textContent, focus: __t92.active().id }; })()");
     await browser.screenshot('offline-export-preview-320.png');
     record('offline-320-preview-internal-scroll', { area, surface, severity: 'P1', ac: 'AC-16/AC-13', name: '离线 320 预览：内部滚动（scrollHeight>clientHeight）、max-height ≤ 360px、纯文本无子元素、无横向溢出、开关文案「收起预览」、焦点留在开关' },
-      !p320.hidden && p320.overflowY === 'auto' && p320.scrollable && p320.children === 0 && p320.docOverflow <= 0 && p320.btnText === '收起预览' && p320.focus === 'btnTogglePreview' && parseFloat(p320.maxH) <= 361, p320);
+      !p320.hidden && p320.overflowY === 'auto' && p320.scrollable && p320.children === 0 && p320.docOverflow <= 0 && p320.btnText === '收起研究档案预览' && p320.focus === 'btnTogglePreview' && parseFloat(p320.maxH) <= 361, p320);
     await browser.evaluate("document.getElementById('btnCloseModal2').click(); true");
     await sleep(380);
     // 320 抽屉 + 回放定位

@@ -552,7 +552,7 @@ async function main() {
     for (let i = 0; i < 4; i += 1) { await pressKey('Tab'); wbTabsM.push(await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inWb: Boolean(a && a.closest && a.closest('#workbench')) }; })()`)); }
     await pressKey('Tab', true);
     const wbShift = await evaluate(`(() => { const a = document.activeElement; return { id: a && a.id, inWb: Boolean(a && a.closest && a.closest('#workbench')) }; })()`);
-    check('cloud-workbench-drawer-open-focus-trap', wbOpenM.open && !wbOpenM.inert && wbOpenM.hidden === null && wbOpenM.sbInert && wbOpenM.centerInert && wbOpenM.centerHidden === 'true' && wbOpenM.focus === 'btnWbClose' && wbOpenM.inWb && wbOpenM.expanded === 'true' && wbOpenM.scrim && wbOpenM.overflow <= 0 && wbTabsM.every((x) => x.inWb) && wbTabsM.map((x) => x.id).join(',') === 'wbTabEvidence,btnWbClose,wbTabEvidence,btnWbClose' && wbShift.inWb && wbShift.id === 'wbTabEvidence', { wbOpenM, wbTabsM, wbShift });
+    check('cloud-workbench-drawer-open-focus-trap', wbOpenM.open && !wbOpenM.inert && wbOpenM.hidden === null && wbOpenM.sbInert && wbOpenM.centerInert && wbOpenM.centerHidden === 'true' && wbOpenM.focus === 'btnWbClose' && wbOpenM.inWb && wbOpenM.expanded === 'true' && wbOpenM.scrim && wbOpenM.overflow <= 0 && wbTabsM.every((x) => x.inWb) && wbTabsM.map((x) => x.id).join(',') === 'wbTabEvidence,evtab-evidences,btnWbClose,wbTabEvidence' && wbShift.inWb && wbShift.id === 'btnWbClose', { wbOpenM, wbTabsM, wbShift });
     await pressKey('Escape');
     await sleep(80);
     const wbEsc = await evaluate(`(() => ({ open: document.getElementById('workbench').classList.contains('open'), inert: document.getElementById('workbench').hasAttribute('inert'), hidden: document.getElementById('workbench').getAttribute('aria-hidden'), centerInert: document.getElementById('center').hasAttribute('inert'), centerHidden: document.getElementById('center').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), appOpen: document.getElementById('app').classList.contains('wb-open') }))()`);
@@ -593,12 +593,12 @@ async function main() {
     const emptyCloseFocus = await evaluate("document.activeElement && document.activeElement.id");
     check('cloud-t91-empty-state-counts-badge',
       emptyClosed.aria === null && emptyClosed.title === null && emptyClosed.badgeHidden && emptyClosed.badgeText === '' && emptyClosed.sub === '产物与依据' &&
-      emptyClosed.tabsTi === '-1,-1,-1' && emptyClosed.nonMinus === 0 &&
+      emptyClosed.tabsTi === '-1,-1,-1,-1' && emptyClosed.nonMinus === 0 &&
       emptyClosed.evCount === '0' && emptyClosed.trCount === '0' && emptyClosed.arCount === '0' && emptyClosed.evToolsHidden &&
       /尚无证据卡/.test(emptyClosed.evText) && /运行并完成检索后/.test(emptyClosed.evText) &&
       /尚无运行事件/.test(emptyClosed.trText) && /运行开始后，事件会按序号追加显示在这里。/.test(emptyClosed.trText) &&
       /尚未导出文件/.test(emptyClosed.arText) && /完成人工闸门后，在「导出与回放」中确认导出/.test(emptyClosed.arText) &&
-      emptyOpen.open && emptyOpen.toolsHidden && /尚无证据卡/.test(emptyOpen.evText) && emptyOpen.tabsTi === '0,-1,-1' && emptyOpen.sel === 'true,false,false' &&
+      emptyOpen.open && emptyOpen.toolsHidden && /尚无证据卡/.test(emptyOpen.evText) && emptyOpen.tabsTi === '-1,0,-1,-1' && emptyOpen.sel === 'false,true,false,false' &&
       emptyCloseFocus === 'btnWbToggle', { emptyClosed, emptyOpen, emptyCloseFocus });
 
     // 隐私三处（入口 / 详情 / 后续 Composer）
@@ -655,7 +655,7 @@ async function main() {
     await click('#btnWbClose');
     await sleep(120);
     const wbClosed = await evaluate(`(() => ({ open: document.getElementById('app').classList.contains('wb-open'), expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded') }))()`);
-    check('cloud-workbench-tabs-toggle', wbBefore.toggle && wbBefore.tabs === 3 && !wbBefore.open && !wbBefore.visible && wbOpen1.open && wbOpen1.visible && wbOpen1.expanded === 'true' && wbOpen1.evidence && !wbOpen1.trace && !wbOpen1.artifacts && !wbTrace.evidence && wbTrace.trace && wbTrace.sel === 'true' && !wbArt.trace && wbArt.artifacts && wbArt.sel === 'true' && !wbClosed.open && wbClosed.expanded === 'false', { wbBefore, wbOpen1, wbTrace, wbArt, wbClosed });
+    check('cloud-workbench-tabs-toggle', wbBefore.toggle && wbBefore.tabs === 4 && !wbBefore.open && !wbBefore.visible && wbOpen1.open && wbOpen1.visible && wbOpen1.expanded === 'true' && wbOpen1.evidence && !wbOpen1.trace && !wbOpen1.artifacts && !wbTrace.evidence && wbTrace.trace && wbTrace.sel === 'true' && !wbArt.trace && wbArt.artifacts && wbArt.sel === 'true' && !wbClosed.open && wbClosed.expanded === 'false', { wbBefore, wbOpen1, wbTrace, wbArt, wbClosed });
 
     // 发起云端运行
     await startRunFromUi('学习时间与数学成绩的观察性关联如何表述？');
@@ -706,6 +706,76 @@ async function main() {
     await captureShot('cloud-t95-waiting-human.png');
     const wbLive = await evaluate(`(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, evidenceCount: document.getElementById('wbEvidenceCount').textContent, traceCount: document.getElementById('wbTraceCount').textContent, artifactsCount: document.getElementById('wbArtifactsCount').textContent, sub: document.getElementById('wbSub').textContent, sourcesSummary: document.getElementById('sourcesSummary').textContent }))()`);
     check('cloud-workbench-live-counts', Number(wbLive.badge) >= 2 && wbLive.badgeHidden === false && Number(wbLive.evidenceCount) >= 3 && Number(wbLive.traceCount) >= 8 && wbLive.artifactsCount === '0' && wbLive.sub.includes('审稿阻断待处理') && wbLive.sourcesSummary.includes('3'), wbLive);
+
+    // ================= T-99.3 W2-01 云端四页签 / 主张子视图与核验筛选 / 审稿闸门页签 =================
+    const w201 = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const app = document.getElementById('app');
+      if (!app.classList.contains('wb-open')) { document.getElementById('btnWbToggle').click(); await sleep(120); }
+      const tabs = Array.from(document.querySelectorAll('#wbTabs [data-wb-tab]')).map((t) => ({ k: t.getAttribute('data-wb-tab'), label: (t.childNodes[0] && t.childNodes[0].textContent || '').trim(), sel: t.getAttribute('aria-selected'), ti: t.getAttribute('tabindex'), cnt: t.querySelector('.cnt') ? t.querySelector('.cnt').textContent : '' }));
+      document.querySelector('[data-wb-tab="evidence"]').click(); await sleep(80);
+      const subTabs = Array.from(document.querySelectorAll('#evSubTabs [data-evidence-sub]')).map((t) => ({ k: t.getAttribute('data-evidence-sub'), text: t.textContent.replace(/\\s+/g, ' ').trim(), sel: t.getAttribute('aria-selected') }));
+      document.getElementById('evtab-claims').click(); await sleep(140);
+      const claimsView = {
+        hidden: document.getElementById('evClaimsView').hidden, listHidden: document.getElementById('sourcesList').hidden,
+        rows: document.querySelectorAll('#wbClaimList .claim-item').length,
+        filterOpts: Array.from(document.querySelectorAll('#claimVerifyFilter option')).map((o) => o.textContent),
+        count: document.getElementById('claimFilterCount').textContent,
+        unifiedBadges: Array.from(document.querySelectorAll('#wbClaimList .badge')).map((b) => b.textContent).filter((x) => ['已确认', '证据较弱', '需补证据', '不支持', '矛盾', '未核验'].includes(x)).length,
+        rawEnum: /supported|weak|needs_evidence|unsupported|contradicted|not_checked/.test(document.getElementById('wbPanel').innerText)
+      };
+      const sel = document.getElementById('claimVerifyFilter');
+      const optTexts = Array.from(sel.options).map((o) => ({ v: o.value, t: o.textContent }));
+      const pick = optTexts.find((o) => o.v !== 'all' && /（[1-9]\\d*）/.test(o.t));
+      let filtered = null;
+      if (pick) {
+        sel.value = pick.v; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(80);
+        const visibleRows = Array.from(document.querySelectorAll('#wbClaimList .claim-item')).filter((r) => !r.hidden);
+        filtered = { pick: pick.v, option: pick.t, count: document.getElementById('claimFilterCount').textContent, visible: visibleRows.length, allMatch: visibleRows.every((r) => r.getAttribute('data-verification') === pick.v), resetHidden: document.getElementById('claimFilterReset').hidden };
+      }
+      const zero = optTexts.find((o) => o.v !== 'all' && /（0）/.test(o.t));
+      let empty = null;
+      if (zero) {
+        sel.value = zero.v; sel.dispatchEvent(new Event('change', { bubbles: true })); await sleep(80);
+        const es = document.getElementById('claimEmptyState');
+        empty = { v: zero.v, hidden: es.hidden, text: es.textContent.replace(/\\s+/g, ' ').trim(), visibleRows: Array.from(document.querySelectorAll('#wbClaimList .claim-item')).filter((r) => !r.hidden).length, count: document.getElementById('claimFilterCount').textContent };
+      }
+      const resetBtn = document.getElementById('claimFilterReset');
+      if (zero && resetBtn) { resetBtn.click(); await sleep(60); }
+      const allCount = Array.from(document.querySelectorAll('#wbClaimList .claim-item')).filter((r) => !r.hidden).length;
+      document.getElementById('evtab-evidences').click(); await sleep(80);
+      const evView = { claimsHidden: document.getElementById('evClaimsView').hidden, listHidden: document.getElementById('sourcesList').hidden, toolsHidden: document.getElementById('evTools').hidden, subEv: document.getElementById('evtab-evidences').getAttribute('aria-selected') };
+      document.getElementById('wbTabGate').click(); await sleep(80);
+      const gateRows = Array.from(document.querySelectorAll('#wbGateList [data-wb-finding]')).map((r) => ({ id: r.getAttribute('data-wb-finding'), hasGo: Boolean(r.querySelector('[data-wb-goto-decision]')), text: r.textContent.replace(/\\s+/g, ' ').trim().slice(0, 80) }));
+      const go = document.querySelector('#wbGateList [data-wb-goto-decision]');
+      let goto = null;
+      if (go) {
+        const fid = go.getAttribute('data-wb-goto-decision');
+        go.click(); await sleep(180);
+        const a = document.activeElement;
+        const item = Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).find((el) => el.getAttribute('data-decision-for') === fid);
+        goto = { fid, activeAction: a && a.getAttribute && a.getAttribute('data-gate-action'), inGate: Boolean(a && a.closest && a.closest('#gateSection')), inDecision: Boolean(a && item && item.contains(a)), highlighted: Boolean(item && item.classList.contains('is-crosslink-target')) };
+      }
+      document.getElementById('wbTabEvidence').click(); await sleep(50);
+      document.getElementById('evtab-evidences').click(); await sleep(50);
+      document.getElementById('btnWbClose').click(); await sleep(100);
+      return { tabs, subTabs, claimsView, optTexts, filtered, empty, resetHidden: resetBtn ? resetBtn.hidden : null, allCount, evView, gateRows, goto, storage: [localStorage.length, sessionStorage.length], overflow: document.documentElement.scrollWidth - innerWidth };
+    })()`);
+    check('cloud-w201-four-tabs-claims-filter-gate', Boolean(
+      w201.tabs.map((t) => t.k).join(',') === 'artifacts,evidence,gate,trace' &&
+      w201.tabs.map((t) => t.label).join(',') === '产物,证据与主张,审稿闸门,运行轨迹' &&
+      w201.tabs[1].sel === 'true' && w201.tabs.map((t) => t.cnt).every((c) => c !== '') &&
+      w201.subTabs.map((t) => t.k).join(',') === 'claims,evidences' &&
+      w201.claimsView.hidden === false && w201.claimsView.listHidden === true && w201.claimsView.rows > 0 &&
+      ['全部（', '已确认（', '证据较弱（', '需补证据（', '不支持（', '矛盾（', '未核验（'].every((p) => w201.claimsView.filterOpts.some((o) => o.startsWith(p))) &&
+      /^显示 \d+ \/ \d+ 条主张$/.test(w201.claimsView.count) && w201.claimsView.unifiedBadges > 0 && w201.claimsView.rawEnum === false &&
+      w201.filtered && new RegExp('显示 ' + w201.filtered.visible + ' / \\d+ 条主张').test(w201.filtered.count) && w201.filtered.allMatch && w201.filtered.resetHidden === false &&
+      (w201.optTexts.some((o) => o.v === 'not_checked' && /（0）/.test(o.t)) ? Boolean(w201.empty && w201.empty.hidden === false && w201.empty.text.includes('没有匹配的主张') && w201.empty.visibleRows === w201.empty.visibleRows && w201.empty.count.includes('显示 0 / ')) : true) &&
+      w201.allCount === w201.claimsView.rows && w201.evView.claimsHidden === true && w201.evView.listHidden === false && w201.evView.toolsHidden === false && w201.evView.subEv === 'true' &&
+      w201.gateRows.length > 0 && w201.gateRows.every((r) => r.hasGo) &&
+      w201.goto && ['accept', 'edit', 'override'].includes(w201.goto.activeAction) && w201.goto.inGate && w201.goto.inDecision &&
+      w201.storage[0] === 0 && w201.storage[1] === 0 && w201.overflow <= 0
+    ), w201);
 
     // T-90 P1 前置修复 C-02：320×640 等待人工闸门时主区必须有可用高度（压缩顶栏/折叠流程轨/压缩 Composer），无横向溢出、触控 ≥40px
     await setViewport(320, 640);
@@ -1141,11 +1211,12 @@ async function main() {
     await evaluate("document.getElementById('wbResizer').focus(); true");
     await keyTap('Enter', 'Enter', 13); // resizer 复位 348
     await evaluate("(() => { const t = document.querySelector('[data-wb-tab=\"evidence\"]'); t.focus(); return true; })()");
-    const tabState = () => evaluate(`(() => { const tabs = ['evidence','trace','artifacts'].map((k) => { const el = document.querySelector('[data-wb-tab="' + k + '"]'); return { k, sel: el.getAttribute('aria-selected'), ti: el.getAttribute('tabindex'), focus: document.activeElement === el }; }); const panes = { evidence: !document.getElementById('wbPaneEvidence').hidden, trace: !document.getElementById('wbPaneTrace').hidden, artifacts: !document.getElementById('wbPaneArtifacts').hidden }; return { tabs, panes, labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby'), activeId: document.activeElement && document.activeElement.id }; })()`);
+    const tabState = () => evaluate(`(() => { const tabs = ['artifacts','evidence','gate','trace'].map((k) => { const el = document.querySelector('[data-wb-tab="' + k + '"]'); return { k, sel: el.getAttribute('aria-selected'), ti: el.getAttribute('tabindex'), focus: document.activeElement === el }; }); const panes = { artifacts: !document.getElementById('wbPaneArtifacts').hidden, evidence: !document.getElementById('wbPaneEvidence').hidden, gate: !document.getElementById('wbPaneGate').hidden, trace: !document.getElementById('wbPaneTrace').hidden }; return { tabs, panes, labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby'), activeId: document.activeElement && document.activeElement.id }; })()`);
     const tab0 = await tabState();
     await keyTap('ArrowRight', 'ArrowRight', 39); const tab1 = await tabState();
     await keyTap('ArrowRight', 'ArrowRight', 39); const tab2 = await tabState();
     await keyTap('ArrowRight', 'ArrowRight', 39); const tab3 = await tabState();
+    await keyTap('ArrowRight', 'ArrowRight', 39); const tab4 = await tabState();
     await keyTap('End', 'End', 35); const tabEnd = await tabState();
     await keyTap('Home', 'Home', 36); const tabHome = await tabState();
     await keyTap('ArrowLeft', 'ArrowLeft', 37); const tabWrap = await tabState();
@@ -1153,14 +1224,15 @@ async function main() {
     await sleep(80);
     const tabClick = await tabState();
     check('cloud-t91-workbench-tabs-keyboard-roving',
-      tab0.activeId === 'wbTabEvidence' && tab0.panes.evidence && tab0.labelledby === 'wbTabEvidence' && tab0.tabs.map((x) => x.ti).join(',') === '0,-1,-1' &&
-      tab1.activeId === 'wbTabTrace' && tab1.panes.trace && tab1.labelledby === 'wbTabTrace' && tab1.tabs.map((x) => x.sel).join(',') === 'false,true,false' && tab1.tabs.map((x) => x.ti).join(',') === '-1,0,-1' &&
-      tab2.activeId === 'wbTabArtifacts' && tab2.panes.artifacts && tab2.labelledby === 'wbTabArtifacts' && tab2.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
-      tab3.activeId === 'wbTabEvidence' && tab3.panes.evidence && tab3.labelledby === 'wbTabEvidence' &&
-      tabEnd.activeId === 'wbTabArtifacts' && tabEnd.panes.artifacts && tabEnd.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
-      tabHome.activeId === 'wbTabEvidence' && tabHome.panes.evidence && tabHome.tabs.map((x) => x.ti).join(',') === '0,-1,-1' &&
-      tabWrap.activeId === 'wbTabArtifacts' && tabWrap.panes.artifacts && tabWrap.tabs.map((x) => x.ti).join(',') === '-1,-1,0' &&
-      tabClick.tabs.find((x) => x.k === 'evidence').sel === 'true' && tabClick.panes.evidence, { tab0, tab1, tab2, tab3, tabEnd, tabHome, tabWrap, tabClick });
+      tab0.activeId === 'wbTabEvidence' && tab0.panes.evidence && tab0.labelledby === 'wbTabEvidence' && tab0.tabs.map((x) => x.ti).join(',') === '-1,0,-1,-1' &&
+      tab1.activeId === 'wbTabGate' && tab1.panes.gate && tab1.labelledby === 'wbTabGate' && tab1.tabs.map((x) => x.sel).join(',') === 'false,false,true,false' && tab1.tabs.map((x) => x.ti).join(',') === '-1,-1,0,-1' &&
+      tab2.activeId === 'wbTabTrace' && tab2.panes.trace && tab2.labelledby === 'wbTabTrace' && tab2.tabs.map((x) => x.ti).join(',') === '-1,-1,-1,0' &&
+      tab3.activeId === 'wbTabArtifacts' && tab3.panes.artifacts && tab3.labelledby === 'wbTabArtifacts' && tab3.tabs.map((x) => x.ti).join(',') === '0,-1,-1,-1' &&
+      tab4.activeId === 'wbTabEvidence' && tab4.panes.evidence && tab4.labelledby === 'wbTabEvidence' &&
+      tabEnd.activeId === 'wbTabTrace' && tabEnd.panes.trace && tabEnd.tabs.map((x) => x.ti).join(',') === '-1,-1,-1,0' &&
+      tabHome.activeId === 'wbTabArtifacts' && tabHome.panes.artifacts && tabHome.tabs.map((x) => x.ti).join(',') === '0,-1,-1,-1' &&
+      tabWrap.activeId === 'wbTabTrace' && tabWrap.panes.trace && tabWrap.tabs.map((x) => x.ti).join(',') === '-1,-1,-1,0' &&
+      tabClick.tabs.find((x) => x.k === 'evidence').sel === 'true' && tabClick.panes.evidence, { tab0, tab1, tab2, tab3, tab4, tabEnd, tabHome, tabWrap, tabClick });
 
     // 关闭/重开保留宽度；1024/320 不提供调宽；不改 storage；恢复 348 关闭工作台
     await evaluate("document.getElementById('wbResizer').focus(); true");
@@ -1211,7 +1283,7 @@ async function main() {
     check('cloud-t91-opener-focus-desktop-esc-tab-scroll',
       openViaTrace.open && openViaTrace.traceSel === 'true' && openViaTrace.traceHidden === false && escDesktop === true &&
       tabScroll.top === 0 && tabScroll.active === 'wbTabEvidence' && tabScroll.evSel === 'true' &&
-      returnTrace.isTraceBtn && returnTrace.tabsTi === '-1,-1,-1' && returnTrace.nonMinus === 0 && returnToggle === 'btnWbToggle',
+      returnTrace.isTraceBtn && returnTrace.tabsTi === '-1,-1,-1,-1' && returnTrace.nonMinus === 0 && returnToggle === 'btnWbToggle',
       { openViaTrace, escDesktop, tabScroll, returnTrace, returnToggle });
 
     // T-91 规格对齐：1200 有效最大 536（中心 >=420）+ 1440→1024→1440 恢复内存宽度/ARIA
@@ -1291,6 +1363,35 @@ async function main() {
       !preExportT92.hidden && preExportT92.text.includes('在「导出与回放」中确认导出后') && !preExportT92.text.includes('完成人工闸门后') && preExportT92.summaryHidden && preExportT92.files === 0, preExportT92);
 
     // T-92 AC-01/02：导出前确认（打开不发请求，Esc 关闭回焦，重开再确认）
+    let w202Preview = null;
+    const reqW202Before = exportReqCount();
+    await click('#btnCloudExport');
+    await waitFor("!document.getElementById('exportConfirmModal').hidden", 'w202 confirm modal', 3000);
+    await sleep(60);
+    const w202Btn = await evaluate("(() => { const b = document.getElementById('btnExportPreview'); return { exists: Boolean(b), text: b ? b.textContent.trim() : '', disabled: b ? b.disabled : null, inConfirm: Boolean(b && b.closest('#exportConfirmModal')) }; })()");
+    await evaluate("(() => { window.__w202Fetch = window.fetch; window.fetch = function (url, opts) { if (String(url).indexOf('/export') >= 0 && opts && typeof opts.body === 'string' && opts.body.indexOf('preview') >= 0) return Promise.reject(new Error('forced preview failure')); return window.__w202Fetch.apply(this, arguments); }; document.getElementById('btnExportPreview').click(); return true; })()");
+    await waitFor("!document.getElementById('exportPreviewError').hidden", 'w202 preview error', 3000);
+    const w202Fail = await evaluate("(() => ({ modalHidden: document.getElementById('exportPreviewModal').hidden, err: document.getElementById('exportPreviewError').textContent.replace(/\\s+/g, ' ').trim(), retry: Boolean(document.getElementById('btnExportPreviewRetry')), retryText: (document.getElementById('btnExportPreviewRetry') || {}).textContent, hashes: document.getElementById('exportPreviewHashes').textContent, btnDisabled: document.getElementById('btnExportPreview').disabled, state: document.getElementById('exportPreviewState').textContent }))()");
+    await evaluate("(() => { window.fetch = window.__w202Fetch; document.getElementById('btnExportPreviewRetry').click(); return true; })()");
+    await waitFor("!document.getElementById('exportPreviewModal').hidden", 'w202 preview modal', 5000);
+    await sleep(80);
+    w202Preview = await evaluate(`(() => {
+      const rows = Array.from(document.querySelectorAll('#exportPreviewHashes .preview-hash-row')).map((r) => ({ name: r.querySelector('.preview-hash-name').textContent, val: r.querySelector('.preview-hash-val').textContent, copy: Boolean(r.querySelector('[data-copy-preview-hash]')), copyAria: r.querySelector('[data-copy-preview-hash]') ? r.querySelector('[data-copy-preview-hash]').getAttribute('aria-label') : '' }));
+      const pre = document.getElementById('exportPreviewText');
+      return { title: document.getElementById('exportPreviewTitle').textContent, meta: document.getElementById('exportPreviewMeta').textContent, preLen: pre.textContent.length, preText: pre.textContent, childCount: pre.children.length, hashes: rows, confirmOpen: !document.getElementById('exportConfirmModal').hidden, focus: document.activeElement && document.activeElement.id, appInert: document.getElementById('app').hasAttribute('inert') };
+    })()`);
+    await evaluate("(() => { window.__w202Copied = null; try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { window.__w202Copied = t; return Promise.resolve(); } }, configurable: true }); } catch (e) {} const b = document.querySelector('#exportPreviewHashes [data-copy-preview-hash]'); if (b) b.click(); return true; })()");
+    await sleep(100);
+    const w202Copy = await evaluate("(() => ({ copied: window.__w202Copied, btnText: (document.querySelector('#exportPreviewHashes [data-copy-preview-hash]') || {}).textContent }))()");
+    await pressKey('Escape');
+    await sleep(140);
+    const w202Back = await evaluate("(() => ({ previewHidden: document.getElementById('exportPreviewModal').hidden, confirmHidden: document.getElementById('exportConfirmModal').hidden, focus: document.activeElement && document.activeElement.id, appInert: document.getElementById('app').hasAttribute('inert') }))()");
+    await pressKey('Escape');
+    await sleep(120);
+    const w202Closed = await evaluate("(() => ({ confirmHidden: document.getElementById('exportConfirmModal').hidden, focus: document.activeElement && document.activeElement.id, appInert: document.getElementById('app').hasAttribute('inert'), msg: document.getElementById('exportMessage').textContent, files: document.querySelectorAll('#exportFiles .export-file').length, logLines: document.querySelectorAll('#streamLog .line').length, storage: [localStorage.length, sessionStorage.length] }))()");
+    const w202HashOk = w202Preview.hashes.length === 3 && ['research-dossier.md', 'run-bundle.json', 'cloud-supplement.json'].every((n) => w202Preview.hashes.some((h) => h.name === n && /^SHA-256 [0-9a-f]{64} · [\d,]+ B · [\d,]+ 字符$/.test(h.val) && h.copy && h.copyAria === '复制 SHA-256 哈希：' + n)) && w202Copy.copied && /^[0-9a-f]{64}$/.test(w202Copy.copied) && w202Copy.btnText === '已复制';
+    check('cloud-w202-confirm-preview-failure-retry', Boolean(w202Btn.exists && w202Btn.text === '预览研究档案（只读）' && w202Btn.disabled === false && w202Btn.inConfirm && w202Fail.modalHidden === true && w202Fail.err.includes('预览失败') && w202Fail.retry && w202Fail.retryText === '重试预览' && w202Fail.hashes === '' && w202Fail.btnDisabled === false && w202Fail.state === '' && w202Preview.title === 'Markdown 原文预览（只读）' && w202Preview.meta.startsWith('research-dossier.md · 共 ') && w202Preview.preLen > 100 && w202Preview.childCount === 0 && w202Preview.confirmOpen && w202Preview.appInert && w202Preview.focus === 'exportPreviewText' && w202HashOk && w202Back.previewHidden && !w202Back.confirmHidden && w202Back.focus === 'btnExportPreview' && w202Back.appInert && w202Closed.confirmHidden && w202Closed.focus === 'btnCloudExport' && !w202Closed.appInert && w202Closed.msg === '' && w202Closed.files === 0 && w202Closed.storage[0] === 0 && w202Closed.storage[1] === 0 && exportReqCount() === reqW202Before + 1), { w202Btn, w202Fail, w202Preview: { ...w202Preview, preText: w202Preview.preText.slice(0, 60) + '…' }, w202Copy, w202Back, w202Closed, reqDelta: exportReqCount() - reqW202Before });
+
     const reqBeforeConfirm = exportReqCount();
     await click('#btnCloudExport');
     await waitFor("!document.getElementById('exportConfirmModal').hidden", 'export confirm modal', 3000);
@@ -1380,6 +1481,12 @@ async function main() {
       requestUrls.length === reqBeforePreview,
       { previewInfo: { ...previewInfo, text: previewInfo.text.slice(0, 80) + '…', meta: previewInfo.meta.slice(0, 120) }, previewEsc, panelBeforePreview, reqDelta: requestUrls.length - reqBeforePreview });
 
+    check('cloud-w202-preview-matches-export', Boolean(
+      w202Preview && w202Preview.hashes.length === 3 &&
+      w202Preview.preText === previewInfo.text && w202Preview.preLen === previewInfo.preLen &&
+      w202Preview.hashes.every((h) => { const sha = (h.val.match(/^SHA-256 ([0-9a-f]{64})/) || [])[1]; const card = cardsT92.cards.find((c) => c.name === h.name); return Boolean(sha && card && card.hash === 'SHA-256 ' + sha); })
+    ), { previewLen: w202Preview.preLen, exportLen: previewInfo.preLen, hashes: w202Preview.hashes.map((h) => ({ name: h.name, sha: (h.val.match(/^SHA-256 ([0-9a-f]{64})/) || [])[1] })), cards: cardsT92.cards.map((c) => ({ name: c.name, hash: c.hash })) });
+
     // T-92 AC-09：只读回放记录 + 详情；AC-10：定位 trace/evidence/claims（保留 T-90 筛选）
     await captureShot('cloud-1440-artifacts-replay.png');
     const replayInfo = await evaluate(`(() => { const b = document.getElementById('wbReplayBox'); const toggle = b.querySelector('[data-wb-replay-toggle]'); return { hidden: b.hidden, title: b.querySelector('.wbr-title') ? b.querySelector('.wbr-title').textContent : '', chip: b.querySelector('.chip') ? b.querySelector('.chip').textContent : '', summary: b.querySelector('.wbr-summary') ? b.querySelector('.wbr-summary').textContent : '', desc: b.querySelector('.wbr-desc') ? b.querySelector('.wbr-desc').textContent : '', toggleText: toggle ? toggle.textContent : '', expanded: toggle ? toggle.getAttribute('aria-expanded') : null, detail: Boolean(document.getElementById('wbReplayDetail')), locators: Array.from(b.querySelectorAll('[data-replay-locate]')).map((x) => x.getAttribute('data-replay-locate')), hasRerun: Boolean(b.querySelector('[data-replay]')), progress: /正在回放/.test(b.textContent) }; })()`);
@@ -1464,7 +1571,7 @@ async function main() {
     await sleep(140);
     check('cloud-t91-new-run-resets-tab-width',
       beforeNewRun.width === 396 && beforeNewRun.now === '396' && beforeNewRun.tab === 'true' &&
-      afterNewRunEntry.entryVisible && !afterNewRunEntry.wbOpen && afterNewRunEntry.now === '348' && afterNewRunEntry.tabsTi === '-1,-1,-1' &&
+      afterNewRunEntry.entryVisible && !afterNewRunEntry.wbOpen && afterNewRunEntry.now === '348' && afterNewRunEntry.tabsTi === '-1,-1,-1,-1' &&
       afterNewRun.open && afterNewRun.width === 348 && afterNewRun.now === '348' && afterNewRun.evSel === 'true' && afterNewRun.trSel === 'false' && afterNewRun.evPane && afterNewRun.evTi === '0',
       { beforeNewRun, afterNewRunEntry, afterNewRun });
 

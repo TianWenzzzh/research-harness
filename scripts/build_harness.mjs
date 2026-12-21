@@ -32,6 +32,18 @@ function normalizeNewlines(text) {
   return text.replace(/\r\n?/g, '\n');
 }
 
+// 内联脚本空白压缩：去行首缩进/空行，并在安全标点（; { } , :）后折叠换行（不改变语义/字符串，保持确定性）。
+function compactInlineScript(text) {
+  const out = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/^[ \t]+/, '');
+    if (!line) continue;
+    if (out.length > 0 && /[;{},:]$/.test(out[out.length - 1]) && !line.startsWith('//')) out[out.length - 1] += line;
+    else out.push(line);
+  }
+  return out.join('\n');
+}
+
 function resolveImport(fromId, spec) {
   if (spec.startsWith('node:')) {
     throw new Error(`浏览器单文件不得依赖 Node 内置模块：${fromId} -> ${spec}`);
@@ -151,7 +163,7 @@ function main() {
   const { bundle, moduleIds, inputs } = buildBundle();
 
   const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
-  const harnessJs = normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8')).replace(/<\/script/gi, '<\\/script');
+  const harnessJs = compactInlineScript(normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8'))).replace(/<\/script/gi, '<\\/script');
   let html = template
     .replace('/*__STYLES__*/', () => css)
     .replace('<!--__APP_SCRIPT__-->', () => `<script>\n${scriptSafe}\n</script>\n<script>\n${harnessJs}\n</script>`);

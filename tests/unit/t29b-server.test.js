@@ -439,6 +439,10 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     const earlyExport = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: {} });
     assert.equal(earlyExport.status, 409);
     assert.equal(earlyExport.json.error.code, 'NOT_DONE');
+    const earlyPreview = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: { preview: true } });
+    assert.equal(earlyPreview.status, 409, '等待人工/open blocker 时 preview 应同导出 409');
+    assert.equal(earlyPreview.json.error.code, 'NOT_DONE');
+    assert.equal(snap.export, null);
 
     // override 缺理由 / 非 human 被拒
     const noReason = await t.api(`/api/runs/${runId}/decisions`, { method: 'POST', cookie: s.cookie, body: { decisions: [{ findingId: blockers[0].id, action: 'override', actor: 'human:test', reason: '   ' }] } });
@@ -489,6 +493,39 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     for (let i = 0; i < seqs.length; i += 1) assert.equal(seqs[i], i + 1, 'SessionLog seq 必须连续递增');
     assert.equal(doneSnap.run.steps.find((s) => s.id === 'finalize').status, 'done');
 
+    // W2-02 预览 dry-run：不落盘/不改 run.export/不追加事件；哈希与随后真实导出一致
+    const listFilesRec = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir, { recursive: true }).map(String).sort() : []);
+    const filesRoot = path.join(t.tmp, 'files');
+    const beforePreviewFiles = listFilesRec(filesRoot);
+    const beforePreviewSnap = await waitRun(t.api, runId, s.cookie, ['done']);
+    assert.equal(beforePreviewSnap.export, null);
+    const beforePreviewEventCount = beforePreviewSnap.session.length;
+    const badPreviewFalse = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: { preview: false } });
+    assert.equal(badPreviewFalse.status, 400);
+    assert.equal(badPreviewFalse.json.error.code, 'VALIDATION_ERROR');
+    const badPreviewExtra = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: { preview: true, force: true } });
+    assert.equal(badPreviewExtra.status, 400);
+    assert.equal(badPreviewExtra.json.error.code, 'VALIDATION_ERROR');
+    const preview = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: { preview: true } });
+    assert.equal(preview.status, 200, JSON.stringify(preview.json));
+    assert.equal(preview.json.ok, true);
+    assert.equal(preview.json.preview, true);
+    assert.equal(typeof preview.json.exportedAt, 'string');
+    assert.ok(preview.json.hashes['research-dossier.md'] && preview.json.hashes['run-bundle.json'] && preview.json.hashes['cloud-supplement.json']);
+    for (const name of ['research-dossier.md', 'run-bundle.json', 'cloud-supplement.json']) {
+      assert.equal(preview.json.hashes[name].sha256.length, 64);
+      assert.equal(typeof preview.json.files[name].bytes, 'number');
+      assert.equal(preview.json.files[name].sha256, preview.json.hashes[name].sha256);
+    }
+    assert.equal(typeof preview.json.markdown['research-dossier.md'], 'string');
+    assert.equal(preview.json.markdown['research-dossier.md'].includes('## 13. 云端增强、来源、缺口与降级'), true);
+    assert.equal(Buffer.byteLength(preview.json.markdown['research-dossier.md'], 'utf8'), preview.json.hashes['research-dossier.md'].bytes);
+    const afterPreviewFiles = listFilesRec(filesRoot);
+    assert.deepEqual(afterPreviewFiles, beforePreviewFiles, 'preview 不得落盘/新增文件');
+    const afterPreviewSnap = await waitRun(t.api, runId, s.cookie, ['done']);
+    assert.equal(afterPreviewSnap.export, null, 'preview 不得更新 run.export');
+    assert.equal(afterPreviewSnap.session.length, beforePreviewEventCount, 'preview 不得追加 export 事件');
+
     // 导出三文件 + 真实来源/缺口/降级/模型声明 + 幂等
     const exported = await t.api(`/api/runs/${runId}/export`, { method: 'POST', cookie: s.cookie, body: {} });
     assert.equal(exported.status, 200);
@@ -523,6 +560,8 @@ test('T-29B 服务：检索→模型建议→7 阶段→SSE→人工闸门→导
     assert.equal(supplement.replay.status, 'consistent');
     assert.equal(supplement.modelNotice, '模型建议，非证据');
     assert.ok(Array.isArray(supplement.unresolvedGaps) && supplement.unresolvedGaps.length === doneSnap.unresolvedGaps.length, '导出未解决缺口应与快照同源');
+    assert.deepEqual(preview.json.hashes, exported.json.hashes, 'preview 哈希/字节应与真实导出一致');
+    assert.equal(preview.json.markdown['research-dossier.md'], exported.json.files['research-dossier.md'], 'preview Markdown 文本应与真实导出一致');
     assert.equal(exported.json.meta.files.length, 3);
     for (const metaFile of exported.json.meta.files) {
       const abs = path.join(t.tmp, 'files', metaFile.relPath);

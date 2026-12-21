@@ -16,7 +16,7 @@
 | `GET` | `/api/runs/:id` | 同匿名会话 | 200 | 获取运行快照（持久化事件/产物/证据/主张/发现/决定/回放/导出状态）。 |
 | `GET` | `/api/runs/:id/events` | 同匿名会话 | 200 `text/event-stream` | SSE：初始 `snapshot` + 实时 `session`/`status`/`retrieval`/`llm`/`degradation`/`done`。 |
 | `POST` | `/api/runs/:id/decisions` | 同匿名会话 | 200 | 提交人工闸门决定（支持单次一条或多条批量），可能推进到 `done`。 |
-| `POST` | `/api/runs/:id/export` | 同匿名会话 | 200 | 仅 `done` 且无 open blocker 可导出。 |
+| `POST` | `/api/runs/:id/export` | 同匿名会话 | 200 | 仅 `done` 且无 open blocker 可导出；请求体 `{"preview": true}` 为只读预览（不落盘/不改 run.export/不追加事件）。 |
 | `GET` | `/api/healthz` | 无 | 200/503 | 健康检查（DB/存储/特性开关/公开限额）。 |
 | `GET` | `/api/metrics` | 内部 token | 200 | 指标（内部鉴权；未配置 token 时 404）。 |
 
@@ -260,7 +260,7 @@
 
 ### 2.6 `POST /api/runs/:id/export`
 
-请求：空体或 `{}`（若带体必须 JSON 对象，上限 4 KiB）。
+请求：空体、`{}` 或 `{"preview": true}`（若带体必须 JSON 对象，上限 4 KiB）；`validateExportBody` 仅允许字段 `preview` 且必须为布尔 `true`，其余字段或 `preview: false` 返回 400 `VALIDATION_ERROR`。
 
 前置条件：`run.status === "done"`；无 open blocker；`exportRunBundle` 独立复核通过（SessionLog/claims/provenance/analysis/gate/findings/decisions 对齐；override 必须人类 + 理由 + `gate_decided` 留痕）。否则：未完成/仍有 open blocker 返回 409 `NOT_DONE` / `OPEN_BLOCKER`；校验失败 409 `EXPORT_BLOCKED` 或相应 ExportError code；不落盘、不伪装成功。
 
@@ -298,6 +298,33 @@
 - 导出文件写入 `DATA_DIR/files/runs/<runId>/exports/<sha12>/`（`<sha12>` 为三文件合并内容哈希前 12 位），路径不可变；`files` 表登记；`runs.export_json` 记录最近一次导出的哈希/字节/时间/降级/缺口。
 - 幂等：相同持久化状态重复导出生成相同文件内容与哈希（`exportedAt` 取当前时间，不进入文件内容；`cloud-supplement.json` 不写 `exportedAt`）。
 - 不导出任何环境密钥、内部 token、请求头、IP；错误信息脱敏。
+
+#### 2.6.1 只读导出预览 dry-run（`{"preview": true}`）
+
+前置条件与 `POST /api/runs/:id/export` 完全一致（`done` 且无 open blocker；等待人工/仍有 open blocker 返回 409 `NOT_DONE`；独立复核失败按导出一致错误码 409 `EXPORT_BLOCKED` 等）。实现复用与真实导出相同的文件生成函数与 `redactor`，**不写文件、不登记 files、不更新 run.export、不追加 export/SessionLog 事件、不改变 run 状态**。响应 200：
+
+```json
+{
+  "ok": true,
+  "preview": true,
+  "runId": "run-...",
+  "exportedAt": "...",
+  "files": {
+    "research-dossier.md": { "sha256": "<64 hex>", "bytes": 12345, "chars": 12000 },
+    "run-bundle.json": { "sha256": "<64 hex>", "bytes": 23456, "chars": 23000 },
+    "cloud-supplement.json": { "sha256": "<64 hex>", "bytes": 2456, "chars": 2400 }
+  },
+  "hashes": {
+    "research-dossier.md": { "sha256": "<64 hex>", "bytes": 12345 },
+    "run-bundle.json": { "sha256": "<64 hex>", "bytes": 23456 },
+    "cloud-supplement.json": { "sha256": "<64 hex>", "bytes": 2456 }
+  },
+  "markdown": { "research-dossier.md": "<同真实导出的 Markdown 原文>" }
+}
+```
+
+- `hashes`/`files` 的 `sha256`/`bytes` 必须与随后同一持久化状态真实导出返回的 `hashes` 逐项相等；`markdown['research-dossier.md']` 与真实导出的 `files['research-dossier.md']` 逐字符相等。
+- 仅本匿名会话可预览（跨会话 404）；不返回密钥、内部 token 或未脱敏内容；`exportedAt` 取响应时时间，不进入文件内容。
 
 ### 2.7 `GET /api/healthz`
 

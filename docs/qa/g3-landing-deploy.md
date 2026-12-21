@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 954,170 B · 云端 307,048 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-99.2，未部署）：Harness 954,170 B / `1cc39cb5…806a`；云端 307,048 B / `cf660503…f558`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,914 B / `241b00ab…5936`。历史 T-30B/T-96/T-98/T-99.1 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 941,582 B · 云端 321,630 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-99.3，未部署）：Harness 941,582 B / `6e9ab629…493d`；云端 321,630 B / `947a9664…2c59`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,855 B / `3157c926…9e40`。历史 T-30B/T-96/T-98/T-99.1/T-99.2 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-99.2，2026-12-22，未部署）：33,914 B（33914）与 241b00ab612576bd860c349d897941cb2f4314513129beadb33ca5b129825936；CSP meta/安全头存在；无外链资源
+# 当前候选（T-99.3，2026-12-22，未部署）：33,855 B（33855）与 3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-99.2，2026-12-22，未部署）：954,170 B（954170）与 1cc39cb5f44469ae56cb4183a0fe6d1469730dd87dcb1c3caec38f2b12af806a（/harness 同文件同指纹）
+# 当前候选（T-99.3，2026-12-22，未部署）：941,582 B（941582）与 6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选（T-99.2，2026-12-22，未部署）：307,048 B（307048）与 cf660503f1c6b20208d9336d8247c10a40e02d8425d4eacb7d2cd66c2d47f558
+# 当前候选（T-99.3，2026-12-22，未部署）：321,630 B（321630）与 947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -452,3 +452,24 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 四份当前指纹（未部署，2026-12-22 实测）：Harness **954,170 B / `1cc39cb5f44469ae56cb4183a0fe6d1469730dd87dcb1c3caec38f2b12af806a`**（短 `1cc39cb5…806a`，gzip9 221,082）；云端 **307,048 B / `cf660503f1c6b20208d9336d8247c10a40e02d8425d4eacb7d2cd66c2d47f558`**（短 `cf660503…f558`，gzip9 75,869）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,914 B / `241b00ab612576bd860c349d897941cb2f4314513129beadb33ca5b129825936`**（短 `241b00ab…5936`，gzip9 10,067）。
 - 体积余量：cloud gzip9 75,869 / 硬上限 79,449，**余量 3,580 B**（满足 ≥2KB 目标与 ≤77,449 目标）；harness gzip9 221,082 / 224,933，余量 3,851 B。
 - 未解决风险：SSH 仍超时未部署；W1 未做真人测试/读屏器人工走查；旧 `g1-ui-chrome` 等历史脚本中离线固定条文案/聚焦断言未在本次门禁范围内同步。
+
+## 28. T-99.3 W2-01 工作台一致、W2-02 云端导出预览/哈希（待部署记录，2026-12-22）
+
+- 基线 main `c35d2ec`（T-99.2 合并）；分支 `feat/t-99-3-w2-workbench-export`。未改共享 `src/ui/app.js` / `src/ui/styles.css` / `src/ui/template.html`；legacy 逐字节不变；`perf_budget` 硬上限未上调。
+- W2-01 工作台四页签一致：
+  - 云端页签改为与离线同序同名：**产物 / 证据与主张 / 审稿闸门 / 运行轨迹**（`artifacts,evidence,gate,trace`），带真实计数；键盘 ←→/Home/End 环绕、roving tabindex、`aria-selected`/`aria-controls`/`aria-labelledby` 同步。
+  - 证据页新增「主张 / 证据卡」子页签（`evtab-claims`/`evtab-evidences`，含计数、←→/Home/End、与离线同结构）；主张子视图列出真实 claims，显示统一核验状态、证据/产物/审稿发现计数，可跳转证据（沿用 T-90 锚点与高亮）或审稿闸门页签定位 finding。
+  - 审稿闸门页签展示真实 findings/decisions（空态「尚无审稿发现」不预渲染假发现）；点击「去处理」定位主流对应 `[data-decision-for]` 并聚焦其动作按钮（桌面保留工作台，覆盖式/移动端先收起抽屉）。
+  - 主张核验筛选：`全部 / 已确认 / 证据较弱 / 需补证据 / 不支持 / 矛盾 / 未核验` 七项（含真实计数）；`显示 X / Y 条主张`、空态「没有匹配的主张」与「重置筛选」同步；只存内存不写 storage。
+  - 统一核验词表（T-95 §4.3）：`supported→已确认`、`weak→证据较弱`、`needs_evidence→需补证据`、`unsupported→不支持`、`contradicted→矛盾`、`not_checked→未核验`；三端同词，不暴露内部枚举；离线 `harness.js` 的 `VERIFY_ENUM_ZH` 与 DOM 标签/aria 同步改写，旧词「已支持/待核验/有依据/无依据/与证据矛盾」不再出现在核验标签。
+  - 桌面三栏/1024 覆盖式/320 抽屉/焦点循环/roving 不回归；smoke 中旧的 3 页签焦点断言已按新 4 页签同步（未弱化）。
+- W2-02 云端导出预览/哈希：
+  - 契约写入 `docs/cloud-p1/contracts.md §2.6.1`：`POST /api/runs/:id/export` 仅额外接受 `{"preview": true}`（其余非法字段/`preview:false` 仍 400 `VALIDATION_ERROR`）；复用真实导出的生成器与脱敏，**不写文件、不登记 files、不更新 run.export、不追加事件/日志、不改变 run 状态**；等待人工/open blocker 同导出返回 409 `NOT_DONE`；返回三文件 `files`（sha256/bytes/chars）、`hashes`（sha256/bytes）与 `markdown['research-dossier.md']`；哈希与字节和随后真实导出逐项一致。
+  - 确认弹窗新增「预览研究档案（只读）」按钮（`#btnExportPreview`）、加载态「正在生成只读预览…」、失败态「预览失败…」+「重试预览」（不渲染假哈希）；预览弹窗展示完整 SHA-256（三文件，含字节/字符数与「复制哈希」）、200,000 字符截断提示与纯文本 `textContent` Markdown 预览；Esc 先关预览回到确认弹窗并回焦 `btnExportPreview`，确认弹窗仍保持 inert 管理；确认弹窗内 dry-run 零写请求（唯一网络请求为 preview，`run.export` 保持 null、文件数不变、事件数不变、storage 0）。
+  - 真实导出后三文件卡片均提供完整 SHA-256 + 复制哈希 + 下载；Markdown 保留只读预览，JSON 提供下载与哈希说明；预览文本/哈希与导出前 dry-run 逐字节一致。
+  - 离线导出弹窗同步语言：预览按钮 `预览研究档案（只读）` / `收起研究档案预览`（aria 同步），哈希口径同为 `SHA-256 <64位>`、`textContent` 纯文本与 200k 截断；离线预览/下载哈希一致测试与相关断言同步更新。
+- 测试新增：`harness-ui-selftest` **223→225**（`t993-offline-four-tabs-claims-filter-unified`、`t993-offline-export-preview-wording-hash`）；`cloud_ui_smoke` **125→128**（`cloud-w201-four-tabs-claims-filter-gate`、`cloud-w202-confirm-preview-failure-retry`、`cloud-w202-preview-matches-export`）；Node **306→310**（`tests/unit/t993-w2-workbench-export.test.js` 4 项契约 + `t29b-server` preview dry-run 断言）。`src/ui/harness.js` 与 cloud 构建脚本增加安全的行首空白/安全标点后换行折叠（确定性、不改语义；`node --check` 通过）。
+- 门禁（本机 2026-12-22 复跑）：`harness-ui-selftest` **225/225**；`cloud_ui_smoke` **128/128**；Node **310/310**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`t30b-site-chrome` **3/3**；`perf_budget` ok true（hygiene web 456/239/17、harness 479/297/19，deadTokens 0）；`t90-crosslink` 98 通过 / 0 失败 / 2 信息；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true；`check`/`privacy_scan` 0 命中。
+- 四份当前指纹（未部署，2026-12-22 实测）：Harness **941,582 B / `6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d`**（短 `6e9ab629…493d`，gzip9 220,768）；云端 **321,630 B / `947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59`**（短 `947a9664…2c59`，gzip9 79,156）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,855 B / `3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40`**（短 `3157c926…9e40`，gzip9 10,076）。
+- 体积余量：cloud gzip9 79,156 / 硬上限 79,449，**余量 293 B**（仍达标，未上调预算；W2 功能新增后余量转为紧张，后续需继续清理 CSS/代码留余量）；harness gzip9 220,768 / 224,933，余量 4,165 B。CSS hygiene 维持：web dup 456 / overridden 239 / important 17；harness dup 479 / overridden 297 / important 19；均 deadTokens 0。
+- 未解决风险：SSH 仍超时未部署；W2 未做人眼/读屏器人工走查；cloud gzip 余量仅 293B；历史独立脚本（`g1-ui-chrome`/`t24a` 等）中旧核验词表与旧预览按钮文案断言未在本次门禁范围同步。

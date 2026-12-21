@@ -435,7 +435,7 @@ export function createCloudApp(options = {}) {
     } else {
       req.resume();
     }
-    validateExportBody(body);
+    const { preview } = validateExportBody(body);
     const { row, anonId } = getOwnedRun(req, runId);
     if (locks.has(runId)) throw new HttpError(409, 'RUN_BUSY', '该运行正在处理中，请稍后重试');
     locks.add(runId);
@@ -447,9 +447,13 @@ export function createCloudApp(options = {}) {
       }
       let result;
       try {
-        result = exportCloudRun({ runId, store, fileStore, redactor });
+        result = exportCloudRun({ runId, store, fileStore, redactor, preview });
       } catch (err) {
         throw mapExceptionToHttp(err);
+      }
+      if (preview) {
+        sendJson(res, 200, result, { requestId: res.getHeader('X-Request-Id') });
+        return;
       }
       logger.info({ requestId: res.getHeader('X-Request-Id'), runId, event: 'exported', degraded: result.degraded });
       sendJson(res, 200, result, { requestId: res.getHeader('X-Request-Id') });

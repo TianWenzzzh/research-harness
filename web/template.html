@@ -223,9 +223,10 @@
 <button type="button" class="wb-close" id="btnWbClose" aria-label="收起工作台" title="收起工作台"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
 </div>
 <div class="wb-tabs" id="wbTabs" role="tablist" aria-label="工作台视图">
-<button type="button" class="wb-tab" role="tab" id="wbTabEvidence" aria-selected="true" aria-controls="wbPanel" tabindex="0" data-wb-tab="evidence">证据与主张<span class="cnt" id="wbEvidenceCount">0</span></button>
-<button type="button" class="wb-tab" role="tab" id="wbTabTrace" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="trace">运行轨迹<span class="cnt" id="wbTraceCount">0</span></button>
 <button type="button" class="wb-tab" role="tab" id="wbTabArtifacts" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="artifacts">产物<span class="cnt" id="wbArtifactsCount">0</span></button>
+<button type="button" class="wb-tab" role="tab" id="wbTabEvidence" aria-selected="true" aria-controls="wbPanel" tabindex="0" data-wb-tab="evidence">证据与主张<span class="cnt" id="wbEvidenceCount">0</span></button>
+<button type="button" class="wb-tab" role="tab" id="wbTabGate" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="gate">审稿闸门<span class="cnt" id="wbGateCount">0</span></button>
+<button type="button" class="wb-tab" role="tab" id="wbTabTrace" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="trace">运行轨迹<span class="cnt" id="wbTraceCount">0</span></button>
 </div>
 </div>
 <div class="wb-panel" id="wbPanel" role="tabpanel" aria-labelledby="wbTabEvidence">
@@ -234,6 +235,11 @@
 <span id="wbCrosslinkBackText"></span>
 <button type="button" class="btn sm" data-crosslink-back aria-label="返回来源">返回</button>
 </div>
+<div class="sub-tabs" id="evSubTabs" role="tablist" aria-label="证据视图">
+<button type="button" class="btn sm sub-tab" role="tab" id="evtab-claims" aria-selected="false" aria-controls="evPanel" tabindex="-1" data-evidence-sub="claims">主张 <span class="cnt" id="evClaimCount">0</span></button>
+<button type="button" class="btn sm sub-tab" role="tab" id="evtab-evidences" aria-selected="true" aria-controls="evPanel" tabindex="0" data-evidence-sub="evidences">证据卡 <span class="cnt" id="evCardCount">0</span></button>
+</div>
+<div class="ev-sub-panel" id="evPanel" role="tabpanel" aria-labelledby="evtab-evidences">
 <div class="ev-tools" id="evTools" role="group" aria-label="证据搜索与筛选" hidden>
 <div class="ev-search-row">
 <input id="evSearch" type="search" aria-label="搜索证据卡" aria-controls="sourcesList" placeholder="搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限" autocomplete="off" spellcheck="false">
@@ -268,6 +274,21 @@
 <p class="meta">运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。</p>
 </div>
 </div>
+<div id="evClaimsView" hidden>
+<div class="ev-filter-row" id="claimTools" role="group" aria-label="主张核验筛选">
+<label class="ev-filter" for="claimVerifyFilter">核验状态</label>
+<select id="claimVerifyFilter" aria-label="按核验状态筛选主张"></select>
+<button type="button" class="btn sm" id="claimFilterReset" hidden>重置筛选</button>
+<span id="claimFilterCount" class="meta" role="status" aria-live="polite" aria-atomic="true">显示 0 / 0 条主张</span>
+</div>
+<div id="wbClaimList" class="wb-list" aria-label="主张列表"></div>
+<div class="ev-empty" id="claimEmptyState" hidden><p class="ev-empty-title">没有匹配的主张</p><p class="ev-empty-hint meta">试试其他核验状态，或重置筛选。</p><button type="button" class="btn sm" data-claim-reset>重置筛选</button></div>
+</div>
+</div>
+</section>
+<section class="wb-pane" id="wbPaneGate" data-wb-pane="gate" aria-labelledby="wbTabGate" hidden>
+<div class="wb-pane-head"><h3>审稿闸门</h3><span class="meta" id="wbGateSummary">尚无审稿发现</span></div>
+<div id="wbGateList" class="wb-list"></div>
 </section>
 <section class="wb-pane" id="wbPaneTrace" data-wb-pane="trace" aria-labelledby="wbTabTrace" hidden>
 <div class="wb-pane-head"><h3>运行轨迹（按序号）</h3><span class="meta">事件按序号追加</span></div>
@@ -335,9 +356,12 @@
 <p class="export-confirm-note" id="exportConfirmModel">本次未包含模型建议。</p>
 <p class="export-confirm-note" id="exportConfirmDegrade">本次未标记降级。</p>
 <p class="meta" id="exportConfirmReviewNote">导出包含完整运行结果与全部证据卡，不受当前证据筛选影响；导出前会独立复核运行日志、主张与溯源，复核失败则不落盘。</p>
+<p class="meta" id="exportPreviewState" role="status" aria-live="polite"></p>
+<div class="export-error" id="exportPreviewError" role="alert" hidden></div>
 </div>
 <div class="modal-actions">
 <button type="button" class="btn primary" id="btnExportConfirmOk">确认导出</button>
+<button type="button" class="btn" id="btnExportPreview">预览研究档案（只读）</button>
 <button type="button" class="btn" id="btnExportConfirmCancel">取消</button>
 </div>
 </div>
@@ -350,6 +374,7 @@
 </div>
 <div class="modal-body">
 <p class="meta" id="exportPreviewMeta"></p>
+<div class="preview-hashes" id="exportPreviewHashes"></div>
 <p class="preview-trunc-note" id="exportPreviewTruncNote" role="note" hidden></p>
 <pre id="exportPreviewText" tabindex="0" aria-label="Markdown 原文预览：research-dossier.md（只读）"></pre>
 </div>
