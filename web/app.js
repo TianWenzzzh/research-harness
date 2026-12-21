@@ -754,7 +754,7 @@
     setText('decisionMessage', '');
     setText('exportMessage', '');
     setText('streamStateChip', '未开始');
-    setText('phaseChip', '未开始');
+    setText('phaseChip', '阶段：—');
     setText('cloudStatus', '空闲');
     byId('cloudStatus').className = 'chip';
     var banner = byId('reconnectBanner');
@@ -854,7 +854,7 @@
   function renderProgress() {
     renderSteps();
     var info = currentStageInfo();
-    setText('phaseChip', info.phase ? ('阶段：' + info.phase) : (state.snapshot ? (RUN_STATUS_LABEL[state.snapshot.run.status] || state.snapshot.run.status) : '未开始'));
+    setText('phaseChip', info.phase ? ('阶段：' + info.phase) : (state.snapshot ? (RUN_STATUS_LABEL[state.snapshot.run.status] || state.snapshot.run.status) : '阶段：—'));
     if (state.lastEventInfo) {
       var e = state.lastEventInfo;
       setText('latestEvent', 'seq ' + e.seq + ' · ' + e.type + (e.stepId ? ' [' + e.stepId + ']' : '') + ' · ' + fmtTime(e.at));
