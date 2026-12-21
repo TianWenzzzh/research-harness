@@ -267,3 +267,21 @@ $ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/
 
 - 云端对齐；离线 W-02/W-03/W-05/W-06 等差距并入 T-93（本轮不强改离线）。
 - 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88。
+
+## N. T-92 导出与回放体验本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 876,857 B / 7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be（T-92 Harness 层增强）
+  云端 336,655 B / 27361e6d2369513da214fa4bda888c5580e9003f262e190f8a54fb57675a6a9f（确认/产物卡/预览/回放）
+  落地页 35,924 B / ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce（仅同步体积/哈希文案）
+  legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 101/101（新增 17 项 T-92 确认/加载/卡片/摘要/复制/预览/回放/定位/320 断言）
+$ tests/unit/t92-export-replay.test.js → 3/3；Node 297/297；harness-ui-selftest 145/145
+$ tests/redteam/t90-crosslink.mjs → 100 项：98 通过 / 0 失败 / 2 信息项
+$ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/privacy 0 命中
+```
+
+- 截图 `private/t92/shots/`：云端 `cloud-1440-export-confirm.png`、`cloud-1440-artifacts-cards.png`、`cloud-1440-markdown-preview.png`、`cloud-1440-artifacts-replay.png`、`cloud-1440-replay-detail.png`、`cloud-320-artifacts.png`；离线 `offline-1440-export-modal.png`、`offline-1440-preview.png`、`offline-1440-replay.png`、`offline-1440-dossier-refs.png`、`offline-320-export-modal.png`（真实 Chrome/CDP + fixture，未提交）。
+- 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88。

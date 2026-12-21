@@ -121,7 +121,16 @@
     crosslink: null,
     wbReturnFocus: null,
     copyTimers: {},
-    wbWidth: WB_WIDTH_DEFAULT
+    wbWidth: WB_WIDTH_DEFAULT,
+    exportConfirmOpen: false,
+    exportBusy: false,
+    lastExport: null,
+    exportPreviewFile: null,
+    exportPreviewTrigger: null,
+    exportPreviewModalOpen: false,
+    exportCopyTimers: {},
+    wbReplayOpen: false,
+    modalInertActive: false
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -1569,6 +1578,25 @@
     setText('evFilterCount', '显示 0 / 0 张');
     var tools = byId('evTools');
     if (tools) tools.hidden = true;
+    // T-92：清理导出确认/预览/上次导出/回放展开（仅内存）
+    state.exportBusy = false;
+    state.lastExport = null;
+    state.exportConfirmOpen = false;
+    state.exportPreviewFile = null;
+    state.exportPreviewModalOpen = false;
+    state.exportPreviewTrigger = null;
+    state.wbReplayOpen = false;
+    Object.keys(state.exportCopyTimers || {}).forEach(function (k) { clearTimeout(state.exportCopyTimers[k]); });
+    state.exportCopyTimers = {};
+    var cm = byId('exportConfirmModal'); if (cm) cm.hidden = true;
+    var pm = byId('exportPreviewModal'); if (pm) pm.hidden = true;
+    var eb = byId('exportError'); if (eb) { eb.hidden = true; clear(eb); }
+    var sb = byId('exportSummaryBar'); if (sb) { sb.hidden = true; clear(sb); sb.removeAttribute('data-exported-at'); sb.removeAttribute('data-gap-count'); sb.removeAttribute('data-file-count'); }
+    var rb = byId('wbReplayBox'); if (rb) { rb.hidden = true; clear(rb); }
+    var es = byId('exportSection'); if (es) es.removeAttribute('aria-busy');
+    var or = byId('btnOpenReplay'); if (or) or.disabled = true;
+    setAppModalInert(false);
+    updateArtifactsHint(null);
   }
   function resetEvidenceFilters() {
     state.evidenceQuery = '';
@@ -2643,7 +2671,430 @@
     });
   }
 
-  // ---------------- 导出 / 回放 ----------------
+  // ---------------- 导出 / 回放（T-92） ----------------
+  var EXPORT_FILES_ORDER = ['research-dossier.md', 'run-bundle.json', 'cloud-supplement.json'];
+  var EXPORT_REPLAY_LABEL = { consistent: '回放一致', inconsistent: '回放不一致', failed: '回放失败', not_checked: '回放未检查' };
+  function fmtVal(value) { return value === null || value === undefined || value === '' ? '—' : String(value); }
+  function fmtNumEn(n) { var v = Number(n); return isFinite(v) ? v.toLocaleString('en-US') : '—'; }
+  function fmtExportTime(value) {
+    if (!value) return '—';
+    var d = new Date(value);
+    if (isNaN(d.getTime())) return String(value);
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return d.getFullYear() + '/' + p(d.getMonth() + 1) + '/' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function fmtBytes(n) { return Number(n) >= 0 ? fmtNumEn(n) + ' B' : '—'; }
+  function fmtChars(n) { return Number(n) >= 0 ? fmtNumEn(n) + ' 字符' : '—'; }
+  function exportEligible(snapshot) {
+    if (!snapshot || !snapshot.run || snapshot.run.status !== 'done') return false;
+    return !(snapshot.findings || []).some(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
+  }
+  function setAppModalInert(on) {
+    var app = byId('app');
+    if (!app) return;
+    if (on) {
+      app.setAttribute('inert', '');
+      app.setAttribute('aria-hidden', 'true');
+      state.modalInertActive = true;
+    } else {
+      app.removeAttribute('inert');
+      app.removeAttribute('aria-hidden');
+      state.modalInertActive = false;
+    }
+  }
+  function focusablesIn(container) {
+    if (!container) return [];
+    return Array.prototype.slice.call(container.querySelectorAll('button, input, select, textarea, a[href], pre[tabindex], [tabindex]:not([tabindex="-1"])'))
+      .filter(function (el) { return !el.disabled && !el.hidden && el.getClientRects().length > 0; });
+  }
+  function trapExportModalTab(container, ev) {
+    var list = focusablesIn(container);
+    if (list.length === 0) { ev.preventDefault(); return; }
+    var first = list[0]; var last = list[list.length - 1]; var active = document.activeElement;
+    var idx = list.indexOf(active); var next;
+    if (idx === -1) next = ev.shiftKey ? last : first;
+    else if (ev.shiftKey) next = idx === 0 ? last : list[idx - 1];
+    else next = idx === list.length - 1 ? first : list[idx + 1];
+    ev.preventDefault();
+    try { next.focus({ preventScroll: true }); } catch (e) { try { next.focus(); } catch (e2) { /* ignore */ } }
+  }
+  function openExportConfirm() {
+    if (state.exportBusy) return;
+    var snap = state.snapshot;
+    if (!snap || !exportEligible(snap)) return;
+    var gaps = clientUnresolvedGaps(snap);
+    setText('exportConfirmGapsTitle', gaps.length > 0 ? '未解决缺口（' + gaps.length + ' 项）' : '未发现未解决缺口');
+    var gbox = byId('exportConfirmGaps');
+    if (gbox) {
+      clear(gbox);
+      gbox.setAttribute('data-gap-count', String(gaps.length));
+      if (gaps.length > 0) append(gbox, gapsListEl(gaps));
+    }
+    setText('exportConfirmGapsNote', gaps.length > 0 ? '以下缺口会在导出中公开披露，不会被隐藏或改写。' : '未发现未解决缺口。');
+    var hasModel = Boolean(snap.llm && snap.llm.advisory) || gaps.some(function (g) { return String(g.type || '').indexOf('模型建议') >= 0; });
+    setText('exportConfirmModel', hasModel
+      ? '模型建议（非证据）：仅作草稿/审稿提示，不进入证据链；明细仅在 cloud-supplement.json 留痕。'
+      : '本次未包含模型建议。');
+    var run = snap.run || {};
+    if (run.degraded === true) {
+      var reasons = (Array.isArray(run.degradeReasons) ? run.degradeReasons : []).map(function (r) { return DEGRADE_LABEL[r] || r; });
+      setText('exportConfirmDegrade', '本次为降级运行（' + reasons.length + ' 项原因）；降级说明会随导出披露。' + (reasons.length > 0 ? ' ' + reasons.join('；') : ''));
+    } else {
+      setText('exportConfirmDegrade', '本次未标记降级。');
+    }
+    var modal = byId('exportConfirmModal');
+    if (modal) modal.hidden = false;
+    state.exportConfirmOpen = true;
+    setAppModalInert(true);
+    var cancel = byId('btnExportConfirmCancel');
+    if (cancel) setTimeout(function () { try { cancel.focus({ preventScroll: true }); } catch (e) { try { cancel.focus(); } catch (e2) { /* ignore */ } } }, 0);
+  }
+  function closeExportConfirm(skipFocus) {
+    var modal = byId('exportConfirmModal');
+    if (modal) modal.hidden = true;
+    state.exportConfirmOpen = false;
+    setAppModalInert(state.exportPreviewModalOpen);
+    if (!skipFocus) {
+      var b = byId('btnCloudExport');
+      if (b) { try { b.focus({ preventScroll: true }); } catch (e) { try { b.focus(); } catch (e2) { /* ignore */ } } }
+    }
+  }
+  function showExportError(text) {
+    var box = byId('exportError');
+    if (!box) return;
+    clear(box);
+    append(box, mk('span', 'export-error-text', text));
+    var retry = mk('button', 'btn sm', '重试导出');
+    retry.type = 'button';
+    retry.setAttribute('data-retry-export', '');
+    retry.addEventListener('click', function () { openExportConfirm(); });
+    append(box, retry);
+    box.hidden = false;
+    announce(text);
+  }
+  function confirmExport() {
+    if (state.exportBusy) return;
+    if (!exportEligible(state.snapshot)) return;
+    closeExportConfirm(true);
+    state.exportBusy = true;
+    var btn = byId('btnCloudExport');
+    if (btn) btn.disabled = true;
+    var sec = byId('exportSection');
+    if (sec) sec.setAttribute('aria-busy', 'true');
+    setText('exportMessage', '正在导出并复核…');
+    var errBox = byId('exportError');
+    if (errBox) { errBox.hidden = true; clear(errBox); }
+    var gapCount = clientUnresolvedGaps(state.snapshot).length;
+    api('/api/runs/' + encodeURIComponent(state.runId) + '/export', { method: 'POST', body: {} }).then(function (res) {
+      state.exportBusy = false;
+      if (sec) sec.setAttribute('aria-busy', 'false');
+      if (btn) btn.disabled = false;
+      if (!res.ok) {
+        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '导出失败' };
+        setText('exportMessage', '');
+        showExportError('导出失败：' + err.code + ' — ' + err.message);
+        pushEventLog(-1, '导出失败：' + err.code, 'err');
+        return;
+      }
+      state.exportUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
+      state.exportUrls = [];
+      state.lastExport = {
+        runId: state.runId,
+        exportedAt: res.json.exportedAt,
+        files: res.json.files || {},
+        hashes: res.json.hashes || {},
+        degraded: Boolean(res.json.degraded)
+      };
+      setText('exportMessage', '导出完成：' + fmtExportTime(res.json.exportedAt) + '（未解决缺口 ' + gapCount + ' 项，来源/降级见补充文件' + (res.json.degraded ? '，本次为降级运行' : '') + '）');
+      if (errBox) { errBox.hidden = true; clear(errBox); }
+      pushEventLog(-1, '导出完成：3 个文件', 'evt');
+      renderExportSummary(state.snapshot);
+      renderExportFiles();
+      renderWbReplayBox(state.snapshot);
+      updateWbCounts();
+      openWorkbench('artifacts');
+      announce('导出完成，已在产物页签显示 3 个文件');
+      refreshRun();
+    }).catch(function () {
+      state.exportBusy = false;
+      if (sec) sec.setAttribute('aria-busy', 'false');
+      if (btn) btn.disabled = false;
+      setText('exportMessage', '');
+      showExportError('导出失败：网络错误，未生成文件。请检查连接后重试。');
+    });
+  }
+  function renderExportSummary(snapshot) {
+    var bar = byId('exportSummaryBar');
+    if (!bar) return;
+    var exp = (state.lastExport && state.lastExport.exportedAt ? state.lastExport : null) || (snapshot && snapshot.export && snapshot.export.exportedAt ? snapshot.export : null);
+    if (!exp) { bar.hidden = true; clear(bar); bar.removeAttribute('data-exported-at'); bar.removeAttribute('data-gap-count'); bar.removeAttribute('data-file-count'); return; }
+    var fileCount = exp.files ? Object.keys(exp.files).length : 0;
+    var gapCount = snapshot && Array.isArray(snapshot.unresolvedGaps) ? snapshot.unresolvedGaps.length : (snapshot ? clientUnresolvedGaps(snapshot).length : null);
+    var degraded = Boolean(exp.degraded);
+    var text = '上次导出：' + fmtExportTime(exp.exportedAt) + ' · ' + fileCount + ' 个文件 · ' + (gapCount === null ? '未解决缺口数不可用' : '未解决缺口 ' + gapCount + ' 项') + (degraded ? ' · 含降级说明' : '');
+    bar.textContent = text;
+    bar.hidden = false;
+    bar.setAttribute('data-exported-at', String(exp.exportedAt || ''));
+    if (gapCount === null) bar.removeAttribute('data-gap-count'); else bar.setAttribute('data-gap-count', String(gapCount));
+    bar.setAttribute('data-file-count', String(fileCount));
+  }
+  function copyTextToClipboard(text) {
+    return new Promise(function (resolve, reject) {
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(resolve, reject);
+        } else reject(new Error('clipboard_unavailable'));
+      } catch (e) { reject(e); }
+    });
+  }
+  function handleCopyHash(name, btn, card, sha) {
+    if (!sha) {
+      btn.textContent = '复制失败';
+      announce('复制失败，请手动选择上方哈希复制');
+      return;
+    }
+    if (state.exportCopyTimers[name]) { clearTimeout(state.exportCopyTimers[name]); delete state.exportCopyTimers[name]; }
+    copyTextToClipboard(sha).then(function () {
+      btn.textContent = '已复制';
+      var old = card.querySelector('.ef-copy-error');
+      if (old) old.remove();
+      announce('已复制 ' + name + ' 的 SHA-256 哈希');
+      state.exportCopyTimers[name] = setTimeout(function () {
+        if (btn.isConnected) btn.textContent = '复制哈希';
+        delete state.exportCopyTimers[name];
+      }, 2000);
+      try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    }).catch(function () {
+      btn.textContent = '复制失败';
+      var old = card.querySelector('.ef-copy-error');
+      if (old) old.remove();
+      var err = mk('div', 'ef-copy-error', '复制失败，请手动选择上方哈希复制');
+      err.setAttribute('role', 'status');
+      var ta = document.createElement('textarea');
+      ta.className = 'ef-copy-fallback';
+      ta.readOnly = true;
+      ta.rows = 2;
+      ta.value = sha;
+      ta.setAttribute('aria-label', '手动复制 SHA-256 哈希：' + name);
+      err.appendChild(ta);
+      card.appendChild(err);
+      announce('复制失败，请手动选择上方哈希复制');
+      try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
+    });
+  }
+  function renderExportFiles() {
+    var box = byId('exportFiles');
+    if (!box) return;
+    clear(box);
+    var exp = state.lastExport;
+    if (!exp) {
+      var snapExp = state.snapshot && state.snapshot.export;
+      if (snapExp && snapExp.exportedAt && snapExp.files) {
+        EXPORT_FILES_ORDER.filter(function (n) { return snapExp.files[n]; }).forEach(function (name) {
+          var info = snapExp.files[name] || {};
+          var card = mk('div', 'export-file');
+          append(card, mk('div', 'ef-name', name));
+          append(card, mk('div', 'ef-facts', '导出时间 ' + fmtExportTime(snapExp.exportedAt) + ' · 大小 ' + fmtBytes(info.bytes) + ' · 字符数 —'));
+          append(card, mk('div', 'ef-hash', 'SHA-256 ' + fmtVal(info.sha256)));
+          append(card, mk('p', 'meta', '需重新导出后预览或下载'));
+          box.appendChild(card);
+        });
+      }
+      updateWbCounts();
+      return;
+    }
+    var files = exp.files || {};
+    var hashes = exp.hashes || {};
+    var names = EXPORT_FILES_ORDER.filter(function (n) { return Object.prototype.hasOwnProperty.call(files, n); });
+    Object.keys(files).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    names.forEach(function (name) {
+      var content = files[name];
+      var hasContent = typeof content === 'string';
+      var info = hashes[name] || {};
+      var bytes = info.bytes !== undefined && info.bytes !== null ? Number(info.bytes) : (hasContent ? new TextEncoder().encode(content).length : undefined);
+      var chars = hasContent ? content.length : undefined;
+      var sha = info.sha256 ? String(info.sha256) : '';
+      var card = mk('div', 'export-file');
+      card.setAttribute('data-export-file', name);
+      append(card, mk('div', 'ef-name', name));
+      append(card, mk('div', 'ef-facts', '导出时间 ' + fmtExportTime(exp.exportedAt) + ' · 大小 ' + fmtBytes(bytes) + ' · 字符数 ' + fmtChars(chars)));
+      append(card, mk('div', 'ef-hash', 'SHA-256 ' + (sha || '哈希不可用')));
+      var actions = mk('div', 'ef-actions');
+      if (name === 'research-dossier.md') {
+        var pv = mk('button', 'btn sm', '预览');
+        pv.type = 'button';
+        pv.setAttribute('data-preview-file', name);
+        pv.setAttribute('aria-label', '预览 Markdown 原文：' + name);
+        pv.disabled = !hasContent;
+        if (!hasContent) pv.title = '需重新导出后预览或下载';
+        pv.addEventListener('click', function () { if (hasContent) openExportPreview(pv, name); });
+        append(actions, pv);
+      }
+      var cp = mk('button', 'btn sm', '复制哈希');
+      cp.type = 'button';
+      cp.setAttribute('data-copy-hash', name);
+      cp.setAttribute('aria-label', '复制 SHA-256 哈希：' + name);
+      cp.disabled = !sha;
+      cp.addEventListener('click', function () { handleCopyHash(name, cp, card, sha); });
+      append(actions, cp);
+      var dl = mk('button', 'btn sm', '下载 ' + name);
+      dl.type = 'button';
+      dl.setAttribute('data-download-file', name);
+      dl.setAttribute('aria-label', '下载 ' + name);
+      dl.disabled = !hasContent;
+      if (!hasContent) dl.title = '需重新导出后预览或下载';
+      else dl.addEventListener('click', function () { downloadTextFile(name, content); });
+      append(actions, dl);
+      card.appendChild(actions);
+      box.appendChild(card);
+    });
+    updateWbCounts();
+  }
+  function openExportPreview(trigger, name) {
+    var exp = state.lastExport;
+    if (!exp || !exp.files || typeof exp.files[name] !== 'string') return;
+    var content = exp.files[name];
+    var chars = content.length;
+    state.exportPreviewFile = name;
+    state.exportPreviewTrigger = trigger || document.activeElement;
+    setText('exportPreviewMeta', name + ' · 共 ' + fmtNumEn(chars) + ' 字符 · 纯文本显示：不执行 HTML，不加载外部链接、图片或字体。');
+    var note = byId('exportPreviewTruncNote');
+    if (note) {
+      if (chars > 200000) {
+        note.hidden = false;
+        note.textContent = '文件较大（共 ' + fmtNumEn(chars) + ' 字符），预览仅显示前 200,000 字符；完整内容请下载原文件。';
+      } else { note.hidden = true; note.textContent = ''; }
+    }
+    var pre = byId('exportPreviewText');
+    if (pre) pre.textContent = chars > 200000 ? content.slice(0, 200000) : content;
+    var modal = byId('exportPreviewModal');
+    if (modal) modal.hidden = false;
+    state.exportPreviewModalOpen = true;
+    setAppModalInert(true);
+    setTimeout(function () { if (pre) { try { pre.focus({ preventScroll: true }); } catch (e) { try { pre.focus(); } catch (e2) { /* ignore */ } } } }, 0);
+  }
+  function closeExportPreview() {
+    var modal = byId('exportPreviewModal');
+    if (modal) modal.hidden = true;
+    state.exportPreviewModalOpen = false;
+    state.exportPreviewFile = null;
+    setAppModalInert(state.exportConfirmOpen);
+    var trigger = state.exportPreviewTrigger;
+    state.exportPreviewTrigger = null;
+    if (trigger && trigger.isConnected) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+  }
+  function renderWbReplayBox(snapshot) {
+    var box = byId('wbReplayBox');
+    if (!box) return;
+    clear(box);
+    var replay = snapshot && snapshot.replay;
+    if (!replay) { box.hidden = true; return; }
+    box.hidden = false;
+    var status = replay.status || 'not_checked';
+    var label = EXPORT_REPLAY_LABEL[status] || '回放未检查';
+    var head = mk('div', 'wbr-head');
+    append(head, mk('h3', 'wbr-title', '回放记录（只读）'));
+    append(head, mk('span', 'chip ' + (status === 'consistent' ? 'ok' : (status === 'inconsistent' || status === 'failed' ? 'warn' : '')), label));
+    box.appendChild(head);
+    append(box, mk('p', 'meta wbr-summary',
+      '对比产物 ' + fmtVal(replay.comparedArtifacts) + ' · 事件 ' + fmtVal(replay.comparedEvents) +
+      ' · 主张 ' + fmtVal(replay.comparedClaims) + ' · 发现 ' + fmtVal(replay.comparedFindings) +
+      ' · 决定 ' + fmtVal(replay.comparedDecisions) + ' · 检查点 ' + fmtVal(replay.checkpointsChecked)));
+    append(box, mk('p', 'meta wbr-desc', '由服务端在完成时同环境复算并持久化；只读，不会修改当前运行的证据、主张、决定或导出。' + (replay.note ? ' ' + replay.note : '')));
+    var toggle = mk('button', 'btn sm wbr-toggle', state.wbReplayOpen ? '收起回放详情' : '查看回放详情');
+    toggle.type = 'button';
+    toggle.setAttribute('data-wb-replay-toggle', '');
+    toggle.setAttribute('aria-expanded', state.wbReplayOpen ? 'true' : 'false');
+    toggle.setAttribute('aria-controls', 'wbReplayDetail');
+    toggle.addEventListener('click', function () {
+      state.wbReplayOpen = !state.wbReplayOpen;
+      renderWbReplayBox(state.snapshot);
+      var nt = byId('wbReplayBox') ? byId('wbReplayBox').querySelector('[data-wb-replay-toggle]') : null;
+      if (nt) { try { nt.focus({ preventScroll: true }); } catch (e) { try { nt.focus(); } catch (e2) { /* ignore */ } } }
+    });
+    box.appendChild(toggle);
+    if (state.wbReplayOpen) {
+      var det = mk('div', 'wbr-detail');
+      det.id = 'wbReplayDetail';
+      var run = snapshot.run || {};
+      append(det, mk('p', 'meta', '运行 ID：' + fmtVal(run.id) + ' · 完成时间：' + fmtExportTime(run.completedAt || run.finishedAt || run.updatedAt || '') + ' · 引擎版本：' + fmtVal(run.engineVersion)));
+      append(det, mk('p', 'meta', '回放模式：' + (replay.mode === 'same_environment' ? '同环境确定性回放' : fmtVal(replay.mode)) + ' · 回放说明：' + fmtVal(replay.note)));
+      if (status === 'not_checked') {
+        append(det, mk('p', 'meta', '回放未检查（运行尚未完成或未生成回放校验）'));
+      } else {
+        var diffs = Array.isArray(replay.differences) ? replay.differences : [];
+        if (diffs.length === 0) append(det, mk('p', 'meta', '未发现差异'));
+        else {
+          var ul = mk('ul', 'wbr-diff-list');
+          diffs.slice(0, 8).forEach(function (d) {
+            var path = typeof d === 'string' ? d : (d && d.path ? d.path : JSON.stringify(d));
+            ul.appendChild(mk('li', null, path));
+          });
+          append(det, ul);
+          if (diffs.length > 8) append(det, mk('p', 'meta', '另有 ' + (diffs.length - 8) + ' 处差异，详见 run-bundle.json / cloud-supplement.json'));
+        }
+      }
+      box.appendChild(det);
+    }
+    var loc = mk('div', 'wbr-locators');
+    var nEv = snapshot.evidenceCards ? snapshot.evidenceCards.length : 0;
+    var nCl = snapshot.claims ? snapshot.claims.length : 0;
+    [{ kind: 'trace', label: '查看运行轨迹' }, { kind: 'evidence', label: '查看证据（' + nEv + '）' }, { kind: 'claims', label: '查看主张（' + nCl + '）' }].forEach(function (item) {
+      var b = mk('button', 'btn sm', item.label);
+      b.type = 'button';
+      b.setAttribute('data-replay-locate', item.kind);
+      b.setAttribute('aria-label', item.label);
+      b.addEventListener('click', function () { locateFromReplay(item.kind); });
+      append(loc, b);
+    });
+    box.appendChild(loc);
+  }
+  function locateFromReplay(kind) {
+    if (kind === 'trace' || kind === 'evidence') {
+      state.wbTab = kind;
+      renderWorkbench();
+      var panel = byId('wbPanel');
+      if (panel) panel.scrollTop = 0;
+      var tab = byId(kind === 'trace' ? 'wbTabTrace' : 'wbTabEvidence');
+      if (tab) { try { tab.focus({ preventScroll: true }); } catch (e) { try { tab.focus(); } catch (e2) { /* ignore */ } } }
+      if (kind === 'trace') announce('已定位到运行轨迹');
+      else {
+        var n = state.snapshot && state.snapshot.evidenceCards ? state.snapshot.evidenceCards.length : 0;
+        announce('已定位到证据卡（' + n + ' 张）');
+      }
+      return;
+    }
+    if (kind === 'claims') {
+      if (isWbOverlayViewport()) closeWorkbench({ restoreFocus: false });
+      var gateClaims = byId('gateClaims');
+      var fold = document.querySelector('[data-gate-fold="claim"]');
+      if (fold) fold.open = true;
+      var main = byId('main');
+      if (gateClaims && main) {
+        var delta = gateClaims.getBoundingClientRect().top - main.getBoundingClientRect().top;
+        main.scrollTop += delta - 8;
+      }
+      var first = document.querySelector('#claimsList .claim-item');
+      if (first) {
+        if (!first.hasAttribute('tabindex')) first.setAttribute('tabindex', '-1');
+        try { first.focus({ preventScroll: true }); } catch (e) { try { first.focus(); } catch (e2) { /* ignore */ } }
+      }
+      var m = state.snapshot && state.snapshot.claims ? state.snapshot.claims.length : 0;
+      announce('已定位到主张列表（' + m + ' 条）');
+    }
+  }
+  function updateArtifactsHint(snapshot) {
+    var el = byId('artifactsEmptyText');
+    if (!el) return;
+    var run = snapshot && snapshot.run;
+    if (run && run.status === 'done') {
+      el.textContent = '尚未导出。在「导出与回放」中确认导出后，research-dossier.md / run-bundle.json / cloud-supplement.json 会显示在这里，可预览 Markdown 原文并复制完整 SHA-256 哈希。';
+    } else if (run && run.status === 'failed' && run.error && run.error.code === 'INSUFFICIENT_EVIDENCE') {
+      el.textContent = '未检索到可核验来源：本次没有生成可导出档案，也未生成伪造导出。';
+    } else {
+      el.textContent = '尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。';
+    }
+  }
   function renderReplayExport(snapshot) {
     var chip = byId('replayChip');
     var summary = byId('replaySummary');
@@ -2651,7 +3102,7 @@
     var run = snapshot.run;
     var replay = snapshot.replay;
     if (replay) {
-      chip.textContent = replay.status === 'consistent' ? '回放一致' : (replay.status === 'inconsistent' ? '回放不一致' : (REPLAY_STATUS_LABEL[replay.status] || replay.status));
+      chip.textContent = EXPORT_REPLAY_LABEL[replay.status] || ('回放' + (REPLAY_STATUS_LABEL[replay.status] || replay.status));
       chip.className = 'chip ' + (replay.status === 'consistent' ? 'ok' : 'warn');
       summary.textContent = '回放状态：' + (REPLAY_STATUS_LABEL[replay.status] || replay.status) + '；对比产物 ' + (replay.comparedArtifacts || 0) + '、事件 ' + (replay.comparedEvents || 0) + '、主张 ' + (replay.comparedClaims || 0) + '、发现 ' + (replay.comparedFindings || 0) + '、决定 ' + (replay.comparedDecisions || 0) + '、检查点 ' + (replay.checkpointsChecked || 0) + '。' + (replay.note || '');
     } else {
@@ -2659,14 +3110,14 @@
       chip.className = 'chip';
       summary.textContent = '完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。';
     }
-    btn.disabled = !(run.status === 'done');
+    btn.disabled = !exportEligible(snapshot) || state.exportBusy;
     btn.setAttribute('aria-describedby', 'exportGaps');
-    if (snapshot.export) {
-      var box = byId('exportFiles');
-      if (box && box.children.length === 0) {
-        append(box, mk('p', 'meta', '上次导出：' + fmtTime(snapshot.export.exportedAt) + (snapshot.export.degraded ? '（含降级说明）' : '')));
-      }
-    }
+    var openReplay = byId('btnOpenReplay');
+    if (openReplay) openReplay.disabled = !replay;
+    updateArtifactsHint(snapshot);
+    renderExportSummary(snapshot);
+    renderWbReplayBox(snapshot);
+    if (!state.exportPreviewModalOpen && !state.exportConfirmOpen) renderExportFiles();
   }
 
   function exportExistingEvidence() {
@@ -2713,46 +3164,8 @@
       exportExistingEvidence();
       return;
     }
-    var btn = byId('btnCloudExport');
-    var msg = byId('exportMessage');
-    btn.disabled = true;
-    msg.textContent = '正在导出并复核…';
-    api('/api/runs/' + encodeURIComponent(state.runId) + '/export', { method: 'POST', body: {} }).then(function (res) {
-      if (!res.ok) {
-        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '导出失败' };
-        msg.textContent = '导出失败：' + err.code + ' — ' + err.message;
-        pushEventLog(-1, '导出失败：' + err.code, 'err');
-        btn.disabled = false;
-        return;
-      }
-      state.exportUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { /* ignore */ } });
-      state.exportUrls = [];
-      var box = byId('exportFiles');
-      clear(box);
-      var gapCount = clientUnresolvedGaps(state.snapshot).length;
-      msg.textContent = '导出完成：' + fmtTime(res.json.exportedAt) + '（未解决缺口 ' + gapCount + ' 项，来源/降级见补充文件' + (res.json.degraded ? '，本次为降级运行' : '') + '）';
-      pushEventLog(-1, '导出完成：3 个文件', 'evt');
-      append(box, mk('p', 'meta', '已通过导出前独立复核；文件已落盘并登记哈希。未解决缺口与模型建议标注随导出披露。'));
-      Object.keys(res.json.files || {}).forEach(function (name) {
-        var info = (res.json.hashes && res.json.hashes[name]) || {};
-        var card = mk('div', 'export-file');
-        var row = mk('div', 'ef-row');
-        append(row, mk('span', 'ef-name', name), mk('span', 'ef-meta', (Number(info.bytes) || 0).toLocaleString('en-US') + ' B · sha256 ' + shortHash(info.sha256, 16)));
-        append(card, row);
-        var dl = mk('button', 'btn small', '下载 ' + name);
-        dl.type = 'button';
-        dl.addEventListener('click', function () { downloadTextFile(name, res.json.files[name]); });
-        append(card, dl);
-        append(box, card);
-      });
-      updateWbCounts();
-      openWorkbench('artifacts');
-      refreshRun();
-      btn.disabled = false;
-    }).catch(function () {
-      msg.textContent = '导出失败（网络错误）。';
-      btn.disabled = false;
-    });
+    if (state.exportBusy) return;
+    openExportConfirm();
   }
 
   // ---------------- 快照渲染 ----------------
@@ -3888,6 +4301,44 @@
     });
     var exportBtn = byId('btnCloudExport');
     if (exportBtn) exportBtn.addEventListener('click', onExport);
+    // T-92：导出确认 / Markdown 预览 / 回放记录 / 重试
+    var confirmOk = byId('btnExportConfirmOk');
+    if (confirmOk) confirmOk.addEventListener('click', confirmExport);
+    var confirmCancel = byId('btnExportConfirmCancel');
+    if (confirmCancel) confirmCancel.addEventListener('click', function () { closeExportConfirm(); });
+    var confirmClose = byId('btnExportConfirmClose');
+    if (confirmClose) confirmClose.addEventListener('click', function () { closeExportConfirm(); });
+    var confirmModal = byId('exportConfirmModal');
+    if (confirmModal) confirmModal.addEventListener('mousedown', function (ev) { if (ev.target === confirmModal) closeExportConfirm(); });
+    var previewClose = byId('btnExportPreviewClose');
+    if (previewClose) previewClose.addEventListener('click', closeExportPreview);
+    var previewClose2 = byId('btnExportPreviewClose2');
+    if (previewClose2) previewClose2.addEventListener('click', closeExportPreview);
+    var previewModal = byId('exportPreviewModal');
+    if (previewModal) previewModal.addEventListener('mousedown', function (ev) { if (ev.target === previewModal) closeExportPreview(); });
+    var openReplay = byId('btnOpenReplay');
+    if (openReplay) openReplay.addEventListener('click', function () {
+      if (!state.snapshot || !state.snapshot.replay) return;
+      state.wbTab = 'artifacts';
+      openWorkbench('artifacts', { opener: openReplay });
+      var toggle = byId('wbReplayBox') ? byId('wbReplayBox').querySelector('[data-wb-replay-toggle]') : null;
+      if (toggle) {
+        try { toggle.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+        try { toggle.focus({ preventScroll: true }); } catch (e) { try { toggle.focus(); } catch (e2) { /* ignore */ } }
+      }
+    });
+    document.addEventListener('keydown', function (ev) {
+      var cm = byId('exportConfirmModal');
+      if (cm && !cm.hidden) {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeExportConfirm(); return; }
+        if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(cm, ev); return; }
+      }
+      var pm = byId('exportPreviewModal');
+      if (pm && !pm.hidden) {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeExportPreview(); return; }
+        if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(pm, ev); return; }
+      }
+    }, true);
 
     window.addEventListener('resize', function () {
       applyWbWidth();

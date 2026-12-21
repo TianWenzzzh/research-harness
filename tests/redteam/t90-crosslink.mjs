@@ -621,8 +621,8 @@ function runStaticChecks() {
   }
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件未被 T-90 改动' }, fp.harness.bytes === 817164 && fp.harness.sha256 === '6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改' }, fp.site.bytes === 35924 && fp.site.sha256 === '628abee69a02def795264b458951b76733030f049b68e046a5598f826504941b', fp.site);
+  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件未被 T-90 改动' }, fp.harness.bytes === 876857 && fp.harness.sha256 === '7c8c660e68b6423d2d1104c04a4f5dfbccc8791103df458abfcb8fbc86d692be', fp.harness);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 未改' }, fp.site.bytes === 35924 && fp.site.sha256 === 'ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -1254,6 +1254,8 @@ async function testCloudDesktop1440(browser) {
 
     // 导出
     await browser.evaluate("(() => { const b = document.getElementById('btnCloudExport'); if (b) { b.focus(); b.click(); } return true; })()");
+    await browser.waitFor("!document.getElementById('exportConfirmModal').hidden", '云端导出确认弹窗打开', 8000);
+    await browser.evaluate("(() => { const b = document.getElementById('btnExportConfirmOk'); if (b) { b.focus(); b.click(); } return true; })()");
     await browser.waitFor("document.getElementById('exportMessage').textContent.includes('导出完成')", '云端导出完成', 15000);
     await sleep(520);
     const exportInfo = await browser.evaluate("({ bodies: window.__t90ExportBodies || [], msg: document.getElementById('exportMessage').textContent, files: Array.from(document.querySelectorAll('#exportFiles .export-file .ef-name')).map(function (e) { return e.textContent; }) })");
