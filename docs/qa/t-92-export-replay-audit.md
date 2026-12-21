@@ -132,4 +132,6 @@
 - 边界不变：未部署（SSH 仍阻塞），线上仍为 T-88；未做真实触屏/读屏器/跨浏览器测试；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 0/0。
 - T-94 后续（2026-12-21）：`site/index.html` 更新为落地页产品缩影（43,836 B / `f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212`），本审计脚本 `static-site-unchanged` 已同步到该指纹；复跑仍 115/115（P0/P1/P2 全 0）。
 
-- T-95 后续（2026-12-21）：`site/index.html` 更新为 T-95 指纹（43,471 B / `c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af`），`static-site-unchanged` 已同步；离线等待态断言由「等你拍板」更新为「等待人工决定」；`t92-export-replay.mjs` 复跑仍 **115/115**（P0/P1/P2 全 0）。
+- T-95 后续（2026-12-21）：`site/index.html` 更新为 T-95 指纹（随后规格对齐为 43,824 B / `2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31`），`static-site-unchanged` 已同步；离线等待态断言更新为「等待人工」；`t92-export-replay.mjs` 复跑仍 **115/115**（P0/P1/P2 全 0）。
+
+- T-95 规格对齐后续（2026-12-21，`feat/t-95-spec-align`）：`site/index.html` 更新为 43,824 B / `2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31`（D-18 全中文化/320 缩影 632.7px），`static-site-unchanged` 已同步；`t92-export-replay.mjs` 同步新口径（run id 从 `#runMeta.title` 读取、`gateSummary` 为 `N 项阻断待处理`、离线等待 `等待人工`、轨迹 `第 N 条`），复跑 **115/115**（P0/P1/P2 全 0）。T-94 文档中的云端 337,320 B 为历史基线，当前指纹见 `docs/qa/g3-landing-deploy.md` §21。

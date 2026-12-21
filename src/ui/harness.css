@@ -1627,15 +1627,32 @@ body.harness-t93-overlay-open #scrim{display:block}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none !important;animation:none !important;scroll-behavior:auto !important}}
 /* T-95 C-06：状态词统一为「等待人工决定」后 chip 略宽；收紧窄中间列与 320 顶栏间距，避免挤压标题/换行 */
 @container center (max-width:740px){
-  .topbar{gap:4px}
+  .topbar{padding-left:8px;padding-right:8px;gap:4px}
+  .topbar-right{gap:4px}
+  .topbar-right .chip{padding:4px 4px}
+  .topbar-right .wb-toggle{padding:4px 4px}
+  .topbar-right .harness-cmd-btn{padding:4px 6px}
+}
+@container center (min-width:741px) and (max-width:800px){
   .topbar-right{gap:4px}
   .topbar-right .chip{padding:4px 6px}
   .topbar-right .wb-toggle{padding:4px 6px}
-  .topbar-right .harness-cmd-btn{padding:4px 6px}
 }
 @media (max-width:420px){
   .topbar-right{gap:4px}
   .topbar-right .chip{padding:4px 6px}
   .topbar-right .wb-toggle{padding:4px 6px}
   .topbar-right .harness-cmd-btn{padding:4px 6px}
+}
+/* T-95 S-05/S-06：320 进度读数不被压成 1px；完成/运行态输入框限高避免挤掉内容区 */
+#progressText{flex:0 0 auto;white-space:nowrap;min-width:max-content}
+@media (max-width:420px){
+  #questionInput{max-height:72px;overflow-y:auto}
+  .composer{padding-top:6px;padding-bottom:6px}
+  .composer-inner{padding-top:6px;padding-bottom:6px}
+  .input-row textarea{height:34px;min-height:34px;max-height:34px;padding:6px 10px;line-height:20px;white-space:nowrap;overflow-x:hidden;overflow-y:hidden}
+  .composer-route-note{display:none}
+  .control-row{margin-top:6px}
+  .control-right{display:none}
+  .control-left .btn{min-height:40px;padding:6px 12px}
 }

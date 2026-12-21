@@ -343,14 +343,14 @@ $ harness-ui-selftest → 178/178；cloud_ui_smoke → 101/101；node --test →
 - 实现：纯 HTML/CSS 首屏产品缩影（侧栏 6 Agent、7 阶段轨含 HUMAN_GATE、闸门三栏含「人工覆盖，不算系统通过」、工作台四页签与证据/产物、可核验/可复算/人工拍板标注）；主 CTA `/study-agent.html`、次 CTA `/cloud`；真实数据更新为当前三份指纹与 178/101/300 计数（来源/日期 2026-12-21）；触控 ≥40px、CSP 不变、无脚本/图片/外链、0 溢出/0 错误。截图 `private/t94/shots/`（8 张：4 视口首屏+整页，真实 Chrome/CDP）。
 - 边界：320 缩影实测高 519px（设计预算 255px 放不下全部逐字文案与 ≥10px 字号），整页完整可见但 320×640 首屏只显示缩影上半；未做真人 3 秒测试（结构化 0/0）；未部署（SSH 仍阻塞），线上仍为 T-88。
 
-## T-95 全状态视觉与文案收口复核（2026-12-21，`feat/t-95-state-copy`）
+## T-95 全状态视觉与文案收口与规格对齐复核（2026-12-21，`feat/t-95-spec-align`）
 
 ```text
 $ wc -c release/study-agent-harness.html release/study-agent-cloud.html release/study-agent.html site/index.html && sha256sum ...
-  Harness 962,086 B / b17fdda7894e03b6f3495c888467bd610350b0c9c9e801161d2753a8bd26d6ce（短 b17fdda7…d6ce）
-  云端 348,170 B / 505c3daa75d74e4268fee64cdd9566b1ebbf0beea4e15990d0b3a496eae8d40d（短 505c3daa…d40d）
+  Harness 965,183 B / 545478efd6809c1f8583e08ea05c4226c342253915ebd8c425fcf863b58861a9（短 545478ef…61a9）
+  云端 358,060 B / adb2738aeaf9559190955aad890cba945daec70fab1bbc113750969b70b3b434（短 adb2738a…b434）
   legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
-  落地页 43,471 B / c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af（短 c96dfa3a…a8af）
+  落地页 43,824 B / 2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31（短 2cdb9fd3…4d31）
 $ node tests/redteam/harness-ui-selftest.mjs → 180/180
 $ node scripts/cloud_ui_smoke.mjs → 103/103
 $ node --test → 300/300
@@ -362,5 +362,6 @@ $ node tests/redteam/t92-export-replay.mjs → 115/115
 $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 ```
 
-- 实现：C-04 枚举本地化（阶段/事件/核验/审稿/human actor）、C-05 失败/降级/等待人工/完成互斥且每态唯一标题/说明/下一步、C-06 顶栏/流程轨/状态 chip/Composer 同词；长标题 `title` 全文、空态/加载 `aria-busy` 与 `aria-live`、焦点轮廓、reduced-motion、对比度收口；落地页 320 缩影 301.4px / bottom 630.7px ≤640。截图 `private/t95/shots/`（19 张，真实 Chrome/CDP；未入公开仓库）。
-- 边界：设计规格 `design/t-95-state-copy.md` 未到，到位后对齐；未做真人测试/读屏器人工走查/真机触屏；未部署（SSH 仍阻塞），线上仍为 T-88；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0。
+- 实现：D-18 落地页全中文（缩影/列头/亮点/raw-facts）；S-01 互斥、S-02 枚举、S-03 状态词、S-04 加载、S-05 `title` 全文、S-06 320（落地页缩影 632.7px ≤640；离线 progressText 可见、gate stream 282px、Composer 109px）、S-07 对比度/焦点；云端/离线状态词统一为 `加载中 / 待运行 / 连接中… / 运行中 / 等待人工 / 已完成 / 失败 / 已降级` 与「人工决定」事件名。截图 `private/t95/shots/`（19 张，真实 Chrome/CDP；已重拍；未入公开仓库）。
+- T-94 文档指纹说明：T-94 行中云端 337,320 B / Harness 955,162 B / 落地页 43,836 B 为当时基线，历史指纹不回改；当前以本 T-95 对齐指纹为准。
+- 边界：AC-12（`ev-*/clm-*/fnd-*` 序数化）、AC-23 全量截断扫描、AC-26 降级播报去重、AC-30 320 全量触控、云端 320 闸门卡位置列为后续任务（T-96）；未做真人测试/读屏器人工走查/真机触屏；未部署（SSH 仍阻塞），线上仍为 T-88；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0。

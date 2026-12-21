@@ -288,7 +288,7 @@ async function startRunFromUi(question) {
   await click('#btnCloudRun');
 }
 async function waitUiWaiting() {
-  await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('阻断项待处理')", 'gate waiting UI', 20000);
+  await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && /项阻断待处理/.test(document.getElementById('gateSummary').textContent)", 'gate waiting UI', 20000);
 }
 async function decideAllAcceptOrOverride(mode) {
   // mode: 'accept-all' | 'mixed'
@@ -392,7 +392,7 @@ async function main() {
       overflow: document.documentElement.scrollWidth - window.innerWidth
     }))()`);
     check('entry-copy-badge-notice-actions',
-      entry.badge === '云端增强（P1）' &&
+      entry.badge === '云端增强' &&
       entry.title.includes('Study Agent · 云端增强') &&
       entry.sub.includes('需要联网与模型 Key') &&
       entry.noticeTitle.includes('需要联网与模型 Key') &&
@@ -452,7 +452,7 @@ async function main() {
       palEntry.list.role === 'listbox' && palEntry.list.allOptionRole && palEntry.list.options === 7 && palEntry.groups >= 3 &&
       palEntry.inert && palEntry.ariaHidden === 'true' && palEntry.active === 'cloudHpInput' &&
       palEntry.labels.includes('开始云端研究') && palEntry.labels.includes('新建研究') && palEntry.labels.includes('配置模型 Key') && palEntry.labels.includes('隐私与数据流向') &&
-      ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palEntry.labels.includes(x)) &&
+      ['打开工作台 · 证据与主张', '打开工作台 · 运行轨迹', '打开工作台 · 产物'].every((x) => palEntry.labels.includes(x)) &&
       !palEntry.labels.includes('运行') && !palEntry.labels.includes('暂停 / 继续展示') && !palEntry.labels.includes('处理人工闸门') && !palEntry.labels.includes('聚焦研究问题输入框') &&
       palEntry.opt0 === 'cloud-hp-opt-0' && palEntry.activeDesc === 'cloud-hp-opt-0' && palEntry.statusText.includes('7') &&
       palEntry.afterTab === 'cloudHpClose' && palEntry.afterTabBack === 'cloudHpInput' && palEntry.downOpt === 'cloud-hp-opt-1' && palEntry.upOpt === 'cloud-hp-opt-0' &&
@@ -597,7 +597,7 @@ async function main() {
       emptyClosed.tabsTi === '-1,-1,-1' && emptyClosed.nonMinus === 0 &&
       emptyClosed.evCount === '0' && emptyClosed.trCount === '0' && emptyClosed.arCount === '0' && emptyClosed.evToolsHidden &&
       /尚无证据卡/.test(emptyClosed.evText) && /运行并完成检索后/.test(emptyClosed.evText) &&
-      /尚无运行事件/.test(emptyClosed.trText) && /运行开始后，事件会按 seq 追加显示在这里。/.test(emptyClosed.trText) &&
+      /尚无运行事件/.test(emptyClosed.trText) && /运行开始后，事件会按序号追加显示在这里。/.test(emptyClosed.trText) &&
       /尚未导出文件/.test(emptyClosed.arText) && /完成人工闸门后，在「导出与回放」中确认导出/.test(emptyClosed.arText) &&
       emptyOpen.open && emptyOpen.toolsHidden && /尚无证据卡/.test(emptyOpen.evText) && emptyOpen.tabsTi === '0,-1,-1' && emptyOpen.sel === 'true,false,false' &&
       emptyCloseFocus === 'btnWbToggle', { emptyClosed, emptyOpen, emptyCloseFocus });
@@ -665,17 +665,17 @@ async function main() {
     const waitInfo = await evaluate(`(() => {
       const steps = Array.from(document.querySelectorAll('#stepList .step')).map((s) => ({ id: s.getAttribute('data-step-id'), cls: s.className, aria: s.getAttribute('aria-label'), current: s.getAttribute('aria-current') }));
       const logLines = Array.from(document.querySelectorAll('#streamLog .line')).map((l) => l.textContent);
-      return { steps, latest: document.getElementById('latestEvent').textContent, logLines, seqCount: logLines.filter((l) => /^seq \\d+ ·/.test(l)).length, conn: document.getElementById('streamStateChip').textContent, gate: document.getElementById('gateSummary').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length, unresolvedCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), quotas: document.getElementById('quotaRuns').textContent, streamDegrade: document.getElementById('streamDegrade').textContent, decisionItems: Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).map((el) => el.getAttribute('data-finding-id')) };
+      return { steps, latest: document.getElementById('latestEvent').textContent, logLines, seqCount: logLines.filter((l) => /^第 \\d+ 条 ·/.test(l)).length, conn: document.getElementById('streamStateChip').textContent, gate: document.getElementById('gateSummary').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length, unresolvedCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), quotas: document.getElementById('quotaRuns').textContent, streamDegrade: document.getElementById('streamDegrade').textContent, decisionItems: Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).map((el) => el.getAttribute('data-finding-id')) };
     })()`);
     const doneSteps = waitInfo.steps.filter((s) => s.cls.includes('done') && s.id !== 'human_gate').length;
     const gateStep = waitInfo.steps.filter((s) => s.id === 'human_gate')[0];
     check('stream-seq-driven-stages-no-fake-percent',
       doneSteps >= 6 && gateStep && gateStep.cls.includes('waiting_human') && gateStep.current === 'step' &&
-      /seq \d+ ·/.test(waitInfo.latest) && waitInfo.seqCount >= 8 &&
+      /^第 \d+ 条 ·/.test(waitInfo.latest) && waitInfo.seqCount >= 8 &&
       !Array.from(waitInfo.logLines).some((l) => /即将完成|\d+%/.test(l)),
       { doneSteps, gateStep, latest: waitInfo.latest, seqCount: waitInfo.seqCount, conn: waitInfo.conn });
     check('quota-updated-after-run', waitInfo.quotas === '剩余 2/3 次', waitInfo.quotas);
-    check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('阻断项待处理'), waitInfo.gate);
+    check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && /项阻断待处理/.test(waitInfo.gate), waitInfo.gate);
     const t95Wait = await evaluate(`(() => {
       const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_started|step_finished|step_failed|gate_waiting|gate_decided|finding_created|run_finished|run_started|tool_called|artifact_created|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
       const appText = (document.getElementById('app') ? document.getElementById('app').innerText : '');
@@ -697,10 +697,10 @@ async function main() {
       };
     })()`);
     check('cloud-t95-state-copy-consistency-and-enum-free',
-      t95Wait.cloudStatus === '等待人工决定' && t95Wait.streamChip === '等待人工决定' && t95Wait.phaseChip === '阶段：人工闸门' &&
-      t95Wait.stageNow.includes('等待人工决定') && t95Wait.stageNowTitle === t95Wait.stageNow &&
-      t95Wait.gateSummary.includes('等待人工决定') && t95Wait.gateSummary.includes('阻断项待处理') &&
-      t95Wait.composerHint.startsWith('下一步：') && t95Wait.rawHit.length === 0 && t95Wait.stepRawHit.length === 0 &&
+      t95Wait.cloudStatus === '等待人工 · 3 项待处理' && t95Wait.streamChip === '等待人工' && t95Wait.phaseChip === '阶段：审稿（6/7）· 人工闸门' &&
+      t95Wait.stageNow === '阶段 6/7 · 审稿 · 等待人工' && t95Wait.stageNowTitle === t95Wait.stageNow &&
+      t95Wait.gateSummary === '3 项阻断待处理' &&
+      t95Wait.composerHint === '请处理人工闸门中的 3 项阻断' && t95Wait.rawHit.length === 0 && t95Wait.stepRawHit.length === 0 &&
       t95Wait.titleAttr.title && t95Wait.titleAttr.meta && t95Wait.titleAttr.latest &&
       t95Wait.ariaBusy.progress === 'false' && t95Wait.ariaBusy.stream === 'false' &&
       t95Wait.emptyHints.filter((x) => x.present).length >= 2 && t95Wait.emptyHints.filter((x) => x.present).every((x) => x.role === 'status' && x.live === 'polite'), t95Wait);
@@ -770,7 +770,7 @@ async function main() {
     })()`);
     check('cloud-palette-gate-commands-and-wrap',
       palGate.labels.includes('处理人工闸门') && palGate.labels.includes('聚焦研究问题输入框') && palGate.labels.includes('暂停 / 继续展示') && palGate.labels.includes('新建研究') && palGate.labels.includes('隐私与数据流向') &&
-      ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palGate.labels.includes(x)) &&
+      ['打开工作台 · 证据与主张', '打开工作台 · 运行轨迹', '打开工作台 · 产物'].every((x) => palGate.labels.includes(x)) &&
       !palGate.labels.includes('运行') && !palGate.labels.includes('配置模型 Key') &&
       palGate.count === 8 && palGate.wrapLabel === '聚焦研究问题输入框' && palGate.activeDesc === 'cloud-hp-opt-7' && palGate.storage[0] === 0 && palGate.storage[1] === 0, palGate);
     await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
@@ -858,7 +858,7 @@ async function main() {
     check('model-label-note-not-evidence-not-claims',
       model.llmText.includes('模型建议，非证据') && model.noteRoles >= 2 && model.llmBadges.every((b) => b === '模型建议，非证据') &&
       model.reviewNote.includes('模型建议，非证据') && model.reviewNote.includes('模型建议 · 待人工判断') && model.reviewBadges.includes('模型建议，非证据') &&
-      !model.fakeInClaims && !model.fakeInSources && model.blockers.includes('阻断项待处理'),
+      !model.fakeInClaims && !model.fakeInSources && /项阻断待处理/.test(model.blockers),
       { noteRoles: model.noteRoles, reviewBadges: model.reviewBadges, blockers: model.blockers });
 
     // 响应式/闸门阈值
@@ -1244,13 +1244,13 @@ async function main() {
       { eff1200, eff1440, eff1024, effRestore });
 
     // 断线重连：关闭并同端口重启服务，横幅出现→自动重连→按 seq 去重
-    const seqBeforeReconnect = await evaluate("Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean)");
+    const seqBeforeReconnect = await evaluate("Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^第 (\\d+) 条 ·/) || [])[1]).filter(Boolean)");
     const mainTmp = activeMain.tmp;
     const mainPort = activeMain.port;
     await activeMain.close({ keepData: true });
     let bannerShown = false;
     try {
-      bannerShown = await waitFor("!document.getElementById('reconnectBanner').hidden && document.getElementById('reconnectText').textContent.includes('连接中断，正在重连（已收到至 seq') && document.getElementById('reconnectText').textContent.includes('seq ')", 'reconnect banner visible', 6000);
+      bannerShown = await waitFor("!document.getElementById('reconnectBanner').hidden && document.getElementById('reconnectText').textContent.includes('连接中断，正在重连（已收到至第') && document.getElementById('reconnectText').textContent.includes('条）')", 'reconnect banner visible', 6000);
     } catch (e) { bannerShown = false; }
     const bannerInfo = await evaluate(`({ hidden: document.getElementById('reconnectBanner').hidden, text: document.getElementById('reconnectText').textContent, count: document.getElementById('reconnectCount').textContent, btn: document.getElementById('btnReconnectNow').textContent, role: document.getElementById('reconnectBanner').getAttribute('role'), live: document.getElementById('reconnectBanner').getAttribute('aria-live') })`);
     // 立即重连按钮存在且可聚焦
@@ -1259,7 +1259,7 @@ async function main() {
     activeMain = await startApp({ env: activeMain.env, fetchImpl: activeMain.fetchImpl, dataDir: mainTmp, port: mainPort });
     appsToClose.push(activeMain);
     await waitFor("document.getElementById('reconnectBanner').hidden && (document.getElementById('streamLog').textContent.includes('已重新连接') || document.getElementById('streamStateChip').textContent.includes('已连接'))", 'reconnected', 10000);
-    const afterReconnect = await evaluate(`(() => { const seqs = Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^seq (\\d+) ·/) || [])[1]).filter(Boolean); return { seqs, unique: new Set(seqs).size, total: seqs.length, bannerHidden: document.getElementById('reconnectBanner').hidden, state: document.getElementById('streamStateChip').textContent }; })()`);
+    const afterReconnect = await evaluate(`(() => { const seqs = Array.from(document.querySelectorAll('#streamLog .line')).map((l) => (l.textContent.match(/^第 (\\d+) 条 ·/) || [])[1]).filter(Boolean); return { seqs, unique: new Set(seqs).size, total: seqs.length, bannerHidden: document.getElementById('reconnectBanner').hidden, state: document.getElementById('streamStateChip').textContent }; })()`);
     check('reconnect-auto-resume-seq-dedupe', afterReconnect.bannerHidden === true && afterReconnect.total === afterReconnect.unique && afterReconnect.total >= seqBeforeReconnect.length && afterReconnect.total > 0, { before: seqBeforeReconnect.length, ...afterReconnect });
 
     // 人工闸门：三动作/override 唯一文案/状态/完成
@@ -1514,10 +1514,10 @@ async function main() {
       };
     })()`);
     check('cloud-t95-failed-state-consistent-and-enum-free',
-      t95Failed.status === '运行失败' && t95Failed.streamChip === '运行失败' && t95Failed.phaseChip === '状态：运行失败' &&
-      t95Failed.stageNow.includes('运行失败') && t95Failed.latest.includes('运行失败') && !/尚未开始|待运行/.test(t95Failed.latest) &&
-      t95Failed.composerHint.startsWith('下一步：') && t95Failed.stepCls.some((c) => /\bfailed\b/.test(c)) &&
-      t95Failed.stepCls.filter((c) => /\bskipped\b/.test(c)).length >= 1 && !t95Failed.stepText.some((t) => t.includes('待运行')) &&
+      t95Failed.status === '失败' && t95Failed.streamChip === '失败' && t95Failed.phaseChip === '运行失败' &&
+      t95Failed.stageNow === '运行失败：未检索到可核验来源' && t95Failed.latest === '运行失败：未检索到可核验来源' && !/尚未开始|待运行/.test(t95Failed.latest) &&
+      t95Failed.composerHint.startsWith('运行失败：未检索到可核验来源') && t95Failed.stepCls.some((c) => /\bfailed\b/.test(c)) &&
+      t95Failed.stepCls.filter((c) => /\bskipped\b/.test(c)).length >= 1 && !t95Failed.stepText.some((t) => t.includes('待运行')) && t95Failed.stepText.some((t) => t.includes('未运行')) &&
       t95Failed.rawHit.length === 0 && t95Failed.progressBusy === 'false', t95Failed);
     await captureShot('cloud-t95-failed-state.png');
 

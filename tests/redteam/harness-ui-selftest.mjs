@@ -189,7 +189,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
   if (opts.flow) {
     await evalVal("document.getElementById('btnLoadDemo').click(); true");
     let gate = false;
-    for (let i = 0; i < 200; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('等待人工决定')"); if (ok) { gate = true; break; } await sleep(100); }
+    for (let i = 0; i < 200; i += 1) { const ok = await evalVal("document.getElementById('statusChip').textContent.includes('等待人工')"); if (ok) { gate = true; break; } await sleep(100); }
     await sleep(350);
     const gateInfo = await evalVal(`(() => {
       const board = document.querySelector('.gate-board'); const cols = Array.from(document.querySelectorAll('.gate-col')).map((el) => { const r = el.getBoundingClientRect(); return { cls: el.className, w: Math.round(r.width), top: Math.round(r.top) }; });
@@ -349,7 +349,7 @@ async function runT93Suite(cdp) {
   const waitFor = async (expr, desc, timeout = 20000) => { const t = Date.now(); while (Date.now() - t < timeout) { if (await ev(`Boolean(${expr})`)) return true; await sleep(80); } throw new Error(`t93 waitFor 超时：${desc}`); };
   const loadGate = async () => {
     await ev("document.getElementById('btnLoadDemo').click(); true");
-    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工决定')", '等待人工闸门', 30000);
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工')", '等待人工闸门', 30000);
     await sleep(380);
   };
   try {
@@ -411,7 +411,7 @@ async function runT93Suite(cdp) {
     check('t93-1440-reduced-motion', Boolean(t93RMok), t93RM);
     await ev("document.querySelector('#wbTabs .wb-tab[data-wb-tab=\"trace\"]').click(); true"); await sleep(180);
     const t93TraceEmpty = await ev("(() => ({ text: document.querySelector('#wbPanel .wb-empty') ? document.querySelector('#wbPanel .wb-empty').textContent : '' }))()");
-    check('t93-1440-trace-empty-copy', Boolean(t93TraceEmpty.text.includes('尚无运行事件') && t93TraceEmpty.text.includes('运行开始后，事件会按 seq 追加显示在这里。')), t93TraceEmpty);
+    check('t93-1440-trace-empty-copy', Boolean(t93TraceEmpty.text.includes('尚无运行事件') && t93TraceEmpty.text.includes('运行开始后，事件会按序号追加显示在这里。')), t93TraceEmpty);
     // 页签键盘（离线顺序 artifacts→evidence→gate→trace）
     const t93Tabs = await ev(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -622,11 +622,11 @@ async function runT93Suite(cdp) {
     for (let i = 0; i < 80; i += 1) {
       const b = await ev("document.getElementById('progressText').getAttribute('aria-busy') === 'true' && document.getElementById('stream').getAttribute('aria-busy') === 'true'");
       if (b) { t95BusySeen = true; break; }
-      const done = await ev("document.getElementById('statusChip').textContent.includes('等待人工决定')");
+      const done = await ev("document.getElementById('statusChip').textContent.includes('等待人工')");
       if (done) break;
       await sleep(50);
     }
-    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工决定')", 'T-95 等待人工决定', 30000);
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工')", 'T-95 等待人工决定', 30000);
     await sleep(500);
     const t95Gate = await ev(`(() => {
       const rawRe = /\\b(FRAME|SCOUT|DESIGN|ANALYZE|DRAFT|REVIEW|HUMAN_GATE|FINALIZE|step_started|step_finished|step_failed|gate_waiting|gate_decided|finding_created|run_finished|run_started|tool_called|artifact_created|untrusted|needs_evidence|cache_hit|overreach|human:anonymous)\\b/;
@@ -650,9 +650,9 @@ async function runT93Suite(cdp) {
       };
     })()`);
     check('t95-1440-state-copy-consistent-and-enum-free',
-      t95Gate.statusChip.includes('等待人工决定') && t95Gate.progressText.includes('等待人工决定') && t95Gate.stageNow.includes('等待人工决定') &&
+      t95Gate.statusChip.includes('等待人工') && t95Gate.progressText.includes('等待人工') && t95Gate.stageNow.includes('等待人工') &&
       t95Gate.rawHits.length === 0 && t95Gate.attrHits.length === 0 && t95Gate.oldTerms.length === 0 &&
-      t95Gate.stageArias.some((a) => a.includes('等待人工决定')) &&
+      t95Gate.stageArias.some((a) => a.includes('等待人工')) &&
       t95Gate.busy.progress === 'false' && t95Gate.busy.stream === 'false', t95Gate);
     check('t95-1440-long-title-full-tooltip-and-busy',
       t95BusySeen && t95Gate.texts.task.length > 20 && t95Gate.titles.task === t95Gate.texts.task &&
@@ -700,7 +700,7 @@ async function main() {
       check(`no-overflow:${r.id}`, r.metrics.overflowDoc <= 0 && r.metrics.overflowBody <= 0, { doc: r.metrics.overflowDoc, body: r.metrics.overflowBody });
       check(`contrast:${r.id}`, r.metrics.contrast.violationCount === 0, { minRatio: r.metrics.contrast.minRatio, minText: r.metrics.contrast.minText, violations: r.metrics.contrast.violations });
       check(`welcome-visible:${r.id}`, r.metrics.welcomeVisible && r.metrics.entries.length === 2 && r.metrics.entries.every((e) => e.visible), r.metrics.entries);
-      check(`welcome-command-deck:${r.id}`, r.metrics.welcomeEyebrow && /^01 \/ 07 · .+ · 待开始$/.test(r.metrics.stageNow), { eyebrow: r.metrics.welcomeEyebrow, stageNow: r.metrics.stageNow });
+      check(`welcome-command-deck:${r.id}`, r.metrics.welcomeEyebrow && /^阶段 0\/7 · 待运行$/.test(r.metrics.stageNow), { eyebrow: r.metrics.welcomeEyebrow, stageNow: r.metrics.stageNow });
       check(`stage-readout-not-clipped:${r.id}`, r.metrics.stageNowClipped === false, { clipped: r.metrics.stageNowClipped, stageNow: r.metrics.stageNow });
       if (r.metrics.gate) check(`gate-contrast:${r.id}`, r.metrics.gate.contrast.violationCount === 0, { violations: r.metrics.gate.contrast.violations, minRatio: r.metrics.gate.contrast.minRatio });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
@@ -716,8 +716,8 @@ async function main() {
     check('1440-quick-profile-dark-charts', Boolean(v1440.quick?.hasResult && v1440.quick?.charts >= 2 && v1440.quick?.svgTextCount > 0 && v1440.quick?.darkText === v1440.quick?.svgTextCount && v1440.quick?.modalWidth >= 600 && v1440.quick?.closed), v1440.quick);
     check('1440-quick-profile-contrast', Boolean(v1440.quick?.contrast?.violationCount === 0), v1440.quick?.contrast);
     check('1440-export-modal-contrast', Boolean(v1440.export?.contrast?.violationCount === 0), v1440.export?.contrast);
-    check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^02 \/ 07 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
-    check('1440-stage-focus-readout', Boolean(/^06 \/ 07 · 审稿 · 等待人工决定$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
+    check('1440-paused-readout-and-toast', Boolean(v1440.paused?.phase.includes('已暂停') && /^阶段 2\/7 · 证据侦察 · 已暂停$/.test(v1440.paused?.now || '') && v1440.paused?.toastVisible && v1440.paused?.toastAbove >= 0 && v1440.paused?.afterReset.includes('待运行')), v1440.paused);
+    check('1440-stage-focus-readout', Boolean(/^阶段 6\/7 · 审稿 · 等待人工$/.test(v1440.gate?.stageNow || '')), { stageNow: v1440.gate?.stageNow });
     check('1440-gate-dedupe', Boolean(v1440.gate?.gateBar?.exists && v1440.gate?.gateBar?.summaryVisible && v1440.gate?.gateBar?.barVisible === false), v1440.gate?.gateBar);
     check('1440-gate-palette-command', Boolean(v1440.gateCmd?.hasGate && v1440.gateCmd?.count >= 4 && v1440.gateCmd?.filtered?.some((l) => l.includes('处理人工闸门')) && v1440.gateCmd?.filtered?.[0]?.includes('处理人工闸门') && v1440.gateCmd?.hitsGate >= 2 && v1440.gateCmd?.hintHit?.includes('闸门') && v1440.gateCmd?.closed), v1440.gateCmd);
     check('1440-artifact-icons-single-line', Boolean(v1440.artIcons?.count >= 7 && v1440.artIcons?.bad === 0), v1440.artIcons && { count: v1440.artIcons.count, bad: v1440.artIcons.bad, sample: v1440.artIcons.items.slice(0, 3) });
@@ -743,7 +743,7 @@ async function main() {
     check('768-export-charts-fit', Boolean(v768.export?.modalOpen && v768.export?.chartScrollers >= 2 && v768.export?.chartOverflow === 0 && v768.export?.modalWidth >= 700 && v768.export?.manifestCols === 3), v768.export && { modalOpen: v768.export.modalOpen, scrollers: v768.export.chartScrollers, overflow: v768.export.chartOverflow, modalWidth: v768.export.modalWidth, manifestCols: v768.export.manifestCols });
     check('1440-quick-header-pinned', Boolean(v1440.quick?.headSticky === 'sticky' && v1440.quick?.headPinned && v1440.quick?.closeVisible === true && v1440.quick?.scrollTop > 0), { headSticky: v1440.quick?.headSticky, headPinned: v1440.quick?.headPinned, closeVisible: v1440.quick?.closeVisible, scrollTop: v1440.quick?.scrollTop });
     check('1440-export-review-cards', Boolean(v1440.export?.erCount >= 6 && v1440.export?.erDirty === 0 && v1440.export?.manifestCols === 3 && v1440.export?.modalWidth >= 700), { erCount: v1440.export?.erCount, erDirty: v1440.export?.erDirty, manifestCols: v1440.export?.manifestCols, modalWidth: v1440.export?.modalWidth });
-    check('1440-done-stage-readout', /^07 \/ 07 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
+    check('1440-done-stage-readout', /^阶段 7\/7 · 定稿与导出 · 已完成$/.test(v1440.export?.stageNowDone || ''), { stageNowDone: v1440.export?.stageNowDone });
     check('1440-receipt-hierarchy', Boolean(v1440.finishStyle?.finalBtnGradient === false && v1440.finishStyle?.alertBtnGhost && v1440.finishStyle?.cardAccent), v1440.finishStyle);
     check('1440-jump-claim-reveal', Boolean(v1440.jumpClaim?.has && v1440.jumpClaim?.sameId && v1440.jumpClaim?.inView && v1440.jumpClaim?.scrollTop > 0 && v1440.jumpClaim?.kept), v1440.jumpClaim);
     check('1440-wb-detail-finding-dedupe', Boolean(v1440.wbFindingDedupe?.has && v1440.wbFindingDedupe?.open >= 1 && v1440.wbFindingDedupe?.sevHidden && v1440.wbFindingDedupe?.statusShown), v1440.wbFindingDedupe);
