@@ -176,3 +176,27 @@ $ node tests/redteam/t30b-site-chrome.mjs → exit 0
 - 同分支补修（红队基线）：P1-1 云端工作台抽屉 ≤1023 关闭态 `inert`/`aria-hidden`、打开焦点移入 `#btnWbClose` + Tab 陷阱 + 背景 `#center` `inert`、关闭/遮罩/Esc 返回 `#btnWbToggle`；P1-2 移动侧栏关闭态 `#sidebar` `inert`（屏幕外控件不可 Tab）、打开焦点移入 `#btnSideClose` + 陷阱、关闭/Esc/遮罩返回 `#btnMobileAgents`；P2 Key 弹窗改为「检查配置状态」，只读取 `features.llmConfigured`，不发送不保存输入，移除「保存并验证」误导表述。
 - 部署阻塞：当前沙箱无 GitHub 认证（gh 未登录 / 无 token）且 SSH 22 端口连接超时，无法 push / 建 PR / 合并或部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`），本次未执行线上 curl，不假装部署。
 - 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。
+
+## J. T-90 P1 前置修复（C-01/C-02）本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 817,164 B / 6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12（未变）
+  云端 256,633 B / fe24cacc8d7aaad727e434b0549674752457f4575daa28c318ef71e79721ac22（1024–1199 覆盖式工作台 + ≤480 移动紧凑布局）
+  落地页 35,924 B / 78e6de8c0094cfa28d41c52103338616cef9e742377e7a78a570de7ab2dd2d8f（离线/云端体积与哈希文案同步）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 72/72（新增 C-01/C-02 布局与焦点回归断言）
+$ node tests/redteam/harness-ui-selftest.mjs → 145/145
+$ node --test tests/unit/t29b-web-build.test.js → 1/1
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 292/292
+$ node scripts/check.mjs → ok；node scripts/privacy_scan.mjs → 0 命中
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
+$ node tests/redteam/t30b-site-chrome.mjs → exit 0
+```
+
+- C-02：320×640 等待闸门 `#main` 可见高度 367px（修复前 0）；顶栏 53px、流程轨 44.6px、Composer 175.1px；闸门卡/决定按钮可见、触控 ≥40px、横向溢出 0。
+- C-01：1024×768 工作台为覆盖式抽屉（360px），主区 780px 不变、标题 274.22px（修复前 0）、顶栏溢出 0（修复前 292）、闸门两列 340px（修复前 166px）；1440 保持三栏 244/848/348。
+- 截图：`private/t90-p1/before/` 与 `private/t90-p1/after/`（本地 Chrome/CDP + fixture，非真人测试）。
+- 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。

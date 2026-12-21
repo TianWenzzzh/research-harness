@@ -28,9 +28,9 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 253013,
-    sha256: '282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b',
-    short: '282e1605…224b'
+    bytes: 256633,
+    sha256: 'fe24cacc8d7aaad727e434b0549674752457f4575daa28c318ef71e79721ac22',
+    short: 'fe24cacc…ac22'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -51,7 +51,7 @@ const RAW_FACTS = [
   '320 1,170px',
   '1024 两栏',
   '离线 817,164 B',
-  '云端 253,013 B'
+  '云端 256,633 B'
 ];
 
 function stripTags(html) {
@@ -225,7 +225,7 @@ function main() {
   const t28 = existsSync(t28Path) ? readFileSync(t28Path, 'utf8') : '';
   const docTokensAcceptance = [
     '6 张证据卡', 'suggestedClaims=6', 'reviewNotes=6', 'rejected=0', 'citations.unknown=0', '3 条 blocker',
-    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '253,013 B', '282e1605', '39c4d3fc',
+    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '256,633 B', 'fe24cacc', '39c4d3fc',
     'How does sleep duration relate to academic performance in university students?'
   ];
   const missingAcceptance = docTokensAcceptance.filter((t) => !acceptance.includes(t));

@@ -1264,8 +1264,9 @@ body { overflow: hidden; }
   }
 }
 
-@media (max-width: 1023px) {
-  .app.wb-open { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1199px) {
+  .harness-env { display: none; }
+  .app.wb-open { grid-template-columns: 244px minmax(0, 1fr); }
   .workbench {
     display: flex; position: fixed; right: 0; top: 0; bottom: 0;
     width: min(360px, 92vw); height: 100vh; z-index: 45;
@@ -1273,6 +1274,9 @@ body { overflow: hidden; }
     box-shadow: -12px 0 40px rgba(24,24,27,0.14);
   }
   .workbench.open { transform: translateX(0); }
+}
+@media (max-width: 1023px) {
+  .app.wb-open { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 720px) {
   .wb-toggle span:not(.wb-badge):not(.wt-ico) { display: none; }
@@ -1371,6 +1375,52 @@ body { overflow: hidden; }
 }
 @container (max-width: 980px) {
   .topbar .quota-line { display: none; }
+}
+
+/* ==========================================================================
+   T-90 P1 前置修复 · C-01 1024–1199 覆盖式工作台 + C-02 320×640 移动紧凑布局
+   - 1024–1199 工作台不占栅格列，覆盖在右侧（主区/顶栏/闸门宽度不变）；≥1200 保持三栏。
+   - ≤480 移动端单行顶栏 + 折叠流程轨为 8 段进度条 + 压缩 Composer，保证闸门主区可用高度。
+   ========================================================================== */
+@media (max-width: 480px) {
+  .topbar { flex-wrap: nowrap; padding: 6px 8px; gap: 6px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .title-wrap { flex: 1 1 auto; min-width: 0; }
+  .topbar h1 { font-size: 12.5px; }
+  .task-meta { display: none; }
+  .topbar-right { flex: 0 0 auto; flex-wrap: nowrap; gap: 6px; }
+  .topbar #cloudStatus { display: none; }
+  .top-privacy { display: none; }
+  .harness-cmd-btn { min-height: 40px; padding: 4px 7px; }
+  .wb-toggle { min-height: 40px; padding: 4px 7px; }
+  .progress-wrap { padding: 4px 8px 5px; }
+  .progress-head { margin-bottom: 4px; gap: 6px; }
+  .progress-head .stage-now { font-size: 9px; }
+  .progress-head .ps { gap: 4px; }
+  .progress-head .chip { padding: 1px 6px; font-size: 9px; }
+  #stepList.steps { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+  #stepList .step { height: 14px; padding: 0; border-radius: 999px; background: #F4F4F5; border-color: #E4E4E7; flex-direction: row; }
+  #stepList .step::before { display: none; }
+  #stepList .step .s-id, #stepList .step .s-label, #stepList .step .s-status { display: none; }
+  #stepList .step.done { background: #18181B; border-color: #18181B; }
+  #stepList .step.running { background: #18181B; border-color: #18181B; box-shadow: 0 0 0 2px rgba(24,24,27,0.14); }
+  #stepList .step.waiting_human { background: #92400E; border-color: #92400E; }
+  #stepList .step.failed, #stepList .step.timeout { background: #DC2626; border-color: #DC2626; }
+  .composer { padding: 4px 8px 6px; }
+  .composer-inner { padding: 6px 8px; border-radius: 12px; }
+  #cloudQuestion { min-height: 24px; padding: 2px; font-size: 12.5px; }
+  .composer .context-details { margin-top: 2px; }
+  .composer .context-details summary { font-size: 11px; }
+  .composer-route-note { margin: 2px 0 0; font-size: 10px; display: flex; justify-content: flex-end; }
+  .composer-route-note .composer-route-text { display: none; }
+  .control-row { flex-direction: row; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+  .control-left .btn { min-height: 40px; padding: 4px 12px; }
+  .control-left .btn .ico { width: 14px; height: 14px; }
+  .control-right { flex: 1 1 auto; min-width: 0; justify-content: flex-end; flex-wrap: nowrap; }
+  .composer-meta { font-size: 9.5px; overflow: hidden; text-overflow: ellipsis; min-width: 0; display: block; }
+  .side-close, .wb-close { width: 40px; height: 40px; }
+  .wb-tab { min-height: 40px; padding: 8px 9px; }
+  .gate-fold > summary { min-height: 40px; display: flex; align-items: center; }
 }
 
 </style>
@@ -1567,7 +1617,7 @@ body { overflow: hidden; }
           <label for="cloudContext">补充上下文（≤4000 字符）</label>
           <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
         </details>
-        <div class="composer-route-note" id="privacySummaryComposer">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></div>
+        <div class="composer-route-note" id="privacySummaryComposer"><span class="composer-route-text">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。</span> <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></div>
         <div class="control-row">
           <div class="control-left">
             <button type="button" class="btn primary" id="btnCloudRun"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M5 3.5l7 4.5-7 4.5z"/></svg><span>运行</span></button>
@@ -1749,7 +1799,7 @@ body { overflow: hidden; }
     timer: null,
     tickCount: 0,
     wbOpen: false,
-    mobileWbOpen: false,
+    wbDrawerOpen: false,
     sidebarOpen: false,
     wbTab: 'evidence'
   };
@@ -2441,6 +2491,7 @@ body { overflow: hidden; }
     renderWorkbench();
   }
   function isMobileViewport() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function isWbOverlayViewport() { return window.matchMedia && window.matchMedia('(max-width:1199px)').matches; }
   function setDrawerInert(el, inert) {
     if (!el) return;
     if (inert) {
@@ -2487,33 +2538,36 @@ body { overflow: hidden; }
   }
   function syncDrawerAccessibility() {
     var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var center = byId('center');
     var sidebarOpen = mobile && state.sidebarOpen;
-    var wbOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    setDrawerInert(sb, mobile && !sidebarOpen);
+    var wbOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    setDrawerInert(sb, (mobile && !sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     setDrawerInert(wb, !wbOpen);
-    setDrawerInert(center, mobile && (state.sidebarOpen || state.mobileWbOpen));
+    setDrawerInert(center, (mobile && (state.sidebarOpen || state.wbDrawerOpen)) || (wbOverlay && state.wbDrawerOpen));
   }
   function syncOverlays() {
     var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var scrim = byId('scrim');
     var btnM = byId('btnMobileAgents');
     var toggle = byId('btnWbToggle');
-    if (!mobile) { state.mobileWbOpen = false; state.sidebarOpen = false; }
+    if (!mobile) { state.sidebarOpen = false; }
+    if (!wbOverlay) { state.wbDrawerOpen = false; }
     if (sb) sb.classList.toggle('open', mobile && state.sidebarOpen);
-    if (wb) wb.classList.toggle('open', mobile && state.mobileWbOpen);
-    if (scrim) scrim.classList.toggle('show', mobile && (state.sidebarOpen || state.mobileWbOpen));
+    if (wb) wb.classList.toggle('open', wbOverlay && state.wbDrawerOpen);
+    if (scrim) scrim.classList.toggle('show', (mobile && state.sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     if (btnM) {
       var agentsOpen = mobile && state.sidebarOpen;
       btnM.setAttribute('aria-expanded', agentsOpen ? 'true' : 'false');
       btnM.setAttribute('aria-label', agentsOpen ? '关闭 Agent 列表与导航' : '打开 Agent 列表与导航');
     }
     if (toggle) {
-      var wbActive = mobile ? state.mobileWbOpen : state.wbOpen;
+      var wbActive = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
       toggle.setAttribute('aria-expanded', wbActive ? 'true' : 'false');
       toggle.classList.toggle('active', wbActive);
     }
@@ -2524,7 +2578,7 @@ body { overflow: hidden; }
     var next = Boolean(open) && mobile;
     var wasOpen = state.sidebarOpen;
     state.sidebarOpen = next;
-    if (next) state.mobileWbOpen = false;
+    if (next) state.wbDrawerOpen = false;
     syncOverlays();
     if (next && !wasOpen) {
       focusInsideDrawer(byId('sidebar'), byId('btnSideClose'));
@@ -2547,14 +2601,14 @@ body { overflow: hidden; }
     if (artHint) artHint.hidden = Boolean(box && box.children.length > 0);
   }
   function renderWorkbench() {
-    var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var app = byId('app');
     var wb = byId('workbench');
     if (!app || !wb) return;
-    if (!mobile) state.mobileWbOpen = false;
-    app.classList.toggle('wb-open', !mobile && state.wbOpen);
-    wb.classList.toggle('open', mobile && state.mobileWbOpen);
-    var active = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (!wbOverlay) state.wbDrawerOpen = false;
+    app.classList.toggle('wb-open', !wbOverlay && state.wbOpen);
+    wb.classList.toggle('open', wbOverlay && state.wbDrawerOpen);
+    var active = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
     var toggle = byId('btnWbToggle');
     if (toggle) {
       toggle.setAttribute('aria-expanded', active ? 'true' : 'false');
@@ -2591,21 +2645,21 @@ body { overflow: hidden; }
   }
   function openWorkbench(tab) {
     if (tab) state.wbTab = tab;
-    var mobile = isMobileViewport();
-    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    if (mobile) {
-      state.mobileWbOpen = true;
+    var wbOverlay = isWbOverlayViewport();
+    var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    if (wbOverlay) {
+      state.wbDrawerOpen = true;
       state.sidebarOpen = false;
     } else {
       state.wbOpen = true;
     }
     renderWorkbench();
-    if (mobile && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
+    if (wbOverlay && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
   }
   function closeWorkbench(opts) {
-    var mobile = isMobileViewport();
-    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    if (mobile) state.mobileWbOpen = false;
+    var wbOverlay = isWbOverlayViewport();
+    var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    if (wbOverlay) state.wbDrawerOpen = false;
     else state.wbOpen = false;
     renderWorkbench();
     if (wasOpen && (!opts || opts.restoreFocus !== false)) {
@@ -4583,12 +4637,12 @@ body { overflow: hidden; }
     var scrim = byId('scrim');
     if (scrim) scrim.addEventListener('click', function () {
       if (state.sidebarOpen) setSidebarOpen(false);
-      else if (state.mobileWbOpen) closeWorkbench();
+      else if (state.wbDrawerOpen) closeWorkbench();
       else { syncOverlays(); renderWorkbench(); }
     });
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
-      var open = isMobileViewport() ? state.mobileWbOpen : state.wbOpen;
+      var open = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
       if (open) closeWorkbench(); else openWorkbench();
     });
     var wbClose = byId('btnWbClose');
@@ -4618,14 +4672,14 @@ body { overflow: hidden; }
     });
     document.addEventListener('keydown', function (ev) {
       var palette = byId('cloudPalette');
-      if (ev.key === 'Tab' && (!palette || palette.hidden) && isMobileViewport()) {
-        if (state.mobileWbOpen) { trapFocusIn(byId('workbench'), ev); return; }
-        if (state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
+      if (ev.key === 'Tab' && (!palette || palette.hidden)) {
+        if (isWbOverlayViewport() && state.wbDrawerOpen) { trapFocusIn(byId('workbench'), ev); return; }
+        if (isMobileViewport() && state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
       }
       if (ev.key !== 'Escape') return;
       if (state.sidebarOpen) {
         setSidebarOpen(false);
-      } else if (state.mobileWbOpen) {
+      } else if (state.wbDrawerOpen) {
         closeWorkbench();
       }
     });

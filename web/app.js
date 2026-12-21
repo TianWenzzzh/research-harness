@@ -106,7 +106,7 @@
     timer: null,
     tickCount: 0,
     wbOpen: false,
-    mobileWbOpen: false,
+    wbDrawerOpen: false,
     sidebarOpen: false,
     wbTab: 'evidence'
   };
@@ -798,6 +798,7 @@
     renderWorkbench();
   }
   function isMobileViewport() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function isWbOverlayViewport() { return window.matchMedia && window.matchMedia('(max-width:1199px)').matches; }
   function setDrawerInert(el, inert) {
     if (!el) return;
     if (inert) {
@@ -844,33 +845,36 @@
   }
   function syncDrawerAccessibility() {
     var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var center = byId('center');
     var sidebarOpen = mobile && state.sidebarOpen;
-    var wbOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    setDrawerInert(sb, mobile && !sidebarOpen);
+    var wbOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    setDrawerInert(sb, (mobile && !sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     setDrawerInert(wb, !wbOpen);
-    setDrawerInert(center, mobile && (state.sidebarOpen || state.mobileWbOpen));
+    setDrawerInert(center, (mobile && (state.sidebarOpen || state.wbDrawerOpen)) || (wbOverlay && state.wbDrawerOpen));
   }
   function syncOverlays() {
     var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var scrim = byId('scrim');
     var btnM = byId('btnMobileAgents');
     var toggle = byId('btnWbToggle');
-    if (!mobile) { state.mobileWbOpen = false; state.sidebarOpen = false; }
+    if (!mobile) { state.sidebarOpen = false; }
+    if (!wbOverlay) { state.wbDrawerOpen = false; }
     if (sb) sb.classList.toggle('open', mobile && state.sidebarOpen);
-    if (wb) wb.classList.toggle('open', mobile && state.mobileWbOpen);
-    if (scrim) scrim.classList.toggle('show', mobile && (state.sidebarOpen || state.mobileWbOpen));
+    if (wb) wb.classList.toggle('open', wbOverlay && state.wbDrawerOpen);
+    if (scrim) scrim.classList.toggle('show', (mobile && state.sidebarOpen) || (wbOverlay && state.wbDrawerOpen));
     if (btnM) {
       var agentsOpen = mobile && state.sidebarOpen;
       btnM.setAttribute('aria-expanded', agentsOpen ? 'true' : 'false');
       btnM.setAttribute('aria-label', agentsOpen ? '关闭 Agent 列表与导航' : '打开 Agent 列表与导航');
     }
     if (toggle) {
-      var wbActive = mobile ? state.mobileWbOpen : state.wbOpen;
+      var wbActive = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
       toggle.setAttribute('aria-expanded', wbActive ? 'true' : 'false');
       toggle.classList.toggle('active', wbActive);
     }
@@ -881,7 +885,7 @@
     var next = Boolean(open) && mobile;
     var wasOpen = state.sidebarOpen;
     state.sidebarOpen = next;
-    if (next) state.mobileWbOpen = false;
+    if (next) state.wbDrawerOpen = false;
     syncOverlays();
     if (next && !wasOpen) {
       focusInsideDrawer(byId('sidebar'), byId('btnSideClose'));
@@ -904,14 +908,14 @@
     if (artHint) artHint.hidden = Boolean(box && box.children.length > 0);
   }
   function renderWorkbench() {
-    var mobile = isMobileViewport();
+    var wbOverlay = isWbOverlayViewport();
     var app = byId('app');
     var wb = byId('workbench');
     if (!app || !wb) return;
-    if (!mobile) state.mobileWbOpen = false;
-    app.classList.toggle('wb-open', !mobile && state.wbOpen);
-    wb.classList.toggle('open', mobile && state.mobileWbOpen);
-    var active = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (!wbOverlay) state.wbDrawerOpen = false;
+    app.classList.toggle('wb-open', !wbOverlay && state.wbOpen);
+    wb.classList.toggle('open', wbOverlay && state.wbDrawerOpen);
+    var active = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
     var toggle = byId('btnWbToggle');
     if (toggle) {
       toggle.setAttribute('aria-expanded', active ? 'true' : 'false');
@@ -948,21 +952,21 @@
   }
   function openWorkbench(tab) {
     if (tab) state.wbTab = tab;
-    var mobile = isMobileViewport();
-    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    if (mobile) {
-      state.mobileWbOpen = true;
+    var wbOverlay = isWbOverlayViewport();
+    var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    if (wbOverlay) {
+      state.wbDrawerOpen = true;
       state.sidebarOpen = false;
     } else {
       state.wbOpen = true;
     }
     renderWorkbench();
-    if (mobile && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
+    if (wbOverlay && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
   }
   function closeWorkbench(opts) {
-    var mobile = isMobileViewport();
-    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
-    if (mobile) state.mobileWbOpen = false;
+    var wbOverlay = isWbOverlayViewport();
+    var wasOpen = wbOverlay ? state.wbDrawerOpen : state.wbOpen;
+    if (wbOverlay) state.wbDrawerOpen = false;
     else state.wbOpen = false;
     renderWorkbench();
     if (wasOpen && (!opts || opts.restoreFocus !== false)) {
@@ -2940,12 +2944,12 @@
     var scrim = byId('scrim');
     if (scrim) scrim.addEventListener('click', function () {
       if (state.sidebarOpen) setSidebarOpen(false);
-      else if (state.mobileWbOpen) closeWorkbench();
+      else if (state.wbDrawerOpen) closeWorkbench();
       else { syncOverlays(); renderWorkbench(); }
     });
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
-      var open = isMobileViewport() ? state.mobileWbOpen : state.wbOpen;
+      var open = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
       if (open) closeWorkbench(); else openWorkbench();
     });
     var wbClose = byId('btnWbClose');
@@ -2975,14 +2979,14 @@
     });
     document.addEventListener('keydown', function (ev) {
       var palette = byId('cloudPalette');
-      if (ev.key === 'Tab' && (!palette || palette.hidden) && isMobileViewport()) {
-        if (state.mobileWbOpen) { trapFocusIn(byId('workbench'), ev); return; }
-        if (state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
+      if (ev.key === 'Tab' && (!palette || palette.hidden)) {
+        if (isWbOverlayViewport() && state.wbDrawerOpen) { trapFocusIn(byId('workbench'), ev); return; }
+        if (isMobileViewport() && state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
       }
       if (ev.key !== 'Escape') return;
       if (state.sidebarOpen) {
         setSidebarOpen(false);
-      } else if (state.mobileWbOpen) {
+      } else if (state.wbDrawerOpen) {
         closeWorkbench();
       }
     });
