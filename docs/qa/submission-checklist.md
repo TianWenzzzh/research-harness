@@ -404,3 +404,26 @@ $ node tests/redteam/t92-export-replay.mjs → 115/115
 
 - 当前指纹（未部署）：Harness 954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`（短 `2958492b…40c2`）；云端 344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`（短 `a7202c77…3f06`）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`；落地页 42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`（短 `74bedeaa…a67c`）。
 - 部署：SSH `47.114.38.125:22` 连接超时，未部署；可复跑脚本 `scripts/deploy_release.mjs --execute`（默认 dry-run）。详见 `docs/qa/t-97-release-audit.md`。
+
+
+## T-98 视觉语言 v3 复跑（2026-12-21，当前指纹）
+
+```text
+$ node tests/redteam/harness-ui-selftest.mjs → 215/215
+$ node scripts/cloud_ui_smoke.mjs → 113/113
+$ npm test → 304/304
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 3/3（4 视口 + CSP + 视觉 v3 计算样式）
+$ node scripts/perf_budget.mjs → ok true（构建确定性/字节/gzip/legacy 指纹/CSS 卫生）
+$ node tests/redteam/t90-crosslink.mjs → 100 项 98 通过 / 0 失败 / 2 信息
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+$ node tests/redteam/t89-baseline-audit.mjs → 60/60
+$ node scripts/check.mjs → ok true, privacyFindings 0
+$ node scripts/privacy_scan.mjs → ok true, findings 0
+$ node tests/redteam/t97-final-audit.mjs → ok true（P0/P1 失败 0）
+```
+
+- 当前指纹（T-98，未部署）：Harness 956,173 B / `dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c`（短 `dc82ff88…c69c`）；云端 342,288 B / `0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb`（短 `0cea45c5…30eb`）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,048 B / `b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af`（短 `b2ac05c9…81af`）。
+- 截图（本地，不入库）：`private/t-98/shots/{landing,offline,cloud}/`。
+- 说明：本任务不部署；线上保持 T-97 部署的 T-96 候选；历史章节 T-94/T-95/T-96/T-97 指纹保留不回改；未做真人测试/读屏器人工走查/真机触屏。

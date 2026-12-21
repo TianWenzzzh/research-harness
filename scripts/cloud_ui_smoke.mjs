@@ -1598,6 +1598,54 @@ async function main() {
     })()`);
     check('cloud-t96-drawer-announce-inert-a12', t96Drawer.sideOpen.open && t96Drawer.sideOpen.focus === 'btnSideClose' && t96Drawer.sideOpen.centerInert && t96Drawer.sideOpen.centerAria === 'true' && t96Drawer.sideOpen.ann.includes('已打开导航') && !t96Drawer.sideClosed.open && t96Drawer.sideClosed.focus === 'btnMobileAgents' && !t96Drawer.sideClosed.centerInert && t96Drawer.sideClosed.ann.includes('已收起导航') && t96Drawer.wbOpen.open && t96Drawer.wbOpen.focus === 'btnWbClose' && t96Drawer.wbOpen.centerInert && t96Drawer.wbOpen.centerAria === 'true' && t96Drawer.wbOpen.ann.includes('已打开工作台') && !t96Drawer.wbClosed.open && !t96Drawer.wbClosed.centerInert && t96Drawer.wbClosed.ann.includes('已收起工作台'), t96Drawer);
 
+
+    // ================= T-98 视觉语言 v3（去 AI 味）计算样式断言 =================
+    const T98_VISUAL_FN = `function visualScanFn() {
+      const vis = (el) => { if (!el || el.nodeType !== 1) return false; if (el.closest('[hidden]') || el.closest('.sr-only') || el.closest('[inert]')) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false; const r = el.getBoundingClientRect(); if (r.width <= 1 || r.height <= 1) return false; if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false; return true; };
+      const els = Array.from(document.querySelectorAll('body *')).filter(vis);
+      const emojiRe = new RegExp('[\\\\u{1F000}-\\\\u{1FAFF}\\\\u{2600}-\\\\u{27BF}]', 'u');
+      let gradientCount = 0, shadowCount = 0, radiusOver = 0;
+      const emoji = [], small = [], btnHeights = [];
+      for (const el of els) {
+        const st = getComputedStyle(el);
+        if (st.backgroundImage && st.backgroundImage !== 'none') gradientCount += 1;
+        if (st.boxShadow && st.boxShadow !== 'none') shadowCount += 1;
+        if ((parseFloat(st.borderTopLeftRadius) || 0) > 10.01) radiusOver += 1;
+        const txt = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue || '').join('').trim();
+        if (txt && emojiRe.test(txt)) emoji.push(txt.slice(0, 24));
+        if (txt && parseFloat(st.fontSize) < 12) small.push({ txt: txt.slice(0, 20), fs: st.fontSize, cls: String(el.className || '').slice(0, 30) });
+        if (el.matches('button,a[href]') && ((el.classList.contains('btn') && !el.classList.contains('link-btn') && !el.classList.contains('new-btn')) || el.classList.contains('harness-cmd-btn') || el.classList.contains('wb-toggle') || el.classList.contains('icon-btn'))) {
+          btnHeights.push({ id: el.id || '', cls: String(el.className).slice(0, 30), h: Math.round(el.getBoundingClientRect().height) });
+        }
+      }
+      const bs = getComputedStyle(document.body); const fs = parseFloat(bs.fontSize); const lh = parseFloat(bs.lineHeight);
+      const title = document.getElementById('entryTitle');
+      const card = document.querySelector('#entryView .entry-card');
+      const cst = card ? getComputedStyle(card) : null; const cr = card ? card.getBoundingClientRect() : null;
+      const entryPrim = Array.from(document.querySelectorAll('#entryView .btn.primary')).filter(vis);
+      return { body: { fs, lhRatio: fs ? +(lh / fs).toFixed(2) : 0, ff: bs.fontFamily.slice(0, 90), fvn: bs.fontVariantNumeric }, title: title ? { fs: getComputedStyle(title).fontSize, fw: getComputedStyle(title).fontWeight } : null, card: card ? { h: Math.round(cr.height), pad: cst.padding, radius: cst.borderTopLeftRadius, shadow: cst.boxShadow } : null, primaryCount: entryPrim.length, prim: entryPrim.map((b) => { const r = b.getBoundingClientRect(); const s2 = getComputedStyle(b); return { h: Math.round(r.height), bg: s2.backgroundColor, color: s2.color, sh: s2.boxShadow, bgi: s2.backgroundImage }; }), gradientCount, shadowCount, radiusOver, emoji, small, smallCount: small.length, btnHeights, overflow: document.documentElement.scrollWidth - innerWidth };
+    }`;
+    await setViewport(1440, 900);
+    await navigate(t96App.base);
+    await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 't98 entry configured', 6000);
+    await sleep(220);
+    const t98Entry1440 = await evaluate(`(${T98_VISUAL_FN})()`);
+    check('cloud-t98-entry-visual-1440', Boolean(t98Entry1440.body.fs === 13 && t98Entry1440.body.lhRatio >= 1.4 && t98Entry1440.body.lhRatio <= 1.5 && t98Entry1440.body.ff.includes('system-ui') && !t98Entry1440.body.ff.includes('Times') && t98Entry1440.body.fvn === 'tabular-nums' && parseFloat(t98Entry1440.title.fs) >= 20 && parseFloat(t98Entry1440.title.fs) <= 24 && t98Entry1440.card && parseFloat(t98Entry1440.card.pad) <= 20 && parseFloat(t98Entry1440.card.radius) <= 10 && t98Entry1440.card.shadow === 'none' && t98Entry1440.primaryCount === 1 && t98Entry1440.prim[0].bg === 'rgb(24, 24, 27)' && t98Entry1440.prim[0].color === 'rgb(255, 255, 255)' && t98Entry1440.prim[0].sh === 'none' && t98Entry1440.prim[0].bgi === 'none' && t98Entry1440.prim[0].h === 36 && t98Entry1440.gradientCount === 0 && t98Entry1440.shadowCount === 0 && t98Entry1440.radiusOver === 0 && t98Entry1440.emoji.length === 0 && t98Entry1440.smallCount === 0 && t98Entry1440.btnHeights.every((b) => b.h === 32 || b.h === 36) && t98Entry1440.overflow <= 0), t98Entry1440);
+    await captureShot('cloud-t98-entry-1440.png');
+    await setViewport(320, 640);
+    await sleep(220);
+    const t98Entry320 = await evaluate(`(${T98_VISUAL_FN})()`);
+    check('cloud-t98-entry-visual-320', Boolean(t98Entry320.body.fs === 13 && parseFloat(t98Entry320.title.fs) >= 20 && parseFloat(t98Entry320.title.fs) <= 24 && t98Entry320.card && parseFloat(t98Entry320.card.pad) <= 20 && parseFloat(t98Entry320.card.radius) <= 10 && t98Entry320.card.shadow === 'none' && t98Entry320.primaryCount === 1 && t98Entry320.prim[0].h >= 40 && t98Entry320.gradientCount === 0 && t98Entry320.shadowCount === 0 && t98Entry320.radiusOver === 0 && t98Entry320.emoji.length === 0 && t98Entry320.smallCount === 0 && t98Entry320.btnHeights.every((b) => b.h >= 40) && t98Entry320.overflow <= 0), t98Entry320);
+    await captureShot('cloud-t98-entry-320.png');
+    await setViewport(1440, 900);
+    await sleep(180);
+    await startRunFromUi('T-98 视觉语言云端工作台测试问题');
+    await waitUiWaiting();
+    await sleep(300);
+    const t98Gate = await evaluate(`(${T98_VISUAL_FN})()`);
+    check('cloud-t98-workspace-visual-1440', Boolean(t98Gate.body.fs === 13 && t98Gate.body.lhRatio >= 1.4 && t98Gate.body.lhRatio <= 1.5 && t98Gate.gradientCount === 0 && t98Gate.shadowCount === 0 && t98Gate.radiusOver === 0 && t98Gate.emoji.length === 0 && t98Gate.smallCount === 0 && t98Gate.btnHeights.length > 0 && t98Gate.btnHeights.every((b) => b.h === 32 || b.h === 36) && t98Gate.overflow <= 0), t98Gate);
+    await captureShot('cloud-t98-workspace-1440.png');
+
     // ================= 6) 零外部请求/零错误（所有阶段） =================
     const allowedBases = [mainBase, noKey.base, emptyApp.base, budgetApp.base, upApp.base];
     void allowedBases;

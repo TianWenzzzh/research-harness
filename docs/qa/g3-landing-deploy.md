@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 699,675 B · 云端 152,313 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 离线/云端指纹必须保持：699,675 B / `39c4d3fc…13ba`；152,313 B / `df90a3ef…06e9`。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 956,173 B · 云端 342,288 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-98，未部署）：Harness 956,173 B / `dc82ff88…c69c`；云端 342,288 B / `0cea45c5…30eb`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,048 B / `b2ac05c9…81af`。历史 T-30B/T-96 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-96 最终/T-97 审计，2026-12-21）：42,619 B（42619）与 74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c；CSP meta/安全头存在；无外链资源
+# 当前候选（T-98 视觉语言 v3，2026-12-21，未部署）：33,048 B（33048）与 b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选：954,598 B（954598）与 2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2（/harness 同文件同指纹）
+# 当前候选（T-98，2026-12-21，未部署）：956,173 B（956173）与 dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选：344,573 B（344573）与 a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06
+# 当前候选（T-98，2026-12-21，未部署）：342,288 B（342288）与 0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -389,3 +389,16 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 瞬态与修复：重启后脚本立即并发校验，`/cloud` 首次 502（服务尚未监听完成），约 1–2 秒后恢复 200；`scripts/deploy_release.mjs` 校验已改为逐 URL 重试约 15s，避免误报。未回滚、未改 Caddy/密钥。
 - 本地复核：`harness-ui-selftest` 205/205、`cloud_ui_smoke` 110/110、Node 302/302、`g3_material_check --strict` 25/25、`t30a --strict --no-network` openP0/P1=0、`check` 0 problems、`privacy_scan` 0 findings、`t30b` exit 0、`perf_budget` ok。
 - 遗留（非阻断）：`t30a` P2 `site-link-count-zero`（favicon `data:,`）；未做真人/读屏器/真机/跨浏览器验收；G1 Gate 未签核。
+
+## 24. T-98 视觉语言 v3（去 AI 味，待部署记录，2026-12-21）
+
+- 基线 main `1a4a6b9`（T-97 部署记录）；分支 `feat/t-98-visual-v3`；设计规格 `design/t-98-visual-language.md`（并行产出）。
+- 改动范围：云端 `web/template.html` / `web/styles.css` / `web/app.js`、离线 `src/ui/harness.css`（仅覆盖层）、落地页 `site/index.html`；`src/ui/app.js` / `src/ui/styles.css` / `src/ui/template.html` 与 legacy `release/study-agent.html` 逐字节未改（699,675 B / `39c4d3fc…13ba`）。
+- 视觉 v3：入口页改为左对齐工作台起始面板（标题 22px/600、正文 13px、辅助 12px、行高 1.45、单主 CTA、去成排 pill/装饰圆点/大留白）；全站 system-ui / Inter / PingFang SC、数字/哈希/seq `tabular-nums`；按钮主黑底白字/次白底 1px 边/ghost 无底、桌面 32/36 与触屏 ≥40、hover `#F4F4F5`、focus 2px `#18181B`、disabled `#F4F4F5`+`#6B6B76`；卡片 1px `#E4E4E7`、圆角 6/8/10、清除全部渐变/彩色阴影/玻璃拟态；图标统一 16px 线性 1.5 stroke `currentColor`；320/768/1024/1440 无横向溢出与 `prefers-reduced-motion` 保留。
+- 测试新增：`tests/unit/t98-visual-language.test.js`（静态契约 2 项：无渐变/无阴影/无玻璃拟态/圆角≤10、字体/字号/按钮/入口/无 emoji/16px 图标/共享层未改）；离线 `harness-ui-selftest` 每个视口新增 `visual-v3` 计算样式断言（205→215）；云端 `cloud_ui_smoke` 新增 3 项 T-98 入口/工作台计算样式断言（110→113）；`t30b-site-chrome` 增至 4 视口（补 1024×768）并新增 `site-visual-v3` 计算样式与 reduced-motion 断言（2→3）。
+- 门禁（本机 2026-12-21 复跑）：`harness-ui-selftest` **215/215**；`cloud_ui_smoke` **113/113**；Node **304/304**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（`openP0=0/openP1=0/openP2=1`，仅已知 `site-link-count-zero`）；`check`/`privacy` 0 命中；`t30b-site-chrome` **3/3**；`perf_budget` ok true；`t90-crosslink` **100 项 98 通过 / 0 失败 / 2 信息**；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true（P0/P1 失败 0）。
+- 四份当前指纹（未部署，2026-12-21 实测）：Harness **956,173 B / `dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c`**（短 `dc82ff88…c69c`，gzip9 218,928）；云端 **342,288 B / `0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb`**（短 `0cea45c5…30eb`，gzip9 79,439）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,048 B / `b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af`**（短 `b2ac05c9…81af`，gzip9 9,828）。
+- CSS 卫生记录（本脚本口径：web dup 595 / overridden 1006 / important 23；harness dup 607 / overridden 880 / important 26；2026-12-21 实测；v3 覆盖层较 T-96 增加，硬上限见 `perf_budget.mjs` LIMITS；字节/gzip 硬预算未放宽，cloud gzip9 79,439 ≤ 79,449）。
+- 截图（本地，不入库）：`private/t-98/shots/`（真实 Chrome/CDP；三端关键视图 1440/1024/768/320）。
+- 部署状态：本任务不部署；线上保持 T-97 部署的 T-96 候选；T-98 候选由负责人在部署窗口执行 `node scripts/deploy_release.mjs --execute` 后按 §4.2 新值 curl 复核。
+- 遗留风险：v3 覆盖层使 CSS 卫生计数高于 T-96 基线（硬字节/gzip 预算仍通过，gzip 余量 10 B 很紧）；未做真人测试/读屏器人工走查/真机触屏/跨浏览器；G1 Gate 未签核；`t30a` 已知 P2 `site-link-count-zero`；未部署。

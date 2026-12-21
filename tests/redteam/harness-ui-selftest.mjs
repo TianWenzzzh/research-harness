@@ -59,6 +59,37 @@ const TOUCH_FN = `function touchScanFn() {
   return { count: bad.length, bad: bad.slice(0, 12) };
 }`;
 
+
+const VISUAL_FN = `function visualScanFn() {
+  const vis = (el) => { if (!el || el.nodeType !== 1) return false; if (el.closest('[hidden]') || el.closest('.sr-only') || el.closest('[inert]')) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false; const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false; if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) return false; return true; };
+  const els = Array.from(document.querySelectorAll('body *')).filter(vis);
+  const emojiRe = new RegExp('[\\\\u{1F000}-\\\\u{1FAFF}\\\\u{2600}-\\\\u{27BF}]', 'u');
+  let gradientCount = 0, shadowCount = 0, radiusOver = 0;
+  const emoji = [], small = [], btnHeights = [], prim = [];
+  for (const el of els) {
+    const st = getComputedStyle(el);
+    if (st.backgroundImage && st.backgroundImage !== 'none') gradientCount += 1;
+    if (st.boxShadow && st.boxShadow !== 'none') shadowCount += 1;
+    const rb = parseFloat(st.borderTopLeftRadius) || 0;
+    if (rb > 10.01) radiusOver += 1;
+    const txt = Array.from(el.childNodes).filter((n) => n.nodeType === 3).map((n) => n.nodeValue || '').join('').trim();
+    if (txt && emojiRe.test(txt)) emoji.push(txt.slice(0, 24));
+    if (txt && parseFloat(st.fontSize) < 12) small.push({ txt: txt.slice(0, 20), fs: st.fontSize, cls: String(el.className || '').slice(0, 30) });
+    if (el.matches('button,a[href]') && (el.classList.contains('btn') && !el.classList.contains('link-btn') && !el.classList.contains('new-btn') || el.classList.contains('harness-cmd-btn') || el.classList.contains('wb-toggle') || el.classList.contains('icon-btn'))) {
+      const r = el.getBoundingClientRect(); btnHeights.push({ id: el.id || '', cls: String(el.className).slice(0, 30), h: Math.round(r.height) });
+    }
+    if (el.matches('.btn.primary') && vis(el)) prim.push({ id: el.id || '', bg: st.backgroundColor, color: st.color, h: Math.round(el.getBoundingClientRect().height), bgi: st.backgroundImage, sh: st.boxShadow });
+  }
+  const bs = getComputedStyle(document.body);
+  const lh = parseFloat(bs.lineHeight); const fs = parseFloat(bs.fontSize);
+  const welcome = document.getElementById('welcomeCard');
+  const wTitle = document.getElementById('welcomeTitle');
+  const wr = welcome ? welcome.getBoundingClientRect() : null;
+  const wst = welcome ? getComputedStyle(welcome) : null;
+  const welcomePrimaries = welcome ? Array.from(welcome.querySelectorAll('button')).filter((b) => vis(b) && getComputedStyle(b).backgroundColor === 'rgb(24, 24, 27)').length : 0;
+  return { body: { fs, lhRatio: fs ? +(lh / fs).toFixed(2) : 0, ff: bs.fontFamily.slice(0, 90), fvn: bs.fontVariantNumeric }, title: wTitle ? { fs: getComputedStyle(wTitle).fontSize, fw: getComputedStyle(wTitle).fontWeight } : null, welcome: welcome ? { h: Math.round(wr.height), pad: wst.padding, radius: wst.borderTopLeftRadius, shadow: wst.boxShadow, primaryCount: welcomePrimaries } : null, gradientCount, shadowCount, radiusOver, emoji, small, smallCount: small.length, btnHeights, prim, overflow: document.documentElement.scrollWidth - innerWidth };
+}`;
+
 const checks = [];
 const details = {};
 function check(id, ok, detail) { checks.push({ id, ok: Boolean(ok), detail: detail === undefined ? null : detail }); }
@@ -91,6 +122,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     welcomeEyebrow: Boolean(document.querySelector('#welcomeCard .welcome-eyebrow')),
     contrast: (${CONTRAST_FN})(),
     touch: window.innerWidth <= 1023 ? (${TOUCH_FN})() : null,
+    visual: (${VISUAL_FN})(),
     oldName: document.documentElement.outerHTML.includes('研枢'),
     externalRequests: 0
   }))()`);
@@ -879,6 +911,9 @@ async function main() {
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
       check(`palette-close-align:${r.id}`, Boolean(r.metrics.paletteAlign?.has && r.metrics.paletteAlign.rightGap <= 24 && r.metrics.paletteAlign.closeInRightHalf), r.metrics.paletteAlign);
       if (r.metrics.touch && /^(320|768)x/.test(r.id)) check(`touch40-welcome:${r.id}`, r.metrics.touch.count === 0, r.metrics.touch);
+      const vz = r.metrics.visual;
+      const desk = !/^(320|768|844)/.test(r.id);
+      check(`visual-v3:${r.id}`, Boolean(vz && vz.body.fs >= 13 && vz.body.fs <= 14 && vz.body.lhRatio >= 1.4 && vz.body.lhRatio <= 1.5 && !vz.body.ff.includes('Times') && vz.body.fvn === 'tabular-nums' && vz.gradientCount === 0 && vz.shadowCount === 0 && vz.radiusOver === 0 && vz.emoji.length === 0 && vz.smallCount === 0 && vz.title && parseFloat(vz.title.fs) >= 20 && parseFloat(vz.title.fs) <= 24 && vz.welcome && (parseFloat(vz.welcome.pad) <= 20) && vz.welcome.primaryCount === 1 && vz.welcome.shadow === 'none' && parseFloat(vz.welcome.radius) <= 10 && vz.prim.length > 0 && vz.prim.every((b) => b.bg === 'rgb(24, 24, 27)' && b.color === 'rgb(255, 255, 255)' && b.bgi === 'none' && b.sh === 'none' && (desk ? b.h >= 32 && b.h <= 40 : true)) && (!desk || vz.btnHeights.every((b) => b.h === 32 || b.h === 36))), vz);
       if (r.metrics.touchGate && /^(320|768)x/.test(r.id)) check(`touch40-gate:${r.id}`, r.metrics.touchGate.count === 0, r.metrics.touchGate);
     }
     const metricsById = (id) => results.find((r) => r.id === id).metrics;

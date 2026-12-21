@@ -291,8 +291,8 @@ function runStaticChecks() {
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-96 更新（指纹与计数同步），指纹同步' },
-    fp.site.bytes === 42619 && fp.site.sha256 === '74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c', fp.site);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-98 视觉语言 v3 更新（指纹与计数同步），指纹同步' },
+    fp.site.bytes === 33048 && fp.site.sha256 === 'b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
