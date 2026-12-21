@@ -266,6 +266,19 @@ async function runViewport(cdp, base, viewport, opts = {}) {
         const statusShown = advisory.length > 0 && advisory.every((r) => { const s = r.querySelector('.rr-top > .f-status'); return s && getComputedStyle(s).display !== 'none' && /^待处理/.test(s.textContent.trim()); });
         return { has: rows.length > 0, total: rows.length, open: open.length, advisory: advisory.length, sevHidden, statusShown };
       })()`);
+      metrics.copyPolish = await evalVal(`(() => {
+        const sel = '.rr-sub, .fd-msg, .fc-msg, .f-msg, .mini-note, .ef-limits, .stat-table td';
+        let text = '';
+        [document.getElementById('streamInner'), document.getElementById('wbPanel')].forEach((root) => {
+          if (!root) return;
+          root.querySelectorAll(sel).forEach((el) => {
+            if (el.closest('details, .sr-only, .tech-details, .trace-detail, .claim-text')) return;
+            text += ' ' + el.textContent;
+          });
+        });
+        const rawRe = /\\b(weak|needs_evidence|unsupported|contradicted|not_checked)\\b|open blocker|major\\/minor|pairwise_complete/;
+        return { rawLeak: rawRe.test(text), zhWeak: text.includes('主张核验状态为「证据较弱」'), zhNeeds: text.includes('主张标为「需补证据」'), zhNote: text.includes('只有待处理的阻断项会阻断定稿，建议级发现保持待处理并如实披露。'), zhLimits: text.includes('仅用于演示类别门控与「证据较弱 / 需补证据」状态。'), zhPairwise: text.includes('成对完整（缺失 0 条；不填补）') };
+      })()`);
       // accept all blockers
       for (let guard = 0; guard < 8; guard += 1) {
         const open = await evalVal("Array.from(document.querySelectorAll('#gateCard .finding[data-severity=\"blocker\"][data-status=\"open\"]')).map((f) => f.getAttribute('data-finding'))");
@@ -281,6 +294,15 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       await evalVal("(document.querySelector('[data-export=\"finalize\"]')||{click(){}}).click(); true"); await sleep(500);
       const exp = await evalVal(`(() => { const m = document.getElementById('exportModal'); const btn = document.getElementById('btnTogglePreview'); const r = btn ? btn.getBoundingClientRect() : null; const er = Array.from(document.querySelectorAll('#exportModal .er-list li')).map((li) => li.textContent.trim()); const man = document.querySelector('#exportModal .manifest'); const modalEl = m ? m.querySelector('.modal') : null; const escr = Array.from(document.querySelectorAll('#exportModal .dossier-chart-scroll')); return { modalOpen: m && !m.hidden, hasPreviewToggle: !!btn, previewTop: r ? Math.round(r.top) : null, files: document.querySelectorAll('#exportModal .manifest li').length, erCount: er.length, erDirty: er.filter((t) => /·$/.test(t)).length, manifestCols: man ? getComputedStyle(man).gridTemplateColumns.split(' ').filter(Boolean).length : 0, modalWidth: modalEl ? Math.round(modalEl.getBoundingClientRect().width) : 0, chartScrollers: escr.length, chartOverflow: escr.filter((el) => el.scrollWidth > el.clientWidth + 1).length, stageNowDone: (document.getElementById('stageNow') || {}).textContent ? document.getElementById('stageNow').textContent.trim() : '', contrast: (${CONTRAST_FN})() }; })()`);
       exp.ready = ready; metrics.export = exp;
+      metrics.exportCopy = await evalVal(`(() => {
+        const m = document.getElementById('exportModal');
+        if (!m) return { has: false };
+        const svgText = Array.from(m.querySelectorAll('svg text')).map((t) => t.textContent).join(' ');
+        const prev = m.querySelector('.dossier-preview');
+        const visText = prev ? prev.innerText : '';
+        const rawRe = /\\b(weak|needs_evidence|unsupported)\\b|pairwise_complete|open blocker/;
+        return { has: true, rawLeak: rawRe.test(visText) || rawRe.test(svgText), chartZh: svgText.includes('缺失处理：成对完整'), noPairwise: !svgText.includes('pairwise_complete') };
+      })()`);
     }
   }
   cdp.handlers.delete('Runtime.consoleAPICalled'); cdp.handlers.delete('Runtime.exceptionThrown'); cdp.handlers.delete('Network.requestWillBeSent');
@@ -369,6 +391,8 @@ async function main() {
     check('1440-jump-claim-reveal', Boolean(v1440.jumpClaim?.has && v1440.jumpClaim?.sameId && v1440.jumpClaim?.inView && v1440.jumpClaim?.scrollTop > 0 && v1440.jumpClaim?.kept), v1440.jumpClaim);
     check('1440-wb-detail-finding-dedupe', Boolean(v1440.wbFindingDedupe?.has && v1440.wbFindingDedupe?.open >= 1 && v1440.wbFindingDedupe?.sevHidden && v1440.wbFindingDedupe?.statusShown), v1440.wbFindingDedupe);
     check('1440-stream-review-advisory-dedupe', Boolean(v1440.streamReviewDedupe?.has && v1440.streamReviewDedupe?.advisory >= 1 && v1440.streamReviewDedupe?.sevHidden && v1440.streamReviewDedupe?.statusShown), v1440.streamReviewDedupe);
+    check('1440-copy-polish', Boolean(v1440.copyPolish && v1440.copyPolish.rawLeak === false && v1440.copyPolish.zhWeak && v1440.copyPolish.zhNeeds && v1440.copyPolish.zhNote && v1440.copyPolish.zhLimits && v1440.copyPolish.zhPairwise), v1440.copyPolish);
+    check('1440-export-chart-copy', Boolean(v1440.exportCopy?.has && v1440.exportCopy?.rawLeak === false && v1440.exportCopy?.chartZh && v1440.exportCopy?.noPairwise), v1440.exportCopy);
     const c1024 = v1024.gate?.cols || [];
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('decision') && c1024[0].w > c1024[1].w + 100 && c1024[1].top === c1024[2].top && c1024[0].top < c1024[1].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });

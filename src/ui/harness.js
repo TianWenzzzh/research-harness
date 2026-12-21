@@ -512,11 +512,62 @@
     });
   }
 
+  /* ---------------- T-79 可见文案去原始枚举/开发术语（仅 Harness 单文件） ----------------
+     运行时会话消息与静态文案夹带内部枚举/开发术语（weak、needs_evidence、open blocker、
+     major/minor、pairwise_complete），直接显示在审稿发现、审稿卡说明、证据卡局限、分析表
+     与图表脚注里。legacy 的 app.js/运行时不可改，这里只在 Harness 可见节点上做精确短语
+     替换（折叠技术详情、运行轨迹、原文引用、导出 Markdown 原文保持原样）。 */
+  var VERIFY_ENUM_ZH = {
+    supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据',
+    unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验'
+  };
+  function polishCopyText(s) {
+    if (!s) return s;
+    var out = s;
+    out = out.replace(/主张核验状态为 (supported|weak|needs_evidence|unsupported|contradicted|not_checked)，证据强度有限：/g, function (m, k) {
+      return '主张核验状态为「' + VERIFY_ENUM_ZH[k] + '」，证据强度有限：';
+    });
+    out = out.replace(/主张标为 (supported|weak|needs_evidence|unsupported|contradicted|not_checked) 且缺少证据\/产物支持：/g, function (m, k) {
+      return '主张标为「' + VERIFY_ENUM_ZH[k] + '」且缺少证据/产物支持：';
+    });
+    out = out.replace(/只有 open blocker 阻断定稿，major\/minor 保持 open 披露。/g, '只有待处理的阻断项会阻断定稿，建议级发现保持待处理并如实披露。');
+    out = out.replace(/仅用于演示类别门控与 weak\/needs_evidence。/g, '仅用于演示类别门控与「证据较弱 / 需补证据」状态。');
+    out = out.replace(/pairwise_complete（缺失/g, '成对完整（缺失');
+    out = out.replace(/缺失处理：pairwise_complete/g, '缺失处理：成对完整');
+    return out;
+  }
+  function initCopyPolish() {
+    if (window.__studyAgentCopyPolish) return;
+    window.__studyAgentCopyPolish = true;
+    var SELECTOR = '.rr-sub, .fd-msg, .fc-msg, .f-msg, .mini-note, .ef-limits, .stat-table td, svg text, svg tspan';
+    function polish(root) {
+      if (!root || !root.querySelectorAll) return;
+      var list = Array.prototype.slice.call(root.querySelectorAll(SELECTOR));
+      if (root.nodeType === 1 && root.matches && root.matches(SELECTOR)) list.push(root);
+      list.forEach(function (el) {
+        if (el.closest && el.closest('details, .sr-only, .tech-details, .trace-detail, .claim-text')) return;
+        Array.prototype.forEach.call(el.childNodes, function (n) {
+          if (n.nodeType !== 3) return;
+          var v = n.nodeValue;
+          var nv = polishCopyText(v);
+          if (nv !== v) n.nodeValue = nv;
+        });
+      });
+    }
+    polish(document);
+    if (!window.MutationObserver) return;
+    [byId('streamInner') || byId('stream'), byId('wbPanel'), byId('exportModal')].forEach(function (host) {
+      if (!host) return;
+      new MutationObserver(function () { polish(host); }).observe(host, { childList: true, subtree: true });
+    });
+  }
+
   function boot() {
     init();
     initEnhancements();
     initClaimJumpReveal();
     initFindingDedupe();
+    initCopyPolish();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
