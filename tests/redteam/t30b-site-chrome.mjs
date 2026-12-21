@@ -1,5 +1,5 @@
 // T-30C 落地页真实 Chrome 复核（只读 site/index.html；本地静态服务，不访问真实外网）。
-// 检查：CSP、img/script/link/iframe 计数、0 外部请求、0 console/page 错误、320/768/1440 无横向溢出、双 CTA 路径。
+// 检查：CSP、img/script/link/iframe 计数、0 外部请求、0 console/page 错误、320/768/1024/1440 无横向溢出、双 CTA 路径、视觉 v3 计算样式与 reduced-motion。
 // 用法：node tests/redteam/t30b-site-chrome.mjs [--report path]（支持 CHROME_BIN）
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -11,9 +11,14 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 let reportPath = join(root, 'private/t30b/site-report.json');
-for (let i = 2; i < process.argv.length; i++) if (process.argv[i] === '--report') reportPath = resolve(process.argv[++i]);
+let shotsDir = '';
+for (let i = 2; i < process.argv.length; i++) {
+  if (process.argv[i] === '--report') reportPath = resolve(process.argv[++i]);
+  else if (process.argv[i] === '--screenshots') shotsDir = resolve(process.argv[++i]);
+}
+if (shotsDir) mkdirSync(shotsDir, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const VIEWPORTS = [{ id: '320x640', w: 320, h: 640 }, { id: '768x1024', w: 768, h: 1024 }, { id: '1440x900', w: 1440, h: 900 }];
+const VIEWPORTS = [{ id: '320x640', w: 320, h: 640 }, { id: '768x1024', w: 768, h: 1024 }, { id: '1024x768', w: 1024, h: 768 }, { id: '1440x900', w: 1440, h: 900 }];
 function findBrowser() {
   const cands = [process.env.CHROME_BIN, '/opt/google/chrome/chrome', '/usr/bin/google-chrome-stable', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].filter(Boolean);
   for (const p of cands) if (existsSync(p) && !p.includes('trae-browser')) return p;
@@ -66,30 +71,81 @@ try {
     await send('Page.navigate', { url: `${base}/` });
     await waitFor("document.readyState === 'complete'");
     await sleep(350);
+    if (shotsDir) { const shot = await send('Page.captureScreenshot', { format: 'png' }); if (shot && shot.data) writeFileSync(join(shotsDir, `landing-${vp.id}.png`), Buffer.from(shot.data, 'base64')); }
     const m = await evaluate(`(() => {
       const doc = document.documentElement; const body = document.body;
       const hrefs = Array.from(document.querySelectorAll('a[href]')).map((a) => a.getAttribute('href'));
       const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') || '';
       const counts = { img: document.querySelectorAll('img').length, script: document.querySelectorAll('script').length, link: document.querySelectorAll('link').length, iframe: document.querySelectorAll('iframe').length };
       const ctas = Array.from(document.querySelectorAll('a[href="/study-agent.html"], a[href="/cloud"]')).map((a) => { const r = a.getBoundingClientRect(); return { href: a.getAttribute('href'), text: a.textContent.trim().replace(/\\s+/g, ' ').slice(0, 30), visible: r.width > 0 && r.height > 0 }; });
+      const bs = getComputedStyle(body);
+      const titleEl = document.getElementById('hero-title');
+      const subEl = document.querySelector('.sub');
+      const ts = titleEl ? getComputedStyle(titleEl) : null;
+      const ss = subEl ? getComputedStyle(subEl) : null;
+      const hg = document.querySelector('.hero-grid');
+      const hgs = hg ? getComputedStyle(hg) : null;
+      const hc = document.querySelector('.hero-copy');
+      const hcs = hc ? getComputedStyle(hc) : null;
+      let gradientCount = 0; let shadowCount = 0; let radiusOver = 0;
+      for (const el of Array.from(document.querySelectorAll('body *'))) {
+        const st = getComputedStyle(el);
+        if (st.backgroundImage && st.backgroundImage !== 'none') gradientCount += 1;
+        if (st.boxShadow && st.boxShadow !== 'none') shadowCount += 1;
+        const radii = [st.borderTopLeftRadius, st.borderTopRightRadius, st.borderBottomRightRadius, st.borderBottomLeftRadius].map((v) => parseFloat(v) || 0);
+        if (Math.max(...radii) > 10.01) radiusOver += 1;
+      }
+      const visible = (el) => { const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+      const btns = Array.from(document.querySelectorAll('.btn')).filter(visible).map((el) => ({ cls: String(el.className), text: el.textContent.trim().slice(0, 24), h: Math.round(el.getBoundingClientRect().height), bg: getComputedStyle(el).backgroundColor, color: getComputedStyle(el).color, sh: getComputedStyle(el).boxShadow, bgi: getComputedStyle(el).backgroundImage, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }));
+      const targets = Array.from(document.querySelectorAll('.btn, .brand, .nav-link, .ext, .links a, .foot a')).filter(visible).map((el) => ({ tag: el.tagName, cls: String(el.className || '').slice(0, 24), h: Math.round(el.getBoundingClientRect().height) }));
+      const emojiRe = /\\p{Extended_Pictographic}/u;
+      const txt = body.innerText || '';
+      const emoji = emojiRe.test(txt) ? [(txt.match(emojiRe) || [''])[0]] : [];
+      const visual = {
+        body: { fs: parseFloat(bs.fontSize), lhRatio: +(parseFloat(bs.lineHeight) / parseFloat(bs.fontSize)).toFixed(2), ff: bs.fontFamily, fvn: bs.fontVariantNumeric },
+        title: ts ? { fs: parseFloat(ts.fontSize), fw: ts.fontWeight, align: ts.textAlign } : null,
+        sub: ss ? { fs: parseFloat(ss.fontSize) } : null,
+        heroGrid: hgs ? { pad: parseFloat(hgs.paddingTop), radius: parseFloat(hgs.borderTopLeftRadius) || 0, shadow: hgs.boxShadow, bgi: hgs.backgroundImage, align: hgs.textAlign } : null,
+        heroCopyAlign: hcs ? hcs.textAlign : null,
+        ctaPrimary: Array.from(document.querySelectorAll('.cta .btn.primary')).filter(visible).length,
+        ctaGhost: Array.from(document.querySelectorAll('.cta .btn.ghost')).filter(visible).length,
+        dots: document.querySelectorAll('.mc-dots').length,
+        btns, btnHeights: btns.map((b) => b.h), targets, gradientCount, shadowCount, radiusOver, emoji
+      };
       return {
         title: document.title,
         overflow: { doc: doc.scrollWidth - innerWidth, body: body.scrollWidth - innerWidth },
         scroll: { w: innerWidth, h: innerHeight, scrollH: doc.scrollHeight },
-        counts, cspMeta, hrefs, ctas,
+        counts, cspMeta, hrefs, ctas, visual,
         hasOffline: hrefs.includes('/study-agent.html'), hasCloud: hrefs.includes('/cloud'),
         hasGithub: hrefs.some((h) => /^https:\\/\\/github\\.com\\/TianWenzzzh\\/research-harness(\\/|$)/.test(h))
       };
     })()`);
     const external = requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('about:'));
     const ok = m.overflow.doc <= 0 && m.overflow.body <= 0 && m.counts.img === 0 && m.counts.script === 0 && m.counts.iframe === 0 && m.hasOffline && m.hasCloud && m.hasGithub && external.length === 0 && consoleErrors.length === 0 && pageErrors.length === 0;
-    results.push({ id: vp.id, ok, overflow: m.overflow, counts: m.counts, ctas: m.ctas, title: m.title, hasOffline: m.hasOffline, hasCloud: m.hasCloud, hasGithub: m.hasGithub, requests: requests.length, externalRequests: external, consoleErrors, pageErrors, csp: /default-src 'none'/.test(m.cspMeta) && /connect-src 'none'/.test(m.cspMeta) });
+    const v = m.visual;
+    const desktop = vp.w >= 1024;
+    const prim = v.btns.find((b) => /primary/.test(b.cls));
+    const visualOk = Boolean(v.body.fs >= 13 && v.body.fs <= 14 && v.body.lhRatio >= 1.4 && v.body.lhRatio <= 1.5 && /system-ui/.test(v.body.ff) && /PingFang SC/.test(v.body.ff) && /tabular-nums/.test(v.body.fvn) &&
+      v.title && v.title.fs >= 20 && v.title.fs <= 24 && v.title.fw === '600' && v.sub && v.sub.fs >= 13 && v.sub.fs <= 14 &&
+      v.heroGrid && v.heroGrid.pad <= 20 && v.heroGrid.radius <= 10 && v.heroGrid.shadow === 'none' && v.heroGrid.bgi === 'none' && (v.heroCopyAlign === 'left' || v.heroCopyAlign === 'start') &&
+      v.ctaPrimary === 1 && v.ctaGhost === 1 && v.dots === 0 && v.gradientCount === 0 && v.shadowCount === 0 && v.radiusOver === 0 && v.emoji.length === 0 &&
+      v.btns.length === 2 && prim && prim.bg === 'rgb(24, 24, 27)' && prim.color === 'rgb(255, 255, 255)' && prim.sh === 'none' && prim.bgi === 'none' && prim.radius <= 10 &&
+      v.btns.every((b) => b.radius <= 10 && b.sh === 'none' && b.bgi === 'none' && (desktop ? (b.h === 32 || b.h === 36) : b.h >= 40)) &&
+      (!desktop || true) && (desktop || v.targets.every((t) => t.h >= 40)));
+    results.push({ id: vp.id, ok, visualOk, overflow: m.overflow, counts: m.counts, ctas: m.ctas, title: m.title, hasOffline: m.hasOffline, hasCloud: m.hasCloud, hasGithub: m.hasGithub, requests: requests.length, externalRequests: external, consoleErrors, pageErrors, visual: m.visual, csp: /default-src 'none'/.test(m.cspMeta) && /connect-src 'none'/.test(m.cspMeta) });
     cdp.handlers.set('Network.requestWillBeSent', (cdp.handlers.get('Network.requestWillBeSent') || []).filter((f) => f !== onReq));
     cdp.handlers.set('Runtime.consoleAPICalled', (cdp.handlers.get('Runtime.consoleAPICalled') || []).filter((f) => f !== onConsole));
     cdp.handlers.set('Runtime.exceptionThrown', (cdp.handlers.get('Runtime.exceptionThrown') || []).filter((f) => f !== onExc));
   }
-  add('site-chrome-3-viewports', 'P1', '真实 Chrome：320×640 / 768×1024 / 1440×900 无横向溢出、img/script/iframe=0、双 CTA 可见、GitHub 链接、0 外部请求、0 console/page 错误', results.every((r) => r.ok), { results });
+  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+  await sleep(80);
+  const rm = await evaluate(`(() => { const b = document.querySelector('.btn'); const st = getComputedStyle(b); return { td: st.transitionDuration, an: st.animationName }; })()`);
+  await send('Emulation.setEmulatedMedia', { features: [] });
+  const rmOk = String(rm.td).split(',').every((x) => parseFloat(x) === 0) && rm.an === 'none';
+  add('site-chrome-4-viewports', 'P1', '真实 Chrome：320×640 / 768×1024 / 1024×768 / 1440×900 无横向溢出、img/script/iframe=0、双 CTA 可见、GitHub 链接、0 外部请求、0 console/page 错误', results.every((r) => r.ok), { results: results.map((r) => ({ id: r.id, ok: r.ok, overflow: r.overflow, counts: r.counts, ctas: r.ctas, title: r.title, hasOffline: r.hasOffline, hasCloud: r.hasCloud, hasGithub: r.hasGithub, requests: r.requests, externalRequests: r.externalRequests, consoleErrors: r.consoleErrors, pageErrors: r.pageErrors })) });
   add('site-chrome-csp', 'P1', '真实 Chrome 读取 CSP meta：default-src none + connect-src none', results.every((r) => r.csp), { csp: results.map((r) => ({ id: r.id, csp: r.csp })) });
+  add('site-visual-v3', 'P1', '落地页视觉 v3 计算样式：body 13px/1.45/system-ui/PingFang SC/tabular-nums、hero 标题 20–24px/600、正文 13–14px、左对齐面板 padding≤20 圆角≤10、主 CTA 仅 1 个 + ghost 1 个、无装饰圆点、无渐变/无阴影/圆角>10=0/无 emoji、主按钮黑底白字、桌面按钮 32/36 与触屏目标≥40、reduced-motion 过渡为 0', results.every((r) => r.visualOk) && rmOk, { reducedMotion: { ...rm, ok: rmOk }, viewports: results.map((r) => ({ id: r.id, ok: r.visualOk, body: r.visual.body, title: r.visual.title, sub: r.visual.sub, heroGrid: r.visual.heroGrid, ctaPrimary: r.visual.ctaPrimary, ctaGhost: r.visual.ctaGhost, btns: r.visual.btns.map((b) => ({ cls: b.cls, h: b.h, bg: b.bg, color: b.color, radius: b.radius })), gradientCount: r.visual.gradientCount, shadowCount: r.visual.shadowCount, radiusOver: r.visual.radiusOver, emoji: r.visual.emoji, minTargetH: Math.min(...r.visual.targets.map((t) => t.h)) })) });
   const report = { ok: checks.every((c) => c.passed), startedAt: new Date().toISOString(), base, viewports: results, checks, note: '本地静态服务 + 真实 Chrome；未访问真实外网；非真人/非合规' };
   mkdirSync(dirname(reportPath), { recursive: true }); writeFileSync(reportPath, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ ok: report.ok, checksPassed: `${checks.filter((c) => c.passed).length}/${checks.length}`, failedChecks: checks.filter((c) => !c.passed).map((c) => c.id), viewports: results.map((r) => ({ id: r.id, ok: r.ok, overflow: r.overflow, counts: r.counts, requests: r.requests, externalRequests: r.externalRequests.length, ctaTexts: r.ctas.map((c) => `${c.href}:${c.visible ? 'visible' : 'hidden'}`) })), report: reportPath }, null, 2));

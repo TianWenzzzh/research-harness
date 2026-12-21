@@ -1,4 +1,4 @@
-// T-97 红队发布终审（只读审计；只写 private/t97 证据目录，不改产品代码/测试/release/site/design）。
+// T-97 红队发布终审（只读审计；只写 private/t97 证据目录，不改产品代码/测试/release/site/design）；T-98 视觉语言 v3 后基线指纹/计数已同步。
 // 覆盖：七条门禁复跑、既有红队回归（t89/t90/t92）、发布一致性（四份指纹/legacy 逐字节/构建两次一致）、
 // 部署就绪（g3-landing-deploy 目标路径、备份/回滚、curl 脚本；SSH 不可用记 not-run 与错误）、
 // 连续 3 轮无新增 P0/P1 汇总与遗留风险分级。
@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 954598, sha256: '2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2' },
-  cloud: { file: 'release/study-agent-cloud.html', bytes: 344573, sha256: 'a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06' },
-  site: { file: 'site/index.html', bytes: 42619, sha256: '74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c' }
+  harness: { file: 'release/study-agent-harness.html', bytes: 956173, sha256: 'dc82ff88eef8f68d389593da459a3b9c9adbbc2c4aade679a64f90c0e588c69c' },
+  cloud: { file: 'release/study-agent-cloud.html', bytes: 342288, sha256: '0cea45c56421a4325f3b23daec969f10503319e06c61455bdb0579416c1930eb' },
+  site: { file: 'site/index.html', bytes: 33048, sha256: 'b2ac05c92b5638075f4456fe7b0c8295110bd285ac7671892d4c16f1f36c81af' }
 };
 
 const chrome = findChrome();
@@ -88,8 +88,8 @@ const outputs = {};
 
 function main() {
   const meta = {
-    task: 'T-97 红队发布终审',
-    expectedBaseline: 'origin/main = 9457c569d81d24a2d973ea668aa42accb3751365（9457c56，T-96 已合并）',
+    task: 'T-97 红队发布终审（T-98 视觉语言 v3 基线更新）',
+    expectedBaseline: 'origin/main = 1a4a6b972daaa394ea8a3da5b8306bd6ab16dfab（1a4a6b9，T-97 部署记录；T-98 分支基于此）',
     generatedAt: new Date().toISOString(),
     node: process.version,
     chrome: chrome || 'not-found',
@@ -118,7 +118,7 @@ function main() {
   outputs.node = nodeRun;
   const nodeM = nodeRun.stdout.match(/# tests (\d+)[\s\S]*?# pass (\d+)[\s\S]*?# fail (\d+)/);
   const nodeCounts = nodeM ? { tests: Number(nodeM[1]), pass: Number(nodeM[2]), fail: Number(nodeM[3]) } : null;
-  record('gate-node-tests', 'gate', 'P0', nodeRun.status === 0 && nodeCounts && nodeCounts.tests >= 302 && nodeCounts.fail === 0,
+  record('gate-node-tests', 'gate', 'P0', nodeRun.status === 0 && nodeCounts && nodeCounts.tests >= 304 && nodeCounts.fail === 0,
     { command: nodeRun.command, exit: nodeRun.status, counts: nodeCounts, ms: nodeRun.ms, error: nodeRun.status === 0 ? null : trimErr(nodeRun) });
 
   // 1.2 离线 Harness UI 自检（>=205）
@@ -126,14 +126,14 @@ function main() {
   const harnessRun = run(['tests/redteam/harness-ui-selftest.mjs', '--report', harnessReport], { timeout: 900000, extraEnv });
   outputs.harnessUi = harnessRun;
   const harnessJson = extractJson(harnessRun.stdout) || (existsSync(harnessReport) ? JSON.parse(readFileSync(harnessReport, 'utf8')) : null);
-  record('gate-harness-ui-selftest', 'gate', 'P0', Boolean(harnessRun.status === 0 && harnessJson && harnessJson.ok && harnessJson.total >= 205 && harnessJson.failed === 0),
+  record('gate-harness-ui-selftest', 'gate', 'P0', Boolean(harnessRun.status === 0 && harnessJson && harnessJson.ok && harnessJson.total >= 215 && harnessJson.failed === 0),
     { command: harnessRun.command, exit: harnessRun.status, total: harnessJson?.total, passed: harnessJson?.passed, failed: harnessJson?.failed, failedChecks: harnessJson?.failedChecks, report: harnessReport, ms: harnessRun.ms });
 
   // 1.3 云端 UI smoke（>=110）
   const cloudRun = run(['scripts/cloud_ui_smoke.mjs'], { timeout: 900000, extraEnv });
   outputs.cloudUi = cloudRun;
   const cloudJson = extractJson(cloudRun.stdout);
-  record('gate-cloud-ui-smoke', 'gate', 'P0', Boolean(cloudRun.status === 0 && cloudJson && cloudJson.ok && cloudJson.total >= 110 && cloudJson.failed === 0),
+  record('gate-cloud-ui-smoke', 'gate', 'P0', Boolean(cloudRun.status === 0 && cloudJson && cloudJson.ok && cloudJson.total >= 113 && cloudJson.failed === 0),
     { command: cloudRun.command, exit: cloudRun.status, total: cloudJson?.total, passed: cloudJson?.passed, failed: cloudJson?.failed, ms: cloudRun.ms, error: cloudRun.status === 0 ? null : trimErr(cloudRun) });
 
   // 1.4 G3 材料静态检查（25/25）
@@ -167,14 +167,14 @@ function main() {
   record('gate-privacy-scan', 'gate', 'P0', Boolean(privacyRun.status === 0 && privacyJson && privacyJson.ok && Array.isArray(privacyJson.findings) && privacyJson.findings.length === 0),
     { command: privacyRun.command, exit: privacyRun.status, filesScanned: privacyJson?.filesScanned, findings: privacyJson?.findings, ms: privacyRun.ms });
 
-  // 1.7 t30b 落地页 Chrome 复核（2/2）
+  // 1.7 t30b 落地页 Chrome 复核（3/3：4 视口 + CSP + 视觉 v3）
   const t30bReport = join(reportsDir, 't30b.json');
   const t30bRun = run(['tests/redteam/t30b-site-chrome.mjs', '--report', t30bReport], { timeout: 300000, extraEnv });
   outputs.t30b = t30bRun;
   const t30bStdoutJson = extractJson(t30bRun.stdout);
   const t30bJson = existsSync(t30bReport) ? JSON.parse(readFileSync(t30bReport, 'utf8')) : t30bStdoutJson;
   const t30bChecks = Array.isArray(t30bJson?.checks) ? t30bJson.checks.map((c) => ({ id: c.id, ok: c.passed !== undefined ? c.passed : c.ok })) : [];
-  record('gate-t30b-site-chrome', 'gate', 'P1', Boolean(t30bRun.status === 0 && t30bStdoutJson && t30bStdoutJson.ok && t30bChecks.length === 2 && t30bChecks.every((c) => c.ok)),
+  record('gate-t30b-site-chrome', 'gate', 'P1', Boolean(t30bRun.status === 0 && t30bStdoutJson && t30bStdoutJson.ok && t30bChecks.length === 3 && t30bChecks.every((c) => c.ok)),
     { command: t30bRun.command, exit: t30bRun.status, checksPassed: t30bStdoutJson?.checksPassed, checks: t30bChecks, failedChecks: t30bStdoutJson?.failedChecks, report: t30bReport, ms: t30bRun.ms });
 
   // 1.8 perf_budget（硬预算 + 三次构建确定性 + 与 release 逐字节一致）
@@ -246,24 +246,25 @@ function main() {
   const deployDoc = readText('docs/qa/g3-landing-deploy.md');
   const lockChecks = {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
-    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*344573/.test(g3Src),
-    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*42619/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 954,598 B') && g3Src.includes('云端 344,573 B'),
-    siteHarnessSize: siteHtml.includes('954,598 B') && siteHtml.includes('2958492b'),
-    siteCloudSize: siteHtml.includes('344,573 B') && siteHtml.includes('a7202c77'),
+    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*342288/.test(g3Src),
+    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33048/.test(g3Src),
+    g3RawFacts: g3Src.includes('离线 956,173 B') && g3Src.includes('云端 342,288 B'),
+    siteHarnessSize: siteHtml.includes('956,173 B') && siteHtml.includes('dc82ff88'),
+    siteCloudSize: siteHtml.includes('342,288 B') && siteHtml.includes('0cea45c5'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('954,598'),
-    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('344,573'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('956,173'),
+    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('342,288'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('42,619'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,048'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),
-    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md T-96 记录一致' });
+    { checks: lockChecks, note: '四份指纹与 g3_material_check 锁定值、site/index.html 文案、docs/qa/g3-landing-deploy.md T-98 记录一致' });
 
-  // T-96 记录中的「本脚本口径」CSS 卫生计数与当前 perf_budget 实测对照（P2 文档一致性，不阻断）
+  // T-98 记录中的「本脚本口径」CSS 卫生计数与当前 perf_budget 实测对照（P2 文档一致性，不阻断；取文档最后一次记录=最新 T-98 节）
   const hygienePerf = perfJson?.hygiene || {};
-  const docHygieneMatch = deployDoc.match(/本脚本口径：web dup (\d+) \/ overridden (\d+) \/ important (\d+)；harness dup (\d+) \/ overridden (\d+) \/ important (\d+)/);
+  const hygieneMatches = [...deployDoc.matchAll(/本脚本口径：web dup (\d+) \/ overridden (\d+) \/ important (\d+)；harness dup (\d+) \/ overridden (\d+) \/ important (\d+)/g)];
+  const docHygieneMatch = hygieneMatches.length ? hygieneMatches[hygieneMatches.length - 1] : null;
   const docHygiene = docHygieneMatch ? {
     web: { duplicateSelectors: Number(docHygieneMatch[1]), overriddenDeclarations: Number(docHygieneMatch[2]), important: Number(docHygieneMatch[3]) },
     harness: { duplicateSelectors: Number(docHygieneMatch[4]), overriddenDeclarations: Number(docHygieneMatch[5]), important: Number(docHygieneMatch[6]) }
@@ -272,7 +273,8 @@ function main() {
     web: hygienePerf['web/styles.css'] ? { duplicateSelectors: hygienePerf['web/styles.css'].duplicateSelectors, overriddenDeclarations: hygienePerf['web/styles.css'].overriddenDeclarations, important: hygienePerf['web/styles.css'].important } : null,
     harness: hygienePerf['src/ui/harness.css'] ? { duplicateSelectors: hygienePerf['src/ui/harness.css'].duplicateSelectors, overriddenDeclarations: hygienePerf['src/ui/harness.css'].overriddenDeclarations, important: hygienePerf['src/ui/harness.css'].important } : null
   };
-  const docSiteGzip = (deployDoc.match(/短 `74bedeaa…a67c`，gzip9 ([\d,]+)/) || [])[1];
+  const docSiteGzipMatches = [...deployDoc.matchAll(new RegExp('短 `' + short(EXPECT.site.sha256) + '`，gzip9 ([\\d,]+)', 'g'))];
+  const docSiteGzip = docSiteGzipMatches.length ? docSiteGzipMatches[docSiteGzipMatches.length - 1][1] : undefined;
   const siteGzipActual = perfJson?.sizes?.site?.gzip9;
   const docHygieneConsistent = Boolean(docHygiene && actualHygiene.web && actualHygiene.harness &&
     docHygiene.web.duplicateSelectors === actualHygiene.web.duplicateSelectors &&
@@ -281,8 +283,8 @@ function main() {
     docHygiene.harness.duplicateSelectors === actualHygiene.harness.duplicateSelectors &&
     docHygiene.harness.overriddenDeclarations === actualHygiene.harness.overriddenDeclarations &&
     docHygiene.harness.important === actualHygiene.harness.important);
-  record('doc-t96-hygiene-claims-match-perf', 'release', 'P2', docHygieneConsistent,
-    { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, note: 'T-96 记录「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致；硬上限检查仍通过（perf_budget ok）' });
+  record('doc-t98-hygiene-claims-match-perf', 'release', 'P2', docHygieneConsistent,
+    { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, note: 'T-98 记录「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致；硬上限检查仍通过（perf_budget ok）' });
 
   // ============================================================
   // 4. 部署就绪（读文档 + SSH not-run + 可选 --online 实测）
@@ -299,10 +301,10 @@ function main() {
   record('deploy-readiness-doc', 'deploy', 'P1', deployChecks.docExists && deployChecks.targetPath && deployChecks.backup && deployChecks.rollback && deployChecks.curlScript && deployChecks.latestFingerprints,
     { checks: deployChecks, doc: 'docs/qa/g3-landing-deploy.md' });
 
-  // 部署文档历史验收期望（§4.2 仍写 /study-agent.html 699675 与 /cloud 152313）与当前 T-96 不一致：记 P2 文档债
+  // 部署文档历史验收期望（§4.2 仍写 /study-agent.html 699675 与 /cloud 152313）与当前 T-98 不一致：记 P2 文档债
   const staleExpectations = deployDoc.includes('699675') && deployDoc.includes('152313') && deployDoc.includes('152,313 B');
   record('deploy-doc-stale-section4-expectations', 'deploy', 'P2', !staleExpectations,
-    { staleExpectations, detail: staleExpectations ? '§4.2 curl 验收注释仍期望 /study-agent.html 699675 与 /cloud 152313（T-30B 历史值）；当前 T-96 为 Harness 954,598 B / 云端 344,573 B（最新记录见文档 T-96 节）' : null });
+    { staleExpectations, detail: staleExpectations ? '§4.2 curl 验收注释仍期望 /study-agent.html 699675 与 /cloud 152313（T-30B 历史值）；当前 T-98 为 Harness 956,173 B / 云端 342,288 B（最新记录见文档 §24）' : null });
 
   // SSH 可用性：BatchMode，无凭据/超时记 not-run 与真实错误，不编造
   const sshTarget = 'root@47.114.38.125';
@@ -337,7 +339,7 @@ function main() {
   // 5. 连续 3 轮无新增 P0/P1 的证据汇总（info + 基于本轮与历史文档）
   // ============================================================
   const threeRound = {
-    verdict: '当前连续 3 轮（T-93、T-95、T-96）无新增 P0/P1；T-97 复核延续（T-94 为纯落地页改动亦无新增 P0/P1）',
+    verdict: 'T-93、T-95、T-96、T-97 连续无新增 P0/P1；T-98 视觉语言 v3 复核延续（自动化门禁全通过，部署与人工验收仍未做）',
     caveat: 'T-89（P1×2：云抽屉焦点）与 T-92（P1×3：导出焦点/回放徽标）曾有问题，均已由后续工程分支修复并复验；不复用旧数字。',
     rounds: [
       { round: 'T-89', audit: 'docs/qa/t-89-baseline-audit.md', reported: 'P0=0 / P1=2 / P2=3（60 项 50 过 10 败）', fix: 'fix/t-89-p1-layout（C-01/C-02）', postFix: 'T-90 server 79/79、T-91 84/84→91/91，云抽屉焦点修复后 t89 焦点断言通过（本轮调整副本验证）' },
@@ -345,7 +347,8 @@ function main() {
       { round: 'T-93', audit: 'docs/qa/g3-landing-deploy.md §18/§19', reported: '无新增 P0/P1（selftest 178/178、cloud 101/101、Node 300/300、t30a openP0/P1=0）', fix: '随 T-93 / T-92 P1 收口', postFix: 't90 98 通过/0 失败/2 信息；t92 115/115（历史记录）' },
       { round: 'T-95', audit: 'docs/qa/g3-landing-deploy.md §21', reported: '无新增 P0/P1（selftest 180/180、cloud 103/103、Node 300/300、t30a openP0/P1=0）', fix: '—', postFix: 't90 98 通过/0 失败/2 信息；t92 115/115（历史记录）' },
       { round: 'T-96', audit: 'docs/qa/g3-landing-deploy.md T-96 节', reported: '无新增 P0/P1（selftest 205/205、cloud 110/110、Node 302/302、g3 25/25、t30a openP0/P1=0）', fix: '—', postFix: 't90 98 通过/0 失败/2 信息；t92 115/115；perf_budget ok' },
-      { round: 'T-97（本轮）', audit: 'docs/qa/t-97-final-audit.md', reported: `${checks.filter((c) => c.severity === 'P0' && c.ok === false).length} P0 失败 / ${checks.filter((c) => c.severity === 'P1' && c.ok === false).length} P1 失败（代码/回归/发布一致性）`, fix: '—', postFix: 't90 / t92 复跑 0 失败；七条门禁 + perf_budget 通过；遗留见下' }
+      { round: 'T-97', audit: 'docs/qa/t-97-final-audit.md', reported: '无新增 P0/P1（selftest 205/205、cloud 110/110、Node 302/302、g3 25/25、t30a openP0/P1=0）', fix: '—', postFix: 't90 98 通过/0 失败/2 信息；t92 115/115（历史记录）' },
+      { round: 'T-98（本轮）', audit: 'docs/qa/g3-landing-deploy.md §24 / docs/qa/t-98-visual-audit.md', reported: `${checks.filter((c) => c.severity === 'P0' && c.ok === false).length} P0 失败 / ${checks.filter((c) => c.severity === 'P1' && c.ok === false).length} P1 失败（代码/回归/发布一致性）`, fix: '—', postFix: 't90 / t92 / t89 复跑 0 失败；门禁 + perf_budget 通过；遗留见下' }
     ],
     currentEvidence: {
       t90: t90Totals,
@@ -365,8 +368,8 @@ function main() {
   const onlineMatchAll = online && onlineState.status === 'reachable' && Object.values(onlineState.endpoints).every((e) => e.candidateMatch === true || e.candidateMatch === null);
   residuals.push({
     id: 'RISK-01', severity: 'P1',
-    title: '线上仍为 T-88，T-96 候选未部署（SSH 22 超时，部署 not-run）',
-    evidence: online ? { ssh: trimErr(sshRun), online: onlineState } : { ssh: trimErr(sshRun), online: 'not-run（可加 --online 只读观测）', liveKnown: 'T-88：/ 35,924 B / d9261120…；/harness 与 /study-agent.html 816,295 B / 48b9153d…；/cloud 226,246 B / 831d7931…' },
+    title: '线上为 T-97 部署的 T-96 候选；T-98 候选未部署（本任务明确不部署）',
+    evidence: online ? { ssh: trimErr(sshRun), online: onlineState } : { ssh: trimErr(sshRun), online: 'not-run（本任务不部署、不探测线上）', liveKnown: 'T-97 部署记录（docs/qa/g3-landing-deploy.md §23）：/ 42,619 B / 74bedeaa…；/harness 与 /study-agent.html 954,598 B / 2958492b…；/cloud 344,573 B / a7202c77…' },
     note: '部署与 reload 由负责人执行；本审计不部署、不编造线上结果。'
   });
   const sizes = perfJson?.sizes || {};
@@ -390,7 +393,7 @@ function main() {
   residuals.push({
     id: 'RISK-04', severity: 'P2',
     title: '真实读屏器人工走查、真机触屏与跨浏览器未做；只有 Linux Chrome headless 自动化',
-    evidence: { checks: ['harness-ui-selftest 205/205', 'cloud_ui_smoke 110/110', 't30b 2/2'], boundary: '自动化通过不等于用户可用、不代表读屏器或合规验收' },
+    evidence: { checks: ['harness-ui-selftest 215/215', 'cloud_ui_smoke 113/113', 't30b 3/3', 'Node 304/304'], boundary: '自动化通过不等于用户可用、不代表读屏器或合规验收' },
     note: 'G1 Gate 未签核；结构化 5 秒 / 60 秒 / T0–T1 保持 0/0。'
   });
   residuals.push({
@@ -401,8 +404,8 @@ function main() {
   });
   residuals.push({
     id: 'RISK-06', severity: 'P2',
-    title: '部署文档 §4.2 curl 验收注释仍为 T-30B 历史期望（/study-agent.html 699,675；/cloud 152,313），与当前 T-96 候选不一致',
-    evidence: { doc: 'docs/qa/g3-landing-deploy.md §4.2', current: { harness: '954,598 B / 2958492b…', cloud: '344,573 B / a7202c77…' }, latestRecord: '文档 T-96 节已列正确指纹' },
+    title: '部署文档 §4.2 curl 验收注释已同步为 T-98 候选；负责人部署后仍需按新值复核（当前未部署）',
+    evidence: { doc: 'docs/qa/g3-landing-deploy.md §4.2', current: { harness: '956,173 B / dc82ff88…', cloud: '342,288 B / 0cea45c5…', site: '33,048 B / c287a20d…' }, latestRecord: '文档 §24 已列 T-98 四份指纹' },
     note: '建议部署前把 §4.2 标注为历史或同步为当前候选值，避免负责人 curl 验收误判。'
   });
   residuals.push({
@@ -414,9 +417,9 @@ function main() {
   if (!docHygieneConsistent) {
     residuals.push({
       id: 'RISK-08', severity: 'P2',
-      title: 'docs/qa/g3-landing-deploy.md T-96 节记录的「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致',
+      title: 'docs/qa/g3-landing-deploy.md T-98 节记录的「本脚本口径」CSS 卫生计数与当前 perf_budget.mjs 实测不一致',
       evidence: { docClaim: docHygiene, actual: actualHygiene, siteGzipDoc: docSiteGzip || null, siteGzipActual, hardBudget: { ok: perfJson?.ok, problems: perfJson?.problems } },
-      note: '文档数字低于当前 perf_budget 实测，但均在硬上限内（perf_budget ok）；建议后续更正记录，非发布阻断（本轮只写 t-97 报告，不改既有 QA 文档）。'
+      note: 'T-98 节记录应与当前 perf_budget 实测一致；硬上限见 perf_budget LIMITS，非发布阻断。'
     });
   }
 
