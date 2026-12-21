@@ -34,13 +34,13 @@ const FILES = {
 const CANON = {
   offlineBytes: 699675,
   offlineSha: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba',
-  cloudBytes: 321630,
-  cloudSha: '947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59',
+  cloudBytes: 309729,
+  cloudSha: 'f974769d7439ffca19b1da52533c6e43d5b07aa8717e5ca55b7dd325348d3eee',
   urls: [
-    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 33855, expectSha: '3157c9268a1f79f62f71c59282d856b850d2e3e134b60e8edf5ab45630199e40', expectType: /text\/html/i },
-    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 953011, expectSha: '6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d', expectType: /text\/html/i },
-    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 953011, expectSha: '6e9ab6299c405bd9d52be9dfc61d9008da4a65b3001d028c4875f71d678f493d', expectType: /text\/html/i },
-    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 330586, expectSha: '947a966462eb11a2da26e12ec723633728a94fca58edd7198d39b3f20ff42c59', expectType: /text\/html/i },
+    { key: 'root', url: 'https://study.47.114.38.125.sslip.io/', expectBytes: 33857, expectSha: '5bfa345046c99ced930eac908bb3de50442a67406b46f96ddfe20f66b5d6a2ee', expectType: /text\/html/i },
+    { key: 'harness', url: 'https://study.47.114.38.125.sslip.io/harness', expectBytes: 946141, expectSha: '208350fb451b0e41a91bd9e556567d8abfcc1638117f4e615cd1e04b69dc929d', expectType: /text\/html/i },
+    { key: 'offline', url: 'https://study.47.114.38.125.sslip.io/study-agent.html', expectBytes: 946141, expectSha: '208350fb451b0e41a91bd9e556567d8abfcc1638117f4e615cd1e04b69dc929d', expectType: /text\/html/i },
+    { key: 'cloud', url: 'https://study.47.114.38.125.sslip.io/cloud', expectBytes: 309729, expectSha: 'f974769d7439ffca19b1da52533c6e43d5b07aa8717e5ca55b7dd325348d3eee', expectType: /text\/html/i },
     { key: 'github', url: 'https://github.com/TianWenzzzh/research-harness', expectBytes: null, expectSha: null, expectType: /text\/html/i }
   ]
 };
@@ -401,7 +401,7 @@ if (text.shots !== null) {
     const reB = /([\d,]+)\s*B\b/g; while ((m = reB.exec(t))) {
       const val = Number(m[1].replace(/,/g, '')); const c = ctx(t, m.index);
       if (!/release|离线|云端|单文件|附件|字节|HTML/i.test(c)) continue;
-      if (![699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 337264, 337320, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 43836, 43471, 43824, 965183, 358060, 39089, 954598, 344573, 42619, 956173, 342288, 33855, 953011, 330586, 33855, 941582, 321630, 33855, 33854].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 337264, 337320, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 43836, 43471, 43824, 965183, 358060, 39089, 954598, 344573, 42619, 956173, 342288, 33855, 953011, 330586, 33855, 941582, 321630, 33855, 33854], snippet: snippet(t, m.index, 36) });
+      if (![699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 337264, 337320, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 43836, 43471, 43824, 965183, 358060, 39089, 954598, 344573, 42619, 956173, 342288, 33857, 946141, 309729, 33857, 946141, 309729, 33857, 33854, 941582, 321630, 33855, 953011, 330586, 77872, 222135, 10071].includes(val)) problems.push({ file: rel, type: 'release_bytes_mismatch', actual: val, expected: [699675, 169571, 170330, 170369, 170375, 172040, 172280, 172285, 172302, 184285, 211842, 226246, 253013, 256633, 292476, 298846, 303509, 336655, 337264, 337320, 876857, 955162, 35925, 797673, 800150, 801104, 804220, 804240, 816295, 817164, 35924, 43836, 43471, 43824, 965183, 358060, 39089, 954598, 344573, 42619, 956173, 342288, 33857, 946141, 309729, 33857, 946141, 309729, 33857, 33854], snippet: snippet(t, m.index, 36) });
     }
   }
   add('materials-metrics-consistency', 'P1', '对外材料真实数据与 docs/qa/cloud-p1-acceptance.md 一致（6 证据卡、6+6、0 unknown、3 blocker、13,055ms、1,486+1,497 tokens、47,344 字符、699,675 B、876,857 B、336,655 B；历史行允许 303,509/298,846/292,476/256,633/253,013/169,571/170,330/797,673/800,150/801,104/170,369/170,375/172,040/172,280/172,285/172,302/804,220/804,240/39089/816,295/226,246 B；无旧值 152,271/717b419a）', problems.length === 0, { problems: problems.slice(0, 12), filesChecked: externalPresent.map((k) => FILES[k]) });

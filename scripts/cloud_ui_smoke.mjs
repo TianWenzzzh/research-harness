@@ -1064,6 +1064,43 @@ async function main() {
     check('cloud-crosslink-evidence-back-claim',
       xlEvClaim.isTarget && xlEvClaim.flag === '已定位' && xlEvClaim.focused && xlEvClaim.backHidden && /已定位主张 1/.test(xlEvClaim.ann), xlEvClaim);
 
+    // T-99.4 W2-03：多步返回栈（claim→evidence→finding→decision）、连续返回、闸门链路与真实禁用原因、无 storage
+    await evaluate("(() => { const w = document.getElementById('workbench'); const b = document.getElementById('btnWbClose'); if ((w.classList.contains('open') || document.getElementById('app').classList.contains('wb-open')) && b) b.click(); return true; })()");
+    await sleep(180);
+    await evaluate("(() => { document.getElementById('btnWbToggle').click(); const et = document.querySelector('[data-wb-tab=\"evidence\"]'); if (et) et.click(); const ct = document.getElementById('evtab-claims'); if (ct) ct.click(); return true; })()");
+    await sleep(220);
+    const w203State = async () => evaluate(`(() => { const a = document.activeElement; const back = document.getElementById('wbCrosslinkBack'); const bt = back.querySelector('[data-crosslink-back]'); return { tab: document.querySelector('[data-wb-tab][aria-selected="true"]') ? document.querySelector('[data-wb-tab][aria-selected="true"]').getAttribute('data-wb-tab') : null, activeId: a && a.id, activeEvidence: Boolean(a && a.classList && a.classList.contains('evidence-card')), activeFinding: Boolean(a && a.classList && a.classList.contains('finding-item')), inDecision: Boolean(a && a.closest && a.closest('#decisionForm .decision-item')), backHidden: back.hidden, backText: back.querySelector('#wbCrosslinkBackText') ? back.querySelector('#wbCrosslinkBackText').textContent : '', backBtn: bt ? bt.textContent : '', hlEvidence: document.querySelectorAll('#sourcesList .evidence-card.is-crosslink-target').length, hlFinding: document.querySelectorAll('#wbGateList .finding-item.is-crosslink-target').length, hlDecision: document.querySelectorAll('#decisionForm .decision-item.is-crosslink-target').length, storage: [localStorage.length, sessionStorage.length] }; })()`);
+    await evaluate("(() => { const b = document.querySelector('#wbClaimList [data-jump-evidence]'); if (!b) throw new Error('missing claim evidence'); b.click(); return true; })()");
+    await sleep(200);
+    await evaluate("(() => { const ct = document.getElementById('evtab-claims'); if (ct) ct.click(); return true; })()");
+    await sleep(120);
+    await evaluate("(() => { const b = document.querySelector('#wbClaimList [data-wb-jump-finding]'); if (!b) throw new Error('missing claim finding'); b.click(); return true; })()");
+    await sleep(200);
+    await evaluate("(() => { const b = document.querySelector('#wbGateList [data-wb-goto-decision]'); if (!b) throw new Error('missing finding decision'); b.click(); return true; })()");
+    await sleep(220);
+    const w203a = await w203State();
+    await evaluate("document.querySelector('#wbCrosslinkBack [data-crosslink-back]').click(); true"); await sleep(200);
+    const w203b = await w203State();
+    await evaluate("document.querySelector('#wbCrosslinkBack [data-crosslink-back]').click(); true"); await sleep(200);
+    const w203c = await w203State();
+    await evaluate("document.querySelector('#wbCrosslinkBack [data-crosslink-back]').click(); true"); await sleep(200);
+    const w203d = await w203State();
+    await evaluate("document.querySelector('[data-wb-tab=\"gate\"]').click(); true"); await sleep(160);
+    const w203Gate = await evaluate(`(() => { const row = document.querySelector('#wbGateList .finding-item'); const eb = row ? row.querySelector('[data-chain-export]') : null; const rb = row ? row.querySelector('[data-chain-replay]') : null; const reason = row && eb ? (eb.parentNode.querySelector('.chain-reason') || {}).textContent || '' : ''; return { rows: document.querySelectorAll('#wbGateList .finding-item').length, hasExport: Boolean(eb), exportDisabled: eb ? eb.disabled : null, exportText: eb ? eb.textContent : '', reason, hasReplay: Boolean(rb), replayDisabled: rb ? rb.disabled : null, replayReason: rb && rb.nextElementSibling ? rb.nextElementSibling.textContent : '', tab: document.querySelector('[data-wb-tab][aria-selected="true"]').getAttribute('data-wb-tab') }; })()`);
+    await evaluate("(() => { const b = document.querySelector('#wbGateList [data-chain-export]'); if (b && !b.disabled) b.click(); return true; })()");
+    await sleep(100);
+    const w203GateAfter = await evaluate("(() => ({ tab: document.querySelector('[data-wb-tab][aria-selected=\"true\"]').getAttribute('data-wb-tab'), modalHidden: document.getElementById('exportConfirmModal').hidden }))()");
+    check('cloud-w203-chain-back-stack', Boolean(
+      w203a.inDecision && w203a.backHidden === false && w203a.backBtn === '返回上一步（3）' && w203a.backText.includes('返回上一步（3）') && w203a.storage[0] === 0 && w203a.storage[1] === 0 &&
+      w203b.activeFinding && w203b.backHidden === false && w203b.backBtn === '返回上一步（2）' && w203b.hlFinding >= 1 &&
+      w203c.activeEvidence && w203c.backHidden === false && w203c.backBtn === '返回主张' && w203c.hlEvidence >= 1 &&
+      w203d.activeId === 'claim-clm-001' && w203d.backHidden === true && w203d.hlEvidence === 0 && w203d.storage[0] === 0 && w203d.storage[1] === 0 &&
+      w203Gate.rows >= 1 && w203Gate.hasExport && w203Gate.exportDisabled === true && w203Gate.exportText === '查看导出' && w203Gate.reason.includes('等待人工处理阻断项') &&
+      w203Gate.hasReplay && w203Gate.replayDisabled === true && w203Gate.replayReason.includes('尚无回放记录') &&
+      w203GateAfter.tab === 'gate' && w203GateAfter.modalHidden === true
+    ), { w203a, w203b, w203c, w203d, w203Gate, w203GateAfter });
+    await evaluate("document.querySelector('[data-wb-tab=\"evidence\"]').click(); true"); await sleep(120);
+
     // 复制引用：成功反馈 + 失败回退手动复制
     await evaluate(`(() => {
       window.__c90OrigClip = navigator.clipboard;
@@ -1414,6 +1451,25 @@ async function main() {
       confirmEsc.hidden && !confirmEsc.appInert && confirmEsc.appHidden === null && confirmEsc.focus === 'btnCloudExport' && exportReqCount() === reqBeforeConfirm,
       { confirm1: { ...confirm1, text: confirm1.text.slice(0, 500) }, confirmTab, confirmEsc, reqBeforeConfirm, exportReqAfter: exportReqCount() });
 
+    // T-99.4 W2-03：确认弹窗缺口仅对真实主张/证据提供跳转，且可返回导出确认
+    await click('#btnCloudExport');
+    await waitFor("!document.getElementById('exportConfirmModal').hidden", 'w203 confirm reopen', 3000);
+    const w203Gap = await evaluate(`(() => { const claimIds = Array.from(document.querySelectorAll('#claimsList .claim-item[data-claim-id]')).map((x) => x.getAttribute('data-claim-id')); const links = Array.from(document.querySelectorAll('#exportConfirmGaps [data-chain-gap-claim]')).map((b) => ({ id: b.getAttribute('data-chain-gap-claim'), text: b.textContent.trim(), ev: b.getAttribute('data-chain-gap-evidence') || '' })); const gaps = document.querySelectorAll('#exportConfirmGaps [data-gap-id]').length; const exp = document.querySelectorAll('#exportConfirmGaps [data-chain-export]').length; return { claimIds, links, gaps, exp, allReal: links.length > 0 && links.every((l) => claimIds.includes(l.id)), text: links.map((l) => l.text) }; })()`);
+    await evaluate("(() => { const b = document.querySelector('#exportConfirmGaps [data-chain-gap-claim]'); if (b) b.focus(); b && b.click(); return true; })()");
+    await sleep(240);
+    const w203GapJump = await evaluate(`(() => { const a = document.activeElement; const back = document.getElementById('wbCrosslinkBack'); const c = document.querySelector('#claimsList .claim-item.is-crosslink-target'); return { modalHidden: document.getElementById('exportConfirmModal').hidden, appInert: document.getElementById('app').hasAttribute('inert'), focusClaim: Boolean(c && a === c), backHidden: back.hidden, backText: back.textContent, backBtn: (back.querySelector('[data-crosslink-back]') || {}).textContent, storage: [localStorage.length, sessionStorage.length] }; })()`);
+    await evaluate("(() => { const b = document.querySelector('#wbCrosslinkBack [data-crosslink-back]'); if (b) b.click(); return true; })()");
+    await sleep(220);
+    const w203GapBack = await evaluate("(() => ({ modalHidden: document.getElementById('exportConfirmModal').hidden, appInert: document.getElementById('app').hasAttribute('inert'), cancelFocus: document.activeElement && document.activeElement.id }))()");
+    await evaluate("(() => { const b = document.getElementById('btnExportConfirmCancel'); if (b) b.click(); return true; })()");
+    await sleep(160);
+    check('cloud-w203-confirm-gap-links-real-and-return', Boolean(
+      w203Gap.links.length >= 1 && w203Gap.allReal && w203Gap.exp === w203Gap.gaps &&
+      (w203Gap.text.includes('查看主张') || w203Gap.text.includes('查看证据')) &&
+      w203GapJump.modalHidden && !w203GapJump.appInert && w203GapJump.focusClaim && !w203GapJump.backHidden && w203GapJump.backBtn === '返回导出' && w203GapJump.storage[0] === 0 && w203GapJump.storage[1] === 0 &&
+      !w203GapBack.modalHidden && w203GapBack.appInert
+    ), { w203Gap, w203GapJump, w203GapBack });
+
     // T-92 AC-03：确认后加载态 + 单次请求；成功后产物页签自动打开
     await click('#btnCloudExport');
     await waitFor("!document.getElementById('exportConfirmModal').hidden", 'export confirm modal reopen', 3000);
@@ -1503,6 +1559,36 @@ async function main() {
       replayDetail.expanded === 'true' && replayDetail.id === 'wbReplayDetail' && replayDetail.toggleText === '收起回放详情' && replayDetail.focus &&
       replayDetail.text.includes('运行 ID：') && replayDetail.text.includes('完成时间：') && replayDetail.text.includes('引擎版本：') && replayDetail.text.includes('回放模式：同环境确定性回放') && replayDetail.text.includes('回放说明：') && replayDetail.text.includes('未发现差异'),
       { replayInfo, replayDetail: { ...replayDetail, text: replayDetail.text.slice(0, 260) } });
+
+    // T-99.4 W2-04：真实事件时间线 + [ / ] 上/下一个目标（trace→evidence→claims→evidence），高亮/焦点/返回一致、不写 storage
+    const w204 = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const press = (key) => window.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+      const tl = document.getElementById('wbReplayTimeline');
+      const items = tl ? Array.from(tl.querySelectorAll('[data-replay-seq]')) : [];
+      const cnt = document.querySelectorAll('#streamLog .line[data-seq]').length;
+      const snap = { count: items.length, traceCnt: cnt, seqsOk: items.length > 0 && items.every((x) => Number.isInteger(Number(x.getAttribute('data-replay-seq'))) && x.textContent.trim().length > 0), firstSeq: items[0] ? items[0].getAttribute('data-replay-seq') : null };
+      press(']'); await sleep(240);
+      const t1 = { ann: document.getElementById('announcer').textContent, activeIsLine: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('line')), activeSeq: document.activeElement ? document.activeElement.getAttribute('data-seq') : null, hlLine: document.querySelectorAll('#streamLog .line.is-crosslink-target').length, tab: document.querySelector('[data-wb-tab][aria-selected="true"]').getAttribute('data-wb-tab') };
+      press(']'); await sleep(240);
+      const t2 = { ann: document.getElementById('announcer').textContent, activeIsCard: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('evidence-card')), hlCard: document.querySelectorAll('#sourcesList .evidence-card.is-crosslink-target').length, tab: document.querySelector('[data-wb-tab][aria-selected="true"]').getAttribute('data-wb-tab'), backText: document.getElementById('wbCrosslinkBack').textContent };
+      press(']'); await sleep(240);
+      const t3 = { ann: document.getElementById('announcer').textContent, activeIsClaim: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('claim-item')), hlClaim: document.querySelectorAll('#claimsList .claim-item.is-crosslink-target').length };
+      press('['); await sleep(240);
+      const t4 = { ann: document.getElementById('announcer').textContent, activeIsCard: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('evidence-card')), hlCard: document.querySelectorAll('#sourcesList .evidence-card.is-crosslink-target').length };
+      const storage = [localStorage.length, sessionStorage.length];
+      const inputGuard = (() => { const inp = document.createElement('input'); inp.id = 'w204tmp'; document.body.appendChild(inp); inp.focus(); const annBefore = document.getElementById('announcer').textContent; inp.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true, cancelable: true })); const same = document.activeElement === inp && document.getElementById('announcer').textContent === annBefore; inp.remove(); return same; })();
+      document.getElementById('wbTabArtifacts').click(); await sleep(100);
+      return { snap, t1, t2, t3, t4, storage, inputGuard };
+    })()`);
+    check('cloud-w204-replay-timeline-bracket-targets', Boolean(
+      w204.snap.count > 0 && w204.snap.count === w204.snap.traceCnt && w204.snap.seqsOk &&
+      /第 1 \/ 3 个回放目标/.test(w204.t1.ann) && w204.t1.activeIsLine && w204.t1.hlLine >= 1 && w204.t1.tab === 'trace' &&
+      /第 2 \/ 3 个回放目标/.test(w204.t2.ann) && w204.t2.activeIsCard && w204.t2.hlCard >= 1 && w204.t2.tab === 'evidence' && w204.t2.backText.includes('来自回放') &&
+      /第 3 \/ 3 个回放目标/.test(w204.t3.ann) && w204.t3.activeIsClaim && w204.t3.hlClaim >= 1 &&
+      /第 2 \/ 3 个回放目标/.test(w204.t4.ann) && w204.t4.activeIsCard && w204.t4.hlCard >= 1 &&
+      w204.storage[0] === 0 && w204.storage[1] === 0 && w204.inputGuard === true
+    ), w204);
 
     await evaluate("document.querySelector('#wbReplayBox [data-replay-locate=\"trace\"]').click(); true");
     await sleep(160);

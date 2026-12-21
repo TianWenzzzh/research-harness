@@ -960,6 +960,49 @@ async function runT96Suite(cdp) {
       t993Export.storage[0] === 0 && t993Export.storage[1] === 0 && t993Export.modalHidden === true
     ), t993Export);
 
+    // ===== T-99.4 W2-04 离线回放真实事件时间线 + [ / ] 多目标定位（只读/仅内存） =====
+    const t994Offline = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (document.getElementById('app').classList.contains('wb-closed')) document.getElementById('btnWbToggle').click();
+      await sleep(180);
+      const art = document.getElementById('wbtab-artifacts'); if (art) art.click();
+      await sleep(220);
+      let toggle = document.querySelector('#wbReplayBox [data-t994-replay-toggle]');
+      if (!toggle) { await sleep(320); toggle = document.querySelector('#wbReplayBox [data-t994-replay-toggle]'); }
+      if (!toggle) return { hasToggle: false };
+      toggle.click(); await sleep(360);
+      const tl = document.querySelector('#wbReplayTimeline');
+      const rows = tl ? Array.from(tl.querySelectorAll('.wbr-tl-item[data-replay-seq]')) : [];
+      const traceCount = Number(((document.querySelector('#wbtab-trace .cnt') || {}).textContent || '0').replace(/[^0-9]/g, '')) || 0;
+      const snap = { rows: rows.length, traceCount, seqsOk: rows.length > 0 && rows.every((x) => Number.isInteger(Number(x.getAttribute('data-replay-seq'))) && x.textContent.trim().length > 0), first: rows[0] ? rows[0].getAttribute('data-replay-seq') : null, emptyFake: Boolean(document.querySelector('#wbReplayDetailOffline .wbr-tl-empty')) };
+      const press = (k) => window.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+      press(']'); await sleep(320);
+      const a1 = { ann: (document.getElementById('routeAnnounce') || {}).textContent || '', activeIsTrace: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('trace-item')), hl: document.querySelectorAll('#wbPanel .trace-item.is-crosslink-target').length };
+      press(']'); await sleep(320);
+      const a2 = { ann: (document.getElementById('routeAnnounce') || {}).textContent || '', activeEv: Boolean(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-evidence-id')), hl: document.querySelectorAll('#wbPanel [data-evidence-id].is-crosslink-target').length };
+      press(']'); await sleep(320);
+      const a3 = { ann: (document.getElementById('routeAnnounce') || {}).textContent || '', activeClaim: Boolean(document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('wb-claim')), hl: document.querySelectorAll('#wbPanel .wb-claim.is-crosslink-target').length };
+      press('['); await sleep(320);
+      const a4 = { ann: (document.getElementById('routeAnnounce') || {}).textContent || '', activeEv: Boolean(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute('data-evidence-id')), hl: document.querySelectorAll('#wbPanel [data-evidence-id].is-crosslink-target').length };
+      const inp = document.createElement('input'); inp.id = 't994tmp'; document.body.appendChild(inp); inp.focus();
+      const annBefore = (document.getElementById('routeAnnounce') || {}).textContent || '';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: ']', bubbles: true, cancelable: true }));
+      const inputGuard = document.activeElement === inp && ((document.getElementById('routeAnnounce') || {}).textContent || '') === annBefore;
+      inp.remove();
+      const out = { hasToggle: true, snap, a1, a2, a3, a4, inputGuard, storage: [localStorage.length, sessionStorage.length] };
+      const art2 = document.getElementById('wbtab-artifacts'); if (art2) art2.click();
+      await sleep(120);
+      return out;
+    })()`);
+    check('t994-offline-replay-timeline-bracket-targets', Boolean(
+      t994Offline.hasToggle && t994Offline.snap.rows > 0 && t994Offline.snap.rows === t994Offline.snap.traceCount && t994Offline.snap.seqsOk && !t994Offline.snap.emptyFake &&
+      /第 1 \/ 3 个回放目标/.test(t994Offline.a1.ann) && t994Offline.a1.activeIsTrace && t994Offline.a1.hl >= 1 &&
+      /第 2 \/ 3 个回放目标/.test(t994Offline.a2.ann) && t994Offline.a2.activeEv && t994Offline.a2.hl >= 1 &&
+      /第 3 \/ 3 个回放目标/.test(t994Offline.a3.ann) && t994Offline.a3.activeClaim && t994Offline.a3.hl >= 1 &&
+      /第 2 \/ 3 个回放目标/.test(t994Offline.a4.ann) && t994Offline.a4.activeEv && t994Offline.a4.hl >= 1 &&
+      t994Offline.inputGuard && t994Offline.storage[0] === 0 && t994Offline.storage[1] === 0
+    ), t994Offline);
+
     // ===== 3) 1024 / 768 / 320：决定后工作台不自开 + 导出弹窗关闭回触发按钮（A-02 AC-23） =====
     for (const [w, h, style] of [[1024, 768, 'rewrite'], [768, 1024, 'ignore'], [320, 720, 'accept']]) {
       await openPage(w, h);
