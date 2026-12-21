@@ -85,6 +85,9 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.ok(html.includes('条阻断项待处理'), '闸门摘要应使用中文「阻断项待处理」');
   assert.equal(/open blocker/.test(html), false, '云端前端不得出现 open blocker');
   assert.equal(/untrusted advisory/.test(html), false, '云端前端不得出现 untrusted advisory');
+  // T-80：流式进度空闲态不再并列两枚「未开始」——阶段徽标改为「阶段：—」
+  assert.ok(html.includes("setText('phaseChip', '阶段：—')"), '空闲态阶段徽标应为「阶段：—」');
+  assert.equal(/setText\('phaseChip', '未开始'\)/.test(html), false, '阶段徽标不得在空闲态重复「未开始」');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
