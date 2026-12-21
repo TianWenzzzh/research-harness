@@ -28,9 +28,9 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 184285,
-    sha256: '12a997da579441251d6c0c9a0fa06b20d6de556bb1030b0b63cee1517abdb5fb',
-    short: '12a997da…b5fb'
+    bytes: 211842,
+    sha256: '9d895eb2031fc4c7b987b9a882d930a0bd244b7c497d62c89a3d2ff1ccfd88e8',
+    short: '9d895eb2…88e8'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -51,7 +51,7 @@ const RAW_FACTS = [
   '320 1,170px',
   '1024 两栏',
   '离线 816,295 B',
-  '云端 184,285 B'
+  '云端 211,842 B'
 ];
 
 function stripTags(html) {
@@ -225,7 +225,7 @@ function main() {
   const t28 = existsSync(t28Path) ? readFileSync(t28Path, 'utf8') : '';
   const docTokensAcceptance = [
     '6 张证据卡', 'suggestedClaims=6', 'reviewNotes=6', 'rejected=0', 'citations.unknown=0', '3 条 blocker',
-    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '184,285 B', '12a997da', '39c4d3fc',
+    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '211,842 B', '9d895eb2', '39c4d3fc',
     'How does sleep duration relate to academic performance in university students?'
   ];
   const missingAcceptance = docTokensAcceptance.filter((t) => !acceptance.includes(t));

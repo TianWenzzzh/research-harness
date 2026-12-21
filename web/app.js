@@ -11,6 +11,14 @@
     { id: 'human_gate', phase: null, name: '人工闸门', role: 'human', kind: 'gate' },
     { id: 'finalize', phase: 'FINALIZE', name: '定稿导出', role: 'conductor' }
   ];
+  var ROLES = [
+    { key: 'conductor', zh: '协调编排', en: 'Conductor', mono: '编', stages: ['frame', 'finalize'] },
+    { key: 'scout', zh: '证据侦察', en: 'Scout', mono: '侦', stages: ['scout'] },
+    { key: 'methodologist', zh: '研究设计', en: 'Methodologist', mono: '设', stages: ['design'] },
+    { key: 'analyst', zh: '数据分析', en: 'Analyst', mono: '析', stages: ['analyze'] },
+    { key: 'synthesizer', zh: '证据链草稿', en: 'Synthesizer', mono: '稿', stages: ['draft'] },
+    { key: 'reviewer', zh: '审稿', en: 'Reviewer', mono: '审', stages: ['review'] }
+  ];
   var STEP_STATUS_LABEL = {
     pending: '待运行', ready: '待运行', running: '运行中', waiting_human: '等待人工', done: '完成', failed: '失败', timeout: '超时', skipped: '未运行'
   };
@@ -234,7 +242,7 @@
       if (exhausted) {
         note.hidden = false;
         note.className = 'quota-warning';
-        note.textContent = '本次会话额度已用尽：额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置；按钮已禁用，可打开离线演示或导出已有证据。';
+        note.textContent = '本次会话额度已用尽：额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置；按钮已禁用，可导出已有证据。';
       } else if (low) {
         note.hidden = false;
         note.className = 'quota-warning warn';
@@ -315,7 +323,7 @@
       if (banner) {
         banner.hidden = false;
         clear(banner);
-        append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 可打开离线演示（无需联网/Key）继续使用；当前不显示成功状态。'));
+        append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 当前不显示成功状态；请稍后重试。'));
       }
       updateEntryButtons();
     });
@@ -465,7 +473,6 @@
         attempts: retryText || (lastCall && lastCall.attempts) || 0
       };
     };
-    var offlineExit = { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' };
     var exportExit = {
       label: '导出已有证据',
       action: 'export-existing',
@@ -489,9 +496,9 @@
         role: 'alert',
         chip: '已停止',
         title: '未配置模型 Key',
-        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试。',
         retained: '已保留输入/问题；未启动运行，不显示成功。',
-        exits: exhausted ? [offlineExit, { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' }] : [configKeyExit, offlineExit],
+        exits: exhausted ? [{ label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' }, exportExit] : [configKeyExit, retryExit],
         tech: techBase('NO_LLM_KEY')
       });
     }
@@ -503,12 +510,11 @@
         role: 'alert',
         chip: '已停止',
         title: '本次会话额度已用尽',
-        reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试，或打开离线演示。',
+        reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试。',
         retained: hasContent ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段不会标为完成。' : '已保留输入/问题；未启动新的运行，不显示成功。',
         exits: [
           { label: '等待重置（' + fmtTime(resetAt) + '）', kind: 'disabled', description: '重置时间以服务端为准' },
           exportExit,
-          offlineExit,
           viewExit
         ],
         tech: techBase('BUDGET_EXHAUSTED')
@@ -520,12 +526,11 @@
         role: 'alert',
         chip: '已停止',
         title: '本次会话额度已用尽',
-        reason: (run && ['running', 'waiting_human'].indexOf(run.status) >= 0 ? '本次运行已停止：模型预算已用尽。已完成的阶段与产物已保留。' : '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + ' 后重试，或打开离线演示。'),
+        reason: (run && ['running', 'waiting_human'].indexOf(run.status) >= 0 ? '本次运行已停止：模型预算已用尽。已完成的阶段与产物已保留。' : '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + ' 后重试。'),
         retained: hasAny ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段标为未运行（预算耗尽）。' : '已保留输入/问题；不自动重试扣费，不显示成功。',
         exits: [
           { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' },
           exportExit,
-          offlineExit,
           viewExit
         ],
         tech: techBase('LLM_BUDGET_EXCEEDED')
@@ -539,9 +544,9 @@
         role: 'alert',
         chip: '已降级',
         title: keyHttpInvalid ? '模型 Key 无效或已过期' : '未配置模型 Key',
-        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试。',
         retained: hasContent ? '已保留输入/问题与已产生的证据；模型未参与证据链，不显示成功。' : '已保留输入/问题；确定性证据门控照常运行，不显示成功。',
-        exits: keyHttpInvalid ? [configKeyExit, exportExit, offlineExit] : [configKeyExit, exportExit, offlineExit],
+        exits: [configKeyExit, exportExit],
         tech: techBase('NO_LLM_KEY')
       });
     }
@@ -552,9 +557,9 @@
         role: 'alert',
         chip: '已降级',
         title: '未检索到可核验来源',
-        reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或打开离线演示，或导出已有内容并明确标注「未解决缺口」。',
+        reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或导出已有内容并明确标注「未解决缺口」。',
         retained: hasContent ? '检索日志、已有证据卡/产物与未解决缺口已保留；模型建议（如有）标为模型建议，非证据；草稿不得标「已确认」。' : '已保留问题/检索词；未编造来源，不显示检索成功。',
-        exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), offlineExit, exportExit],
+        exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), exportExit],
         tech: techBase(errorCode || 'RETRIEVAL_EMPTY')
       });
     }
@@ -569,9 +574,9 @@
         role: 'alert',
         chip: isTimeout ? '未完成' : '已降级',
         title: title,
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到事件对应的阶段/证据/草稿已保留；未完成阶段标为失败/超时。' : '已保留输入/问题；不把失败阶段标完成，不自动无限重试。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase(isTimeout ? 'LLM_TIMEOUT' : (httpCode ? 'HTTP_' + httpCode : 'UPSTREAM_ERROR'))
       });
     }
@@ -582,9 +587,9 @@
         role: 'alert',
         chip: '未完成',
         title: '连接失败：未能恢复流式进度。已收到的证据与产物已保留。',
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('STREAM_RECONNECT_FAILED')
       });
     }
@@ -595,9 +600,9 @@
         role: 'alert',
         chip: '未完成',
         title: '上游响应超时（已等待 90 秒）',
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('STAGE_TIMEOUT')
       });
     }
@@ -610,7 +615,7 @@
         title: '已降级：部分检索来源或证据信息受限',
         reason: (reasons.map(function (r) { return DEGRADE_LABEL[r] || r; }).join('；') || '本次运行存在降级/缺口；未伪装成功。'),
         retained: hasContent ? '已收到的证据与产物已保留；未解决缺口与降级原因已公开披露。' : '已保留输入/问题；不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('')
       });
     }
@@ -709,6 +714,94 @@
     }
   }
 
+  // ---------------- Harness 外壳：侧栏 Agent / 视图切换 ----------------
+  function cloudAgentStates() {
+    var steps = state.steps || [];
+    function statusOf(id) { var f = steps.filter(function (s) { return s.id === id; })[0]; return f ? (f.status || 'pending') : 'pending'; }
+    var runStatus = state.snapshot && state.snapshot.run ? state.snapshot.run.status : (state.streamActive ? 'running' : '');
+    var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
+    var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+    var inEntry = state.view === 'entry';
+    return ROLES.map(function (r) {
+      if (inEntry) {
+        if (r.key === 'conductor') return { state: 'idle', action: '待命 · 等待开始' };
+        if (r.key === 'scout') return { state: 'idle', action: '待命 · 等待证据检索' };
+        if (r.key === 'reviewer') return { state: 'idle', action: '待命 · 尚未审稿' };
+        return { state: 'idle', action: '待命' };
+      }
+      if (runStatus === 'failed' && r.key === 'conductor') return { state: 'idle', action: '运行失败 · 等待重新运行' };
+      var sts = r.stages.map(statusOf);
+      if (sts.indexOf('running') >= 0) {
+        var action = r.key === 'conductor' ? '正在编排 · 云端流程'
+          : (r.key === 'scout' ? '正在真实检索来源'
+            : (r.key === 'reviewer' ? '正在检查主张与证据' : '正在处理当前阶段'));
+        return { state: 'running', action: action };
+      }
+      if (r.key === 'reviewer' && statusOf('human_gate') === 'waiting_human') {
+        return { state: 'waiting', action: openBlockers > 0 ? ('等待你处理 ' + openBlockers + ' 个阻断') : '等待闸门确认' };
+      }
+      if (r.key === 'conductor' && statusOf('human_gate') === 'waiting_human') {
+        return { state: 'waiting', action: '已暂停 · 等待人工闸门' };
+      }
+      if (sts.indexOf('failed') >= 0 || sts.indexOf('timeout') >= 0) return { state: 'idle', action: '运行失败 · 等待重新运行' };
+      if (sts.every(function (s) { return s === 'done'; })) {
+        var doneAction = r.key === 'conductor' ? '已完成 · 流程编排' : (r.key === 'reviewer' ? '已完成 · 审稿完成' : '已完成');
+        return { state: 'done', action: doneAction };
+      }
+      if (sts.indexOf('done') >= 0) return { state: 'running', action: '进行中' };
+      if (r.key === 'scout') return { state: 'idle', action: '待命 · 等待证据检索' };
+      if (r.key === 'reviewer') return { state: 'idle', action: '待命 · 尚未审稿' };
+      if (r.key === 'conductor') return { state: 'idle', action: runStatus ? '待命 · 等待下一阶段' : '待命 · 等待运行' };
+      return { state: 'idle', action: '待命' };
+    });
+  }
+  function renderCloudAgents() {
+    var list = byId('cloudAgentList');
+    if (!list) return;
+    var states = cloudAgentStates();
+    clear(list);
+    ROLES.forEach(function (r, i) {
+      var st = states[i];
+      var li = mk('li', 'agent-row');
+      li.setAttribute('data-role', r.key);
+      li.setAttribute('data-status', st.state);
+      var avatarExtra = st.state === 'waiting' ? ' alert' : ((st.state === 'done' && (r.key === 'conductor' || r.key === 'reviewer')) ? ' ok' : '');
+      var av = mk('span', 'avatar' + avatarExtra, r.mono);
+      av.setAttribute('aria-hidden', 'true');
+      var info = mk('span', 'agent-info');
+      var name = mk('span', 'agent-name');
+      append(name, r.zh + ' ', mk('em', null, r.en));
+      var act = mk('span', 'agent-action');
+      append(act, mk('i', 'dot ' + st.state), mk('span', null, st.action));
+      append(info, name, act);
+      append(li, av, info);
+      list.appendChild(li);
+    });
+  }
+  function renderShell() {
+    var inEntry = state.view === 'entry';
+    var pw = byId('progressWrap');
+    if (pw) pw.hidden = inEntry;
+    var cc = byId('composerCard');
+    if (cc) cc.hidden = inEntry;
+    var title = byId('cloudTitle');
+    if (title) {
+      if (inEntry) title.textContent = 'Study Agent · 云端增强';
+      else if (state.lastQuestion && (state.runId || (state.snapshot && state.snapshot.run))) title.textContent = state.lastQuestion;
+      else title.textContent = '云端研究工作区';
+    }
+    renderCloudAgents();
+  }
+  function setSidebarOpen(open) {
+    var sb = byId('sidebar');
+    if (!sb) return;
+    sb.classList.toggle('open', !!open);
+    var scrim = byId('scrim');
+    if (scrim) scrim.classList.toggle('show', !!open);
+    var btn = byId('btnMobileAgents');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   // ---------------- 工作区/进度 ----------------
   function enterWorkspace() {
     if (!state.keyConfigured) { openKeyModal(byId('btnPrimaryAction')); return; }
@@ -718,6 +811,7 @@
     renderQuota();
     renderSteps();
     renderProgress();
+    setSidebarOpen(false);
     var q = byId('cloudQuestion');
     if (q) { q.focus(); }
   }
@@ -726,6 +820,8 @@
     state.view = 'entry';
     state.runId = null;
     state.snapshot = null;
+    state.lastQuestion = '';
+    state.lastContext = '';
     state.lastSeq = 0;
     state.seenSeqs = {};
     state.eventLog = [];
@@ -738,7 +834,12 @@
     state.decisionDraft = {};
     byId('workspaceView').hidden = true;
     byId('entryView').hidden = false;
+    var qEl = byId('cloudQuestion');
+    if (qEl) qEl.value = '';
+    var cEl = byId('cloudContext');
+    if (cEl) cEl.value = '';
     resetWorkspaceRender();
+    setSidebarOpen(false);
     updateEntryButtons();
     renderQuota();
     var btn = byId('btnPrimaryAction');
@@ -780,6 +881,7 @@
     byId('btnCloudExport').disabled = true;
     renderSteps();
     renderPrivacy(false);
+    renderShell();
   }
 
   function renderSteps() {
@@ -898,7 +1000,10 @@
       pauseBtn.setAttribute('aria-pressed', state.displayPaused ? 'true' : 'false');
     }
     setText('pauseNote', state.displayPaused ? '已暂停展示，服务端仍在运行' : '仅暂停前端滚动与播报，不停止服务端');
+    var stageNow = byId('stageNow');
+    if (stageNow) stageNow.textContent = info.text || '';
     if (state.view === 'workspace') renderQuota();
+    renderShell();
   }
 
   function appendLog(text, kind) {
@@ -2250,7 +2355,7 @@
         title: '运行未创建：' + err.code,
         reason: err.message || '请求失败；未启动运行，不显示成功。',
         retained: '已保留输入/问题；未消耗新的模型调用。',
-        exits: [{ label: '重试', action: 'retry-run' }, { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' }],
+        exits: [{ label: '重试', action: 'retry-run' }, { label: '修改问题/检索词后重试', action: 'edit-question' }],
         tech: { errorCode: err.code, requestId: state.requestId || '—', seq: state.lastSeq, attempts: 0 }
       });
     }
@@ -2329,7 +2434,7 @@
         var q = state.quota;
         if (q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0))) {
           renderEntryDegrade();
-          toast('额度已用尽：等待重置或打开离线演示');
+          toast('额度已用尽：等待重置或导出已有证据');
           return;
         }
         enterWorkspace();
@@ -2337,6 +2442,24 @@
     });
     var openKey = byId('btnOpenKeyFromStatus');
     if (openKey) openKey.addEventListener('click', function () { openKeyModal(openKey); });
+    // 移动端侧栏抽屉
+    var mobileAgents = byId('btnMobileAgents');
+    if (mobileAgents) mobileAgents.addEventListener('click', function () {
+      var sb = byId('sidebar');
+      setSidebarOpen(!(sb && sb.classList.contains('open')));
+    });
+    var sideClose = byId('btnSideClose');
+    if (sideClose) sideClose.addEventListener('click', function () { setSidebarOpen(false); });
+    var scrim = byId('scrim');
+    if (scrim) scrim.addEventListener('click', function () { setSidebarOpen(false); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      var sb = byId('sidebar');
+      if (sb && sb.classList.contains('open')) {
+        setSidebarOpen(false);
+        if (mobileAgents) mobileAgents.focus();
+      }
+    });
     // Key 弹窗
     var modal = byId('keyModal');
     if (modal) {
@@ -2421,6 +2544,7 @@
     resetWorkspaceRender();
     renderPrivacy(false);
     loadSession().then(function () {
+      renderShell();
       // 首焦点主按钮（仅入口状态；不抢弹窗焦点）
       if (state.view === 'entry' && document.activeElement === document.body) {
         var p = byId('btnPrimaryAction');

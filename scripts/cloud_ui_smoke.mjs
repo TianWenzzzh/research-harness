@@ -341,9 +341,8 @@ async function main() {
       noticeTitle: document.querySelector('#connectNotice strong').textContent,
       notice: document.getElementById('connectNoticeText').textContent,
       primary: document.getElementById('btnPrimaryAction').textContent,
-      offline: document.getElementById('offlineLink').textContent,
-      offlineHref: document.getElementById('offlineLink').getAttribute('href'),
-      offlineAria: document.getElementById('offlineLink').getAttribute('aria-label'),
+      hasOfflineLink: Boolean(document.getElementById('offlineLink')),
+      hasOfflineHref: Boolean(document.querySelector('a[href="/study-agent.html"]')),
       privacyEntry: document.getElementById('privacySummaryEntry').textContent,
       keyChip: document.getElementById('keyStatusChip').textContent,
       anon: document.getElementById('anonNote').textContent,
@@ -357,9 +356,8 @@ async function main() {
       entry.title.includes('Study Agent · 云端增强') &&
       entry.sub.includes('需要联网与模型 Key') &&
       entry.noticeTitle.includes('需要联网与模型 Key') &&
-      entry.notice.includes('模型输出仅作建议，不是证据') && entry.notice.includes('离线演示无需联网与 Key 仍可独立使用') &&
-      entry.primary === '开始云端研究' &&
-      entry.offline === '打开离线演示（无需联网/Key）' && entry.offlineHref === '/study-agent.html' && entry.offlineAria.includes('打开离线演示'),
+      entry.notice.includes('模型输出仅作建议，不是证据') && entry.notice.includes('不进入证据链') &&
+      entry.primary === '开始云端研究' && !entry.hasOfflineLink && !entry.hasOfflineHref,
       entry);
     check('quota-runs-3-and-tokens-20k-progressbar',
       entry.quotaRuns === '剩余 3/3 次' && entry.quotaTokens.includes('0 / 20k tokens') &&
@@ -367,12 +365,23 @@ async function main() {
       entry.progress.now === '100' && entry.progress.max === '100' && entry.progress.min === '0' &&
       entry.progress.text.includes('20k tokens') && entry.overflow <= 0,
       entry);
+    // T-87：云端与离线 Harness 同一外壳（侧栏 6 Agent + 顶栏 + 阶段轨/Composer 仅工作区显示）
+    const shellEntry = await evaluate(`(() => ({
+      agents: document.querySelectorAll('#cloudAgentList .agent-row').length,
+      sidebarVisible: document.getElementById('sidebar').getBoundingClientRect().width > 0,
+      progressHidden: document.getElementById('progressWrap').hidden,
+      composerHidden: document.getElementById('composerCard').hidden,
+      title: document.getElementById('cloudTitle').textContent,
+      env: document.querySelector('.harness-env').textContent.trim(),
+      navLinks: document.querySelectorAll('.cloud-nav a').length
+    }))()`);
+    check('cloud-harness-shell-entry', shellEntry.agents === 6 && shellEntry.sidebarVisible && shellEntry.progressHidden && shellEntry.composerHidden && shellEntry.title.includes('Study Agent · 云端增强') && shellEntry.env.includes('CLOUD · HARNESS') && shellEntry.navLinks === 0, shellEntry);
 
     // 320×640 入口首屏
     await setViewport(320, 640);
     await sleep(150);
-    const entry320 = await evaluate(`(() => { const actions = document.getElementById('entryActions').getBoundingClientRect(); const p = document.getElementById('btnPrimaryAction').getBoundingClientRect(); const o = document.getElementById('offlineLink').getBoundingClientRect(); return { actionsBottom: +actions.bottom.toFixed(2), viewportH: window.innerHeight, primaryH: +p.height.toFixed(2), offlineH: +o.height.toFixed(2), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
-    check('entry-320x640-first-screen', entry320.actionsBottom <= entry320.viewportH + 1 && entry320.primaryH >= 40 && entry320.offlineH >= 40 && entry320.overflow <= 0, entry320);
+    const entry320 = await evaluate(`(() => { const actions = document.getElementById('entryActions').getBoundingClientRect(); const p = document.getElementById('btnPrimaryAction').getBoundingClientRect(); return { actionsBottom: +actions.bottom.toFixed(2), viewportH: window.innerHeight, primaryH: +p.height.toFixed(2), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
+    check('entry-320x640-first-screen', entry320.actionsBottom <= entry320.viewportH + 1 && entry320.primaryH >= 40 && entry320.overflow <= 0, entry320);
     await setViewport(1440, 900);
 
     // 隐私三处（入口 / 详情 / 后续 Composer）
@@ -411,6 +420,8 @@ async function main() {
     await waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('stepList').children.length === 8", 'workspace visible', 5000);
     const comp = await evaluate(`(() => ({ privacy: document.getElementById('privacySummaryComposer').textContent, quota: document.getElementById('composerQuota').textContent, steps: Array.from(document.querySelectorAll('#stepList .step')).map((s) => s.textContent), percentText: Array.from(document.querySelectorAll('#progressSection *')).some((el) => /\\d+%/.test(el.textContent || '')) }))()`);
     check('composer-privacy-and-quota-and-8-stages', comp.privacy.includes('提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。') && comp.quota.includes('剩余 3/3 次') && comp.quota.includes('20k tokens') && comp.steps.length === 8 && !comp.percentText, comp);
+    const shellWs = await evaluate(`(() => ({ progressHidden: document.getElementById('progressWrap').hidden, composerHidden: document.getElementById('composerCard').hidden, agents: document.querySelectorAll('#cloudAgentList .agent-row').length, title: document.getElementById('cloudTitle').textContent, stepsVisible: document.querySelectorAll('#stepList .step').length, stageBar: document.querySelectorAll('#stepList .step').length }))()`);
+    check('cloud-harness-shell-workspace', !shellWs.progressHidden && !shellWs.composerHidden && shellWs.agents === 6 && shellWs.title.includes('云端研究工作区') && shellWs.stepsVisible === 8, shellWs);
 
     // 发起云端运行
     await startRunFromUi('学习时间与数学成绩的观察性关联如何表述？');
@@ -594,7 +605,7 @@ async function main() {
     await click('#btnKeyCancel');
     await waitFor("document.getElementById('entryDegrade') && document.querySelector('#entryDegrade [data-degrade-id=\"degrade-no-key-entry\"]')", 'entry no-key degradation card', 3000);
     const card1 = await evaluate(`(() => { const c = document.querySelector('#entryDegrade [data-degrade-id="degrade-no-key-entry"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), text: c.textContent, exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '' }; })()`);
-    check('degrade-card-no-key-entry', card1.title === '未配置模型 Key' && card1.role === 'alert' && card1.exits.length >= 2 && card1.exits.includes('配置模型 Key') && card1.exits.some((x) => x.includes('打开离线演示')) && card1.tech.includes('技术详情'), card1);
+    check('degrade-card-no-key-entry', card1.title === '未配置模型 Key' && card1.role === 'alert' && card1.exits.length >= 2 && card1.exits.includes('配置模型 Key') && card1.exits.includes('重试') && card1.tech.includes('技术详情') && !card1.exits.some((x) => x.includes('离线')), card1);
 
     // ================= 3) 降级卡 2：检索为空 =================
     const emptyApp = await startApp({ env: { CLOUD_DEGRADE_TO_DEMO: '0', CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({ retrieval: 'empty' }) });
@@ -604,7 +615,7 @@ async function main() {
     await startRunFromUi('检索为空测试问题');
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-retrieval-empty\"]')", 'retrieval empty card', 15000);
     const card2 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-retrieval-empty"]'); const h = c.querySelector('.dc-title'); return { title: h.textContent, role: c.getAttribute('role'), active: document.activeElement && document.activeElement.id, headingId: h.id, focusTab: h.getAttribute('tabindex'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent, sources: document.querySelectorAll('#sourcesList .evidence-card').length }; })()`);
-    check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text.includes('打开离线演示')) && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0, card2);
+    check('degrade-card-retrieval-empty', card2.title === '未检索到可核验来源' && card2.role === 'alert' && card2.active === 'degrade-retrieval-empty-title' && card2.headingId === 'degrade-retrieval-empty-title' && card2.focusTab === '-1' && card2.exits.length >= 2 && card2.exits.some((x) => x.text === '重试运行') && card2.exits.some((x) => x.text === '修改问题/检索词后重试') && card2.exits.some((x) => x.text === '导出已有证据' && x.disabled) && card2.tech.includes('技术详情') && !/成功|已完成/.test(card2.status) && card2.sources === 0, card2);
 
     // ================= 4) 降级卡 3：预算耗尽 =================
     const budgetApp = await startApp({ env: { CLOUD_DAILY_LLM_BUDGET_USD: '0', CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({}) });
@@ -614,7 +625,7 @@ async function main() {
     await startRunFromUi('预算耗尽测试问题');
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-budget\"]')", 'budget card', 15000);
     const card3 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-budget"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => ({ text: x.textContent, disabled: !!x.disabled })), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', term: document.getElementById('entryDegrade').textContent + document.getElementById('streamDegrade').textContent }; })()`);
-    check('degrade-card-budget-exhausted', card3.title === '本次会话额度已用尽' && card3.role === 'alert' && card3.exits.some((x) => x.text.includes('等待重置') && x.disabled) && card3.exits.some((x) => x.text === '导出已有证据' && !x.disabled) && card3.exits.some((x) => x.text.includes('打开离线演示')) && card3.tech.includes('技术详情'), card3);
+    check('degrade-card-budget-exhausted', card3.title === '本次会话额度已用尽' && card3.role === 'alert' && card3.exits.some((x) => x.text.includes('等待重置') && x.disabled) && card3.exits.some((x) => x.text === '导出已有证据' && !x.disabled) && card3.exits.some((x) => x.text === '查看已有证据') && !card3.exits.some((x) => x.text.includes('离线')) && card3.tech.includes('技术详情'), card3);
 
     // ================= 5) 降级卡 4：上游 5xx =================
     const upApp = await startApp({ env: { CLOUD_STEP_DELAY_MS: '0' }, fetchImpl: makeFetch({ llm: 'fail', llmStatus: 503 }) });
@@ -624,7 +635,7 @@ async function main() {
     await startRunFromUi('上游 5xx 测试问题');
     await waitFor("document.querySelector('#streamDegrade [data-degrade-id=\"degrade-upstream\"]')", 'upstream card', 15000);
     const card4 = await evaluate(`(() => { const c = document.querySelector('#streamDegrade [data-degrade-id="degrade-upstream"]'); return { title: c.querySelector('.dc-title').textContent, role: c.getAttribute('role'), exits: Array.from(c.querySelectorAll('.dc-exits button, .dc-exits a')).map((x) => x.textContent), tech: c.querySelector('details') ? c.querySelector('details').textContent : '', status: document.getElementById('cloudStatus').textContent }; })()`);
-    check('degrade-card-upstream-5xx', card4.title === '上游服务暂时不可用（HTTP 503）' && card4.role === 'alert' && card4.exits.some((x) => x === '重试') && card4.exits.some((x) => x.includes('打开离线演示')) && card4.exits.some((x) => x === '导出已有证据') && card4.tech.includes('技术详情') && !/成功|已完成/.test(card4.status), card4);
+    check('degrade-card-upstream-5xx', card4.title === '上游服务暂时不可用（HTTP 503）' && card4.role === 'alert' && card4.exits.some((x) => x === '重试') && card4.exits.some((x) => x === '导出已有证据') && !card4.exits.some((x) => x.includes('离线')) && card4.tech.includes('技术详情') && !/成功|已完成/.test(card4.status), card4);
     const activeInCard4 = await evaluate("document.activeElement && document.activeElement.classList.contains('dc-title')");
     check('degrade-card-upstream-focus-heading', activeInCard4, await evaluate("document.activeElement && document.activeElement.id"));
 

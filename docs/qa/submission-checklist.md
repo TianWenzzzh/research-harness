@@ -109,11 +109,28 @@ $ node scripts/g3_material_check.mjs --strict → 25/25
 $ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
 $ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 292/292
 $ node scripts/check.mjs → ok；node scripts/privacy_scan.mjs → 0 命中
+```
+
+- 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。
+
+## G. T-87 云端并入 Harness 外壳 + 去重离线入口复验记录（2026-12-21）
+
+```text
+$ node scripts/build_cloud.mjs
+  云端 211,842 B / 9d895eb2031fc4c7b987b9a882d930a0bd244b7c497d62c89a3d2ff1ccfd88e8（云端 Harness 外壳；无离线入口）
+  落地页 35,924 B / ae76688fb54f6a0057488ea3ef8c9155202aa747d6d55da30ac250d406c8d349（云端体积/哈希文案同步）
+  Harness 816,295 B / 48b9153d45907af205bf25e8a5e2a1f62d7e8a007b7f6acd794a1a8de5265baf（未变）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 44/44（新增 cloud-harness-shell-entry / cloud-harness-shell-workspace）
+$ node --test tests/unit/t29b-web-build.test.js → 1/1
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
 links（curl 2026-12-21）：
-  https://study.47.114.38.125.sslip.io/                 200 text/html 35,924 B sha256 acbc809a…b7c2（白色极简 G3 落地页）
+  https://study.47.114.38.125.sslip.io/                 200 text/html 35,924 B sha256 ae76688f…d349（白色极简 G3 落地页）
   https://study.47.114.38.125.sslip.io/harness          200 text/html 816,295 B sha256 48b9153d…5baf（白色极简 Harness）
   https://study.47.114.38.125.sslip.io/study-agent.html 200 text/html 816,295 B sha256 48b9153d…5baf（与 /harness 同一文件）
-  https://study.47.114.38.125.sslip.io/cloud            200 text/html 184,285 B sha256 12a997da…b5fb（白色极简云端增强）
+  https://study.47.114.38.125.sslip.io/cloud            200 text/html 211,842 B sha256 9d895eb2…88e8（云端 Harness 外壳）
 ```
 
 - 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。

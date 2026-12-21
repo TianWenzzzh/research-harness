@@ -935,183 +935,464 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
 .cloud-nav a { color: #3F3F46; }
 .cloud-nav a:hover { color: #18181B; border-bottom-color: #18181B; }
 
+/* ==========================================================================
+   T-87 wave-43 · Cloud Harness shell（云端增强与离线 Harness 同一外壳）
+   左侧科研 Agent 栏 + 顶栏 + 7 阶段轨 + 流式工作区 + 底部 Composer。
+   ========================================================================== */
+html, body { height: 100%; }
+body { overflow: hidden; }
+.app {
+  display: grid;
+  grid-template-columns: 244px minmax(0, 1fr);
+  height: 100vh;
+  min-height: 0;
+  background: #FFFFFF;
+}
+.sidebar {
+  position: relative;
+  display: flex; flex-direction: column; gap: 10px;
+  min-width: 0; height: 100vh; overflow-y: auto;
+  padding: 14px 12px 12px;
+  background: #FAFAFA;
+  border-right: 1px solid var(--border);
+  z-index: 40;
+}
+.sidebar .brand { display: flex; align-items: flex-start; gap: 10px; padding: 4px 4px 8px; min-width: 0; }
+.sidebar .brand-mark { width: 26px; height: 26px; color: #18181B; flex: none; filter: none; }
+.sidebar .brand-mark svg { width: 100%; height: 100%; display: block; }
+.sidebar .brand-text { min-width: 0; }
+.sidebar .brand-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.sidebar .brand-name { font-size: 14px; font-weight: 800; letter-spacing: -0.03em; color: #18181B; }
+.sidebar .brand-badge { font-family: var(--mono); font-size: 7.5px; font-weight: 800; letter-spacing: 0.12em; border: 1px solid #D4D4D8; color: #52525B; background: #FFFFFF; border-radius: 4px; padding: 1px 5px; }
+.sidebar .brand-sub { font-size: 11px; color: #5F5F6A; letter-spacing: 0.04em; margin-top: 4px; }
+.side-close {
+  display: none; width: 28px; height: 28px; margin-left: auto; flex: none;
+  align-items: center; justify-content: center; border-radius: 8px;
+  border: 1px solid var(--border); background: #FFFFFF; color: #3F3F46; cursor: pointer;
+}
+.side-close:hover { background: #F4F4F5; color: #18181B; }
+.side-section-label { font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #5F5F6A; padding: 2px 6px 0; }
+.new-btn {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+  padding: 9px 10px; background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(24,24,27,0.04); cursor: pointer;
+}
+.new-btn:hover:not(:disabled) { background: #F4F4F5; border-color: #D4D4D8; }
+.new-btn .plus { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; background: #F4F4F5; color: #18181B; flex: none; }
+.new-btn-text { display: flex; flex-direction: column; min-width: 0; }
+.new-btn-main { font-size: 13px; font-weight: 700; color: #18181B; line-height: 1.35; }
+.new-btn-sub { font-size: 11px; color: #5F5F6A; line-height: 1.35; }
+.side-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 6px 0; }
+.side-head .t { font-family: var(--mono); font-size: 10px; font-weight: 700; color: #5F5F6A; letter-spacing: 0.14em; }
+.side-head .c { font-family: var(--mono); font-size: 10px; color: #5F5F6A; }
+.agent-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; }
+.agent-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 10px; border: 1px solid transparent; min-width: 0; }
+.agent-row:hover { background: #F4F4F5; }
+.agent-row[data-status="running"] { background: rgba(24,24,27,0.035); border-color: rgba(24,24,27,0.10); }
+.agent-row[data-status="waiting"] { background: rgba(146,64,14,0.05); border-color: rgba(146,64,14,0.16); }
+.avatar { width: 22px; height: 22px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex: none; background: #F4F4F5; color: #3F3F46; border: 1px solid var(--border); }
+.avatar.ok { background: rgba(15,118,110,0.08); color: #0F766E; border-color: rgba(15,118,110,0.22); }
+.avatar.alert { background: rgba(146,64,14,0.08); color: #92400E; border-color: rgba(146,64,14,0.22); }
+.agent-info { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.agent-name { font-size: 12px; font-weight: 700; color: #18181B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.agent-name em { font-style: normal; font-weight: 500; color: #5F5F6A; font-size: 10.5px; }
+.agent-action { display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; color: #5F5F6A; min-width: 0; line-height: 1.4; }
+.agent-action > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: #A1A1AA; flex: none; }
+.dot.running { background: #18181B; box-shadow: 0 0 0 3px rgba(24,24,27,0.10); }
+.dot.done { background: #0F766E; }
+.dot.waiting { background: #92400E; box-shadow: 0 0 0 3px rgba(146,64,14,0.12); }
+.side-foot { margin-top: auto; border-top: 1px solid var(--border); color: #5F5F6A; font-family: var(--mono); font-size: 10.5px; line-height: 1.7; padding: 12px 6px 4px; }
+
+.center { display: flex; flex-direction: column; min-width: 0; height: 100vh; min-height: 0; background: #FFFFFF; }
+.topbar {
+  flex: none; position: relative; top: auto; z-index: 30;
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 10px;
+  min-height: 54px; padding: 9px 18px;
+  background: rgba(255,255,255,0.92); border-bottom: 1px solid var(--border);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: none;
+}
+.topbar::after { display: none; }
+.icon-btn { display: none; width: 30px; height: 30px; flex: none; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--border); background: #FFFFFF; color: #3F3F46; cursor: pointer; }
+.icon-btn:hover { background: #F4F4F5; color: #18181B; }
+.title-wrap { flex: 1 1 auto; min-width: 0; }
+.topbar h1 { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.015em; color: #18181B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+.task-meta { margin: 2px 0 0; font-family: var(--mono); font-size: 10.5px; color: #5F5F6A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
+.topbar-right { flex: none; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.harness-env {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.10em; color: #52525B;
+  border: 1px solid var(--border); background: #FFFFFF; white-space: nowrap;
+}
+.harness-env i { width: 6px; height: 6px; border-radius: 50%; background: #0F766E; flex: none; }
+.cloud-badge {
+  display: inline-flex; align-items: center; padding: 4px 9px; border-radius: 999px;
+  font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.02em;
+  color: #3F3F46; background: #F4F4F5; border: 1px solid var(--border); white-space: nowrap;
+}
+.topbar .chip { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.quota-line { font-family: var(--mono); font-size: 11px; color: #5F5F6A; white-space: nowrap; }
+.quota-strong { color: #18181B; font-weight: 700; }
+.quota-strong.quota-warn { color: #92400E; }
+.quota-strong.quota-danger { color: #DC2626; }
+.topbar .token-progress { width: 72px; height: 5px; border-radius: 999px; background: #E4E4E7; border: 0; box-shadow: none; overflow: hidden; flex: none; }
+.topbar .token-progress > span { display: block; height: 100%; background: #18181B; box-shadow: none; }
+.topbar .token-progress.low > span { background: #92400E; }
+.topbar .token-progress.exhausted > span { background: #DC2626; }
+.top-privacy { font-size: 11.5px; color: #3F3F46; text-decoration: none; border-bottom: 1px dashed #D4D4D8; padding-bottom: 1px; white-space: nowrap; background: none; cursor: pointer; }
+.top-privacy:hover { color: #18181B; border-bottom-color: #18181B; }
+
+.progress-wrap { flex: none; padding: 8px 18px 10px; background: #FAFAFA; border-bottom: 1px solid var(--border); }
+.progress-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; min-width: 0; }
+.progress-head .pt { font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; color: #5F5F6A; white-space: nowrap; }
+.progress-head .stage-now { font-family: var(--mono); font-size: 10px; color: #18181B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.progress-head .ps { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.progress-head .chip { font-size: 10px; padding: 2px 7px; }
+#stepList.steps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+#stepList .step {
+  position: relative; display: flex; flex-direction: column; gap: 1px;
+  padding: 7px 8px 6px; border: 1px solid var(--border); border-radius: 9px;
+  background: #FFFFFF; overflow: hidden; min-width: 0;
+}
+#stepList .step::before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 2px; background: #E4E4E7; }
+#stepList .step .s-id { font-family: var(--mono); font-size: 8.5px; font-weight: 700; letter-spacing: 0.06em; color: #5F5F6A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stepList .step .s-label { font-size: 11px; color: #3F3F46; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#stepList .step .s-status { font-family: var(--mono); font-size: 9.5px; color: #5F5F6A; }
+#stepList .step.done { border-color: var(--border); background: #FFFFFF; }
+#stepList .step.done::before { background: #18181B; }
+#stepList .step.done .s-id, #stepList .step.done .s-status { color: #3F3F46; }
+#stepList .step.running { border-color: rgba(24,24,27,0.25); background: rgba(24,24,27,0.04); box-shadow: none; }
+#stepList .step.running::before { background: #18181B; }
+#stepList .step.running .s-id, #stepList .step.running .s-status { color: #18181B; }
+#stepList .step.waiting_human { border-color: var(--warn-line); background: var(--warn-bg); }
+#stepList .step.waiting_human::before { background: #92400E; }
+#stepList .step.waiting_human .s-id, #stepList .step.waiting_human .s-status { color: #92400E; }
+#stepList .step.failed, #stepList .step.timeout { border-color: var(--danger-line); background: var(--danger-bg); }
+#stepList .step.failed::before, #stepList .step.timeout::before { background: #DC2626; }
+#stepList .step.failed .s-id, #stepList .step.failed .s-status, #stepList .step.timeout .s-id, #stepList .step.timeout .s-status { color: #B91C1C; }
+#stepList .step.pending .s-id, #stepList .step.pending .s-status { color: #5F5F6A; }
+
+.privacy-details { flex: none; max-height: 42vh; overflow: auto; background: #FAFAFA; border-bottom: 1px solid var(--border); padding: 12px 18px; }
+.privacy-details-inner { max-width: 1140px; margin: 0 auto; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; box-shadow: none; }
+.privacy-details .section-head { margin-bottom: 6px; }
+.privacy-details .section-head h2 { font-size: 13px; }
+.privacy-list { margin: 0; padding-left: 1.1rem; color: #3F3F46; font-size: 12px; display: grid; gap: 5px; line-height: 1.65; }
+.privacy-list strong { color: #18181B; }
+
+.stream { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0; width: auto; max-width: none; margin: 0; display: block; }
+.stream-inner { max-width: 1180px; margin: 0 auto; padding: 16px 20px 26px; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.workspace > .card { box-shadow: 0 1px 2px rgba(24,24,27,0.03); }
+
+.entry-view { display: block; padding: 0; }
+.entry-card {
+  width: 100%; max-width: 760px; margin: 0 auto;
+  padding: clamp(18px, 2.6vw, 28px);
+  background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 1px 3px rgba(24,24,27,0.04);
+}
+.entry-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #52525B; }
+.entry-eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: #0F766E; flex: none; }
+.entry-eyebrow span { color: #5F5F6A; }
+.entry-card h1 { font-size: clamp(20px, 2.6vw, 26px); font-weight: 800; letter-spacing: -0.03em; color: #18181B; margin: 0 0 6px; }
+.entry-sub { color: #3F3F46; font-size: 13.5px; margin: 0 0 12px; line-height: 1.6; }
+.entry-caps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; }
+.entry-caps li { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border); background: #FAFAFA; color: #3F3F46; font-family: var(--mono); font-size: 10.5px; font-weight: 600; letter-spacing: 0.02em; line-height: 1.5; }
+.connect-notice { background: #FAFAFA; border: 1px solid var(--border); border-left: 3px solid #18181B; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 12.5px; color: #3F3F46; box-shadow: none; }
+.connect-notice strong { display: block; color: #18181B; font-size: 12.5px; margin-bottom: 2px; }
+.connect-notice p { margin: 0; line-height: 1.6; }
+.key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.entry-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.entry-actions .btn { min-height: 40px; padding: 8px 16px; font-size: 13.5px; }
+.anon-note { color: #5F5F6A; font-size: 11.5px; margin: 8px 0 0; line-height: 1.55; }
+.privacy-summary { color: #3F3F46; font-size: 11.5px; margin: 6px 0; line-height: 1.55; }
+.boundary { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #FAFAFA; border: 1px solid var(--border); color: #5F5F6A; font-size: 11.5px; line-height: 1.55; }
+
+.composer { flex: none; position: relative; background: linear-gradient(to top, #FFFFFF 62%, rgba(255,255,255,0.9) 86%, rgba(255,255,255,0)); padding: 8px 18px 14px; }
+.composer[hidden] { display: none; }
+.composer-inner { max-width: 1140px; margin: 0 auto; background: #FFFFFF; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px 9px; box-shadow: 0 4px 16px rgba(24,24,27,0.06), 0 1px 2px rgba(24,24,27,0.04); }
+.composer-inner:focus-within { border-color: #18181B; box-shadow: 0 0 0 3px rgba(24,24,27,0.08), 0 4px 16px rgba(24,24,27,0.06); }
+.composer .input-row { display: block; }
+#cloudQuestion { width: 100%; border: 0; background: transparent; box-shadow: none; padding: 4px 2px; min-height: 28px; resize: none; font-size: 13px; line-height: 1.5; color: #18181B; }
+#cloudQuestion:focus, #cloudQuestion:focus-visible { border: 0; outline: none; box-shadow: none; }
+#cloudQuestion::placeholder { color: #6B6B76; }
+.composer .context-details { margin-top: 4px; }
+.composer .context-details summary { font-size: 11.5px; color: #5F5F6A; font-weight: 600; }
+.composer .context-details summary:hover { color: #18181B; }
+.composer .context-details label { margin: 6px 0 3px; font-size: 11.5px; color: #3F3F46; }
+.composer #cloudContext { background: #FAFAFA; border: 1px solid var(--border); border-radius: 9px; font-size: 12px; padding: 6px 8px; }
+.composer-route-note { margin: 6px 0 0; font-size: 11px; line-height: 1.55; color: #5F5F6A; }
+.composer-route-note .link-btn { font-size: 11px; }
+.control-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.control-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.control-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; }
+.control-left .btn { min-height: 34px; padding: 6px 14px; font-size: 13px; }
+.control-left .btn .ico { width: 13px; height: 13px; }
+.composer-meta { font-family: var(--mono); font-size: 10.5px; color: #5F5F6A; white-space: nowrap; }
+.composer-hint { font-family: var(--mono); font-size: 10.5px; color: #5F5F6A; white-space: nowrap; }
+.composer #composerHint { font-size: 11px; color: #5F5F6A; }
+.composer #quotaExhaustedNote { font-size: 11px; }
+
+.btn.primary:focus-visible { outline: 2px solid rgba(24,24,27,0.35); outline-offset: 2px; }
+.scrim { position: fixed; inset: 0; z-index: 35; background: rgba(24,24,27,0.22); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; pointer-events: none; transition: opacity 0.18s ease; }
+.scrim.show { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 1320px) { #anonChip { display: none; } }
+@media (max-width: 1160px) { .cloud-badge { display: none; } .quota-line { display: none; } }
+@media (max-width: 1023px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; width: min(282px, 86vw); height: 100vh; transform: translateX(-102%); transition: transform 0.18s ease; box-shadow: 0 12px 40px rgba(24,24,27,0.16); }
+  .sidebar.open { transform: translateX(0); }
+  .side-close { display: inline-flex; }
+  .icon-btn { display: inline-flex; }
+  #stepList.steps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; padding: 8px 12px; gap: 6px 8px; min-height: 0; }
+  .title-wrap { flex: 1 1 180px; }
+  .topbar-right { flex: 1 1 100%; justify-content: flex-start; gap: 6px 8px; }
+  .harness-env { display: none; }
+  .topbar h1 { font-size: 13px; }
+  .progress-wrap { padding: 7px 12px 8px; }
+  .progress-head .pt { display: none; }
+  .progress-head .stage-now { font-size: 9.5px; }
+  .privacy-details { padding: 8px 12px; }
+  .stream-inner { padding: 12px 12px 20px; }
+  .composer { padding: 6px 12px 10px; }
+  .composer-inner { padding: 8px 10px 8px; }
+  .control-row { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .control-right { justify-content: flex-start; }
+  .composer-hint { display: none; }
+}
+@media (max-width: 480px) {
+  .topbar { position: relative; }
+  .entry-card { padding: 14px; }
+  .entry-eyebrow, .entry-caps { display: none; }
+  .entry-card h1 { font-size: 18px; }
+  .entry-sub { font-size: 12.5px; margin-bottom: 10px; }
+  .entry-actions .btn { width: 100%; min-height: 42px; }
+  #stepList.steps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+  #stepList .step { padding: 6px 7px 5px; }
+  .stream-inner { padding: 10px 10px 18px; }
+  .card { padding: 12px; }
+  .composer { padding: 6px 10px 10px; }
+  .composer-meta { font-size: 10px; }
+}
+
 </style>
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主内容</a>
-<header class="topbar" role="banner">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
-    <div class="brand-text">
-      <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span><span class="cloud-badge" id="cloudBadge">云端增强（P1）</span></div>
-      <div class="brand-sub">科研协作 Harness · 独立云端前端</div>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="导航与云端科研 Agent">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
+      <div class="brand-text">
+        <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></div>
+        <div class="brand-sub">云端增强 · 科研协作 Harness</div>
+      </div>
+      <button type="button" class="side-close" id="btnSideClose" aria-label="关闭 Agent 列表与导航" title="关闭导航"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
-  </div>
-  <nav class="cloud-nav" aria-label="站点导航">
-    <a href="/">落地页</a>
-    <a href="/harness">离线 Harness</a>
-  </nav>
-  <div class="top-status" aria-label="匿名会话与限额">
-    <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
-    <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
-    <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
-    <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
-    <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
-  </div>
-</header>
-
-<section id="privacyDetails" class="privacy-details" aria-label="隐私与数据流向" hidden>
-  <div class="privacy-details-inner">
-    <div class="section-head"><h2>隐私与数据流向</h2><button type="button" class="btn small" id="btnPrivacyClose">收起</button></div>
-    <ol class="privacy-list">
-      <li><strong>发送范围：</strong>研究问题、粘贴文本/CSV、检索词会发送到云端服务端；检索请求发送到检索源；模型请求仅发送本次运行必要上下文（问题、相关证据摘录、待写/待审文本片段），不发送模型 Key 或会话令牌给模型提供方。</li>
-      <li><strong>不写入公开仓库：</strong>运行数据仅保存在本次匿名会话的服务端运行记录中，用于本次流式运行、人工闸门与导出；不写入公开 GitHub 仓库、不进入演示数据/评测集。</li>
-      <li><strong>匿名与留存：</strong>不要求登录，不采集姓名/手机号/学号；匿名令牌保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效；服务端留存期限以部署配置为准，界面不自行承诺。</li>
-      <li><strong>敏感内容提醒：</strong>请勿粘贴未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</li>
-      <li><strong>Key 安全：</strong>模型 Key 仅保存在服务端环境变量/会话，前端不回显完整 Key、不写 localStorage、不写 URL；Key 不会出现在导出文件中。</li>
-    </ol>
-  </div>
-</section>
-
-<div id="cloudUnavailableBanner" class="banner" role="alert" hidden></div>
-
-<main id="main" class="layout">
-  <section id="entryView" class="entry-view" aria-labelledby="entryTitle">
-    <div class="entry-card">
-      <p class="entry-eyebrow"><i aria-hidden="true"></i>CLOUD HARNESS · P1 <span>/</span> 独立云端前端</p>
-      <h1 id="entryTitle">Study Agent · 云端增强</h1>
-      <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
-      <ul class="entry-caps" aria-label="云端能力">
-        <li>真实检索</li>
-        <li>模型建议（非证据）</li>
-        <li>人工闸门</li>
-      </ul>
-      <div class="connect-notice" id="connectNotice" role="note">
-        <strong>需要联网与模型 Key</strong>
-        <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据；离线演示无需联网与 Key 仍可独立使用。</p>
-      </div>
-      <div class="key-row">
-        <span class="chip" id="keyStatusChip">未配置 Key</span>
-        <button type="button" class="link-btn" id="btnOpenKeyFromStatus">配置模型 Key</button>
-      </div>
-      <div class="entry-actions" id="entryActions">
-        <button type="button" class="btn primary" id="btnPrimaryAction">配置模型 Key</button>
-        <a class="btn secondary" id="offlineLink" href="/study-agent.html" data-offline-link aria-label="打开离线演示（无需联网与 Key）">打开离线演示（无需联网/Key）</a>
-      </div>
-      <div id="entryDegrade" class="degrade-list" aria-live="off"></div>
-      <p class="anon-note" id="anonNote">匿名会话：不登录；匿名令牌仅保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效。</p>
-      <p class="privacy-summary" id="privacySummaryEntry">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyEntry" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
-      <p class="boundary">边界：只做科研辅助与证据整理；模型建议不是证据；未找到来源会标为「未解决缺口」。离线主站仍是独立单文件。</p>
+    <div class="side-section-label">工作区</div>
+    <button type="button" class="btn new-btn block" id="btnNewRun" aria-label="新建云端研究">
+      <span class="plus" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
+      <span class="new-btn-text"><span class="new-btn-main">新建研究</span><span class="new-btn-sub">云端真实检索</span></span>
+    </button>
+    <div class="side-head">
+      <span class="t">科研 Agent</span>
+      <span class="c">6 个角色</span>
     </div>
-  </section>
+    <ul class="agent-list" id="cloudAgentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
+    <div class="side-foot">云端增强 · 需联网与模型 Key<br>模型建议不是证据 · 匿名会话限额</div>
+  </aside>
 
-  <div id="workspaceView" class="workspace" hidden>
-    <div class="workspace-head">
-      <div><h1>云端研究工作区</h1><p class="meta" id="runMeta">尚未创建运行</p></div>
-      <div class="workspace-head-actions"><button type="button" class="btn small" id="btnNewRun">新建研究</button></div>
+  <div class="center" id="center">
+    <header class="topbar" role="banner">
+      <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+      <div class="title-wrap">
+        <h1 id="cloudTitle">Study Agent · 云端增强</h1>
+        <p class="task-meta" id="runMeta">尚未创建运行</p>
+      </div>
+      <div class="topbar-right" aria-label="匿名会话与限额">
+        <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS</span>
+        <span class="cloud-badge" id="cloudBadge">云端增强（P1）</span>
+        <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
+        <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
+        <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
+        <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
+        <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
+      </div>
+    </header>
+
+    <div class="progress-wrap" id="progressWrap" hidden>
+      <div class="progress-head">
+        <span class="pt">云端流程 · 7 阶段 + 人工闸门</span>
+        <span class="stage-now" id="stageNow" aria-hidden="true"></span>
+        <span class="ps"><span class="chip" id="streamStateChip">未开始</span><span class="chip ghost" id="phaseChip">阶段：—</span></span>
+      </div>
+      <div class="progress-scroll">
+        <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
+      </div>
     </div>
 
-    <section class="card composer-card" id="composerCard" aria-labelledby="composerTitle">
-      <div class="section-head"><h2 id="composerTitle">研究问题</h2><span class="chip" id="composerQuota">剩余 --/3 次 · 预算 -- / 20k tokens</span></div>
-      <label for="cloudQuestion">研究问题（1–1200 字符）</label>
-      <textarea id="cloudQuestion" name="question" rows="2" maxlength="1200" required placeholder="例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
-      <details class="context-details">
-        <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>
-        <label for="cloudContext">补充上下文（≤4000 字符）</label>
-        <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
-      </details>
-      <p class="privacy-constant" id="privacySummaryComposer">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
-      <div class="composer-actions">
-        <button type="button" class="btn primary" id="btnCloudRun">运行</button>
-        <span id="quotaExhaustedNote" class="quota-warning" hidden></span>
-        <span id="composerHint" class="meta" role="status" aria-live="polite"></span>
+    <section id="privacyDetails" class="privacy-details" aria-label="隐私与数据流向" hidden>
+      <div class="privacy-details-inner">
+        <div class="section-head"><h2>隐私与数据流向</h2><button type="button" class="btn small" id="btnPrivacyClose">收起</button></div>
+        <ol class="privacy-list">
+          <li><strong>发送范围：</strong>研究问题、粘贴文本/CSV、检索词会发送到云端服务端；检索请求发送到检索源；模型请求仅发送本次运行必要上下文（问题、相关证据摘录、待写/待审文本片段），不发送模型 Key 或会话令牌给模型提供方。</li>
+          <li><strong>不写入公开仓库：</strong>运行数据仅保存在本次匿名会话的服务端运行记录中，用于本次流式运行、人工闸门与导出；不写入公开 GitHub 仓库、不进入演示数据/评测集。</li>
+          <li><strong>匿名与留存：</strong>不要求登录，不采集姓名/手机号/学号；匿名令牌保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效；服务端留存期限以部署配置为准，界面不自行承诺。</li>
+          <li><strong>敏感内容提醒：</strong>请勿粘贴未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</li>
+          <li><strong>Key 安全：</strong>模型 Key 仅保存在服务端环境变量/会话，前端不回显完整 Key、不写 localStorage、不写 URL；Key 不会出现在导出文件中。</li>
+        </ol>
       </div>
     </section>
 
-    <section class="card" id="progressSection" aria-labelledby="progressTitle">
-      <div class="section-head">
-        <h2 id="progressTitle">流式进度</h2>
-        <div class="chip-row"><span class="chip" id="streamStateChip">未开始</span><span class="chip" id="phaseChip">未开始</span></div>
-      </div>
-      <div id="reconnectBanner" class="reconnect-banner" role="status" aria-live="polite" hidden>
-        <span class="reconnect-icon" aria-hidden="true">⚠</span>
-        <span id="reconnectText">连接中断，正在重连…</span>
-        <span id="reconnectCount" class="reconnect-count"></span>
-        <button type="button" class="btn small" id="btnReconnectNow">立即重连</button>
-      </div>
-      <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
-      <div class="stream-head">
-        <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
-        <div class="stream-tools">
-          <button type="button" class="btn small" id="btnPauseDisplay" aria-pressed="false">暂停展示</button>
-          <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
+    <div id="cloudUnavailableBanner" class="banner" role="alert" hidden></div>
+
+    <main id="main" class="stream">
+      <div class="stream-inner" id="streamInner">
+        <section id="entryView" class="entry-view" aria-labelledby="entryTitle">
+          <div class="entry-card welcome-card">
+            <p class="entry-eyebrow"><i aria-hidden="true"></i>CLOUD HARNESS · P1 <span>/</span> 云端增强</p>
+            <h1 id="entryTitle">Study Agent · 云端增强</h1>
+            <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
+            <ul class="entry-caps" aria-label="云端能力">
+              <li>真实检索</li>
+              <li>模型建议（非证据）</li>
+              <li>人工闸门</li>
+            </ul>
+            <div class="connect-notice" id="connectNotice" role="note">
+              <strong>需要联网与模型 Key</strong>
+              <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据，不进入证据链。</p>
+            </div>
+            <div class="key-row">
+              <span class="chip" id="keyStatusChip">未配置 Key</span>
+              <button type="button" class="link-btn" id="btnOpenKeyFromStatus">配置模型 Key</button>
+            </div>
+            <div class="entry-actions" id="entryActions">
+              <button type="button" class="btn primary" id="btnPrimaryAction">配置模型 Key</button>
+            </div>
+            <div id="entryDegrade" class="degrade-list" aria-live="off"></div>
+            <p class="anon-note" id="anonNote">匿名会话：不登录；匿名令牌仅保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效。</p>
+            <p class="privacy-summary" id="privacySummaryEntry">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyEntry" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
+            <p class="boundary">边界：只做科研辅助与证据整理；模型建议不是证据；未找到来源会标为「未解决缺口」。</p>
+          </div>
+        </section>
+
+        <div id="workspaceView" class="workspace" hidden>
+          <section class="card" id="progressSection" aria-labelledby="progressTitle">
+            <div class="section-head">
+              <h2 id="progressTitle">进度与轨迹</h2>
+              <div class="stream-tools">
+                <button type="button" class="btn small" id="btnPauseDisplay" aria-pressed="false">暂停展示</button>
+                <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
+              </div>
+            </div>
+            <div id="reconnectBanner" class="reconnect-banner" role="status" aria-live="polite" hidden>
+              <span class="reconnect-icon" aria-hidden="true">⚠</span>
+              <span id="reconnectText">连接中断，正在重连…</span>
+              <span id="reconnectCount" class="reconnect-count"></span>
+              <button type="button" class="btn small" id="btnReconnectNow">立即重连</button>
+            </div>
+            <div class="stream-head">
+              <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
+            </div>
+            <p id="waitNotice" class="wait-notice" role="status" hidden></p>
+            <div id="streamDegrade" class="degrade-list" aria-live="off"></div>
+            <details class="stream-details" id="streamDetails" open>
+              <summary>运行轨迹（按 seq）</summary>
+              <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
+            </details>
+            <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
+          </section>
+
+          <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
+            <div class="section-head">
+              <h2 id="sourcesTitle">真实来源与证据卡</h2>
+              <span class="chip" id="sourcesSummary">0 张</span>
+            </div>
+            <p id="sourcesNote" class="meta">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
+            <div id="sourcesList" class="sources"></div>
+          </section>
+
+          <section class="card" id="llmSection" aria-labelledby="llmTitle">
+            <div class="section-head">
+              <h2 id="llmTitle">模型建议（非证据）</h2>
+              <div class="chip-row"><span class="badge model">模型建议，非证据</span><span class="chip" id="llmChip">未调用</span></div>
+            </div>
+            <div id="llmAdvisory" class="advisory"><p class="meta">尚无模型建议。模型未配置或失败时会明确标注降级原因。</p></div>
+          </section>
+
+          <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
+            <div class="section-head">
+              <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
+              <span class="chip" id="gateSummary">等待运行</span>
+            </div>
+            <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
+            <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
+            <div class="gate-grid" id="gateGrid">
+              <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
+                <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
+                <div class="gate-col-body" id="decisionForm"></div>
+              </section>
+              <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
+                <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
+                <div class="gate-col-body" id="claimsList"></div>
+              </section>
+              <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
+                <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
+                <div class="gate-col-body" id="reviewList"></div>
+              </section>
+            </div>
+            <div class="gate-feedback"><span id="decisionMessage" class="meta" role="status" aria-live="polite"></span></div>
+          </section>
+
+          <section class="card" id="exportSection" aria-labelledby="exportTitle">
+            <div class="section-head">
+              <h2 id="exportTitle">导出与回放</h2>
+              <span class="chip" id="replayChip">未校验</span>
+            </div>
+            <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。</p>
+            <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
+            <div class="actions">
+              <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
+              <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
+            </div>
+            <div id="exportFiles" class="export-files"></div>
+          </section>
         </div>
       </div>
-      <p id="waitNotice" class="wait-notice" role="status" hidden></p>
-      <div id="streamDegrade" class="degrade-list" aria-live="off"></div>
-      <details class="stream-details" id="streamDetails" open>
-        <summary>运行轨迹（按 seq）</summary>
-        <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
-      </details>
-      <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
-    </section>
+    </main>
 
-    <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
-      <div class="section-head">
-        <h2 id="sourcesTitle">真实来源与证据卡</h2>
-        <span class="chip" id="sourcesSummary">0 张</span>
+    <footer class="composer" id="composerCard" aria-label="任务输入与运行控制" hidden>
+      <div class="composer-inner">
+        <div class="input-row">
+          <textarea id="cloudQuestion" name="question" rows="1" maxlength="1200" required placeholder="输入研究问题，例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
+        </div>
+        <details class="context-details">
+          <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>
+          <label for="cloudContext">补充上下文（≤4000 字符）</label>
+          <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
+        </details>
+        <div class="composer-route-note" id="privacySummaryComposer">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></div>
+        <div class="control-row">
+          <div class="control-left">
+            <button type="button" class="btn primary" id="btnCloudRun"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M5 3.5l7 4.5-7 4.5z"/></svg><span>运行</span></button>
+            <span id="quotaExhaustedNote" class="quota-warning" hidden></span>
+            <span id="composerHint" class="meta" role="status" aria-live="polite"></span>
+          </div>
+          <div class="control-right">
+            <span class="composer-meta" id="composerQuota">剩余 --/3 次 · 预算 -- / 20k tokens</span>
+            <span class="composer-hint">云端增强 · 真实检索 · 模型建议（非证据）</span>
+          </div>
+        </div>
       </div>
-      <p id="sourcesNote" class="meta">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
-      <div id="sourcesList" class="sources"></div>
-    </section>
-
-    <section class="card" id="llmSection" aria-labelledby="llmTitle">
-      <div class="section-head">
-        <h2 id="llmTitle">模型建议（非证据）</h2>
-        <div class="chip-row"><span class="badge model">模型建议，非证据</span><span class="chip" id="llmChip">未调用</span></div>
-      </div>
-      <div id="llmAdvisory" class="advisory"><p class="meta">尚无模型建议。模型未配置或失败时会明确标注降级原因。</p></div>
-    </section>
-
-    <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
-      <div class="section-head">
-        <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
-        <span class="chip" id="gateSummary">等待运行</span>
-      </div>
-      <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
-      <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
-      <div class="gate-grid" id="gateGrid">
-        <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
-          <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
-          <div class="gate-col-body" id="decisionForm"></div>
-        </section>
-        <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
-          <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
-          <div class="gate-col-body" id="claimsList"></div>
-        </section>
-        <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
-          <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
-          <div class="gate-col-body" id="reviewList"></div>
-        </section>
-      </div>
-      <div class="gate-feedback"><span id="decisionMessage" class="meta" role="status" aria-live="polite"></span></div>
-    </section>
-
-    <section class="card" id="exportSection" aria-labelledby="exportTitle">
-      <div class="section-head">
-        <h2 id="exportTitle">导出与回放</h2>
-        <span class="chip" id="replayChip">未校验</span>
-      </div>
-      <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。</p>
-      <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
-      <div class="actions">
-        <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
-        <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
-      </div>
-      <div id="exportFiles" class="export-files"></div>
-    </section>
+    </footer>
   </div>
-</main>
+</div>
+
+<div class="scrim" id="scrim"></div>
 
 <div class="modal-backdrop" id="keyModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle" aria-describedby="keyHelp">
@@ -1148,6 +1429,14 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     { id: 'review', phase: 'REVIEW', name: '审稿', role: 'reviewer' },
     { id: 'human_gate', phase: null, name: '人工闸门', role: 'human', kind: 'gate' },
     { id: 'finalize', phase: 'FINALIZE', name: '定稿导出', role: 'conductor' }
+  ];
+  var ROLES = [
+    { key: 'conductor', zh: '协调编排', en: 'Conductor', mono: '编', stages: ['frame', 'finalize'] },
+    { key: 'scout', zh: '证据侦察', en: 'Scout', mono: '侦', stages: ['scout'] },
+    { key: 'methodologist', zh: '研究设计', en: 'Methodologist', mono: '设', stages: ['design'] },
+    { key: 'analyst', zh: '数据分析', en: 'Analyst', mono: '析', stages: ['analyze'] },
+    { key: 'synthesizer', zh: '证据链草稿', en: 'Synthesizer', mono: '稿', stages: ['draft'] },
+    { key: 'reviewer', zh: '审稿', en: 'Reviewer', mono: '审', stages: ['review'] }
   ];
   var STEP_STATUS_LABEL = {
     pending: '待运行', ready: '待运行', running: '运行中', waiting_human: '等待人工', done: '完成', failed: '失败', timeout: '超时', skipped: '未运行'
@@ -1372,7 +1661,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
       if (exhausted) {
         note.hidden = false;
         note.className = 'quota-warning';
-        note.textContent = '本次会话额度已用尽：额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置；按钮已禁用，可打开离线演示或导出已有证据。';
+        note.textContent = '本次会话额度已用尽：额度将在 ' + fmtTime(q.runs.resetAt) + ' 重置；按钮已禁用，可导出已有证据。';
       } else if (low) {
         note.hidden = false;
         note.className = 'quota-warning warn';
@@ -1453,7 +1742,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
       if (banner) {
         banner.hidden = false;
         clear(banner);
-        append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 可打开离线演示（无需联网/Key）继续使用；当前不显示成功状态。'));
+        append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 当前不显示成功状态；请稍后重试。'));
       }
       updateEntryButtons();
     });
@@ -1603,7 +1892,6 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         attempts: retryText || (lastCall && lastCall.attempts) || 0
       };
     };
-    var offlineExit = { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' };
     var exportExit = {
       label: '导出已有证据',
       action: 'export-existing',
@@ -1627,9 +1915,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '已停止',
         title: '未配置模型 Key',
-        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试。',
         retained: '已保留输入/问题；未启动运行，不显示成功。',
-        exits: exhausted ? [offlineExit, { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' }] : [configKeyExit, offlineExit],
+        exits: exhausted ? [{ label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' }, exportExit] : [configKeyExit, retryExit],
         tech: techBase('NO_LLM_KEY')
       });
     }
@@ -1641,12 +1929,11 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '已停止',
         title: '本次会话额度已用尽',
-        reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试，或打开离线演示。',
+        reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试。',
         retained: hasContent ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段不会标为完成。' : '已保留输入/问题；未启动新的运行，不显示成功。',
         exits: [
           { label: '等待重置（' + fmtTime(resetAt) + '）', kind: 'disabled', description: '重置时间以服务端为准' },
           exportExit,
-          offlineExit,
           viewExit
         ],
         tech: techBase('BUDGET_EXHAUSTED')
@@ -1658,12 +1945,11 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '已停止',
         title: '本次会话额度已用尽',
-        reason: (run && ['running', 'waiting_human'].indexOf(run.status) >= 0 ? '本次运行已停止：模型预算已用尽。已完成的阶段与产物已保留。' : '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + ' 后重试，或打开离线演示。'),
+        reason: (run && ['running', 'waiting_human'].indexOf(run.status) >= 0 ? '本次运行已停止：模型预算已用尽。已完成的阶段与产物已保留。' : '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + ' 后重试。'),
         retained: hasAny ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段标为未运行（预算耗尽）。' : '已保留输入/问题；不自动重试扣费，不显示成功。',
         exits: [
           { label: '等待重置（' + fmtTime(state.quota && state.quota.runs ? state.quota.runs.resetAt : '') + '）', kind: 'disabled' },
           exportExit,
-          offlineExit,
           viewExit
         ],
         tech: techBase('LLM_BUDGET_EXCEEDED')
@@ -1677,9 +1963,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '已降级',
         title: keyHttpInvalid ? '模型 Key 无效或已过期' : '未配置模型 Key',
-        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试，或打开离线演示（无需联网/Key）。',
+        reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试。',
         retained: hasContent ? '已保留输入/问题与已产生的证据；模型未参与证据链，不显示成功。' : '已保留输入/问题；确定性证据门控照常运行，不显示成功。',
-        exits: keyHttpInvalid ? [configKeyExit, exportExit, offlineExit] : [configKeyExit, exportExit, offlineExit],
+        exits: [configKeyExit, exportExit],
         tech: techBase('NO_LLM_KEY')
       });
     }
@@ -1690,9 +1976,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '已降级',
         title: '未检索到可核验来源',
-        reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或打开离线演示，或导出已有内容并明确标注「未解决缺口」。',
+        reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或导出已有内容并明确标注「未解决缺口」。',
         retained: hasContent ? '检索日志、已有证据卡/产物与未解决缺口已保留；模型建议（如有）标为模型建议，非证据；草稿不得标「已确认」。' : '已保留问题/检索词；未编造来源，不显示检索成功。',
-        exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), offlineExit, exportExit],
+        exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), exportExit],
         tech: techBase(errorCode || 'RETRIEVAL_EMPTY')
       });
     }
@@ -1707,9 +1993,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: isTimeout ? '未完成' : '已降级',
         title: title,
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到事件对应的阶段/证据/草稿已保留；未完成阶段标为失败/超时。' : '已保留输入/问题；不把失败阶段标完成，不自动无限重试。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase(isTimeout ? 'LLM_TIMEOUT' : (httpCode ? 'HTTP_' + httpCode : 'UPSTREAM_ERROR'))
       });
     }
@@ -1720,9 +2006,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '未完成',
         title: '连接失败：未能恢复流式进度。已收到的证据与产物已保留。',
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('STREAM_RECONNECT_FAILED')
       });
     }
@@ -1733,9 +2019,9 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         role: 'alert',
         chip: '未完成',
         title: '上游响应超时（已等待 90 秒）',
-        reason: '已收到的证据与产物已保留。你可以重试，或打开离线演示，或导出已有证据。',
+        reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
         retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('STAGE_TIMEOUT')
       });
     }
@@ -1748,7 +2034,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         title: '已降级：部分检索来源或证据信息受限',
         reason: (reasons.map(function (r) { return DEGRADE_LABEL[r] || r; }).join('；') || '本次运行存在降级/缺口；未伪装成功。'),
         retained: hasContent ? '已收到的证据与产物已保留；未解决缺口与降级原因已公开披露。' : '已保留输入/问题；不显示成功。',
-        exits: [retryExit, offlineExit, exportExit],
+        exits: [retryExit, exportExit],
         tech: techBase('')
       });
     }
@@ -1847,6 +2133,94 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     }
   }
 
+  // ---------------- Harness 外壳：侧栏 Agent / 视图切换 ----------------
+  function cloudAgentStates() {
+    var steps = state.steps || [];
+    function statusOf(id) { var f = steps.filter(function (s) { return s.id === id; })[0]; return f ? (f.status || 'pending') : 'pending'; }
+    var runStatus = state.snapshot && state.snapshot.run ? state.snapshot.run.status : (state.streamActive ? 'running' : '');
+    var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
+    var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+    var inEntry = state.view === 'entry';
+    return ROLES.map(function (r) {
+      if (inEntry) {
+        if (r.key === 'conductor') return { state: 'idle', action: '待命 · 等待开始' };
+        if (r.key === 'scout') return { state: 'idle', action: '待命 · 等待证据检索' };
+        if (r.key === 'reviewer') return { state: 'idle', action: '待命 · 尚未审稿' };
+        return { state: 'idle', action: '待命' };
+      }
+      if (runStatus === 'failed' && r.key === 'conductor') return { state: 'idle', action: '运行失败 · 等待重新运行' };
+      var sts = r.stages.map(statusOf);
+      if (sts.indexOf('running') >= 0) {
+        var action = r.key === 'conductor' ? '正在编排 · 云端流程'
+          : (r.key === 'scout' ? '正在真实检索来源'
+            : (r.key === 'reviewer' ? '正在检查主张与证据' : '正在处理当前阶段'));
+        return { state: 'running', action: action };
+      }
+      if (r.key === 'reviewer' && statusOf('human_gate') === 'waiting_human') {
+        return { state: 'waiting', action: openBlockers > 0 ? ('等待你处理 ' + openBlockers + ' 个阻断') : '等待闸门确认' };
+      }
+      if (r.key === 'conductor' && statusOf('human_gate') === 'waiting_human') {
+        return { state: 'waiting', action: '已暂停 · 等待人工闸门' };
+      }
+      if (sts.indexOf('failed') >= 0 || sts.indexOf('timeout') >= 0) return { state: 'idle', action: '运行失败 · 等待重新运行' };
+      if (sts.every(function (s) { return s === 'done'; })) {
+        var doneAction = r.key === 'conductor' ? '已完成 · 流程编排' : (r.key === 'reviewer' ? '已完成 · 审稿完成' : '已完成');
+        return { state: 'done', action: doneAction };
+      }
+      if (sts.indexOf('done') >= 0) return { state: 'running', action: '进行中' };
+      if (r.key === 'scout') return { state: 'idle', action: '待命 · 等待证据检索' };
+      if (r.key === 'reviewer') return { state: 'idle', action: '待命 · 尚未审稿' };
+      if (r.key === 'conductor') return { state: 'idle', action: runStatus ? '待命 · 等待下一阶段' : '待命 · 等待运行' };
+      return { state: 'idle', action: '待命' };
+    });
+  }
+  function renderCloudAgents() {
+    var list = byId('cloudAgentList');
+    if (!list) return;
+    var states = cloudAgentStates();
+    clear(list);
+    ROLES.forEach(function (r, i) {
+      var st = states[i];
+      var li = mk('li', 'agent-row');
+      li.setAttribute('data-role', r.key);
+      li.setAttribute('data-status', st.state);
+      var avatarExtra = st.state === 'waiting' ? ' alert' : ((st.state === 'done' && (r.key === 'conductor' || r.key === 'reviewer')) ? ' ok' : '');
+      var av = mk('span', 'avatar' + avatarExtra, r.mono);
+      av.setAttribute('aria-hidden', 'true');
+      var info = mk('span', 'agent-info');
+      var name = mk('span', 'agent-name');
+      append(name, r.zh + ' ', mk('em', null, r.en));
+      var act = mk('span', 'agent-action');
+      append(act, mk('i', 'dot ' + st.state), mk('span', null, st.action));
+      append(info, name, act);
+      append(li, av, info);
+      list.appendChild(li);
+    });
+  }
+  function renderShell() {
+    var inEntry = state.view === 'entry';
+    var pw = byId('progressWrap');
+    if (pw) pw.hidden = inEntry;
+    var cc = byId('composerCard');
+    if (cc) cc.hidden = inEntry;
+    var title = byId('cloudTitle');
+    if (title) {
+      if (inEntry) title.textContent = 'Study Agent · 云端增强';
+      else if (state.lastQuestion && (state.runId || (state.snapshot && state.snapshot.run))) title.textContent = state.lastQuestion;
+      else title.textContent = '云端研究工作区';
+    }
+    renderCloudAgents();
+  }
+  function setSidebarOpen(open) {
+    var sb = byId('sidebar');
+    if (!sb) return;
+    sb.classList.toggle('open', !!open);
+    var scrim = byId('scrim');
+    if (scrim) scrim.classList.toggle('show', !!open);
+    var btn = byId('btnMobileAgents');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
   // ---------------- 工作区/进度 ----------------
   function enterWorkspace() {
     if (!state.keyConfigured) { openKeyModal(byId('btnPrimaryAction')); return; }
@@ -1856,6 +2230,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     renderQuota();
     renderSteps();
     renderProgress();
+    setSidebarOpen(false);
     var q = byId('cloudQuestion');
     if (q) { q.focus(); }
   }
@@ -1864,6 +2239,8 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     state.view = 'entry';
     state.runId = null;
     state.snapshot = null;
+    state.lastQuestion = '';
+    state.lastContext = '';
     state.lastSeq = 0;
     state.seenSeqs = {};
     state.eventLog = [];
@@ -1876,7 +2253,12 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     state.decisionDraft = {};
     byId('workspaceView').hidden = true;
     byId('entryView').hidden = false;
+    var qEl = byId('cloudQuestion');
+    if (qEl) qEl.value = '';
+    var cEl = byId('cloudContext');
+    if (cEl) cEl.value = '';
     resetWorkspaceRender();
+    setSidebarOpen(false);
     updateEntryButtons();
     renderQuota();
     var btn = byId('btnPrimaryAction');
@@ -1918,6 +2300,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     byId('btnCloudExport').disabled = true;
     renderSteps();
     renderPrivacy(false);
+    renderShell();
   }
 
   function renderSteps() {
@@ -2036,7 +2419,10 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
       pauseBtn.setAttribute('aria-pressed', state.displayPaused ? 'true' : 'false');
     }
     setText('pauseNote', state.displayPaused ? '已暂停展示，服务端仍在运行' : '仅暂停前端滚动与播报，不停止服务端');
+    var stageNow = byId('stageNow');
+    if (stageNow) stageNow.textContent = info.text || '';
     if (state.view === 'workspace') renderQuota();
+    renderShell();
   }
 
   function appendLog(text, kind) {
@@ -3388,7 +3774,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         title: '运行未创建：' + err.code,
         reason: err.message || '请求失败；未启动运行，不显示成功。',
         retained: '已保留输入/问题；未消耗新的模型调用。',
-        exits: [{ label: '重试', action: 'retry-run' }, { label: '打开离线演示（无需联网/Key）', kind: 'link', href: '/study-agent.html' }],
+        exits: [{ label: '重试', action: 'retry-run' }, { label: '修改问题/检索词后重试', action: 'edit-question' }],
         tech: { errorCode: err.code, requestId: state.requestId || '—', seq: state.lastSeq, attempts: 0 }
       });
     }
@@ -3467,7 +3853,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
         var q = state.quota;
         if (q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0))) {
           renderEntryDegrade();
-          toast('额度已用尽：等待重置或打开离线演示');
+          toast('额度已用尽：等待重置或导出已有证据');
           return;
         }
         enterWorkspace();
@@ -3475,6 +3861,24 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     });
     var openKey = byId('btnOpenKeyFromStatus');
     if (openKey) openKey.addEventListener('click', function () { openKeyModal(openKey); });
+    // 移动端侧栏抽屉
+    var mobileAgents = byId('btnMobileAgents');
+    if (mobileAgents) mobileAgents.addEventListener('click', function () {
+      var sb = byId('sidebar');
+      setSidebarOpen(!(sb && sb.classList.contains('open')));
+    });
+    var sideClose = byId('btnSideClose');
+    if (sideClose) sideClose.addEventListener('click', function () { setSidebarOpen(false); });
+    var scrim = byId('scrim');
+    if (scrim) scrim.addEventListener('click', function () { setSidebarOpen(false); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      var sb = byId('sidebar');
+      if (sb && sb.classList.contains('open')) {
+        setSidebarOpen(false);
+        if (mobileAgents) mobileAgents.focus();
+      }
+    });
     // Key 弹窗
     var modal = byId('keyModal');
     if (modal) {
@@ -3559,6 +3963,7 @@ textarea::placeholder, input::placeholder { color: #6B6B76; }
     resetWorkspaceRender();
     renderPrivacy(false);
     loadSession().then(function () {
+      renderShell();
       // 首焦点主按钮（仅入口状态；不抢弹窗焦点）
       if (state.view === 'entry' && document.activeElement === document.body) {
         var p = byId('btnPrimaryAction');
