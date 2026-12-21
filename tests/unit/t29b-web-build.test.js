@@ -101,6 +101,12 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(/'导出完成：' \+ res\.json\.exportedAt/.test(html), false, '导出消息不得直接输出原始 ISO 时间');
   assert.ok(html.includes('fmtTime(res.json.exportedAt)'), '导出消息应使用 fmtTime 格式化时间');
   assert.ok(html.includes("(Number(info.bytes) || 0).toLocaleString('en-US')"), '导出文件字节数应带千分位');
+  // T-83：云端可见文案去英文残留（resetAt / supported / Workspace / Gate / llm_calls / final dossier）
+  for (const forbidden of ['resetAt 为准', '草稿不得标 supported', 'Workspace 或 Gate', '（llm_calls）', 'final dossier']) {
+    assert.equal(html.includes(forbidden), false, `云端前端不得出现：${forbidden}`);
+  }
+  assert.ok(html.includes('草稿不得标「已确认」'), '降级文案应使用中文核验状态「已确认」');
+  assert.ok(html.includes('工作区或人工闸门'), '模型说明应使用中文「工作区或人工闸门」');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);

@@ -28,9 +28,9 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 172285,
-    sha256: 'f76d9a146a46cda980f60f8c042664bf44a07c3f3959ea95f733a2555397cb9d',
-    short: 'f76d9a14…cb9d'
+    bytes: 172280,
+    sha256: '1aaafa058bdbdf0c56a5747c897c66173acb5981c52abda27072846c07ea3b08',
+    short: '1aaafa05…3b08'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -51,7 +51,7 @@ const RAW_FACTS = [
   '320 1,170px',
   '1024 两栏',
   '离线 804,220 B',
-  '云端 172,285 B'
+  '云端 172,280 B'
 ];
 
 function stripTags(html) {

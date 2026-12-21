@@ -1424,7 +1424,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
         reason: '匿名会话的运行次数或模型预算已用尽。已产生的证据与产物仍可查看和导出；你可以在 ' + fmtTime(resetAt) + ' 后重试，或打开离线演示。',
         retained: hasContent ? '已完成阶段的证据/草稿/审稿/轨迹已保留；未完成阶段不会标为完成。' : '已保留输入/问题；未启动新的运行，不显示成功。',
         exits: [
-          { label: '等待重置（' + fmtTime(resetAt) + '）', kind: 'disabled', description: '重置时间以服务端 resetAt 为准' },
+          { label: '等待重置（' + fmtTime(resetAt) + '）', kind: 'disabled', description: '重置时间以服务端为准' },
           exportExit,
           offlineExit,
           viewExit
@@ -1471,7 +1471,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
         chip: '已降级',
         title: '未检索到可核验来源',
         reason: '本次检索没有返回可引用的真实来源。系统不会用模型记忆补造证据；你可以调整问题/检索词后重试，或打开离线演示，或导出已有内容并明确标注「未解决缺口」。',
-        retained: hasContent ? '检索日志、已有证据卡/产物与未解决缺口已保留；模型建议（如有）标为模型建议，非证据；草稿不得标 supported。' : '已保留问题/检索词；未编造来源，不显示检索成功。',
+        retained: hasContent ? '检索日志、已有证据卡/产物与未解决缺口已保留；模型建议（如有）标为模型建议，非证据；草稿不得标「已确认」。' : '已保留问题/检索词；未编造来源，不显示检索成功。',
         exits: [editExit, Object.assign({}, retryExit, { label: '重试运行' }), offlineExit, exportExit],
         tech: techBase(errorCode || 'RETRIEVAL_EMPTY')
       });
@@ -2035,7 +2035,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     append(metaBlock, mh);
     append(metaBlock, mk('p', 'model-note', '以下内容由模型生成，仅作建议，不是证据，需人工核对或证据支持。'));
     append(metaBlock, mk('p', 'meta', '状态：' + (LLM_STATUS_LABEL[llm.status] || llm.status || '—') + '；原因：' + (llm.reason ? (LLM_REASON_LABEL[llm.reason] || llm.reason) : '—') + '；模型：' + (llm.model || '—') + '；缓存：' + (llm.cached ? '是' : '否') + '；尝试：' + (llm.attempts || 0) + ' 次；tokens：' + ((llm.tokens && llm.tokens.prompt) || 0) + '+' + ((llm.tokens && llm.tokens.completion) || 0) + '；估算成本：' + (llm.costUsd || 0) + ' USD（仅留痕）'));
-    append(metaBlock, mk('p', 'meta', '模型输出不进入证据卡、主张台账、Workspace 或 Gate；引用未命中本轮检索证据的建议已被拒绝，仅作草稿/审稿提示。'));
+    append(metaBlock, mk('p', 'meta', '模型输出不进入证据卡、主张台账、工作区或人工闸门；引用未命中本轮检索证据的建议已被拒绝，仅作草稿/审稿提示。'));
     box.appendChild(metaBlock);
     if (llm.advisory) {
       var adv = llm.advisory;
@@ -2081,7 +2081,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     }
     if (Array.isArray(snapshot.llmCalls) && snapshot.llmCalls.length > 0) {
       var callsBlock = mk('div', 'advisory-block');
-      append(callsBlock, mk('h3', null, '模型调用留痕（llm_calls）'));
+      append(callsBlock, mk('h3', null, '模型调用留痕'));
       var cul = mk('ul');
       snapshot.llmCalls.forEach(function (c) {
         append(cul, mk('li', null, (LLM_PURPOSE_LABEL[c.purpose] || c.purpose) + ' · ' + (LLM_STATUS_LABEL[c.status] || c.status) + (c.errorCode ? ' · ' + (LLM_REASON_LABEL[c.errorCode] || c.errorCode) : '') + ' · tokens ' + (c.promptTokens || 0) + '+' + (c.completionTokens || 0) + ' · ' + (c.latencyMs || 0) + 'ms'));
@@ -2559,7 +2559,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     if (!state.snapshot) return;
     var snap = state.snapshot;
     var payload = {
-      notice: '已有证据快照（未定稿；仅导出当前已有证据与未解决缺口，不替代 final dossier；人工覆盖不算系统通过）',
+      notice: '已有证据快照（未定稿；仅导出当前已有证据与未解决缺口，不替代最终研究档案；人工覆盖不算系统通过）',
       runId: snap.run.id,
       status: snap.run.status,
       degraded: snap.run.degraded,
@@ -2576,7 +2576,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     };
     var name = 'existing-evidence-' + snap.run.id + '.json';
     downloadTextFile(name, JSON.stringify(payload, null, 2) + '\n');
-    setText('exportMessage', '已导出已有证据快照（未定稿，含未解决缺口 ' + payload.unresolvedGaps.length + ' 项）；final dossier 需完成人工闸门后在完成态导出。');
+    setText('exportMessage', '已导出已有证据快照（未定稿，含未解决缺口 ' + payload.unresolvedGaps.length + ' 项）；最终研究档案需完成人工闸门后在完成态导出。');
     toast('已导出已有证据（未定稿快照）');
   }
 
