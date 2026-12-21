@@ -2766,11 +2766,13 @@
     append(box, mk('span', 'export-error-text', text));
     var retry = mk('button', 'btn sm', '重试导出');
     retry.type = 'button';
+    retry.id = 'btnExportRetry';
     retry.setAttribute('data-retry-export', '');
     retry.addEventListener('click', function () { openExportConfirm(); });
     append(box, retry);
     box.hidden = false;
     announce(text);
+    try { retry.focus({ preventScroll: true }); } catch (e) { try { retry.focus(); } catch (e2) { /* ignore */ } }
   }
   function confirmExport() {
     if (state.exportBusy) return;
@@ -2815,6 +2817,11 @@
       openWorkbench('artifacts');
       announce('导出完成，已在产物页签显示 3 个文件');
       refreshRun();
+      var activeAfterExport = document.activeElement;
+      var focusInWorkbench = Boolean(activeAfterExport && activeAfterExport.closest && activeAfterExport.closest('#workbench'));
+      if (!focusInWorkbench && btn && btn.isConnected && !btn.disabled) {
+        try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) { /* ignore */ } }
+      }
     }).catch(function () {
       state.exportBusy = false;
       if (sec) sec.setAttribute('aria-busy', 'false');

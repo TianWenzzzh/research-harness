@@ -291,8 +291,8 @@ function runStaticChecks() {
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 未被 T-92 改动' },
-    fp.site.bytes === 35924 && fp.site.sha256 === 'ef6920dd4a744f2a700dd2370f62f458510a1527b5725f636672d4a68a9335ce', fp.site);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 仅同步离线/云端体积与哈希文案（T-93 + T-92 P1 收口）' },
+    fp.site.bytes === 35925 && fp.site.sha256 === '7e59f29a060eaf33409a198d88fed62422395b155a7c1ac3d3268c1d2c9002e7', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -607,8 +607,8 @@ async function testCloud1440(browser) {
     const snapshotBeforeReadOnly = JSON.stringify({ run: { status: snapAfterExport.run.status, id: snapAfterExport.run.id }, replay: snapAfterExport.replay, export: snapAfterExport.export, counts: { ev: snapAfterExport.evidenceCards.length, claims: snapAfterExport.claims.length, findings: snapAfterExport.findings.length, decisions: snapAfterExport.decisions.length } });
 
     // 焦点：确认导出后（AC-25 / §4.7：任何操作后焦点不落到 body）
-    record('cloud-export-focus-after-confirm', { area: 'a11y', surface, severity: 'P1', ac: 'AC-25/§4.2.3', name: '确认导出成功后焦点不落到 document.body（内嵌桌面不抢焦点，但不得丢到 body）' },
-      Boolean(afterSuccess.active && !afterSuccess.active.isBody), afterSuccess.active);
+    record('cloud-export-focus-after-confirm', { area: 'a11y', surface, severity: 'P1', ac: 'AC-25/§4.2.3', name: '确认导出成功后焦点回到 #btnCloudExport（内嵌桌面不丢到 body）' },
+      Boolean(afterSuccess.active && !afterSuccess.active.isBody && afterSuccess.active.id === 'btnCloudExport'), afterSuccess.active);
 
     // 产物卡完整元数据
     const cards = await browser.evaluate(`(() => {
@@ -785,8 +785,8 @@ async function testCloud1440(browser) {
     record('cloud-export-failure-keeps-old-cards', { area, surface, severity: 'P0', ac: 'AC-21', name: '导出失败（网络错误）：role=alert 文案、无成功文案、aria-busy 清除、按钮恢复、旧导出卡/计数不变、可重试' },
       failState.role === 'alert' && failState.text.includes('导出失败：网络错误，未生成文件。请检查连接后重试。') && failState.retryText === '重试导出' &&
       failState.busy === 'false' && !failState.btnDisabled && failState.msg === '' && failState.cards === 3 && oldHashesSame && failState.wbCount === '3' && !failState.bodyHasSuccess, failState);
-    record('cloud-export-focus-after-failure', { area: 'a11y', surface, severity: 'P1', ac: 'AC-25/§4.2.2', name: '导出失败后焦点不落到 document.body（应保持 #btnCloudExport 或由 role=alert 播报）' },
-      Boolean(failState.active && !failState.active.isBody), failState.active);
+    record('cloud-export-focus-after-failure', { area: 'a11y', surface, severity: 'P1', ac: 'AC-25/§4.2.2', name: '导出失败后焦点回到重试按钮或 #btnCloudExport（不落到 document.body）' },
+      Boolean(failState.active && !failState.active.isBody && (failState.active.id === 'btnExportRetry' || failState.active.id === 'btnCloudExport')), failState.active);
 
     // 重试导出：重开确认弹窗且不发请求；Esc 回焦
     const reqsBeforeRetry = browser.telemetry.requests.filter((r) => /\/export$/.test(r.url)).length;
@@ -1304,7 +1304,7 @@ async function testOffline1440(browser) {
     await browser.evaluate("document.getElementById('btnWbToggle').click(); true");
     await sleep(300);
     const idleBox = await browser.evaluate("({ tab: document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]') && document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]').getAttribute('data-wb-tab'), box: Boolean(document.getElementById('wbReplayBox')) })");
-    record('offline-idle-no-replay-box', { area, surface, severity: 'P2', ac: 'AC-17', name: '离线空闲态产物页签不显示回放记录块（无假回放）' }, idleBox.tab === 'artifacts' && !idleBox.box, idleBox);
+    record('offline-idle-no-replay-box', { area, surface, severity: 'P2', ac: 'AC-17', name: '离线空闲态默认页签 evidence（T-93 D-01）不显示回放记录块（无假回放）' }, idleBox.tab === 'evidence' && !idleBox.box, idleBox);
     await browser.evaluate("document.getElementById('btnWbToggle').click(); true");
     await sleep(220);
 
@@ -1477,7 +1477,7 @@ async function testOffline1440(browser) {
     const replayOk = afterReplay.result.startsWith('回放一致：') && afterReplay.result.includes('12 个产物') && afterReplay.result.includes('58 条 SessionEvent') &&
       afterReplay.role === 'status' && afterReplay.live === 'polite' && afterReplay.atomic === 'true' && afterReplay.focusReplay &&
       afterReplay.status === beforeReplay.status && afterReplay.progress === beforeReplay.progress && afterReplay.traceCount === beforeReplay.traceCount && afterReplay.artCount === beforeReplay.artCount && afterReplay.evCount === beforeReplay.evCount &&
-      afterReplay.storage.ls === 0 && afterReplay.storage.ss === 0 && afterReplay.url === beforeReplay.url && afterReplay.overflow <= 0 && afterReplay.title === '回放记录（只读）' && afterReplay.resultTitle === '只读回放结果';
+      afterReplay.storage.ls === 0 && afterReplay.storage.ss === 0 && afterReplay.url === beforeReplay.url && afterReplay.overflow <= 0 && afterReplay.title === '回放记录（只读）' && afterReplay.resultTitle === '只读回放结果（当前运行全量）';
     record('offline-replay-readonly-result', { area, surface, severity: 'P0', ac: 'AC-18', name: '离线回放（产物页签）：结果以「回放一致：」开头含 12 产物/58 事件、role=status aria-live=polite aria-atomic、焦点恢复回放按钮、不修改运行状态/计数/不写 storage/URL 不变' },
       replayOk, { beforeReplay, afterReplay: { ...afterReplay, result: afterReplay.result.slice(0, 140) } });
     await browser.screenshot('offline-replay-1440.png');
@@ -1504,7 +1504,7 @@ async function testOffline1440(browser) {
     await sleep(420);
     await browser.evaluate("(() => { const b = document.querySelector('#wbReplayBox [data-harness-locate=\"evidence\"]'); if (b) { b.focus(); b.click(); } return true; })()");
     await sleep(420);
-    const locEv = await browser.evaluate("(() => ({ tabSel: document.getElementById('wbtab-evidence').getAttribute('aria-selected'), focus: document.activeElement && document.activeElement.id, sub: document.getElementById('evtab-evidences') ? document.getElementById('evtab-evidences').getAttribute('aria-selected') : null, cards: document.querySelectorAll('#wbPanel [data-evidence-id]').length, announcer: (document.getElementById('routeAnnounce') || {}).textContent || '', focusInWb: __t92.inside('#workbench'), overflow: __t92.overflow().doc }))()");
+    const locEv = await browser.evaluate("(() => ({ tabSel: document.getElementById('wbtab-evidence').getAttribute('aria-selected'), focus: document.activeElement && document.activeElement.id, sub: document.getElementById('evtab-evidences') ? document.getElementById('evtab-evidences').getAttribute('aria-selected') : null, cards: document.querySelectorAll('#wbPanel .ev-full[data-evidence-id]').length, announcer: (document.getElementById('routeAnnounce') || {}).textContent || '', focusInWb: __t92.inside('#workbench'), overflow: __t92.overflow().doc }))()");
     await browser.evaluate("(() => { const t = document.getElementById('wbtab-artifacts'); if (t) t.click(); return true; })()");
     await sleep(420);
     await browser.evaluate("(() => { const b = document.querySelector('#wbReplayBox [data-harness-locate=\"claims\"]'); if (b) { b.focus(); b.click(); } return true; })()");

@@ -304,3 +304,24 @@ $ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/
 
 - 截图 `private/t93/shots/`（10 张）：`offline-t93-01-idle-1440-wb-default-evidence.png`、`offline-t93-02-gate-1440-evidence-cards-tools.png`、`offline-t93-03-gate-1440-evidence-empty-result.png`、`offline-t93-04-gate-1440-claim-to-evidence-backbar.png`、`offline-t93-05-gate-1440-wb-max-560-gate-single-col.png`、`offline-t93-06-gate-1024-closed-two-col-decision-top.png`、`offline-t93-07-gate-1024-overlay-360-not-squeezed.png`、`offline-t93-08-gate-768-drawer-360-inert.png`、`offline-t93-09-gate-320-closed-single-col.png`、`offline-t93-10-gate-320-drawer-evidence-touch.png`（真实 Chrome/CDP + 内置演示，未提交）。
 - 口径：G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0；未做真人测试/读屏器实测；未部署（SSH 仍阻塞）；线上仍为 T-88。
+
+## P. T-92 P1/P2 收口本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_cloud.mjs
+  云端 337,320 B / 86658198156343dd3be1701591ef532002aaf4e01b0dda5e162356ff556d94b5（焦点修复 + 320 关闭 40×40）
+  落地页 35,925 B / 7e59f29a060eaf33409a198d88fed62422395b155a7c1ac3d3268c1d2c9002e7（仅同步云端 337,320 B / 86658198…94b5 文案）
+  Harness 955,162 B / 928ad4ebfd362c5d24db1201ccd19b079e4daa75feade43b40064197798c105e（未变）
+  legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ CHROME_BIN=/opt/google/chrome/chrome node tests/redteam/t92-export-replay.mjs --report private/t92/report.json
+  ok:true；115/115（P0=20/满、P1=75/满、P2=20/满；failedBySeverity 全 0）
+
+$ node scripts/cloud_ui_smoke.mjs → 101/101（导出成功检查补 focusId === btnCloudExport）
+$ tests/redteam/harness-ui-selftest.mjs → 178/178
+$ node --test → 300/300；g3 25/25；t30a 20/21 openP0/P1=0；t30b 2/2；t90 100/98/0/2；check/privacy 0 命中
+```
+
+- 修复：云端确认成功后焦点回 `#btnCloudExport`（1024 覆盖式仍 `#btnWbClose`）、失败后焦点回 `#btnExportRetry`；320 关闭按钮 `#exportConfirmModal`/`#exportPreviewModal` 40×40；离线常驻产物页签跨导出回放徽标过期经 T-93 runSig/双口径复验通过（R-T92-03 不再复现）；离线导出弹窗关闭 40×40 沿用 T-93。
+- 审计脚本对齐 T-93：默认页签 `evidence`、手动回放结果标题 `只读回放结果（当前运行全量）`、证据卡选择器 `.ev-full[data-evidence-id]`（排除新增主张按钮上的 `data-evidence-id`）；焦点断言补强。
+- 口径：G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 0/0；未做真人/读屏器/真机触屏测试；未部署（SSH 仍阻塞）；线上仍为 T-88。
