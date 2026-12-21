@@ -292,7 +292,7 @@ function runStaticChecks() {
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-94 更新（产品缩影/双 CTA/真实数据），指纹同步' },
-    fp.site.bytes === 43471 && fp.site.sha256 === 'c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af', fp.site);
+    fp.site.bytes === 43824 && fp.site.sha256 === '2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -384,7 +384,7 @@ async function cloudRunToDone(browser) {
   await browser.evaluate("(() => { const b = document.getElementById('btnPrimaryAction'); if (b) { b.focus(); b.click(); } return true; })()");
   await browser.waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('cloudQuestion')", '进入云端工作区', 8000);
   await browser.evaluate("(() => { const el = document.getElementById('cloudQuestion'); el.value = '学习时间与数学成绩的观察性关联应如何表述？'; el.dispatchEvent(new Event('input', { bubbles: true })); const b = document.getElementById('btnCloudRun'); if (b) { b.focus(); b.click(); } return true; })()");
-  await browser.waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('阻断项待处理')", '云端到达人工闸门', 30000);
+  await browser.waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && /项阻断待处理/.test(document.getElementById('gateSummary').textContent)", '云端到达人工闸门', 30000);
   await sleep(450);
   for (let guard = 0; guard < 8; guard += 1) {
     const remaining = await browser.evaluate("Array.from(document.querySelectorAll('#decisionForm [data-decision-for]')).map(function (el) { return el.getAttribute('data-finding-id'); })");
@@ -395,9 +395,9 @@ async function cloudRunToDone(browser) {
   }
   await browser.waitFor("document.getElementById('replayChip').textContent.includes('回放一致') && !document.getElementById('btnCloudExport').disabled && document.getElementById('cloudStatus').textContent.includes('已完成')", '云端运行完成', 20000);
   await sleep(400);
-  const runMeta = await browser.evaluate("document.getElementById('runMeta').textContent");
-  const m = String(runMeta || '').match(/run-[a-z0-9]+/);
-  return { runId: m ? m[0] : null };
+  const runMeta = await browser.evaluate("({ text: document.getElementById('runMeta').textContent, title: document.getElementById('runMeta').getAttribute('title') || '' })");
+  const m = String(runMeta.title || '').match(/run-[a-z0-9]+/);
+  return { runId: m ? m[0] : null, runMeta };
 }
 
 async function cloudGetSnapshot(browser, runId) {
@@ -1221,7 +1221,7 @@ async function openOfflineReady(browser, vp) {
   await browser.waitFor("document.getElementById('btnLoadDemo')", '离线欢迎入口', 12000);
   await browser.evaluate(PAGE_HELPERS);
   await browser.evaluate("document.getElementById('btnLoadDemo').click(); true");
-  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等待人工决定')", '离线到达人工闸门', 30000);
+  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等待人工')", '离线到达人工闸门', 30000);
   await sleep(380);
   for (let guard = 0; guard < 8; guard += 1) {
     const open = await browser.evaluate("Array.from(document.querySelectorAll('#gateCard [data-gate-action=\"accept\"]')).map(function (e) { return e.getAttribute('data-finding'); })");

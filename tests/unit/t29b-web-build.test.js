@@ -77,7 +77,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
     'cloudPalette', 'cloudHpInput', 'cloudHpList', 'cloudHpClose', 'cloudHpStatus', '搜索云端命令',
     'aria-keyshortcuts="Meta+K Control+K"', "setAttribute('role', 'combobox')", "setAttribute('role', 'listbox')",
     '开始云端研究', '新建研究', '配置模型 Key', '隐私与数据流向',
-    '打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物', '处理人工闸门', '聚焦研究问题输入框',
+    '打开工作台 · 证据与主张', '打开工作台 · 运行轨迹', '打开工作台 · 产物', '处理人工闸门', '聚焦研究问题输入框',
     '没有匹配的命令', '当前状态下没有可执行命令'
   ]) assert.ok(html.includes(needle), `云端命令面板缺少：${needle}`);
   assert.equal(/localStorage|sessionStorage/.test(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8')), false, '云端前端不得读写 localStorage/sessionStorage');
@@ -144,7 +144,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   }
   // T-91 规格对齐（W-01…W-16 / AC-01…AC-28）
   assert.ok(html.indexOf('id="gateClaims"') < html.indexOf('id="gateReview"') && html.indexOf('id="gateReview"') < html.indexOf('id="gateDecision"'), '闸门 DOM/焦点顺序应为 主张 → 审稿 → 决定（W-06）');
-  for (const text of ['尚无证据卡', '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。', '尚无运行事件', '运行开始后，事件会按 seq 追加显示在这里。', '尚未导出文件', '尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。']) {
+  for (const text of ['尚无证据卡', '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。', '尚无运行事件', '运行开始后，事件会按序号追加显示在这里。', '尚未导出文件', '尚未导出。完成人工闸门后，在「导出与回放」中确认导出 research-dossier.md / run-bundle.json / cloud-supplement.json。']) {
     assert.ok(html.includes(text), `工作台空态文案缺少（AC-21）：${text}`);
   }
   assert.equal(html.includes('title="工作台：证据 / 轨迹 / 产物"'), false, '工作台按钮 title 应与离线一致移除（AC-26）');
@@ -154,7 +154,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.ok(paletteCss.includes('background: #D4D4D8') && /wb-resizer:focus-visible \.wb-resizer-line.*width: 2px; background: #18181B/.test(paletteCss), 'T-91 调宽线默认 #D4D4D8 1px，focus-visible 2px #18181B（AC-01）');
   assert.ok(paletteCss.includes('.wb-empty-title'), 'T-91 空态标题样式缺少（AC-21）');
   for (const needle of [
-    '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
+    '云端增强', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',
     '隐私与数据流向', '提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。',
     'Key 仅保存在服务端', '匿名会话 · 临时', '剩余 ', '模型预算 ', 'role="progressbar"',
@@ -173,7 +173,7 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(/\+\s*' · '\s*\+\s*\(f\.category \|\| '—'\)/.test(html), false, '审稿发现徽标不得直接输出英文枚举');
   // T-76：云端可见文案不混用英文术语（open blocker / untrusted advisory / 单独 blocker）
   assert.ok(html.includes('存在待处理的阻断项时不得定稿'), '闸门提示应使用中文「待处理的阻断项」');
-  assert.ok(html.includes('条阻断项待处理'), '闸门摘要应使用中文「阻断项待处理」');
+  assert.ok(html.includes('项阻断待处理'), '闸门摘要应使用中文「N 项阻断待处理」');
   assert.equal(/open blocker/.test(html), false, '云端前端不得出现 open blocker');
   assert.equal(/untrusted advisory/.test(html), false, '云端前端不得出现 untrusted advisory');
   // T-80：流式进度空闲态不再并列两枚「未开始」——阶段徽标改为「阶段：—」

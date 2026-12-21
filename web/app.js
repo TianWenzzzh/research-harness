@@ -6,10 +6,10 @@
     { id: 'scout', phase: 'SCOUT', name: '证据侦察', role: 'scout' },
     { id: 'design', phase: 'DESIGN', name: '研究设计', role: 'methodologist' },
     { id: 'analyze', phase: 'ANALYZE', name: '数据分析', role: 'analyst' },
-    { id: 'draft', phase: 'DRAFT', name: '草稿与主张', role: 'synthesizer' },
+    { id: 'draft', phase: 'DRAFT', name: '证据链草稿', role: 'synthesizer' },
     { id: 'review', phase: 'REVIEW', name: '审稿', role: 'reviewer' },
     { id: 'human_gate', phase: null, name: '人工闸门', role: 'human', kind: 'gate' },
-    { id: 'finalize', phase: 'FINALIZE', name: '定稿导出', role: 'conductor' }
+    { id: 'finalize', phase: 'FINALIZE', name: '定稿与导出', role: 'conductor' }
   ];
   var ROLES = [
     { key: 'conductor', zh: '协调编排', en: 'Conductor', mono: '编', stages: ['frame', 'finalize'] },
@@ -20,24 +20,24 @@
     { key: 'reviewer', zh: '审稿', en: 'Reviewer', mono: '审', stages: ['review'] }
   ];
   var STEP_STATUS_LABEL = {
-    pending: '待运行', ready: '待运行', running: '运行中', waiting_human: '等待人工决定', done: '已完成', failed: '失败', timeout: '超时', skipped: '已跳过'
+    pending: '待运行', ready: '待运行', running: '运行中', waiting_human: '等待人工', done: '已完成', failed: '失败', timeout: '超时', skipped: '未运行'
   };
   var RUN_STATUS_LABEL = {
-    queued: '连接中', running: '运行中', waiting_human: '等待人工决定', done: '已完成', failed: '运行失败'
+    queued: '连接中…', running: '运行中', waiting_human: '等待人工', done: '已完成', failed: '失败'
   };
   var PHASE_ZH = {
-    frame: '框定', scout: '侦察', design: '设计', analyze: '分析', draft: '起草', review: '审稿', human_gate: '人工闸门', finalize: '定稿',
-    FRAME: '框定', SCOUT: '侦察', DESIGN: '设计', ANALYZE: '分析', DRAFT: '起草', REVIEW: '审稿', HUMAN_GATE: '人工闸门', FINALIZE: '定稿'
+    frame: '界定问题', scout: '证据侦察', design: '研究设计', analyze: '数据分析', draft: '证据链草稿', review: '审稿', human_gate: '人工闸门', finalize: '定稿与导出',
+    FRAME: '界定问题', SCOUT: '证据侦察', DESIGN: '研究设计', ANALYZE: '数据分析', DRAFT: '证据链草稿', REVIEW: '审稿', HUMAN_GATE: '人工闸门', FINALIZE: '定稿与导出'
   };
   var STATE_COPY = {
-    idle: { label: '待运行', cls: '', title: '待运行', desc: '尚未开始本次研究。', next: '选择示例或输入研究问题，点击「开始云端研究」。' },
-    connecting: { label: '连接中', cls: '', title: '连接中', desc: '正在创建运行并连接事件流。', next: '请稍候，连接成功后自动进入运行中。' },
-    running: { label: '运行中', cls: 'ok', title: '运行中', desc: '正在按阶段检索、分析并生成草稿。', next: '等待运行推进；可点击「暂停展示」只暂停前端展示。' },
-    paused: { label: '已暂停', cls: 'warn', title: '已暂停展示', desc: '前端展示已暂停，服务端仍在运行。', next: '点击「继续展示」恢复实时事件。' },
-    waiting_human: { label: '等待人工决定', cls: 'warn', title: '等待人工决定', desc: '审稿发现阻断项，需要你人工处理。', next: '在「人工闸门」选择 接受修改 / 手动改写 / 写理由覆盖。' },
-    done: { label: '已完成', cls: 'ok', title: '已完成', desc: '研究档案已生成，含已确认内容与未解决缺口。', next: '查看证据与存档，或点击「导出研究档案」。' },
-    failed: { label: '运行失败', cls: 'danger', title: '运行失败', desc: '本次运行未生成可定稿档案；降级原因见下方降级卡。', next: '按降级卡提示重试，或修改研究问题/检索词后重新运行。' },
-    degraded: { label: '已降级', cls: 'warn', title: '已降级', desc: '事件流或部分步骤已降级处理，已保留收到的内容。', next: '查看降级说明与未解决缺口，再决定重试或导出。' }
+    loading: { label: '加载中', cls: '', title: '正在准备云端会话…', desc: '正在读取服务端 Key 状态与剩余额度，请稍候。', next: '加载完成后即可开始研究。' },
+    idle: { label: '待运行', cls: '', title: '待运行', desc: '尚未开始本次研究。', next: '输入研究问题后点击「运行」' },
+    connecting: { label: '连接中…', cls: '', title: '正在创建运行…', desc: '已收到研究问题，正在创建运行并连接事件流；完成后会按序号追加进度。', next: '正在创建运行并连接…' },
+    running: { label: '运行中', cls: 'ok', title: '运行中', desc: '正在执行当前阶段；已完成阶段的结果已写入运行记录。', next: '运行中，事件按序号持续追加' },
+    waiting_human: { label: '等待人工', cls: 'warn', title: '人工闸门', desc: 'Reviewer 拦下阻断项；逐项选择「接受修改 / 手动改写 / 写理由覆盖」后才能定稿。', next: '请处理人工闸门中的阻断项' },
+    done: { label: '已完成', cls: 'ok', title: '已完成', desc: '研究档案已生成（含已验证内容、人工决定与未解决缺口）。', next: '已完成，可查看或导出研究档案' },
+    failed: { label: '失败', cls: 'danger', title: '运行失败', desc: '本次运行未生成可定稿档案；原因与下一步见下方原因卡。', next: '运行失败；可调整后重试' },
+    degraded: { label: '已降级', cls: 'warn', title: '已降级', desc: '已完成阶段与可用证据已保留；降级原因与缺口会随导出披露。', next: '已降级；不会显示为成功' }
   };
   var CATEGORY_LABEL = {
     real_public: '真实公开来源', demo_corpus: '演示语料', synthetic: '合成反例', user_provided: '用户提供', model_generated: '模型生成'
@@ -105,12 +105,12 @@
       .replace(/\btool_called\b/g, '工具调用')
       .replace(/\bartifact_created\b/g, '产物生成')
       .replace(/\bHUMAN_GATE\b/g, '人工闸门')
-      .replace(/\bFINALIZE\b/g, '定稿')
-      .replace(/\bFRAME\b/g, '框定')
-      .replace(/\bSCOUT\b/g, '侦察')
-      .replace(/\bDESIGN\b/g, '设计')
-      .replace(/\bANALYZE\b/g, '分析')
-      .replace(/\bDRAFT\b/g, '起草')
+      .replace(/\bFINALIZE\b/g, '定稿与导出')
+      .replace(/\bFRAME\b/g, '界定问题')
+      .replace(/\bSCOUT\b/g, '证据侦察')
+      .replace(/\bDESIGN\b/g, '研究设计')
+      .replace(/\bANALYZE\b/g, '数据分析')
+      .replace(/\bDRAFT\b/g, '证据链草稿')
       .replace(/\bREVIEW\b/g, '审稿')
       .replace(/\bpairwise_complete\b/g, '成对完整')
       .replace(/\bopen\s+blocker\b/g, '待处理阻断项')
@@ -156,6 +156,8 @@
     features: { llmConfigured: false, retrievalProviders: [], degradeToDemo: true },
     keyConfigured: false,
     view: 'entry',
+    sessionLoading: false,
+    creatingRun: false,
     runId: null,
     snapshot: null,
     lastQuestion: '',
@@ -322,6 +324,13 @@
     var compEl = byId('composerQuota');
     var prog = byId('tokenProgress');
     var fill = byId('tokenProgressFill');
+    if (state.sessionLoading) {
+      if (runsEl) runsEl.textContent = '额度读取中…';
+      if (tokensEl) tokensEl.textContent = '预算读取中…';
+      if (compEl) { compEl.textContent = '额度读取中…'; compEl.title = '正在读取服务端额度与模型预算'; }
+      if (prog) prog.setAttribute('aria-valuetext', '模型预算加载中');
+      return;
+    }
     if (!q || !q.runs) {
       setText('quotaRuns', '剩余 --/3 次');
       setText('quotaTokens', '模型预算 -- / 20k tokens');
@@ -339,7 +348,10 @@
       runsEl.className = 'quota-strong' + (runRemain <= 0 ? ' quota-danger' : (runRemain <= 1 ? ' quota-warn' : ''));
     }
     if (tokensEl) tokensEl.textContent = '模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
-    if (compEl) compEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+    if (compEl) {
+      compEl.textContent = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+      compEl.title = '剩余 ' + runRemain + '/' + runLimit + ' 次 · 模型预算 ' + fmtTokens(tokUsed) + ' / ' + fmtTokens(tokLimit) + ' tokens';
+    }
     var pct = tokLimit > 0 ? Math.max(0, Math.min(100, Math.round((tokRemain / tokLimit) * 100))) : 0;
     if (prog) {
       prog.setAttribute('aria-valuenow', String(pct));
@@ -369,7 +381,7 @@
     var btn = byId('btnCloudRun');
     if (btn) {
       var running = state.snapshot && ['queued', 'running', 'waiting_human'].indexOf(state.snapshot.run.status) >= 0;
-      btn.disabled = Boolean(state.busy || exhausted || running || !state.keyConfigured);
+      btn.disabled = Boolean(state.busy || state.creatingRun || exhausted || running || !state.keyConfigured);
       if (exhausted) btn.setAttribute('aria-describedby', 'quotaExhaustedNote');
       else btn.removeAttribute('aria-describedby');
     }
@@ -381,6 +393,11 @@
     var primary = byId('btnPrimaryAction');
     var q = state.quota;
     var exhausted = Boolean(q && ((q.runs && q.runs.remaining <= 0) || (q.tokens && q.tokens.remaining <= 0)));
+    if (state.sessionLoading) {
+      if (chip) { chip.textContent = '读取中…'; chip.className = 'chip'; }
+      if (primary) { primary.textContent = '加载中…'; primary.disabled = true; primary.removeAttribute('aria-describedby'); }
+      return;
+    }
     if (chip) {
       chip.textContent = state.keyConfigured ? '已配置 · 服务端会话' : '未配置 Key';
       chip.className = 'chip ' + (state.keyConfigured ? 'ok' : 'warn');
@@ -392,6 +409,25 @@
       else primary.removeAttribute('aria-describedby');
     }
     renderEntryDegrade();
+  }
+  function applySessionLoadingUi(active) {
+    state.sessionLoading = Boolean(active);
+    var ev = byId('entryView');
+    if (ev) ev.setAttribute('aria-busy', active ? 'true' : 'false');
+    if (active) {
+      var status = byId('cloudStatus');
+      if (status) { status.textContent = '加载中'; status.className = 'chip'; }
+      var s = byId('streamStateChip');
+      if (s) { s.textContent = '加载中'; s.className = 'chip'; }
+      renderQuota();
+      updateEntryButtons();
+      var ed = byId('entryDegrade');
+      if (ed) clear(ed);
+    } else {
+      updateEntryButtons();
+      renderQuota();
+      renderProgress();
+    }
   }
 
   function renderPrivacy(open) {
@@ -428,8 +464,7 @@
       state.keyConfigured = serverConfigured;
       var banner = byId('cloudUnavailableBanner');
       if (banner) { banner.hidden = true; clear(banner); }
-      renderQuota();
-      updateEntryButtons();
+      applySessionLoadingUi(false);
       updateWorkspaceKeyState();
     }).catch(function () {
       state.keyConfigured = false;
@@ -439,7 +474,7 @@
         clear(banner);
         append(banner, mk('strong', null, '云端服务暂时不可用'), mk('span', null, ' 当前不显示成功状态；请稍后重试。'));
       }
-      updateEntryButtons();
+      applySessionLoadingUi(false);
     });
   }
 
@@ -608,7 +643,7 @@
         id: 'degrade-no-key-entry',
         severity: 'danger',
         role: 'alert',
-        chip: '已停止',
+        chip: '未配置 Key',
         title: '未配置模型 Key',
         reason: '云端增强需要可用的模型 Key；未配置时不能启动模型辅助。你可以配置 Key 后重试。',
         retained: '已保留输入/问题；未启动运行，不显示成功。',
@@ -689,7 +724,7 @@
         chip: isTimeout ? '未完成' : '已降级',
         title: title,
         reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
-        retained: hasContent ? '已收到事件对应的阶段/证据/草稿已保留；未完成阶段标为失败/超时。' : '已保留输入/问题；不把失败阶段标完成，不自动无限重试。',
+        retained: hasContent ? '已收到事件对应的阶段/证据/草稿已保留；未完成阶段保持真实状态（不标为完成）。' : '已保留输入/问题；不把未完成阶段标完成，不自动无限重试。',
         exits: [retryExit, exportExit],
         tech: techBase(isTimeout ? 'LLM_TIMEOUT' : (httpCode ? 'HTTP_' + httpCode : 'UPSTREAM_ERROR'))
       });
@@ -702,7 +737,7 @@
         chip: '未完成',
         title: '连接失败：未能恢复流式进度。已收到的证据与产物已保留。',
         reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
-        retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
+        retained: hasContent ? '已收到第 ' + lastSeq + ' 条之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
         exits: [retryExit, exportExit],
         tech: techBase('STREAM_RECONNECT_FAILED')
       });
@@ -715,7 +750,7 @@
         chip: '未完成',
         title: '上游响应超时（已等待 90 秒）',
         reason: '已收到的证据与产物已保留。你可以重试，或导出已有证据。',
-        retained: hasContent ? '已收到 seq ' + lastSeq + ' 之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
+        retained: hasContent ? '已收到第 ' + lastSeq + ' 条之前的证据与产物已保留；阶段保持最后真实状态。' : '已保留输入/问题；阶段保持最后真实状态，不显示成功。',
         exits: [retryExit, exportExit],
         tech: techBase('STAGE_TIMEOUT')
       });
@@ -846,20 +881,18 @@
       if (runStatus === 'failed' && r.key === 'conductor') return { state: 'idle', action: '运行失败 · 等待重新运行' };
       var sts = r.stages.map(statusOf);
       if (sts.indexOf('running') >= 0) {
-        var action = r.key === 'conductor' ? '正在编排 · 云端流程'
+        var runningIdx = Math.max(1, Math.min(7, steps.filter(function (st) { return st.kind !== 'gate' && st.status === 'done'; }).length + 1));
+        var action = r.key === 'conductor' ? ('正在编排 · 阶段 ' + runningIdx + '/7')
           : (r.key === 'scout' ? '正在真实检索来源'
             : (r.key === 'reviewer' ? '正在检查主张与证据' : '正在处理当前阶段'));
         return { state: 'running', action: action };
       }
-      if (r.key === 'reviewer' && statusOf('human_gate') === 'waiting_human') {
-        return { state: 'waiting', action: openBlockers > 0 ? ('等待你处理 ' + openBlockers + ' 个阻断') : '等待闸门确认' };
-      }
-      if (r.key === 'conductor' && statusOf('human_gate') === 'waiting_human') {
-        return { state: 'waiting', action: '已暂停 · 等待人工闸门' };
+      if ((r.key === 'reviewer' || r.key === 'conductor') && statusOf('human_gate') === 'waiting_human') {
+        return { state: 'waiting', action: openBlockers > 0 ? ('等待人工 · 等待你处理 ' + openBlockers + ' 项阻断') : '等待人工 · 等待确认闸门' };
       }
       if (sts.indexOf('failed') >= 0 || sts.indexOf('timeout') >= 0) return { state: 'idle', action: '运行失败 · 等待重新运行' };
       if (sts.every(function (s) { return s === 'done'; })) {
-        var doneAction = r.key === 'conductor' ? '已完成 · 流程编排' : (r.key === 'reviewer' ? '已完成 · 审稿完成' : '已完成');
+        var doneAction = (r.key === 'conductor' || r.key === 'reviewer') ? '已完成 · 档案已生成' : '已完成';
         return { state: 'done', action: doneAction };
       }
       if (sts.indexOf('done') >= 0) return { state: 'running', action: '进行中' };
@@ -1260,6 +1293,7 @@
   function returnToEntry() {
     abortStream(true);
     state.view = 'entry';
+    state.creatingRun = false;
     state.runId = null;
     state.snapshot = null;
     state.lastQuestion = '';
@@ -1304,8 +1338,8 @@
     clear(byId('exportGaps'));
     clear(byId('streamDegrade'));
     clear(byId('entryDegrade'));
-    setText('latestEvent', STATE_COPY.idle.title + ' · ' + STATE_COPY.idle.desc + ' 下一步：' + STATE_COPY.idle.next);
-    setText('composerHint', '下一步：' + STATE_COPY.idle.next);
+    setText('latestEvent', '待运行 · 尚未开始本次研究。下一步：输入研究问题后点击「运行」。');
+    setText('composerHint', STATE_COPY.idle.next);
     setText('runMeta', '尚未创建运行');
     setText('sourcesSummary', '0 张');
     setText('gateSummary', '待运行');
@@ -1352,15 +1386,14 @@
       var li = mk('li', 'step ' + status);
       li.setAttribute('data-step-id', s.id);
       var phaseLabel = isGate ? '人工闸门' : phaseZh(s.phase || s.id);
-      var statusLabel = status === 'skipped' ? '已跳过' : (status === 'waiting_human' ? '等待人工决定' : (STEP_STATUS_LABEL[status] || status));
-      if (state.displayPaused && status === 'running') statusLabel = '已暂停';
+      var statusLabel = status === 'skipped' ? '未运行' : (status === 'waiting_human' ? '等待人工' : (STEP_STATUS_LABEL[status] || status));
       var aria = isGate
         ? ('人工闸门，' + statusLabel)
-        : ('阶段 ' + stagePos + '/7：' + phaseLabel + ' ' + meta.name + '，' + statusLabel);
+        : ('阶段 ' + stagePos + '/7：' + meta.name + '，' + statusLabel);
       li.setAttribute('aria-label', aria);
       if (currentId === s.id) li.setAttribute('aria-current', 'step');
-      append(li, mk('span', 's-id', phaseLabel));
-      append(li, mk('span', 's-label', meta.name));
+      append(li, mk('span', 's-id', isGate ? '闸门' : (stagePos < 10 ? '0' + stagePos : String(stagePos))));
+      append(li, mk('span', 's-label', isGate ? '人工闸门' : meta.name));
       append(li, mk('span', 's-status', statusLabel));
       list.appendChild(li);
     });
@@ -1416,64 +1449,150 @@
     }
   }
 
+  var DEGRADE_SHORT = {
+    NO_LLM_KEY: '未配置模型 Key', LLM_NOT_CONFIGURED: '模型未配置完整', LLM_BUDGET_EXCEEDED: '模型每日预算已耗尽',
+    RETRIEVAL_BUDGET_EXCEEDED: '每日检索预算已耗尽', LLM_TIMEOUT: '模型调用超时', LLM_ERROR: '模型调用失败',
+    RETRIEVAL_PARTIAL: '部分检索来源失败或为空', RETRIEVAL_EMPTY: '所有检索来源均返回空结果', RETRIEVAL_FAILED: '所有检索来源均失败',
+    OFFLINE_DEMO_FALLBACK: '检索不可用：已降级为离线内置演示', TITLE_ONLY_EVIDENCE: '部分证据仅题录'
+  };
+  function openBlockerCount() {
+    var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
+    return findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+  }
+  function currentFailReason() {
+    var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
+    var code = (run && run.error && run.error.code) || '';
+    var reasons = run && Array.isArray(run.degradeReasons) ? run.degradeReasons : [];
+    if (state.streamFailed) return '连接失败，未能恢复进度';
+    if (state.timedOut) return '上游响应超时';
+    if (code === 'INSUFFICIENT_EVIDENCE' || reasons.indexOf('RETRIEVAL_EMPTY') >= 0 || reasons.indexOf('RETRIEVAL_BUDGET_EXCEEDED') >= 0) return '未检索到可核验来源';
+    if (reasons.indexOf('RETRIEVAL_FAILED') >= 0) return '检索来源暂时不可用';
+    if (reasons.indexOf('LLM_TIMEOUT') >= 0) return '模型调用超时';
+    if (reasons.indexOf('LLM_ERROR') >= 0) return '上游服务暂时不可用';
+    if (reasons.indexOf('LLM_BUDGET_EXCEEDED') >= 0) return '模型每日预算已耗尽';
+    return '运行失败';
+  }
+  function currentDegradeReason() {
+    var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
+    var reasons = run && Array.isArray(run.degradeReasons) ? run.degradeReasons : [];
+    if (reasons.length > 0) return DEGRADE_SHORT[reasons[0]] || humanizeVisibleText(reasons[0]);
+    if (state.streamFailed) return '事件流连接中断';
+    if (state.timedOut) return '上游响应超时';
+    return '部分步骤已降级处理';
+  }
+  function stateCopyFor(key) {
+    var base = STATE_COPY[key] || STATE_COPY.idle;
+    var copy = { label: base.label, cls: base.cls, title: base.title, desc: base.desc, next: base.next };
+    if (key === 'waiting_human') {
+      var n = openBlockerCount();
+      copy.title = '人工闸门';
+      copy.desc = n > 0 ? ('Reviewer 拦下 ' + n + ' 项阻断项；逐项选择「接受修改 / 手动改写 / 写理由覆盖」后才能定稿。') : '审稿已完成，等待你在人工闸门确认。';
+      copy.next = n > 0 ? ('请处理人工闸门中的 ' + n + ' 项阻断') : '请确认人工闸门中的审稿发现';
+    } else if (key === 'failed') {
+      var fr = currentFailReason();
+      copy.title = '运行失败';
+      copy.desc = '本次运行未生成可定稿档案；原因：' + fr + '。下一步：按原因卡提示重试，或修改研究问题/检索词后重新运行。';
+      copy.next = '运行失败：' + fr + '；可调整后重试';
+    } else if (key === 'degraded') {
+      var dr = currentDegradeReason();
+      copy.next = '已降级：' + dr + '；不会显示为成功';
+    }
+    return copy;
+  }
   function currentStageInfo() {
     var steps = state.steps || [];
     var running = steps.filter(function (s) { return s.status === 'running'; })[0];
     if (running) {
+      var idx = 0;
+      steps.forEach(function (s, i) {
+        var target = steps.indexOf(running);
+        if (i <= target && s.kind !== 'gate') idx += 1;
+      });
+      idx = Math.max(1, Math.min(7, idx));
       var meta = STAGES.filter(function (x) { return x.id === running.id; })[0] || { name: phaseZh(running.id) };
-      var zh = phaseZh(running.phase || running.id);
-      return { text: '当前：' + zh + ' · ' + meta.name + '（运行中）', phase: zh };
+      return { text: '阶段 ' + idx + '/7 · ' + meta.name + ' · 运行中', phase: meta.name, stageIndex: idx };
     }
     var waiting = steps.filter(function (s) { return s.id === 'human_gate' && s.status === 'waiting_human'; })[0];
-    if (waiting) return { text: '等待人工决定 · 请处理审稿阻断项', phase: '人工闸门' };
+    if (waiting) return { text: '阶段 6/7 · 审稿 · 等待人工', phase: '审稿（6/7）· 人工闸门', stageIndex: 6 };
     var doneCount = steps.filter(function (s) { return s.status === 'done' && s.kind !== 'gate'; }).length;
-    if (doneCount >= 7) return { text: '已完成 · 研究档案已生成', phase: '定稿' };
-    if (state.lastEventInfo) return { text: '运行中 · 已确认阶段 ' + doneCount + ' / 7；等待事件', phase: '' };
-    return { text: '待运行 · 尚未开始本次研究', phase: '' };
+    if (doneCount >= 7) return { text: '阶段 7/7 · 定稿与导出 · 已完成', phase: '定稿与导出（7/7）', stageIndex: 7 };
+    if (doneCount > 0) {
+      var nextStep = steps.filter(function (s) { return s.kind !== 'gate' && s.status !== 'done' && s.status !== 'failed' && s.status !== 'skipped'; })[0];
+      var nextMeta = nextStep ? (STAGES.filter(function (x) { return x.id === nextStep.id; })[0] || { name: phaseZh(nextStep.id) }) : { name: '定稿与导出' };
+      var nextIdx = Math.min(7, doneCount + 1);
+      return { text: '阶段 ' + nextIdx + '/7 · ' + nextMeta.name + ' · 待运行', phase: nextMeta.name + '（' + nextIdx + '/7）', stageIndex: nextIdx };
+    }
+    return { text: '阶段 0/7 · 待运行', phase: '', stageIndex: 0 };
   }
 
   function statusKeyFromLegacy(status) {
     if (STATE_COPY[status]) return status;
-    if (status === '已完成') return 'done';
+    if (status === '已完成' || status === '已完成 · 档案已生成') return 'done';
     if (status === '失败' || status === '已超时' || status === '运行失败') return 'failed';
     if (status === '已降级') return 'degraded';
     if (status === '重连中' || status === '连接中…' || status === '连接中') return 'connecting';
-    if (status === '等待人工决定') return 'waiting_human';
+    if (status === '等待人工' || status === '等待人工决定' || status === '等待人工闸门') return 'waiting_human';
     if (status === '已连接 · 流式' || status === '运行中') return 'running';
+    if (status === '加载中') return 'loading';
     return 'idle';
   }
   function currentRunStateKey() {
+    if (state.sessionLoading) return 'loading';
+    if (state.creatingRun) return 'connecting';
     var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
     var st = run ? run.status : '';
     if (st === 'failed' || state.timedOut) return 'failed';
-    if (state.streamFailed) return 'degraded';
+    if (state.streamFailed && st !== 'done' && st !== 'waiting_human') return 'degraded';
     if (st === 'done') return 'done';
     if (st === 'waiting_human') return 'waiting_human';
-    if (state.displayPaused && (st === 'running' || !st)) return 'paused';
     if (st === 'queued') return 'connecting';
     if (st === 'running') return 'running';
-    if (state.reconnectAttempt > 0) return 'connecting';
+    if (state.reconnectAttempt > 0 && !state.terminal) return (st === 'waiting_human') ? 'waiting_human' : (state.runId ? 'running' : 'connecting');
     if (state.runId) return state.streamActive ? 'running' : 'connecting';
     return 'idle';
   }
 
+  function updateRunButtonLabel(key) {
+    var btn = byId('btnCloudRun');
+    if (!btn) return;
+    var span = btn.querySelector('span');
+    var label = '运行';
+    var disabled = false;
+    var run = state.snapshot && state.snapshot.run ? state.snapshot.run : null;
+    if (key === 'loading') { label = '加载中…'; disabled = true; }
+    else if (key === 'connecting' && state.creatingRun) { label = '创建中…'; disabled = true; }
+    else if (key === 'waiting_human') { label = '等待人工处理'; disabled = true; }
+    else if (key === 'running') { label = '运行中…'; disabled = true; }
+    else if (key === 'done') { label = '重新运行'; disabled = false; }
+    else if (key === 'failed' || key === 'degraded') { label = '重试运行'; disabled = false; }
+    else if (run && ['queued', 'running', 'waiting_human'].indexOf(run.status) >= 0) { disabled = true; }
+    if (span) span.textContent = label;
+    if (disabled) btn.disabled = true;
+    else renderQuota();
+  }
+
   function updateConnStatus(status) {
     var key = statusKeyFromLegacy(status);
-    var copy = STATE_COPY[key] || STATE_COPY.idle;
+    var copy = stateCopyFor(key);
     var cls = 'chip' + (copy.cls ? ' ' + copy.cls : '');
     var top = byId('cloudStatus');
-    if (top) { top.textContent = copy.label; top.className = cls; }
+    var topLabel = copy.label;
+    if (key === 'waiting_human') {
+      var nb = openBlockerCount();
+      topLabel = nb > 0 ? ('等待人工 · ' + nb + ' 项待处理') : '等待人工';
+    }
+    if (top) { top.textContent = topLabel; top.className = cls; }
     var streamChip = byId('streamStateChip');
     if (streamChip) { streamChip.textContent = copy.label; streamChip.className = cls; }
-    setText('composerHint', '下一步：' + copy.next);
-    var busy = (key === 'connecting' || key === 'running' || key === 'paused') ? 'true' : 'false';
+    setText('composerHint', copy.next);
+    var busy = (key === 'loading' || key === 'connecting' || key === 'running') ? 'true' : 'false';
     ['progressWrap', 'progressSection', 'streamLog'].forEach(function (id) {
       var el = byId(id);
       if (el) el.setAttribute('aria-busy', busy);
     });
-    if (key === 'failed' || key === 'degraded') {
-      setText('latestEvent', copy.title + ' · ' + copy.desc + ' 下一步：' + copy.next);
-    }
+    var ws = byId('workspaceView');
+    if (ws) ws.setAttribute('aria-busy', (state.creatingRun || key === 'loading') ? 'true' : 'false');
+    updateRunButtonLabel(key);
     return copy;
   }
 
@@ -1482,24 +1601,36 @@
     var copy = updateConnStatus(key);
     renderSteps();
     var info = currentStageInfo();
-    if (key === 'failed') info = { text: '运行失败 · 请查看降级原因后重试', phase: '' };
-    else if (key === 'degraded') info = { text: '已降级 · 请查看降级说明后决定重试或导出', phase: '' };
-    else if (key === 'done') info = { text: '已完成 · 可查看或导出研究档案', phase: info.phase || '定稿' };
-    else if (key === 'waiting_human') info = { text: '等待人工决定 · 请处理审稿阻断项', phase: '人工闸门' };
-    else if (key === 'paused') info = { text: '已暂停 · 前端展示已暂停，服务端仍运行', phase: info.phase || '' };
-    else if (key === 'idle') info = { text: '待运行 · 尚未开始本次研究', phase: '' };
-    else if (key === 'connecting') info = { text: '连接中 · 正在创建运行并连接事件流', phase: info.phase || '' };
-    var phaseText = info.phase ? ('阶段：' + info.phase + (key === 'paused' ? '（已暂停）' : '')) : ('状态：' + copy.label);
+    var phaseText = '阶段：—';
+    if (key === 'loading') info = { text: '正在加载…', phase: '' };
+    else if (key === 'connecting') info = { text: '正在创建运行…', phase: '' };
+    else if (key === 'failed') info = { text: '运行失败：' + currentFailReason(), phase: '运行失败' };
+    else if (key === 'degraded') info = { text: '已降级：' + currentDegradeReason(), phase: '已降级' };
+    else if (key === 'done') info = { text: '阶段 7/7 · 定稿与导出 · 已完成', phase: '定稿与导出（7/7）' };
+    else if (key === 'waiting_human') info = { text: '阶段 6/7 · 审稿 · 等待人工', phase: '审稿（6/7）· 人工闸门' };
+    else if (key === 'idle') info = { text: '阶段 0/7 · 待运行', phase: '' };
+    if (key === 'loading') phaseText = '加载中';
+    else if (key === 'connecting') phaseText = '连接中…';
+    else if (key === 'failed') phaseText = '运行失败';
+    else if (key === 'degraded') phaseText = '已降级';
+    else if (key === 'idle') phaseText = '阶段：—';
+    else if (key === 'running') phaseText = '阶段：' + (info.phase || phaseZh('frame')) + (info.stageIndex ? '（' + info.stageIndex + '/7）' : '');
+    else phaseText = '阶段：' + (info.phase || '');
     setText('phaseChip', phaseText);
     if (key === 'failed' || key === 'degraded') {
-      setText('latestEvent', copy.title + ' · ' + copy.desc + ' 下一步：' + copy.next);
+      setText('latestEvent', key === 'failed' ? ('运行失败：' + currentFailReason()) : ('已降级：' + currentDegradeReason()));
+    } else if (key === 'loading') {
+      setText('latestEvent', '正在准备云端会话… 下一步：加载完成后即可开始研究。');
+    } else if (key === 'connecting') {
+      setText('latestEvent', '连接中…');
+    } else if (key === 'idle') {
+      setText('latestEvent', '待运行 · 尚未开始本次研究。下一步：输入研究问题后点击「运行」。');
     } else if (state.lastEventInfo) {
       setText('latestEvent', lastEventText(state.lastEventInfo));
     } else if (state.snapshot && state.snapshot.run) {
-      var st = state.snapshot.run.status;
-      setText('latestEvent', st === 'queued' ? (copy.title + ' · ' + copy.desc) : (info.text || copy.title + ' · ' + copy.desc));
+      setText('latestEvent', info.text || (copy.title + ' · ' + copy.desc));
     } else {
-      setText('latestEvent', copy.title + ' · ' + copy.desc + ' 下一步：' + copy.next);
+      setText('latestEvent', copy.title + ' · ' + copy.desc);
     }
     var wait = byId('waitNotice');
     if (state.timedOut) {
@@ -1508,7 +1639,7 @@
       wait.textContent = '上游响应超时（已等待 90 秒）。已收到的证据与产物已保留。';
     } else if (state.waitNotice) {
       wait.hidden = false;
-      wait.className = 'wait-notice' + (state.waitNotice.indexOf('响应较慢') >= 0 ? '' : '');
+      wait.className = 'wait-notice';
       wait.textContent = state.waitNotice;
     } else {
       wait.hidden = true;
@@ -1521,6 +1652,14 @@
     }
     setText('pauseNote', state.displayPaused ? '已暂停展示，服务端仍在运行' : '仅暂停前端滚动与播报，不停止服务端');
     setText('stageNow', info.text || '');
+    var wbSub = byId('wbSub');
+    if (wbSub) {
+      if (key === 'waiting_human') wbSub.textContent = '审稿阻断待处理';
+      else if (key === 'done') wbSub.textContent = '档案已生成';
+      else if (key === 'failed') wbSub.textContent = '运行失败';
+      else if (key === 'degraded') wbSub.textContent = '已降级 · 产物与依据';
+      else wbSub.textContent = '产物与依据';
+    }
     if (state.view === 'workspace') renderQuota();
     renderShell();
   }
@@ -2554,7 +2693,7 @@
     var openBlockers = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; });
     var summary = byId('gateSummary');
     if (run.status === 'waiting_human') {
-      summary.textContent = openBlockers.length > 0 ? ('等待人工决定 · ' + openBlockers.length + ' 条阻断项待处理') : '等待人工决定';
+      summary.textContent = openBlockers.length > 0 ? (openBlockers.length + ' 项阻断待处理') : '等待人工处理';
       summary.className = 'chip warn';
     } else if (run.status === 'done') {
       summary.textContent = '人工闸门已完成';
@@ -2571,6 +2710,7 @@
         append(box, mk('p', 'meta', '当前没有待处理的阻断项；若状态仍为等待人工，请重新查看运行状态。'));
         return;
       }
+
       openBlockers.forEach(function (f, index) {
         var fSafe = safeDomId(f.id || '');
         var draft = state.decisionDraft[f.id] || { action: 'accept' };
@@ -3373,9 +3513,17 @@
       }
     }
     var run = snapshot.run;
+    state.creatingRun = false;
+    var ws = byId('workspaceView');
+    if (ws) ws.setAttribute('aria-busy', 'false');
     normalizeStepsForRun(run);
-    var runStateLabel = (STATE_COPY[currentRunStateKey()] || STATE_COPY.idle).label;
-    setText('runMeta', '运行 ' + run.id + ' · 创建于 ' + fmtTime(run.createdAt) + ' · 证据来源：' + (run.evidenceSource || '—') + ' · 状态：' + runStateLabel);
+    var runKey = currentRunStateKey();
+    var runCopy = stateCopyFor(runKey);
+    var sourceZh = run.evidenceSource === 'cloud_retrieval' ? '云端真实检索' : (run.evidenceSource === 'offline_demo' ? '离线内置演示' : (run.evidenceSource || '未提供'));
+    var runStateText = runKey === 'waiting_human' ? ('等待人工' + (openBlockerCount() > 0 ? ' · ' + openBlockerCount() + ' 项待处理' : '')) : runCopy.label;
+    setText('runMeta', '运行于 ' + fmtTime(run.createdAt) + ' · ' + runStateText);
+    var rmEl = byId('runMeta');
+    if (rmEl) rmEl.title = '运行 ' + run.id + ' · 创建于 ' + fmtTime(run.createdAt) + ' · 证据来源：' + sourceZh + ' · 状态：' + runStateText;
     renderQuota();
     updateKeyUiForRun();
     renderProgress();
@@ -3409,7 +3557,7 @@
     if (!banner) return;
     if (state.reconnectAttempt > 0 && !state.terminal && !state.streamFailed && !state.timedOut) {
       banner.hidden = false;
-      setText('reconnectText', '连接中断，正在重连（已收到至 seq ' + state.lastSeq + '）…');
+      setText('reconnectText', '连接中断，正在重连（已收到至第 ' + state.lastSeq + ' 条）…');
       setText('reconnectCount', '第 ' + state.reconnectAttempt + '/3 次重连');
     } else {
       banner.hidden = true;
@@ -3462,13 +3610,14 @@
       return;
     }
     renderConnectionBanner();
-    updateConnStatus('connecting');
+    if (state.snapshot && state.snapshot.run) renderProgress();
+    else updateConnStatus('connecting');
     var delay = state.reconnectAttempt === 1 ? 1000 : (state.reconnectAttempt === 2 ? 2000 : 4000);
     state.reconnectTimer = setTimeout(function () {
       state.reconnectTimer = null;
       connectStream({ isReconnect: true });
     }, delay);
-    appendLogOnly('连接中断，正在重连（已收到至 seq ' + state.lastSeq + '）… 第 ' + state.reconnectAttempt + '/3 次重连', 'err');
+    appendLogOnly('连接中断，正在重连（已收到至第 ' + state.lastSeq + ' 条）… 第 ' + state.reconnectAttempt + '/3 次重连', 'err');
   }
   function appendLogOnly(text, kind) {
     // 重连横幅信息也进入轨迹，不重复 seq；仅在未暂停展示时显示
@@ -3497,7 +3646,8 @@
     }
     abortStream(true);
     renderConnectionBanner();
-    updateConnStatus('connecting');
+    if (state.snapshot && state.snapshot.run) renderProgress();
+    else updateConnStatus('connecting');
     connectStream({ isReconnect: true });
   }
 
@@ -3508,7 +3658,7 @@
       if (state.reconnectAttempt > 0) {
         state.reconnectAttempt = 0;
         renderConnectionBanner();
-        appendLogOnly('已重新连接，已收到至 seq ' + (data && data.session ? data.session.length : state.lastSeq) + '；继续按 seq 去重续接', 'evt');
+        appendLogOnly('已重新连接，已收到至第 ' + (data && data.session ? data.session.length : state.lastSeq) + ' 条；继续按序号去重续接', 'evt');
       }
       state.lastEventAt = nowMs();
       state.streamFailed = false;
@@ -3526,7 +3676,7 @@
       } else if (data && (data.status === 'done' || data.status === 'failed')) {
         scheduleRefresh();
       } else if (data && data.status === 'running') {
-        if (!(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human')) updateConnStatus('running');
+        if (!(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human')) renderProgress();
       }
       return;
     }
@@ -3555,26 +3705,33 @@
   function formatSessionEventText(ev) {
     var summary = '运行更新';
     var p = ev.payload || {};
-    if (ev.type === 'artifact_created') summary = '产物已生成';
+    if (ev.type === 'artifact_created') summary = '产物生成';
     else if (ev.type === 'gate_waiting') summary = '等待人工决定';
     else if (ev.type === 'gate_decided') summary = '人工决定已记录' + (p.action ? '：' + (ACTION_LABEL[p.action] || humanizeVisibleText(p.action)) : '');
     else if (ev.type === 'finding_created') summary = '审稿发现' + (p.severity ? '：' + (SEVERITY_LABEL[p.severity] || humanizeVisibleText(p.severity)) : '');
-    else if (ev.type === 'step_started') summary = '阶段开始：' + phaseZh(ev.stepId || p.stepId);
-    else if (ev.type === 'step_finished') summary = '阶段完成：' + phaseZh(ev.stepId || p.stepId);
-    else if (ev.type === 'step_failed') summary = '阶段失败：' + phaseZh(ev.stepId || p.stepId);
+    else if (ev.type === 'step_started') summary = '阶段开始';
+    else if (ev.type === 'step_finished') summary = '阶段完成';
+    else if (ev.type === 'step_failed') summary = '阶段失败';
     else if (ev.type === 'run_finished') summary = '运行结束：' + (RUN_STATUS_LABEL[p.status] || humanizeVisibleText(p.status || ''));
     else if (ev.type === 'tool_called') summary = '工具调用';
     else if (ev.type === 'run_started') summary = '运行开始';
-    return 'seq ' + ev.seq + ' · ' + summary + ' · ' + fmtTime(ev.at);
+    var phasePart = ev.stepId ? phaseZh(ev.stepId || p.stepId) : '';
+    if (ev.type === 'gate_waiting' || ev.type === 'gate_decided') phasePart = '人工闸门';
+    return '第 ' + ev.seq + ' 条 · ' + summary + (phasePart ? ' · ' + phasePart : '') + ' · ' + fmtTime(ev.at);
   }
   function lastEventText(info) {
     if (!info) return '';
     if (info.text) return info.text;
-    return 'seq ' + info.seq + ' · 运行更新' + (info.stepId ? '（阶段：' + phaseZh(info.stepId) + '）' : '') + ' · ' + fmtTime(info.at);
+    return '第 ' + info.seq + ' 条 · 运行更新' + (info.stepId ? '（阶段：' + phaseZh(info.stepId) + '）' : '') + ' · ' + fmtTime(info.at);
   }
 
   function handleSessionEvent(ev) {
     if (!ev || !Number.isInteger(ev.seq)) return;
+    if (state.creatingRun) {
+      state.creatingRun = false;
+      var ws = byId('workspaceView');
+      if (ws) ws.setAttribute('aria-busy', 'false');
+    }
     if (state.seenSeqs[ev.seq]) return;
     state.seenSeqs[ev.seq] = true;
     if (ev.seq > state.lastSeq) state.lastSeq = ev.seq;
@@ -3587,11 +3744,10 @@
       var now = nowMs();
       if (!state.lastLiveAt || now - state.lastLiveAt >= 500) {
         state.lastLiveAt = now;
-        setText('latestEvent', text);
-        var info = currentStageInfo();
-        setText('phaseChip', info.phase ? ('阶段：' + info.phase) : ('状态：' + STATE_COPY[currentRunStateKey()].label));
+        renderProgress();
+      } else {
+        renderSteps();
       }
-      renderSteps();
     }
     if (ev.type === 'step_finished' || ev.type === 'step_started' || ev.type === 'gate_waiting' || ev.type === 'run_finished' || ev.type === 'artifact_created') {
       scheduleRefresh();
@@ -3620,7 +3776,7 @@
         err.status = res.status;
         throw err;
       }
-      if (!state.terminal && !(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human')) updateConnStatus('running');
+      if (!state.terminal && !(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human')) renderProgress();
       else updateConnStatus(currentRunStateKey());
       var reader = res.body.getReader();
       var decoder = new TextDecoder();
@@ -3760,17 +3916,20 @@
     byId('btnCloudRun').disabled = true;
     closeStream(true);
     resetRunStateForNewRun();
-    updateConnStatus('connecting');
+    state.creatingRun = true;
+    renderProgress();
     var body = { question: question };
     if (context) body.context = context;
     api('/api/runs', { method: 'POST', body: body }).then(function (res) {
       if (!res.ok) {
         state.busy = false;
+        state.creatingRun = false;
         var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '请求失败' };
         setText('composerHint', '创建失败：' + err.code + ' — ' + err.message);
         pushEventLog(-1, '创建失败：' + err.code + ' ' + err.message, 'err');
         if (res.status === 429) loadSession().then(function () { refreshRun(); });
         renderDegradationForStartError(err);
+        renderProgress();
         renderQuota();
         return;
       }
@@ -3795,15 +3954,18 @@
       if (res.json.quota) state.quota = res.json.quota;
       renderQuota();
       resetWorkspaceRenderExceptQuota();
-      setText('runMeta', '运行 ' + state.runId + ' · 已创建，正在连接流式事件…');
+      setText('runMeta', '运行于 ' + fmtTime(new Date().toISOString()) + ' · 连接中…');
+      var rm = byId('runMeta');
+      if (rm) rm.title = '运行 ' + state.runId + ' · 创建于 ' + fmtTime(new Date().toISOString()) + ' · 证据来源：未提供 · 状态：连接中…';
       renderSteps();
       renderProgress();
-      updateConnStatus('connecting');
       connectStream();
       refreshRun();
     }).catch(function () {
       state.busy = false;
+      state.creatingRun = false;
       setText('composerHint', '创建运行失败（网络错误）。');
+      renderProgress();
       renderQuota();
     });
   }
@@ -3811,6 +3973,7 @@
   function resetRunStateForNewRun() {
     state.snapshot = null;
     state.runId = null;
+    state.creatingRun = false;
     state.terminal = false;
     state.streamFailed = false;
     state.timedOut = false;
@@ -3897,8 +4060,8 @@
       state.reconnectAttempt = 0;
       state.terminal = false;
       state.waitNotice = '';
-      pushEventLog(-1, '重试：从最后 seq ' + state.lastSeq + ' 重新连接流式事件', 'evt');
-      toast('正在从最后 seq 重新连接（保留已有证据）');
+      pushEventLog(-1, '重试：从第 ' + state.lastSeq + ' 条重新连接流式事件', 'evt');
+      toast('正在从第 ' + state.lastSeq + ' 条重新连接（保留已有证据）');
       renderDegradeCardsInto(byId('streamDegrade'), buildDegradeCards(state.snapshot, {}), { focus: false });
       connectStream({ isReconnect: true });
       return;
@@ -4055,10 +4218,10 @@
       { id: 'pause', group: '运行', label: '暂停 / 继续展示', hint: '仅暂停前端滚动与播报，不停止服务端', keys: '暂停 继续 展示 pause 播报', available: function () { return viewIs('workspace') && targetReady('#btnPauseDisplay'); }, run: function () { clickSelector('#btnPauseDisplay'); } },
       { id: 'key', group: '配置与隐私', label: '配置模型 Key', hint: '打开 Key 配置弹窗；仅提交到服务端会话，前端不回显', keys: 'key 密钥 模型 配置 api 令牌', available: function () { return viewIs('entry') || !state.keyConfigured; }, run: function () { openKeyModal(btn); } },
       { id: 'privacy', group: '配置与隐私', label: '隐私与数据流向', hint: '查看发送范围、匿名留存与 Key 安全说明', keys: '隐私 数据 流向 安全 privacy 留存', available: function () { return Boolean(byId('privacyDetails')); }, run: openPrivacy },
-      { id: 'wb-evidence', group: '工作台', label: '打开工作台 · 证据', hint: '真实来源与证据卡（标题 / 作者 / 年份 / DOI / 局限）', keys: '工作台 证据 来源 证据卡 evidence 面板', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('evidence'); } },
-      { id: 'wb-trace', group: '工作台', label: '打开工作台 · 轨迹', hint: '按服务端 seq 追加的运行事件与未解决缺口', keys: '工作台 轨迹 日志 事件 缺口 trace seq', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('trace'); } },
+      { id: 'wb-evidence', group: '工作台', label: '打开工作台 · 证据与主张', hint: '真实来源与证据卡（标题 / 作者 / 年份 / DOI / 局限）', keys: '工作台 证据 来源 证据卡 evidence 面板', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('evidence'); } },
+      { id: 'wb-trace', group: '工作台', label: '打开工作台 · 运行轨迹', hint: '按序号追加的运行事件与未解决缺口', keys: '工作台 轨迹 日志 事件 缺口 trace 序号', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('trace'); } },
       { id: 'wb-artifacts', group: '工作台', label: '打开工作台 · 产物', hint: '导出文件与下载（dossier / run-bundle / cloud-supplement）', keys: '工作台 产物 导出 文件 artifacts export', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('artifacts'); } },
-      { id: 'gate', group: '工作台', label: '处理人工闸门', hint: '滚动到人工闸门与你的决定（等待人工决定时可用）', keys: '闸门 人工 阻断 审稿 决定 gate 拍板 等待人工决定', available: hasGateContent, run: jumpToGate },
+      { id: 'gate', group: '工作台', label: '处理人工闸门', hint: '滚动到人工闸门与你的决定（等待人工时可用）', keys: '闸门 人工 阻断 审稿 决定 gate 拍板 等待人工', available: hasGateContent, run: jumpToGate },
       { id: 'focus', group: '导航', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 聚焦 提问 focus 输入框', available: function () { return viewIs('workspace') && targetReady('#cloudQuestion'); }, run: function () { var q = byId('cloudQuestion'); if (q) { try { q.focus(); } catch (e) { /* ignore */ } try { q.scrollIntoView({ block: 'center' }); } catch (e2) { /* ignore */ } } } }
     ];
 
@@ -4540,6 +4703,7 @@
     resetWorkspaceRender();
     renderPrivacy(false);
     initCloudPalette();
+    applySessionLoadingUi(true);
     loadSession().then(function () {
       renderShell();
       // 首焦点主按钮（仅入口状态；不抢弹窗焦点）

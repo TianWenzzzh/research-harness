@@ -290,8 +290,8 @@
     if (!card.querySelector('.welcome-eyebrow')) {
       var eb = document.createElement('div');
       eb.className = 'welcome-eyebrow';
-      eb.innerHTML = '<span class="we-live"><i aria-hidden="true"></i>WORKSPACE READY</span>' +
-        '<span class="we-sep" aria-hidden="true">/</span><span>离线可运行</span>' +
+      eb.innerHTML = '<span class="we-live"><i aria-hidden="true"></i>离线可运行</span>' +
+        '<span class="we-sep" aria-hidden="true">/</span><span>内置演示</span>' +
         '<span class="we-sep" aria-hidden="true">/</span><span>0 模型调用</span>';
       card.insertBefore(eb, card.firstChild);
     }
@@ -325,12 +325,28 @@
         cur = doneItems.length ? doneItems[doneItems.length - 1] : items[0];
       }
       var num = cur.getAttribute('data-stage') || '1';
-      if (num.length < 2) num = '0' + num;
       var nameEl = cur.querySelector('.stage-name');
       var name = nameEl ? nameEl.textContent : '';
       var state = 'idle';
-      var label = '待开始';
-      if (cur.classList.contains('waiting')) { state = 'waiting'; label = '等待人工闸门'; }
+      var label = '待运行';
+      var anyCurrent = list.querySelector('[aria-current="step"], .active, .waiting, .ready, .done');
+      if (!anyCurrent) {
+        var idleKey = 'idle|' + num;
+        if (idleKey !== lastKey) {
+          lastKey = idleKey;
+          host.textContent = '';
+          var idleDot = document.createElement('i');
+          idleDot.className = 'sn-dot idle';
+          idleDot.setAttribute('aria-hidden', 'true');
+          var idleTxt = document.createElement('span');
+          idleTxt.className = 'sn-text';
+          idleTxt.textContent = '阶段 0/7 · 待运行';
+          host.appendChild(idleDot);
+          host.appendChild(idleTxt);
+        }
+        return;
+      }
+      if (cur.classList.contains('waiting')) { state = 'waiting'; label = '等待人工'; }
       else if (cur.classList.contains('active')) { state = 'active'; label = '运行中'; }
       else if (cur.classList.contains('ready')) { state = 'ready'; label = '待导出'; }
       else if (cur.classList.contains('done')) { state = 'done'; label = '已完成'; }
@@ -338,7 +354,8 @@
         var chipEl = byId('statusChip');
         label = (chipEl && chipEl.textContent && chipEl.textContent.indexOf('已暂停') >= 0) ? '已暂停' : '当前阶段';
       }
-      var key = num + '|' + name + '|' + state + '|' + label;
+      var stageNo = Number(num) || 1;
+      var key = stageNo + '|' + name + '|' + state + '|' + label;
       if (key === lastKey) return;
       lastKey = key;
       host.textContent = '';
@@ -347,7 +364,7 @@
       dot.setAttribute('aria-hidden', 'true');
       var txt = document.createElement('span');
       txt.className = 'sn-text';
-      txt.textContent = num + ' / 07 · ' + name + ' · ' + label;
+      txt.textContent = '阶段 ' + stageNo + '/7 · ' + name + ' · ' + label;
       host.appendChild(dot);
       host.appendChild(txt);
       host.setAttribute('data-state', state);
@@ -2172,7 +2189,7 @@
           tt.textContent = '尚无运行事件';
           var pp = document.createElement('p');
           pp.className = 'meta';
-          pp.textContent = '运行开始后，事件会按 seq 追加显示在这里。';
+          pp.textContent = '运行开始后，事件会按序号追加显示在这里。';
           em.appendChild(tt);
           em.appendChild(pp);
         }
@@ -3148,7 +3165,7 @@
       if (target.closest('#btnRun')) {
         var statusEl = byId('statusChip');
         var st = statusEl ? String(statusEl.textContent || '') : '';
-        if (!/运行中|已暂停|可定稿|等你拍板|等待人工决定/.test(st)) {
+        if (!/运行中|已暂停|可定稿|等你拍板|等待人工决定|等待人工/.test(st)) {
           t93.pendingDefaultTab = true;
           t93.width = T93_WB_DEFAULT;
           t93ResetEvidenceState();
@@ -3280,6 +3297,25 @@
      失败态不再残留「待运行 / 0 / 7 完成」；C-08：截断标题补 title 全文；
      加载态补 aria-busy；不修改 legacy app.js 与导出原文（#exportPreview 保持原样）。 */
   var T95_TEXT_MAP = [
+    [/WORKSPACE READY/g, '离线可运行'],
+    [/P1 将提供可选云端适配器路线；当前版本不接云、不调用模型，暂不能运行。/g, '云端增强版将提供真实检索与模型建议；当前离线版不接云、不调用模型。'],
+    [/01 \/ CLAIM/g, '01 主张与证据'],
+    [/02 \/ REVIEW/g, '02 审稿发现'],
+    [/03 \/ DECISION/g, '03 你的决定'],
+    [/已暂停 · 等待人工闸门/g, '等待人工 · 等待你处理阻断项'],
+    [/等你拍板 · (\d+) 项/g, '等待人工 · $1 项待处理'],
+    [/等你拍板/g, '等待人工'],
+    [/等待人工闸门/g, '等待人工'],
+    [/等待人工处理/g, '等待人工'],
+    [/等待你处理/g, '等待人工：'],
+    [/等待你决定/g, '等待人工'],
+    [/个阻断项待你拍板/g, '项阻断待你拍板'],
+    [/可定稿 · 阻断已解除/g, '可定稿'],
+    [/已完成 · 档案已生成/g, '已完成'],
+    [/按服务端 seq 追加/g, '按序号追加'],
+    [/按 seq 从 1 连续追加/g, '按序号从 1 连续追加'],
+    [/按 seq 追加/g, '按序号追加'],
+    [/seq (\d+) · /g, '第 $1 条 · '],
     [/human:anonymous/g, '你（匿名会话）'],
     [/human:owner/g, '你（人工）'],
     [/\buntrusted\b/gi, '未信任'],
@@ -3297,27 +3333,17 @@
     [/\btool_called\b/g, '工具调用'],
     [/\bartifact_created\b/g, '产物生成'],
     [/\bHUMAN_GATE\b/g, '人工闸门'],
-    [/\bFINALIZE\b/g, '定稿'],
-    [/\bFRAME\b/g, '框定'],
-    [/\bSCOUT\b/g, '侦察'],
-    [/\bDESIGN\b/g, '设计'],
-    [/\bANALYZE\b/g, '分析'],
-    [/\bDRAFT\b/g, '起草'],
+    [/\bFINALIZE\b/g, '定稿与导出'],
+    [/\bFRAME\b/g, '界定问题'],
+    [/\bSCOUT\b/g, '证据侦察'],
+    [/\bDESIGN\b/g, '研究设计'],
+    [/\bANALYZE\b/g, '数据分析'],
+    [/\bDRAFT\b/g, '证据链草稿'],
     [/\bREVIEW\b/g, '审稿'],
     [/\bpairwise_complete\b/g, '成对完整'],
     [/\bopen blocker\b/g, '待处理阻断项'],
     [/\bmajor\/minor\b/g, '重要/提示'],
-    [/\bweak\b/g, '证据较弱'],
-    [/01 \/ CLAIM/g, '01 / 主张'],
-    [/02 \/ REVIEW/g, '02 / 审稿'],
-    [/03 \/ DECISION/g, '03 / 决定'],
-    [/人工闸门 · 人工闸门/g, '人工闸门'],
-    [/等待人工闸门/g, '等待人工决定'],
-    [/等待人工处理/g, '等待人工决定'],
-    [/等你拍板/g, '等待人工决定'],
-    [/等待你处理/g, '等待人工决定：'],
-    [/等待你决定/g, '等待人工决定'],
-    [/待你拍板/g, '待人工决定']
+    [/\bweak\b/g, '证据较弱']
   ];
   function t95Humanize(value) {
     var s = value === undefined || value === null ? '' : String(value);
@@ -3360,16 +3386,33 @@
         });
       });
     }
+    var statusChipEl = byId('statusChip');
+    if (statusChipEl) {
+      var scTxt = String(statusChipEl.textContent || '').replace(/\s+/g, ' ').trim();
+      if (scTxt === '运行失败') {
+        var scSpan = statusChipEl.querySelector('span');
+        if (scSpan) scSpan.textContent = '失败'; else statusChipEl.textContent = '失败';
+      }
+    }
     ['taskTitle', 'stageNow', 'progressText', 'statusChip', 'taskMeta'].forEach(function (id) {
       var el = byId(id);
       if (!el) return;
       var txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
       if (txt && el.getAttribute('title') !== txt) el.title = txt;
     });
+    var gr = byId('gateRail');
+    if (gr) {
+      var grTxt = String(gr.textContent || '').replace(/\s+/g, ' ').trim();
+      if (grTxt && gr.getAttribute('title') !== grTxt) gr.title = grTxt;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.a-meta, .gate-claim-summary-text'), function (el) {
+      var txt = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+      if (txt && el.getAttribute('title') !== txt) el.title = txt;
+    });
     var pt = byId('progressText');
     if (pt) {
       pt.setAttribute('aria-busy', running ? 'true' : 'false');
-      if (failed && String(pt.textContent || '').indexOf('0 / 7 完成') >= 0) pt.textContent = '运行失败 · 未生成档案';
+      if (failed && String(pt.textContent || '').indexOf('0 / 7 完成') >= 0) pt.textContent = '0 / 7 完成 · 失败';
     }
     var stream = byId('stream');
     if (stream) stream.setAttribute('aria-busy', running ? 'true' : 'false');

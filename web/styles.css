@@ -1610,3 +1610,14 @@ textarea:disabled, input:disabled, select:disabled { color: #52525B; }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+/* T-95：窄中心列顶栏容纳「等待人工 · N 项待处理」不溢出 */
+@container (max-width: 480px) {
+  .topbar { padding-left: 8px; padding-right: 8px; gap: 6px; }
+  .topbar .hcmd-label { display: none; }
+  .topbar #cloudStatus { font-size: 11px; padding: 3px 6px; }
+}
+/* T-95：Composer 输入焦点实色轮廓（覆盖旧 outline:none） */
+#cloudQuestion:focus-visible, #cloudQuestion:focus {
+  outline: 2px solid #18181B !important; outline-offset: 2px; border-radius: 8px;
+}
+.composer-inner:focus-within { outline: 2px solid #18181B; outline-offset: 2px; }

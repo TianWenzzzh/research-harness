@@ -621,8 +621,8 @@ function runStaticChecks() {
   }
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-95 状态文案收口更新，指纹同步' }, fp.harness.bytes === 962086 && fp.harness.sha256 === 'b17fdda7894e03b6f3495c888467bd610350b0c9c9e801161d2753a8bd26d6ce', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-95 更新（320 缩影压缩/中文阶段/新指纹），指纹同步' }, fp.site.bytes === 43471 && fp.site.sha256 === 'c96dfa3a76f89f037d3e0443e7c422df28abd90aef885eafbcd753f02a7ca8af', fp.site);
+  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-95 状态文案收口更新，指纹同步' }, fp.harness.bytes === 965183 && fp.harness.sha256 === '545478efd6809c1f8583e08ea05c4226c342253915ebd8c425fcf863b58861a9', fp.harness);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-95 更新（320 缩影压缩/中文阶段/新指纹），指纹同步' }, fp.site.bytes === 43824 && fp.site.sha256 === '2cdb9fd39c15dada73a630553180a431f61b57e4b69256d20fa865046a764d31', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
@@ -664,7 +664,7 @@ async function openOffline(browser, vp) {
   await browser.injectHelpers();
   await browser.waitFor("document.getElementById('btnLoadDemo')", '离线欢迎入口');
   await browser.evaluate("document.getElementById('btnLoadDemo').click(); true");
-  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等待人工决定')", '离线到达人工闸门', 30000);
+  await browser.waitFor("document.getElementById('statusChip') && document.getElementById('statusChip').textContent.includes('等待人工')", '离线到达人工闸门', 30000);
   await sleep(420);
   await browser.injectHelpers();
 }
@@ -797,7 +797,7 @@ async function cloudEnterWorkspaceAndRun(browser, question) {
   await browser.waitFor("!document.getElementById('workspaceView').hidden && document.getElementById('cloudQuestion')", '进入云端工作区', 8000);
   await browser.evaluate(`(() => { __t90.setInput('#cloudQuestion', ${JSON.stringify(question)}); return true; })()`);
   await browser.evaluate("(() => { const b = document.getElementById('btnCloudRun'); if (b) { b.focus(); b.click(); } return true; })()");
-  await browser.waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('阻断项待处理')", '云端到达人工闸门', 30000);
+  await browser.waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && /项阻断待处理/.test(document.getElementById('gateSummary').textContent)", '云端到达人工闸门', 30000);
   await sleep(520);
   await browser.injectHelpers();
 }

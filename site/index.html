@@ -40,7 +40,7 @@
   ::-webkit-scrollbar-thumb:hover{background:rgba(24,24,27,.28);border:2px solid transparent;background-clip:padding-box}
   a{color:#18181b;text-decoration:none}
   a:hover{color:#000000}
-  :focus-visible{outline:2px solid rgba(24,24,27,.45);outline-offset:3px;border-radius:6px}
+  :focus-visible{outline:2px solid #18181b;outline-offset:3px;border-radius:6px}
   .wrap{max-width:1160px;margin:0 auto;padding:0 32px}
   .skip{position:absolute;left:-9999px;top:0;z-index:50;display:inline-flex;align-items:center;min-height:40px;padding:10px 14px;border-radius:10px;border:1px solid #18181b;background:#18181b;color:#FFFFFF;font-size:13px;font-weight:600;box-shadow:0 8px 24px rgba(24,24,27,.18)}
   .skip:focus{left:12px;top:10px}
@@ -92,7 +92,7 @@
   .mc-dots{display:inline-flex;gap:4px;flex:none}
   .mc-dots i{display:block;width:6px;height:6px;border-radius:50%;background:#D4D4D8}
   .mc-dots i:first-child{background:#18181b}
-  .mc-chrome .mc-badge{flex:none;padding:1px 4px;border-radius:4px;border:1px solid #D4D4D8;background:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.35;color:#18181B}
+  .mc-chrome .mc-badge{flex:none;padding:1px 4px;border-radius:4px;border:1px solid #D4D4D8;background:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:.08em;line-height:1.35;color:#18181b}
   .mc-chrome .mc-now{margin-left:auto;color:#92400E;font-weight:700}
   .mc-body{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;padding:10px 12px}
   .mc-side{min-width:0}
@@ -100,7 +100,7 @@
   .mc-k span{font-weight:600;color:#5F5F6A}
   .mc-agents{list-style:none;margin:0;padding:0;display:grid;gap:3px}
   .mc-agents li{display:grid;grid-template-columns:16px minmax(0,1fr);column-gap:4px;align-items:center;min-width:0;font-size:10px;line-height:1.35;color:#3F3F46}
-  .mc-agents b{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;border:1px solid #D4D4D8;background:#FAFAFA;font-size:10px;font-weight:700;line-height:1;color:#18181B}
+  .mc-agents b{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;border:1px solid #D4D4D8;background:#FAFAFA;font-size:10px;font-weight:700;line-height:1;color:#18181b}
   .mc-agents .mc-en{grid-column:2;font-family:var(--sans);font-size:10px;letter-spacing:-.01em;color:#5F5F6A;white-space:nowrap}
   .mc-main{min-width:0;display:grid;gap:7px}
   .mc-stages{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
@@ -112,10 +112,10 @@
   .mc-gate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   .mc-col{min-width:0;padding:7px 8px;border:1px solid var(--border);border-radius:8px;background:#FFFFFF}
   .mc-col .mc-k{margin-bottom:2px}
-  .mc-col-title{margin:0 0 3px;font-size:11.5px;line-height:1.35;font-weight:700;letter-spacing:-.01em;color:#18181B}
+  .mc-col-title{margin:0 0 3px;font-size:11.5px;line-height:1.35;font-weight:700;letter-spacing:-.01em;color:#18181b}
   .mc-col-p{margin:0 0 5px;font-size:10px;line-height:1.4;color:#3F3F46}
   .mc-note{margin:0 0 5px;font-size:10px;line-height:1.4;font-weight:650;color:#92400E}
-  .mc-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:#FAFAFA;font-family:var(--mono);font-size:11px;font-weight:650;line-height:1.35;color:#18181B;white-space:nowrap}
+  .mc-tag{display:inline-flex;align-items:center;padding:2px 6px;border-radius:999px;border:1px solid var(--border);background:#FAFAFA;font-family:var(--mono);font-size:11px;font-weight:650;line-height:1.35;color:#18181b;white-space:nowrap}
   .mc-tag.ok{border-color:var(--ok-line);background:var(--ok-bg);color:#0F766E}
   .mc-tag.warn{border-color:var(--warn-line);background:var(--warn-bg);color:#92400E}
   .mc-wb{min-width:0;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:#FAFAFA;display:grid;gap:4px}
@@ -160,11 +160,11 @@
   .dc-tag{flex:none;font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.14em;padding:3px 8px;border-radius:999px;border:1px solid var(--border);background:#FFFFFF;color:#5F5F6A}
   .data-card .val{margin:0 0 12px;font-size:clamp(17px,1.9vw,21px);line-height:1.4;font-weight:700;letter-spacing:-.02em;color:#18181b}
   .metric{font-family:var(--mono);font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:#18181b;white-space:nowrap}
-  .data-card .src{margin:auto 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.75;color:#5F5F6A}
+  .data-card .src{margin:auto 0 0;padding-top:12px;border-top:1px solid var(--border);font-size:11.5px;line-height:1.75;color:#5F5F6A;overflow-wrap:anywhere;word-break:break-word;min-width:0}
   .test-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 14px}
   .tc{min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:12px;background:#FAFAFA}
   .tc-name{margin:0 0 6px;font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.02em;line-height:1.5;color:#5F5F6A;overflow-wrap:anywhere}
-  .tc-val{margin:0 0 4px;font-family:var(--mono);font-size:clamp(19px,2.2vw,24px);font-weight:650;letter-spacing:-.03em;line-height:1.35;font-variant-numeric:tabular-nums;color:#18181B;overflow-wrap:anywhere}
+  .tc-val{margin:0 0 4px;font-family:var(--mono);font-size:clamp(19px,2.2vw,24px);font-weight:650;letter-spacing:-.03em;line-height:1.35;font-variant-numeric:tabular-nums;color:#18181b;overflow-wrap:anywhere}
   .tc-note{margin:0;font-size:11.5px;line-height:1.65;color:#3F3F46}
 
   /* ---------- boundary / privacy panels ---------- */
@@ -298,7 +298,9 @@
     .mc-foot{display:none}
     .mc-side > .mc-k{display:none}
     .mc-agents .mc-en{display:none}
-    .mc-wb .mc-line + .mc-line{display:none}
+    .mc-wb .mc-line > span:not(.mc-tag){display:none}
+    .mc-decision .mc-k,.mc-decision .mc-col-title{display:none}
+    .mc-gate-summary{display:block;font-weight:700;color:#18181b}
   }
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
@@ -347,7 +349,7 @@
             <span>study agent</span>
             <span class="mc-badge">HARNESS</span>
             <span>LOCAL · 离线</span>
-            <span class="mc-now">等待人工决定</span>
+            <span class="mc-now">等待人工</span>
           </div>
           <div class="mc-body">
             <div class="mc-side" role="group" aria-label="侧栏：6 个科研 Agent">
@@ -363,30 +365,31 @@
             </div>
             <div class="mc-main">
               <ol class="mc-stages" aria-label="7 阶段进度" role="group">
-                <li>01 框定</li>
-                <li>02 侦察</li>
-                <li>03 设计</li>
-                <li>04 分析</li>
-                <li>05 起草</li>
+                <li>01 界定问题</li>
+                <li>02 证据侦察</li>
+                <li>03 研究设计</li>
+                <li>04 数据分析</li>
+                <li>05 证据链草稿</li>
                 <li>06 审稿</li>
                 <li class="mc-gate-mark">人工闸门</li>
-                <li>07 定稿</li>
+                <li>07 定稿与导出</li>
               </ol>
               <div class="mc-gate" role="group" aria-label="人工闸门三栏：主张与证据、Reviewer 审稿发现、你的决定">
                 <section class="mc-col mc-claim">
-                  <p class="mc-k">01 / 主张</p>
+                  <p class="mc-k">01 主张与证据</p>
                   <h3 class="mc-col-title">主张与证据</h3>
                   <p class="mc-col-p">引用必须命中证据卡</p>
                   <span class="mc-tag ok">可核验</span>
                 </section>
                 <section class="mc-col mc-review">
-                  <p class="mc-k">02 / 审稿</p>
+                  <p class="mc-k">02 审稿发现</p>
                   <h3 class="mc-col-title">Reviewer 审稿发现</h3>
-                  <p class="mc-col-p">3 条阻断 · 待人工决定</p>
+                  <p class="mc-col-p">3 条阻断项 · 等待人工</p>
                 </section>
                 <section class="mc-col mc-decision">
-                  <p class="mc-k">03 / 决定</p>
+                  <p class="mc-k">03 你的决定</p>
                   <h3 class="mc-col-title">你的决定</h3>
+                  <p class="mc-col-p mc-gate-summary">人工闸门 · 3 项阻断待你决定</p>
                   <p class="mc-col-p">接受修改 / 手动改写 / 写理由覆盖</p>
                   <p class="mc-note">人工覆盖，不算系统通过</p>
                   <span class="mc-tag warn">人工拍板</span>
@@ -402,7 +405,7 @@
           <p class="mc-foot">产品缩影为静态示意（结构取自离线 Harness）；数值与来源见下方「真实数据」。</p>
         </aside>
         <div class="hero-fine">
-          <p class="fine">离线版 962,086 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
+          <p class="fine">离线版 965,183 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
         </div>
       </div>
     </section>
@@ -413,22 +416,22 @@
       <p class="lead">把「证据从哪来、谁做决定、在哪里复现」讲清楚；模型只给建议，不替你做判断。</p>
       <div class="grid3">
         <article class="card feature">
-          <div class="feat-top"><span class="num">01</span><span class="feat-tag">EVIDENCE GATE</span></div>
+          <div class="feat-top"><span class="num">01</span><span class="feat-tag">证据与引用</span></div>
           <h3>证据门控</h3>
           <p>引用必须命中真实检索到的证据卡；模型输出只作建议，标注「模型建议，非证据」，不进入证据链，也不改变审稿阻断。</p>
-          <p class="meta">真实运行：6 张证据卡（OpenAlex / Crossref）；模型建议 suggestedClaims=6、reviewNotes=6，rejected=0、unknown=0（2026-12-20）</p>
+          <p class="meta">真实运行：6 张证据卡（OpenAlex / Crossref）；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条（2026-12-20）</p>
         </article>
         <article class="card feature">
-          <div class="feat-top"><span class="num">02</span><span class="feat-tag">HUMAN GATE</span></div>
+          <div class="feat-top"><span class="num">02</span><span class="feat-tag">人工闸门</span></div>
           <h3>审稿对抗 + 人工闸门</h3>
-          <p>blocker 未处理不得定稿；每条阻断由你选择「接受修改 / 手动改写 / 写理由覆盖」；覆盖会写明「人工覆盖，不算系统通过」并留痕，不伪装成系统通过。</p>
-          <p class="meta">真实运行：3 条 blocker 经 接受修改 后 已完成/已定稿；覆盖理由与决定写入运行记录与导出（2026-12-20）</p>
+          <p>阻断项未处理不得定稿；每条阻断项由你选择「接受修改 / 手动改写 / 写理由覆盖」；覆盖会写明「人工覆盖，不算系统通过」并留痕，不伪装成系统通过。</p>
+          <p class="meta">真实运行：3 条阻断项经「接受修改」后进入定稿与导出；覆盖理由与决定写入运行记录与导出（2026-12-20）</p>
         </article>
         <article class="card feature">
-          <div class="feat-top"><span class="num">03</span><span class="feat-tag">DUAL TRACK</span></div>
+          <div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
           <h3>离线可复现 + 云端增强双轨</h3>
-          <p>离线单文件 962,086 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-          <p class="meta">离线 962,086 B（0 外部请求）；云端前端 348,170 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
+          <p>离线单文件 965,183 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
+          <p class="meta">离线 965,183 B（0 外部请求）；云端前端 358,060 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
         </article>
       </div>
     </section>
@@ -440,19 +443,19 @@
       <p class="update-note">构建指纹与自动化测试计数更新于 2026-12-21（T-95；来源：docs/qa/g3-landing-deploy.md §21；本地 wc -c + sha256sum）。</p>
       <div class="snapshot">
         <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 962,086 B · 云端 348,170 B · legacy 699,675 B · 自检 180/180 · 云端 UI 103/103 · Node 300/300</p>
+        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 965,183 B · 云端 358,060 B · legacy 699,675 B · 自检 180/180 · 云端 UI 103/103 · Node 300/300</p>
       </div>
       <div class="grid2">
         <article class="card data-card">
           <div class="dc-head"><h3>真实检索</h3><span class="dc-tag">RETRIEVAL</span></div>
           <p class="val"><span class="metric">6</span> 张证据卡（OpenAlex / Crossref）</p>
-          <p>真实外网检索（无 LLM Key）：问题「How does sleep duration relate to academic performance in university students?」→ 6 张证据卡（OpenAlex / Crossref，含真实 DOI / 摘要 / URL）；3 条 blocker 经 接受修改 人工决定后 已完成/已定稿；导出 research-dossier.md 47,105 字符（含云端章节）。</p>
+          <p>真实外网检索（无 LLM Key）：问题「How does sleep duration relate to academic performance in university students?」→ 6 张证据卡（OpenAlex / Crossref，含真实 DOI / 摘要 / URL）；3 条阻断项经「接受修改」人工决定后进入定稿与导出；导出 research-dossier.md 47,105 字符（含云端章节）。</p>
           <p class="src">来源：docs/qa/cloud-p1-acceptance.md §9 部署后真实环境记录，2026-12-20；负责人授权部署（阿里云 ECS，临时域名 study.47.114.38.125.sslip.io）</p>
         </article>
         <article class="card data-card">
           <div class="dc-head"><h3>真实 LLM（DeepSeek）</h3><span class="dc-tag">LLM</span></div>
           <p class="val"><span class="metric">13,055ms</span> · <span class="metric">1,486 + 1,497</span> tokens</p>
-          <p>DeepSeek deepseek-flash：首次调用 13,055ms；prompt 1,486 tokens + completion 1,497 tokens；模型建议 6 条 suggestedClaims、6 条 reviewNotes、0 rejected、0 unknown citation；3 条 blocker 经 接受修改 后 已完成/已定稿；导出 research-dossier.md 47,344 字符，含「模型建议（非证据）」标记；同问题二次运行命中 LLM 缓存（0ms）。</p>
+          <p>DeepSeek deepseek-flash：首次调用 13,055ms；prompt 1,486 tokens + completion 1,497 tokens；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条；3 条阻断项经「接受修改」后进入定稿与导出；导出 research-dossier.md 47,344 字符，含「模型建议（非证据）」标记；同问题二次运行命中 LLM 缓存（0ms）。</p>
           <p class="src">来源：docs/qa/cloud-p1-acceptance.md §9，2026-12-20（无 fixture；Key 仅服务端）</p>
         </article>
         <article class="card data-card">
@@ -463,8 +466,8 @@
         </article>
         <article class="card data-card">
           <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-          <p class="val"><span class="metric">离线 962,086 B</span> · <span class="metric">云端 348,170 B</span></p>
-          <p>Harness：release/study-agent-harness.html 962,086 B（b17fdda7…d6ce；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 348,170 B（505c3daa…d40d）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
+          <p class="val"><span class="metric">离线 965,183 B</span> · <span class="metric">云端 358,060 B</span></p>
+          <p>Harness：release/study-agent-harness.html 965,183 B（545478ef…61a9；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 358,060 B（adb2738a…b434）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
           <p class="src">来源：本地 wc -c + sha256sum，2026-12-21；docs/qa/g3-landing-deploy.md §21（T-95 状态文案与指纹；待部署记录）</p>
         </article>
         <article class="card data-card wide">
@@ -504,7 +507,7 @@
           <div class="def-row"><dt>未做级别</dt><dd>未做 L3 独立实现重跑；未做 L4 外部专家复核。</dd></div>
           <div class="def-row"><dt>用户验证</dt><dd>真实反馈：1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 为 0/0。</dd></div>
           <div class="def-row"><dt>Gate 与人工验收</dt><dd>G1 Gate 未签核；未做真人测试；未做读屏器人工走查；不宣称已通过无障碍或读屏验收。</dd></div>
-          <div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索来源为公开元数据（OpenAlex / Crossref 等）；离线版只支持内置演示与本地 CSV 快速画像；云端为 P1 增强，依赖联网与模型 Key，匿名会话限额（3 次/24h、20k tokens/24h，来自服务端）。</dd></div>
+          <div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索来源为公开元数据（OpenAlex / Crossref 等）；离线版只支持内置演示与本地 CSV 快速画像；云端增强依赖联网与模型 Key，匿名会话限额（3 次/24h、20k tokens/24h，来自服务端）。</dd></div>
           <div class="def-row"><dt>部署边界</dt><dd>云端部署在阿里云 ECS（2 vCPU / 4 GiB），当前使用临时域名 sslip.io；未做 2C4G 多并发压测、手机网络人工验收、自有域名 HTTPS 绑定。</dd></div>
         </dl>
       </div>
