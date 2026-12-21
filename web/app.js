@@ -84,6 +84,10 @@
     return s;
   }
   // T-95 C-04：可见文案统一转为用户语言，不暴露内部阶段/事件/状态枚举与原始 id 风格词。
+  function idOrdinal(id) {
+    var m = String(id == null ? '' : id).match(/(\d+)\s*$/);
+    return m ? String(parseInt(m[1], 10)) : String(id == null ? '' : id);
+  }
   function humanizeVisibleText(value) {
     var s = value === undefined || value === null ? '' : String(value);
     if (!s) return s;
@@ -183,6 +187,7 @@
     createRequestId: '',
     decisionDraft: {},
     focusedAlertIds: {},
+    degradeAnnounced: {},
     exportUrls: [],
     modalTrigger: null,
     keyBusy: false,
@@ -501,6 +506,7 @@
     if (err) { err.hidden = true; err.textContent = ''; }
     if (input) { input.value = ''; input.removeAttribute('aria-invalid'); }
     modal.hidden = false;
+    setAppModalInert(true);
     state.entryKeyError = false;
     setTimeout(function () { if (input) input.focus(); }, 0);
   }
@@ -509,6 +515,7 @@
     var input = byId('keyInput');
     if (input) input.value = '';
     modal.hidden = true;
+    setAppModalInert(Boolean(state.exportConfirmOpen || state.exportPreviewModalOpen));
     state.entryKeyError = false;
     var trigger = state.modalTrigger;
     state.modalTrigger = null;
@@ -780,7 +787,10 @@
     clear(container);
     var focusEl = null;
     var restoreEl = null;
+    var announcedMap = state.degradeAnnounced || (state.degradeAnnounced = {});
+    var announceText = '';
     cards.forEach(function (card) {
+      var secondary = Boolean(state.snapshot && state.snapshot.run && state.snapshot.run.status === 'waiting_human' && card.id === 'degrade-upstream');
       var section = mk('section', 'degrade-card ' + (card.severity === 'danger' ? 'danger' : ''));
       section.setAttribute('role', card.role || 'alert');
       section.setAttribute('aria-labelledby', card.id + '-title');
@@ -833,7 +843,17 @@
       append(section, details);
       container.appendChild(section);
       if (restoreId && card.id === restoreId) restoreEl = title;
-      if (!focusEl && card.role === 'alert' && opts.focus !== false) focusEl = title;
+      if (!focusEl && card.role === 'alert' && opts.focus !== false && !secondary) focusEl = title;
+      if (!announcedMap[card.id]) {
+        announcedMap[card.id] = true;
+        if (!announceText) {
+          if (secondary) announceText = card.title + '：已收到的证据与产物已保留；证据与人工闸门不受影响。';
+          else {
+            var nextExit = (card.exits || []).filter(function (ex) { return ex && ex.label && ex.kind !== 'disabled'; })[0];
+            announceText = card.title + '：' + (nextExit ? nextExit.label : card.reason);
+          }
+        }
+      }
     });
     if (restoreEl) {
       try { restoreEl.focus(); } catch (e) { /* ignore */ }
@@ -844,6 +864,7 @@
         try { focusEl.focus(); } catch (e) { /* ignore */ }
       }
     }
+    if (announceText) announce(announceText);
   }
 
   function renderEntryDegrade() {
@@ -1067,9 +1088,13 @@
     syncOverlays();
     if (next && !wasOpen) {
       focusInsideDrawer(byId('sidebar'), byId('btnSideClose'));
-    } else if (!next && wasOpen && (!opts || opts.restoreFocus !== false)) {
-      var trigger = byId('btnMobileAgents');
-      if (trigger) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+      announce('已打开导航');
+    } else if (!next && wasOpen) {
+      if (!opts || opts.restoreFocus !== false) {
+        var trigger = byId('btnMobileAgents');
+        if (trigger) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+      }
+      announce('已收起导航');
     }
   }
   function updateWbCounts() {
@@ -1151,7 +1176,10 @@
       state.wbOpen = true;
     }
     renderWorkbench();
-    if (wbOverlay && !wasOpen && !opts.skipDrawerFocus) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
+    if (wbOverlay && !wasOpen) {
+      if (!opts.skipDrawerFocus) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
+      announce('已打开工作台');
+    }
   }
   function closeWorkbench(opts) {
     opts = opts || {};
@@ -1184,6 +1212,7 @@
       }
     }
     state.wbReturnFocus = null;
+    if (wbOverlay && wasOpen) announce('已收起工作台');
   }
 
   // ---------------- T-91 工作台宽度（桌面 ≥1200 可调；只内存，不写 storage） ----------------
@@ -1771,9 +1800,9 @@
     origin = origin || {};
     var kind = origin.kind || '';
     var id = origin.id || '';
-    if (kind === 'claim') return { text: '来自主张 ' + id, button: '返回主张', aria: '返回主张 ' + id, announceReturn: '已返回主张 ' + id };
-    if (kind === 'finding') return { text: '来自审稿发现 ' + id, button: '返回审稿发现', aria: '返回审稿发现 ' + id, announceReturn: '已返回审稿发现 ' + id };
-    if (kind === 'decision') return { text: '来自决定 ' + id, button: '返回决定', aria: '返回决定 ' + id, announceReturn: '已返回决定 ' + id };
+    if (kind === 'claim') return { text: '来自主张 ' + idOrdinal(id), button: '返回主张', aria: '返回主张 ' + idOrdinal(id), announceReturn: '已返回主张 ' + idOrdinal(id) };
+    if (kind === 'finding') return { text: '来自审稿发现 ' + idOrdinal(id), button: '返回审稿发现', aria: '返回审稿发现 ' + idOrdinal(id), announceReturn: '已返回审稿发现 ' + idOrdinal(id) };
+    if (kind === 'decision') return { text: '来自决定 ' + idOrdinal(id), button: '返回决定', aria: '返回决定 ' + idOrdinal(id), announceReturn: '已返回决定 ' + idOrdinal(id) };
     return null;
   }
   function setBackBar(origin) {
@@ -2035,15 +2064,15 @@
   function jumpToClaim(claimId, origin) {
     var claim = claimById(claimId);
     if (!claim) {
-      announce('未找到对应主张 ' + claimId);
-      toast('未找到对应主张 ' + claimId);
+      announce('未找到对应主张 ' + idOrdinal(claimId));
+      toast('未找到对应主张 ' + idOrdinal(claimId));
       return false;
     }
     if (isMobileViewport() && state.wbDrawerOpen) closeWorkbench({ restoreFocus: false });
     var el = byId('claim-' + safeDomId(claimId));
     if (!el) {
-      announce('未找到对应主张 ' + claimId);
-      toast('未找到对应主张 ' + claimId);
+      announce('未找到对应主张 ' + idOrdinal(claimId));
+      toast('未找到对应主张 ' + idOrdinal(claimId));
       return false;
     }
     openAncestorFold(el);
@@ -2060,7 +2089,7 @@
     for (var i = 0; i < claims.length; i += 1) {
       if (String(claims[i].id) === String(claimId)) { idx = i; break; }
     }
-    announce('已定位主张 ' + claimId + (idx >= 0 ? '（第 ' + (idx + 1) + ' / ' + claims.length + ' 条）' : ''));
+    announce('已定位主张 ' + idOrdinal(claimId) + (idx >= 0 ? '（第 ' + (idx + 1) + ' / ' + claims.length + ' 条）' : ''));
     return true;
   }
   function goBackCrosslink() {
@@ -2071,7 +2100,7 @@
     if (origin.kind === 'claim') {
       var claimId = origin.id;
       var claimEl = byId('claim-' + safeDomId(claimId));
-      if (!claimEl) { announce('未找到对应主张 ' + claimId); toast('未找到对应主张 ' + claimId); return; }
+      if (!claimEl) { announce('未找到对应主张 ' + idOrdinal(claimId)); toast('未找到对应主张 ' + idOrdinal(claimId)); return; }
       openAncestorFold(claimEl);
       state.crosslink = { kind: 'claim', ids: [claimId], primaryId: claimId, origin: null };
       clearCrosslinkHighlight();
@@ -2080,7 +2109,7 @@
       syncOverlays();
       scrollElementIntoMain(claimEl);
       focusTarget(claimEl);
-      announce('已返回主张 ' + claimId);
+      announce('已返回主张 ' + idOrdinal(claimId));
       return;
     }
     if (origin.kind === 'finding' || origin.kind === 'decision') {
@@ -2089,7 +2118,7 @@
       var targetEl = byId(prefix + safeDomId(id));
       if (!targetEl) {
         var miss = origin.kind === 'finding' ? '未找到对应审稿发现 ' : '未找到对应决定 ';
-        announce(miss + id); toast(miss + id); return;
+        announce(miss + idOrdinal(id)); toast(miss + idOrdinal(id)); return;
       }
       openAncestorFold(targetEl);
       state.crosslink = { kind: origin.kind, ids: [id], primaryId: id, origin: null };
@@ -2099,7 +2128,7 @@
       syncOverlays();
       scrollElementIntoMain(targetEl);
       focusTarget(targetEl);
-      announce(origin.kind === 'finding' ? '已返回审稿发现 ' + id : '已返回决定 ' + id);
+      announce(origin.kind === 'finding' ? '已返回审稿发现 ' + idOrdinal(id) : '已返回决定 ' + idOrdinal(id));
     }
   }
   function originFromTrigger(el, fallbackKind) {
@@ -2201,11 +2230,11 @@
         append(actions, mk('span', 'ev-no-claim meta', '未被主张引用'));
       } else {
         relatedClaims.forEach(function (claim) {
-          var cbtn = mk('button', 'btn sm ev-claim-link', '关联主张 ' + claim.id);
+          var cbtn = mk('button', 'btn sm ev-claim-link', '关联主张 ' + idOrdinal(claim.id));
           cbtn.type = 'button';
           cbtn.setAttribute('data-jump-claim', claim.id || '');
           cbtn.setAttribute('data-evidence-id', card.id || '');
-          cbtn.setAttribute('aria-label', '关联主张 ' + claim.id + '：' + normCitationText(claim.text || '').slice(0, 20));
+          cbtn.setAttribute('aria-label', '关联主张 ' + idOrdinal(claim.id) + '：' + normCitationText(claim.text || '').slice(0, 20));
           append(actions, cbtn);
         });
       }
@@ -2503,7 +2532,7 @@
         evBtn.setAttribute('data-jump-evidence', existingIds[0]);
         evBtn.setAttribute('data-jump-evidence-list', existingIds.join(','));
         evBtn.setAttribute('data-claim-id', claim.id || '');
-        evBtn.setAttribute('aria-label', '查看证据：主张 ' + claim.id + '（' + existingIds.length + ' 张证据卡）');
+        evBtn.setAttribute('aria-label', '查看证据：主张 ' + idOrdinal(claim.id) + '（' + existingIds.length + ' 张证据卡）');
         meta.appendChild(evBtn);
       }
       append(li, meta);
@@ -2551,10 +2580,10 @@
           var fClaim = claimById(f.claimId);
           var fMeta = mk('p', 'fi-meta', '相关主张：');
           if (fClaim) {
-            var jc = mk('button', 'link-btn fi-claim-link', '查看主张 ' + f.claimId);
+            var jc = mk('button', 'link-btn fi-claim-link', '查看主张 ' + idOrdinal(f.claimId));
             jc.type = 'button';
             jc.setAttribute('data-jump-claim', fClaim.id || f.claimId);
-            jc.setAttribute('aria-label', '查看主张 ' + f.claimId + '（审稿发现 ' + f.id + '）');
+            jc.setAttribute('aria-label', '查看主张 ' + idOrdinal(f.claimId) + '（审稿发现 ' + idOrdinal(f.id) + '）');
             append(fMeta, jc);
             var fEvIds = existingEvidenceIds(fClaim);
             if (fEvIds.length > 0) {
@@ -2564,7 +2593,7 @@
               je.setAttribute('data-jump-evidence', fEvIds[0]);
               je.setAttribute('data-jump-evidence-list', fEvIds.join(','));
               je.setAttribute('data-claim-id', fClaim.id || f.claimId);
-              je.setAttribute('aria-label', '查看证据：审稿发现 ' + f.id + ' → 主张 ' + fClaim.id);
+              je.setAttribute('aria-label', '查看证据：审稿发现 ' + idOrdinal(f.id) + ' → 主张 ' + idOrdinal(fClaim.id));
               append(fMeta, je);
             }
           } else {
@@ -2734,14 +2763,14 @@
         append(head, mk('span', 'di-status', '待处理'));
         append(item, head);
         var claimLine = mk('p', 'gd-claim');
-        var claimSpan = mk('span', null, (f.claimId ? '涉及主张 ' + f.claimId + '：' : '未关联主张：') + (claimText || '未提供主张文本'));
+        var claimSpan = mk('span', null, (f.claimId ? '涉及主张 ' + idOrdinal(f.claimId) + '：' : '未关联主张：') + (claimText || '未提供主张文本'));
         claimSpan.id = claimDescId;
         append(claimLine, claimSpan);
         if (f.claimId && claim) {
-          var djc = mk('button', 'link-btn di-claim-link', '查看主张 ' + f.claimId);
+          var djc = mk('button', 'link-btn di-claim-link', '查看主张 ' + idOrdinal(f.claimId));
           djc.type = 'button';
           djc.setAttribute('data-jump-claim', claim.id || f.claimId);
-          djc.setAttribute('aria-label', '查看主张 ' + f.claimId + '（决定 ' + f.id + '）');
+          djc.setAttribute('aria-label', '查看主张 ' + idOrdinal(f.claimId) + '（决定 ' + idOrdinal(f.id) + '）');
           append(claimLine, ' ', djc);
           var dEvIds = existingEvidenceIds(claim);
           if (dEvIds.length > 0) {
@@ -2750,7 +2779,7 @@
             dje.setAttribute('data-jump-evidence', dEvIds[0]);
             dje.setAttribute('data-jump-evidence-list', dEvIds.join(','));
             dje.setAttribute('data-claim-id', claim.id || f.claimId);
-            dje.setAttribute('aria-label', '查看证据：决定 ' + f.id + ' → 主张 ' + claim.id);
+            dje.setAttribute('aria-label', '查看证据：决定 ' + idOrdinal(f.id) + ' → 主张 ' + idOrdinal(claim.id));
             append(claimLine, ' ', dje);
           }
         }
@@ -2758,10 +2787,10 @@
         append(item, mk('p', 'di-message', localizeFindingEnums(f.message || '')));
         var actions = mk('div', 'f-actions');
         actions.setAttribute('role', 'group');
-        actions.setAttribute('aria-label', '人工决定动作：' + f.id);
-        [['accept', '接受修改', '接受修改：' + (f.claimId || f.id)],
-         ['edit', '手动改写', '手动改写：' + (f.claimId || f.id)],
-         ['override', '写理由覆盖', '写理由覆盖：' + (f.claimId || f.id) + ' · 人工覆盖，不算系统通过']].forEach(function (a) {
+        actions.setAttribute('aria-label', '人工决定动作：审稿发现 ' + idOrdinal(f.id));
+        [['accept', '接受修改', '接受修改：' + idOrdinal(f.claimId || f.id)],
+         ['edit', '手动改写', '手动改写：' + idOrdinal(f.claimId || f.id)],
+         ['override', '写理由覆盖', '写理由覆盖：' + idOrdinal(f.claimId || f.id) + ' · 人工覆盖，不算系统通过']].forEach(function (a) {
           var btn = mk('button', 'btn sm' + (draft.action === a[0] ? ' primary' : ''), a[1]);
           btn.type = 'button';
           btn.setAttribute('data-gate-action', a[0]);
@@ -2803,13 +2832,13 @@
       append(li, head);
       var recordClaim = claimById(f.claimId);
       var recLine = mk('p', 'gd-claim');
-      var recSpan = mk('span', null, '涉及主张 ' + (f.claimId || '—') + '：' + (recordClaim && recordClaim.text ? recordClaim.text : '未提供主张文本'));
+      var recSpan = mk('span', null, '涉及主张 ' + (f.claimId ? idOrdinal(f.claimId) : '—') + '：' + (recordClaim && recordClaim.text ? recordClaim.text : '未提供主张文本'));
       append(recLine, recSpan);
       if (f.claimId && recordClaim) {
-        var rjc = mk('button', 'link-btn di-claim-link', '查看主张 ' + f.claimId);
+        var rjc = mk('button', 'link-btn di-claim-link', '查看主张 ' + idOrdinal(f.claimId));
         rjc.type = 'button';
         rjc.setAttribute('data-jump-claim', recordClaim.id || f.claimId);
-        rjc.setAttribute('aria-label', '查看主张 ' + f.claimId + '（决定 ' + f.id + '）');
+        rjc.setAttribute('aria-label', '查看主张 ' + idOrdinal(f.claimId) + '（决定 ' + idOrdinal(f.id) + '）');
         append(recLine, ' ', rjc);
         var rEvIds = existingEvidenceIds(recordClaim);
         if (rEvIds.length > 0) {
@@ -2818,7 +2847,7 @@
           rje.setAttribute('data-jump-evidence', rEvIds[0]);
           rje.setAttribute('data-jump-evidence-list', rEvIds.join(','));
           rje.setAttribute('data-claim-id', recordClaim.id || f.claimId);
-          rje.setAttribute('aria-label', '查看证据：决定 ' + f.id + ' → 主张 ' + recordClaim.id);
+          rje.setAttribute('aria-label', '查看证据：决定 ' + idOrdinal(f.id) + ' → 主张 ' + idOrdinal(recordClaim.id));
           append(recLine, ' ', rje);
         }
       }
@@ -3950,6 +3979,7 @@
       state.steps = initialSteps();
       state.decisionDraft = {};
       state.focusedAlertIds = {};
+      state.degradeAnnounced = {};
       state.displayPaused = false;
       if (res.json.quota) state.quota = res.json.quota;
       renderQuota();
@@ -3987,6 +4017,7 @@
     state.waitNotice = '';
     state.decisionDraft = {};
     state.focusedAlertIds = {};
+    state.degradeAnnounced = {};
     state.displayPaused = false;
     state.steps = initialSteps();
     resetWorkspaceRender();
@@ -4591,6 +4622,17 @@
     var keyInput = byId('keyInput');
     if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); checkKeyStatus(); } });
     document.addEventListener('keydown', trapModalKeydown, true);
+    // T-96 A-13：跳过链接激活后把焦点落到 #main（tabindex=-1，可见焦点环）
+    var skipMain = document.querySelector('.skip-link');
+    if (skipMain) {
+      skipMain.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var mainEl = byId('main');
+        if (!mainEl) return;
+        try { mainEl.focus({ preventScroll: true }); } catch (e) { try { mainEl.focus(); } catch (e2) { /* ignore */ } }
+        if (mainEl.scrollIntoView) { try { mainEl.scrollIntoView({ block: 'start' }); } catch (e3) { /* ignore */ } }
+      });
+    }
     // 隐私展开
     ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
       var b = byId(id);
@@ -4706,10 +4748,12 @@
     applySessionLoadingUi(true);
     loadSession().then(function () {
       renderShell();
-      // 首焦点主按钮（仅入口状态；不抢弹窗焦点）
+      // T-96 A-19：入口初始焦点落在主内容 #main（tabindex=-1），保证首次 Tab 从主内容开始而非页面中部
       if (state.view === 'entry' && document.activeElement === document.body) {
-        var p = byId('btnPrimaryAction');
-        if (p && !p.disabled) { try { p.focus(); } catch (e) { /* ignore */ } }
+        var mainEl = byId('main');
+        if (mainEl && typeof mainEl.focus === 'function') {
+          try { mainEl.focus({ preventScroll: true }); } catch (e) { try { mainEl.focus(); } catch (e2) { /* ignore */ } }
+        }
       }
     });
     state.timer = setInterval(tickTimers, 1000);

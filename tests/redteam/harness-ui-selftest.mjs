@@ -42,6 +42,23 @@ const CONTRAST_FN = `function contrastScanFn() {
   return { nodes, minRatio: +(Number.isFinite(min) ? min : 0).toFixed(2), minText, violations: bad.slice(0, 8), violationCount: bad.length };
 }`;
 
+const TOUCH_FN = `function touchScanFn() {
+  const bad = [];
+  const els = document.querySelectorAll('a[href], button, summary, [role="button"], [role="tab"], input, select, textarea');
+  for (const el of els) {
+    if (el.disabled || el.type === 'hidden') continue;
+    if (el.closest('[inert]') || el.closest('[hidden]')) continue;
+    const st = getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || st.visibility === 'collapse') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) continue;
+    if (r.bottom <= 0 || r.right <= 0 || r.top >= innerHeight || r.left >= innerWidth) continue;
+    const w = Math.round(r.width * 10) / 10, h = Math.round(r.height * 10) / 10;
+    if (w < 40 || h < 40) bad.push({ tag: el.tagName.toLowerCase(), id: el.id || null, cls: typeof el.className === 'string' ? el.className.slice(0, 40) : '', text: String(el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 24), w, h });
+  }
+  return { count: bad.length, bad: bad.slice(0, 12) };
+}`;
+
 const checks = [];
 const details = {};
 function check(id, ok, detail) { checks.push({ id, ok: Boolean(ok), detail: detail === undefined ? null : detail }); }
@@ -73,6 +90,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     stageRail: (() => { const ps = document.querySelector('.progress-scroll'); const stages = Array.from(document.querySelectorAll('#stages .stage')); const dots = stages.map((s) => s.querySelector('.stage-dot')).filter(Boolean); const names = stages.map((s) => s.querySelector('.stage-name')).filter(Boolean); const vis = (el) => { if (!el) return false; const st = getComputedStyle(el); const r = el.getBoundingClientRect(); return st.display !== 'none' && st.visibility !== 'hidden' && r.width > 0 && r.height > 0; }; return { count: stages.length, scrollW: ps ? ps.scrollWidth : 0, clientW: ps ? ps.clientWidth : 0, namesVisible: names.filter(vis).length, dotsMinW: dots.length ? Math.round(Math.min(...dots.map((d) => d.getBoundingClientRect().width))) : 0 }; })(),
     welcomeEyebrow: Boolean(document.querySelector('#welcomeCard .welcome-eyebrow')),
     contrast: (${CONTRAST_FN})(),
+    touch: window.innerWidth <= 1023 ? (${TOUCH_FN})() : null,
     oldName: document.documentElement.outerHTML.includes('研枢'),
     externalRequests: 0
   }))()`);
@@ -220,6 +238,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
     })()`);
     metrics.gate = gateInfo;
     metrics.gateChrome = await evalVal(`(() => { const r = (sel) => { const el = document.querySelector(sel); if (!el) return 0; return Math.round(el.getBoundingClientRect().height); }; const sum = document.getElementById('blockerSummary'); const ta = document.getElementById('questionInput'); const cl = document.querySelector('.control-left'); return { stream: r('#stream'), composer: r('.composer'), alert: r('#alertSlot'), sumPos: sum ? getComputedStyle(sum).position : null, taH: ta ? Math.round(ta.getBoundingClientRect().height) : 0, inlineControls: Boolean(ta && cl && Math.abs(ta.getBoundingClientRect().top - cl.getBoundingClientRect().top) < 12) }; })()`);
+    if (w <= 1023) metrics.touchGate = await evalVal(`(${TOUCH_FN})()`);
     if (opts.wbAtGate) {
       await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(360);
       metrics.gateWbFc = await evalVal(`(() => { const els = Array.from(document.querySelectorAll('#wbPanel .finding-card[data-status="open"] .fc-top > .tag:not(.f-status)')); return { count: els.length, visible: els.filter((el) => getComputedStyle(el).display !== 'none').length, textKept: els.length > 0 && els.every((el) => el.textContent.trim().length > 0) }; })()`);
@@ -477,7 +496,7 @@ async function runT93Suite(cdp) {
       const cardData = {}; cards.forEach((c) => { const id = c.getAttribute('data-evidence-id'); cardData[id] = { claims: Array.from(c.querySelectorAll('.ev-actions [data-jump-claim]')).map((b) => b.textContent), copy: Boolean(c.querySelector('[data-copy-citation]')), copyAria: (c.querySelector('[data-copy-citation]') || {}).getAttribute && c.querySelector('[data-copy-citation]').getAttribute('aria-label'), claimArias: Array.from(c.querySelectorAll('.ev-actions [data-jump-claim]')).map((b) => b.getAttribute('aria-label') || '') }; });
       return { tools: Boolean(tools), role: tools ? tools.getAttribute('role') : null, groupAria: tools ? tools.getAttribute('aria-label') : null, count: (document.getElementById('evFilterCount')||{}).textContent, countLive: (() => { const c = document.getElementById('evFilterCount'); return c ? { role: c.getAttribute('role'), live: c.getAttribute('aria-live'), atomic: c.getAttribute('aria-atomic') } : null; })(), total: cards.length, visible: cards.filter((c) => !c.hidden).length, ids: cards.filter((c) => !c.hidden).map((c) => c.getAttribute('data-evidence-id')), catOpts: Array.from((document.getElementById('evFilterCategory')||{options:[]}).options || []).map((o) => o.textContent), relOpts: Array.from((document.getElementById('evFilterRelevance')||{options:[]}).options || []).map((o) => o.textContent), search: (() => { const s = document.getElementById('evSearch'); return s ? { type: s.type, aria: s.getAttribute('aria-label'), controls: s.getAttribute('aria-controls'), ph: s.placeholder } : null; })(), order: Boolean(tools && summary && tools.compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING && summary.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING), listCards: list ? list.querySelectorAll('.ev-full[data-evidence-id]').length : 0, cardData };
     })()`);
-    const t93EvToolsOk = t93EvTools.tools && t93EvTools.role === 'group' && t93EvTools.groupAria === '证据搜索与筛选' && t93EvTools.count === '显示 5 / 5 张' && t93EvTools.countLive && t93EvTools.countLive.role === 'status' && t93EvTools.countLive.live === 'polite' && t93EvTools.countLive.atomic === 'true' && t93EvTools.total === 5 && t93EvTools.visible === 5 && t93EvTools.catOpts.join('|') === '全部类别|真实公开数据/文献|演示语料|合成反例|模型生成内容|用户材料' && t93EvTools.relOpts.join('|') === '全部相关度|高相关|中相关|背景|弱相关' && t93EvTools.search && t93EvTools.search.type === 'search' && t93EvTools.search.aria === '搜索证据卡' && t93EvTools.search.controls === 'evCardList' && t93EvTools.search.ph === '搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限' && t93EvTools.order && t93EvTools.listCards === 5 && JSON.stringify(t93EvTools.cardData['ev-004'].claims) === JSON.stringify(['关联主张 clm-001', '关联主张 clm-011']) && JSON.stringify(t93EvTools.cardData['ev-001'].claims) === JSON.stringify(['关联主张 clm-003']) && Object.values(t93EvTools.cardData).every((c) => c.copy && /^复制引用：/.test(c.copyAria || '') && c.claimArias.every((a) => /^关联主张 clm-\d+：/.test(a)));
+    const t93EvToolsOk = t93EvTools.tools && t93EvTools.role === 'group' && t93EvTools.groupAria === '证据搜索与筛选' && t93EvTools.count === '显示 5 / 5 张' && t93EvTools.countLive && t93EvTools.countLive.role === 'status' && t93EvTools.countLive.live === 'polite' && t93EvTools.countLive.atomic === 'true' && t93EvTools.total === 5 && t93EvTools.visible === 5 && t93EvTools.catOpts.join('|') === '全部类别|真实公开数据/文献|演示语料|合成反例|模型生成内容|用户材料' && t93EvTools.relOpts.join('|') === '全部相关度|高相关|中相关|背景|弱相关' && t93EvTools.search && t93EvTools.search.type === 'search' && t93EvTools.search.aria === '搜索证据卡' && t93EvTools.search.controls === 'evCardList' && t93EvTools.search.ph === '搜索标题、作者、年份、发表来源、DOI、URL、摘要、局限' && t93EvTools.order && t93EvTools.listCards === 5 && JSON.stringify(t93EvTools.cardData['ev-004'].claims) === JSON.stringify(['关联主张 1', '关联主张 11']) && JSON.stringify(t93EvTools.cardData['ev-001'].claims) === JSON.stringify(['关联主张 3']) && Object.values(t93EvTools.cardData).every((c) => c.copy && /^复制引用：/.test(c.copyAria || '') && c.claimArias.every((a) => /^关联主张 \d+：/.test(a)));
     check('t93-1440-evidence-tools-and-claim-actions', Boolean(t93EvToolsOk), t93EvTools);
     const t93Filter = await ev(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -536,7 +555,7 @@ async function runT93Suite(cdp) {
       const backRes = { subClaims: document.getElementById('evtab-claims') && document.getElementById('evtab-claims').getAttribute('aria-selected') === 'true', selected: Boolean(row2 && row2.getAttribute('aria-pressed') === 'true'), target: Boolean(row2 && row2.classList.contains('is-crosslink-target')), flag: row2 ? (row2.querySelector('.crosslink-flag')||{}).textContent : null, focused: Boolean(row2 && document.activeElement === row2), ann: document.getElementById('routeAnnounce').textContent };
       return { detailInfo, jumped, backRes };
     })()`);
-    check('t93-1440-claim-evidence-jump-back', Boolean(t93Jump.detailInfo.hasBtn && t93Jump.detailInfo.text === '查看证据（2）' && /查看证据：主张 clm-011/.test(t93Jump.detailInfo.aria || '') && t93Jump.detailInfo.jumpEv === 'ev-004' && t93Jump.detailInfo.jumpList === 'ev-004,ev-005' && t93Jump.detailInfo.claimId === 'clm-011' && t93Jump.jumped.subEv && t93Jump.jumped.target && t93Jump.jumped.flag === '已定位' && t93Jump.jumped.focused && t93Jump.jumped.backText.includes('来自主张 clm-011') && t93Jump.jumped.backText.includes('返回主张') && /已定位证据卡/.test(t93Jump.jumped.ann) && /来自主张 clm-011/.test(t93Jump.jumped.ann) && t93Jump.backRes.subClaims && t93Jump.backRes.selected && t93Jump.backRes.target && t93Jump.backRes.flag === '已定位' && t93Jump.backRes.focused && t93Jump.backRes.ann === '已返回主张 clm-011'), t93Jump);
+    check('t93-1440-claim-evidence-jump-back', Boolean(t93Jump.detailInfo.hasBtn && t93Jump.detailInfo.text === '查看证据（2）' && /查看证据：主张 11（2 张证据卡）/.test(t93Jump.detailInfo.aria || '') && t93Jump.detailInfo.jumpEv === 'ev-004' && t93Jump.detailInfo.jumpList === 'ev-004,ev-005' && t93Jump.detailInfo.claimId === 'clm-011' && t93Jump.jumped.subEv && t93Jump.jumped.target && t93Jump.jumped.flag === '已定位' && t93Jump.jumped.focused && t93Jump.jumped.backText.includes('来自主张 11') && t93Jump.jumped.backText.includes('返回主张') && /已定位证据卡/.test(t93Jump.jumped.ann) && /来自主张 11/.test(t93Jump.jumped.ann) && t93Jump.backRes.subClaims && t93Jump.backRes.selected && t93Jump.backRes.target && t93Jump.backRes.flag === '已定位' && t93Jump.backRes.focused && t93Jump.backRes.ann === '已返回主张 11'), t93Jump);
     // 证据 → 主张（D-04）：工作台保持打开、选中/高亮/聚焦/播报，清除证据高亮与返回条
     const t93EvToClaim = await ev(`(async () => {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -548,7 +567,7 @@ async function runT93Suite(cdp) {
       const row = document.querySelector('#wbPanel .wb-claim[data-claim="clm-001"]');
       return { has: true, open: !document.getElementById('app').classList.contains('wb-closed'), subClaims: document.getElementById('evtab-claims') && document.getElementById('evtab-claims').getAttribute('aria-selected') === 'true', selected: Boolean(row && row.getAttribute('aria-pressed') === 'true'), target: Boolean(row && row.classList.contains('is-crosslink-target')), flag: row ? (row.querySelector('.crosslink-flag')||{}).textContent : null, focused: Boolean(row && document.activeElement === row), ann: document.getElementById('routeAnnounce').textContent, backBar: Boolean(document.getElementById('wbCrosslinkBack')), evidenceHighlighted: document.querySelectorAll('#evPanel .ev-full.is-crosslink-target').length };
     })()`);
-    check('t93-1440-evidence-to-claim-d04', Boolean(t93EvToClaim.has && t93EvToClaim.open && t93EvToClaim.subClaims && t93EvToClaim.selected && t93EvToClaim.target && t93EvToClaim.flag === '已定位' && t93EvToClaim.focused && /^已定位主张 clm-001（第 1 \/ 12 条）$/.test(t93EvToClaim.ann || '') && !t93EvToClaim.backBar && t93EvToClaim.evidenceHighlighted === 0), t93EvToClaim);
+    check('t93-1440-evidence-to-claim-d04', Boolean(t93EvToClaim.has && t93EvToClaim.open && t93EvToClaim.subClaims && t93EvToClaim.selected && t93EvToClaim.target && t93EvToClaim.flag === '已定位' && t93EvToClaim.focused && /^已定位主张 1（第 1 \/ 12 条）$/.test(t93EvToClaim.ann || '') && !t93EvToClaim.backBar && t93EvToClaim.evidenceHighlighted === 0), t93EvToClaim);
 
     // 3) 1024 覆盖式：不挤压 / 无调宽 / 背景隔离 / Tab 陷阱 / Esc 与遮罩 / 回焦触发按钮
     await openPage(1024, 768);
@@ -665,6 +684,160 @@ async function runT93Suite(cdp) {
   }
 }
 
+
+async function runT96Suite(cdp) {
+  const errors = [];
+  const external = [];
+  const onConsole = (p) => { if (p.type === 'error') errors.push('console:' + String((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ') || '').slice(0, 200)); };
+  const onException = (p) => errors.push('exception:' + String(p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').slice(0, 200));
+  const onReq = (p) => { const u = String(p.request?.url || ''); if (!u.startsWith('file:') && !u.startsWith('data:')) external.push(u); };
+  cdp.on('Runtime.consoleAPICalled', onConsole); cdp.on('Runtime.exceptionThrown', onException); cdp.on('Network.requestWillBeSent', onReq);
+  const ev = async (expression) => { const r = await cdp.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text || 'evaluate failed'); return r.result?.value; };
+  const openPage = async (w, h) => {
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
+    await sleep(150);
+    await cdp.send('Page.navigate', { url: pathToFileURL(htmlPath).href });
+    for (let i = 0; i < 100; i += 1) { if (await ev("Boolean(document.readyState === 'complete' && document.getElementById('welcomeCard'))")) break; await sleep(80); }
+    await sleep(320);
+    errors.length = 0; external.length = 0;
+  };
+  const waitFor = async (expr, desc, timeout = 20000) => { const t = Date.now(); while (Date.now() - t < timeout) { if (await ev(`Boolean(${expr})`)) return true; await sleep(80); } throw new Error(`t96 waitFor 超时：${desc}`); };
+  const loadGate = async () => {
+    await ev("document.getElementById('btnLoadDemo').click(); true");
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工')", '等待人工闸门', 30000);
+    await sleep(420);
+  };
+  const solveBlockers = async (style, firstCheck) => {
+    let guard = 0;
+    let first = true;
+    while (guard < 8) {
+      guard += 1;
+      const remaining = await ev("Array.from(document.querySelectorAll('[data-decision-for][data-decision-status=\"open\"][data-decision-severity=\"blocker\"]')).map((el) => el.getAttribute('data-decision-for'))");
+      if (!remaining.length) return;
+      const fid = remaining[0];
+      const action = first ? (style === 'rewrite' ? 'rewrite' : (style === 'ignore' ? 'ignore' : 'accept')) : 'accept';
+      await ev(`(() => { const b = document.querySelector('[data-gate-action="${action}"][data-finding="${fid}"]'); if (!b) return false; b.click(); return true; })()`);
+      await sleep(200);
+      if (action !== 'accept') {
+        await ev(`(() => { const ta = document.getElementById('gateText'); if (!ta) return false; ta.value = 'T-96 人工决定测试：保留样本量与观察性局限，不推断因果。'; ta.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+        await waitFor("document.getElementById('gateConfirm') && !document.getElementById('gateConfirm').disabled", 'gate confirm enabled', 5000);
+        await ev("document.getElementById('gateConfirm').click(); true");
+      }
+      await waitFor(`!document.querySelector('[data-decision-for="${fid}"][data-decision-status="open"][data-decision-severity="blocker"]')`, 'decision applied', 10000);
+      if (first && firstCheck) firstCheck();
+      first = false;
+    }
+  };
+  try {
+    // ===== 1) 768 欢迎：A-03 命令面板回焦 / A-09 状态 live / A-05 侧栏抽屉 inert =====
+    await openPage(768, 1024);
+    await ev("(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); return true; })()");
+    await waitFor("!document.getElementById('harnessPalette').hidden", 'palette open', 3000);
+    await sleep(140);
+    const t96PalOpen = await ev(`(() => { const st = document.getElementById('hpStatus'); const input = document.getElementById('hpInput'); return { active: document.activeElement && document.activeElement.id, statusRole: st && st.getAttribute('role'), live: st && st.getAttribute('aria-live'), atomic: st && st.getAttribute('aria-atomic'), text: st && st.textContent, inert: document.getElementById('app').hasAttribute('inert') }; })()`);
+    check('t96-palette-open-status', Boolean(t96PalOpen.active === 'hpInput' && t96PalOpen.statusRole === 'status' && t96PalOpen.live === 'polite' && t96PalOpen.atomic === 'true' && /^可用命令 \d+ 条$/.test(t96PalOpen.text || '') && t96PalOpen.inert), t96PalOpen);
+    await ev("(() => { const i = document.getElementById('hpInput'); i.value = 'zzzz-no-cmd'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()");
+    await sleep(120);
+    const t96PalEmpty = await ev("(() => ({ status: document.getElementById('hpStatus').textContent, empty: document.querySelector('#hpList .hp-empty') ? document.querySelector('#hpList .hp-empty').textContent : '', ad: document.getElementById('hpInput').getAttribute('aria-activedescendant') }))()");
+    check('t96-palette-empty-status', Boolean(t96PalEmpty.status === '没有匹配的命令' && t96PalEmpty.empty === '没有匹配的命令' && t96PalEmpty.ad === null), t96PalEmpty);
+    await ev("document.getElementById('hpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
+    await waitFor("document.getElementById('harnessPalette').hidden", 'palette closed', 3000);
+    await sleep(120);
+    const t96PalClose = await ev("({ active: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), expanded: document.getElementById('btnHarnessCmd').getAttribute('aria-expanded') })");
+    check('t96-palette-esc-focus-not-body', Boolean(t96PalClose.active === 'btnHarnessCmd' && !t96PalClose.inert && t96PalClose.expanded === 'false'), t96PalClose);
+
+    await ev("document.getElementById('btnMobileAgents').click(); true"); await sleep(260);
+    const t96SideOpen = await ev("(() => { const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); return { open: sb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), ann: document.getElementById('routeAnnounce').textContent }; })()");
+    check('t96-sidebar-drawer-inert', Boolean(t96SideOpen.open && t96SideOpen.focus === 'btnSideClose' && t96SideOpen.centerInert && t96SideOpen.centerAria === 'true' && t96SideOpen.ann.includes('已打开导航')), t96SideOpen);
+    await ev("document.getElementById('btnSideClose').click(); true"); await sleep(260);
+    const t96SideClose = await ev("(() => { const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); return { open: sb.classList.contains('open'), focus: document.activeElement && document.activeElement.id, centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), ann: document.getElementById('routeAnnounce').textContent }; })()");
+    check('t96-sidebar-drawer-close-clean', Boolean(!t96SideClose.open && t96SideClose.focus === 'btnMobileAgents' && !t96SideClose.centerInert && t96SideClose.centerAria === null && t96SideClose.ann.includes('已收起导航')), t96SideClose);
+
+    // ===== 2) 1440 闸门：A-15 可访问名 / A-14 页签 roving / A-02 无自开 / A-06 对比度 / A-07 浅底 =====
+    await openPage(1440, 900);
+    await loadGate();
+    const t96NamesGate = await ev(`(() => {
+      const ctrls = Array.from(document.querySelectorAll('#app button, #app a[href], #app [role="button"], #app [role="tab"], #app summary'));
+      const vis = ctrls.filter((el) => { if (el.closest('[inert]') || el.closest('[hidden]') || el.disabled) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; });
+      const name = (el) => String(el.getAttribute('aria-label') || el.textContent || '').replace(/\\s+/g, ' ').trim();
+      const bad = []; const good = [];
+      vis.forEach((el) => { const n = name(el); if (/(?:clm|fnd|ev)-\\d+/.test(n)) bad.push(n.slice(0, 60)); if (/审稿发现 \\d+|查看证据：主张 \\d+（\\d+ 张证据卡）|查看主张 \\d+（审稿发现 \\d+）/.test(n)) good.push(n.slice(0, 50)); });
+      return { total: vis.length, bad: bad.slice(0, 10), good: good.slice(0, 8) };
+    })()`);
+    check('t96-a11y-names-no-internal-ids', Boolean(t96NamesGate.total > 20 && t96NamesGate.bad.length === 0 && t96NamesGate.good.length > 0), t96NamesGate);
+
+    await ev("document.getElementById('btnWbToggle').click(); true"); await sleep(380);
+    await ev("(() => { const g = document.getElementById('wbtab-gate'); if (g) g.click(); return true; })()"); await sleep(220);
+    await ev("(() => { const e = document.getElementById('wbtab-evidence'); e.focus(); e.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); return true; })()"); await sleep(240);
+    const t96Roving = await ev("(() => { const sel = document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]'); const act = document.activeElement; return { sel: sel && sel.getAttribute('data-wb-tab'), active: act && act.id, same: Boolean(sel && sel === act), gateTi: document.getElementById('wbtab-gate').getAttribute('tabindex'), evTi: document.getElementById('wbtab-evidence').getAttribute('tabindex'), labelledby: document.getElementById('wbPanel').getAttribute('aria-labelledby') }; })()");
+    check('t96-tabs-roving-from-focused', Boolean(t96Roving.sel === 'gate' && t96Roving.active === 'wbtab-gate' && t96Roving.same && t96Roving.gateTi === '0' && t96Roving.evTi === '-1' && t96Roving.labelledby === 'wbtab-gate'), t96Roving);
+    await ev("document.getElementById('btnWbClose').click(); true"); await sleep(340);
+
+    let t96AutoOpen = null;
+    await solveBlockers('rewrite', () => {
+      t96AutoOpen = null;
+    });
+    // 第一次重写由 solveBlockers 完成，这里检查最终闸门完成且工作台保持关闭
+    await waitFor("document.querySelector('#finalizeCard [data-export]') && !document.querySelector('#finalizeCard [data-export]').disabled", 'done export enabled', 20000);
+    await sleep(420);
+    const t96Done = await ev(`(() => {
+      const app = document.getElementById('app'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const sb = document.getElementById('sidebar');
+      const contrast = (${CONTRAST_FN})();
+      let tint = [];
+      for (const el of document.querySelectorAll('body *')) {
+        if (!String(el.textContent || '').trim()) continue;
+        if (el.closest('.modal-backdrop, .scrim, .hp-backdrop')) continue;
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) continue;
+        const r = el.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;
+        const m = String(st.backgroundColor).match(/rgba?\\(([^)]+)\\)/); if (!m) continue;
+        const p = m[1].split(/[,\\s/]+/).filter(Boolean).map(Number); if (p.length < 4) continue;
+        const a = p[3]; if (a > 0.08 + 1e-6 && a < 0.999 && !((p[0] >= 250 && p[1] >= 250 && p[2] >= 250) || (p[0] <= 5 && p[1] <= 5 && p[2] <= 5))) tint.push({ cls: typeof el.className === 'string' ? el.className.slice(0, 32) : '', alpha: +a.toFixed(3) });
+      }
+      return { status: document.getElementById('statusChip').textContent.trim(), wbClosed: app.classList.contains('wb-closed'), wbOpen: wb.classList.contains('open'), bodyWb: document.body.classList.contains('harness-wb-open'), bodyOverlay: document.body.classList.contains('harness-t93-overlay-open'), centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), sbInert: sb.hasAttribute('inert'), contrast, tintCount: tint.length, tint: tint.slice(0, 6) };
+    })()`);
+    check('t96-a02-no-auto-open-workbench', Boolean(t96Done.wbClosed && !t96Done.wbOpen && !t96Done.bodyWb && !t96Done.bodyOverlay && !t96Done.centerInert && t96Done.centerAria === null && !t96Done.sbInert), t96Done);
+    check('t96-done-contrast', Boolean(t96Done.contrast.violationCount === 0 && t96Done.contrast.minRatio >= 4.5), { minRatio: t96Done.contrast.minRatio, minText: t96Done.contrast.minText, violations: t96Done.contrast.violations });
+    check('t96-done-tint-under-8', Boolean(t96Done.tintCount === 0), { count: t96Done.tintCount, sample: t96Done.tint });
+
+    // ===== 3) 1024 / 768 / 320：决定后工作台不自开 + 导出弹窗关闭回触发按钮（A-02 AC-23） =====
+    for (const [w, h, style] of [[1024, 768, 'rewrite'], [768, 1024, 'ignore'], [320, 720, 'accept']]) {
+      await openPage(w, h);
+      await loadGate();
+      await solveBlockers(style);
+      await waitFor("document.querySelector('#finalizeCard [data-export]') && !document.querySelector('#finalizeCard [data-export]').disabled", 'done export enabled ' + w, 20000);
+      await sleep(360);
+      const state = await ev("(() => { const app = document.getElementById('app'); const wb = document.getElementById('workbench'); const c = document.getElementById('center'); const sb = document.getElementById('sidebar'); return { wbClosed: app.classList.contains('wb-closed'), wbOpen: wb.classList.contains('open'), bodyWb: document.body.classList.contains('harness-wb-open'), bodyOverlay: document.body.classList.contains('harness-t93-overlay-open'), centerInert: c.hasAttribute('inert'), centerAria: c.getAttribute('aria-hidden'), sbInert: sb.hasAttribute('inert'), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()");
+      const afterState = Boolean(state.wbClosed && !state.wbOpen && !state.bodyWb && !state.bodyOverlay && !state.centerInert && state.centerAria === null && (w <= 1023 ? state.sbInert : !state.sbInert) && state.overflow <= 0);
+      // 打开导出弹窗 → Esc 关闭 → 焦点回触发按钮（不落 body）
+      const expFlow = await ev(`(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const trigger = document.querySelector('#finalizeCard [data-export], #alertSlot [data-export]');
+        if (!trigger) return { has: false };
+        const triggerKind = trigger.getAttribute('data-export');
+        const triggerAria = trigger.getAttribute('aria-label');
+        trigger.focus(); trigger.click();
+        for (let i = 0; i < 40; i += 1) { if (!document.getElementById('exportModal').hidden) break; await sleep(60); }
+        await sleep(220);
+        const opened = { hidden: document.getElementById('exportModal').hidden, active: document.activeElement && document.activeElement.id, appInert: document.getElementById('app').hasAttribute('inert') };
+        const gateMsg = Boolean(document.getElementById('gateAnnouncement') && document.getElementById('gateAnnouncement').textContent);
+        if (!opened.hidden) { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); }
+        for (let i = 0; i < 40; i += 1) { if (document.getElementById('exportModal').hidden) break; await sleep(60); }
+        await sleep(280);
+        const a = document.activeElement;
+        const equivalent = Boolean(a && a.tagName === 'BUTTON' && ((a.getAttribute('data-export') && a.getAttribute('data-export') === triggerKind) || (a.getAttribute('aria-label') && a.getAttribute('aria-label') === triggerAria)));
+        const closed = { hidden: document.getElementById('exportModal').hidden, activeId: a && a.id, activeAria: a && a.getAttribute && a.getAttribute('aria-label'), activeTag: a && a.tagName, isTrigger: a === trigger || equivalent, isBody: a === document.body || a === document.documentElement, appInert: document.getElementById('app').hasAttribute('inert') };
+        return { has: true, opened, closed, gateMsg };
+      })()`);
+      check(`t96-a02-no-auto-open-${w}`, afterState, state);
+      check(`t96-a02-export-close-focus-${w}`, Boolean(expFlow.has && expFlow.opened.hidden === false && expFlow.opened.appInert && expFlow.closed.hidden && expFlow.closed.isTrigger && !expFlow.closed.isBody && !expFlow.closed.appInert), expFlow);
+      check(`t96-zero-errors-${w}`, errors.length === 0 && external.length === 0, { errors: errors.slice(0, 4), external: external.slice(0, 4) });
+    }
+  } catch (e) {
+    check('t96-suite-exec', false, String(e && e.stack ? e.stack : e).slice(0, 1200));
+  }
+}
+
 async function main() {
   const browser = findBrowser();
   const profileDir = mkdtempSync(join(tmpdir(), 'harness-ui-'));
@@ -705,6 +878,8 @@ async function main() {
       if (r.metrics.gate) check(`gate-contrast:${r.id}`, r.metrics.gate.contrast.violationCount === 0, { violations: r.metrics.gate.contrast.violations, minRatio: r.metrics.gate.contrast.minRatio });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
       check(`palette-close-align:${r.id}`, Boolean(r.metrics.paletteAlign?.has && r.metrics.paletteAlign.rightGap <= 24 && r.metrics.paletteAlign.closeInRightHalf), r.metrics.paletteAlign);
+      if (r.metrics.touch && /^(320|768)x/.test(r.id)) check(`touch40-welcome:${r.id}`, r.metrics.touch.count === 0, r.metrics.touch);
+      if (r.metrics.touchGate && /^(320|768)x/.test(r.id)) check(`touch40-gate:${r.id}`, r.metrics.touchGate.count === 0, r.metrics.touchGate);
     }
     const metricsById = (id) => results.find((r) => r.id === id).metrics;
     const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v844 = metricsById('844x390'); const v320s = metricsById('320x568'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
@@ -756,6 +931,7 @@ async function main() {
     check('320-first-action-1200', v320.gate?.firstActionDistance != null && v320.gate.firstActionDistance <= 1200, v320.gate && { firstActionDistance: v320.gate.firstActionDistance });
     check('320-first-screen-entries', v320.entries.every((e) => e.bottom <= 720), v320.entries);
     await runT93Suite(cdp);
+    await runT96Suite(cdp);
   } catch (err) {
     check('run', false, String(err?.stack || err));
   } finally {

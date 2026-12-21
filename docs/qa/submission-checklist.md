@@ -365,3 +365,22 @@ $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 - 实现：D-18 落地页全中文（缩影/列头/亮点/raw-facts）；S-01 互斥、S-02 枚举、S-03 状态词、S-04 加载、S-05 `title` 全文、S-06 320（落地页缩影 632.7px ≤640；离线 progressText 可见、gate stream 282px、Composer 109px）、S-07 对比度/焦点；云端/离线状态词统一为 `加载中 / 待运行 / 连接中… / 运行中 / 等待人工 / 已完成 / 失败 / 已降级` 与「人工决定」事件名。截图 `private/t95/shots/`（19 张，真实 Chrome/CDP；已重拍；未入公开仓库）。
 - T-94 文档指纹说明：T-94 行中云端 337,320 B / Harness 955,162 B / 落地页 43,836 B 为当时基线，历史指纹不回改；当前以本 T-95 对齐指纹为准。
 - 边界：AC-12（`ev-*/clm-*/fnd-*` 序数化）、AC-23 全量截断扫描、AC-26 降级播报去重、AC-30 320 全量触控、云端 320 闸门卡位置列为后续任务（T-96）；未做真人测试/读屏器人工走查/真机触屏；未部署（SSH 仍阻塞），线上仍为 T-88；G1 Gate 未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0。
+
+
+## T-96 复跑（2026-12-21，当前指纹与命令结果）
+
+```text
+$ node tests/redteam/harness-ui-selftest.mjs → 205/205
+$ node scripts/cloud_ui_smoke.mjs → 110/110
+$ node --test → 302/302
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 2/2
+$ node tests/redteam/t90-crosslink.mjs → 100 项 98 通过 / 0 失败 / 2 信息
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+$ node scripts/perf_budget.mjs → ok true（构建确定性/字节/gzip/legacy 指纹/CSS 卫生）
+$ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
+```
+
+- 当前指纹（T-96，最终）：Harness 954,598 B / 2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2（短 2958492b…40c2）；云端 344,573 B / a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06（短 a7202c77…3f06）；legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba；落地页 42,619 B / 74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c（短 74bedeaa…a67c）。
+- 说明：以上为当前 main 复跑结果；历史章节的 T-94/T-95 指纹保留不回改。未部署（SSH 仍阻塞）；未做真人测试/读屏器人工走查/真机触屏。
