@@ -169,6 +169,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const groupsBefore = document.querySelectorAll('#hpList .hp-group').length;
       const listEl = document.getElementById('hpList');
       const listFits = listEl.scrollHeight <= listEl.clientHeight + 2;
+      const listScrollable = getComputedStyle(listEl).overflowY === 'auto' && listEl.clientHeight > 0 && listEl.scrollHeight > 0;
       input.value = '聚焦'; input.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70);
       const filtered = document.querySelectorAll('#hpList .hp-item');
       const groupsFiltered = document.querySelectorAll('#hpList .hp-group').length;
@@ -180,7 +181,7 @@ async function runViewport(cdp, base, viewport, opts = {}) {
       const reopened = !p.hidden;
       input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
       const closedByEsc = p.hidden;
-      return { opened, optionsBefore, groupsBefore, listFits, groupsFiltered, hitsFiltered, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
+      return { opened, optionsBefore, groupsBefore, listFits, listScrollable, groupsFiltered, hitsFiltered, filteredCount: filtered.length, label, afterRun, reopened, closedByEsc };
     })()`);
   }
   if (opts.fullFlow || opts.quick) {
@@ -870,6 +871,94 @@ async function runT96Suite(cdp) {
       check(`t96-a02-export-close-focus-${w}`, Boolean(expFlow.has && expFlow.opened.hidden === false && expFlow.opened.appInert && expFlow.closed.hidden && expFlow.closed.isTrigger && !expFlow.closed.isBody && !expFlow.closed.appInert), expFlow);
       check(`t96-zero-errors-${w}`, errors.length === 0 && external.length === 0, { errors: errors.slice(0, 4), external: external.slice(0, 4) });
     }
+    // ===== T-99.1 键盘优先与命令面板深化（离线） =====
+    await openPage(1440, 900);
+    const t991Help = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('btnNew'); btn.focus();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }));
+      await sleep(140);
+      const help = document.getElementById('harnessHelp'); const dlg = help && help.querySelector('.hp-dialog');
+      const rows = help ? Array.from(help.querySelectorAll('.help-row')).map((r) => r.textContent.replace(/\s+/g, ' ').trim()) : [];
+      const open = Boolean(help && !help.hidden); const text = help ? help.textContent : '';
+      const props = { role: dlg && dlg.getAttribute('role'), modal: dlg && dlg.getAttribute('aria-modal'), labelled: dlg && dlg.getAttribute('aria-labelledby'), described: dlg && dlg.getAttribute('aria-describedby'), focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), rows, text };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await sleep(100);
+      const closed = { hidden: help.hidden, focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), storage: [localStorage.length, sessionStorage.length] };
+      const q = document.getElementById('questionInput'); const old = q.value; q.value = ''; q.focus();
+      q.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true })); await sleep(110);
+      const editableBlocked = help.hidden; q.value = old;
+      return { open, props, closed, editableBlocked };
+    })()`);
+    check('t991-offline-help-overlay', Boolean(t991Help.open && t991Help.props.role === 'dialog' && t991Help.props.modal === 'true' && t991Help.props.labelled === 'harnessHelpTitle' && t991Help.props.described === 'harnessHelpDesc' && t991Help.props.focus === 'harnessHelpClose' && t991Help.props.inert && t991Help.props.ariaHidden === 'true' && t991Help.props.rows.length >= 7 && ['⌘K','Ctrl K','/','Enter','Shift+Enter','Ctrl/⌘+Enter','Esc','Tab','?','↑','↓','←','→','Home','End'].every((k) => t991Help.props.text.includes(k)) && t991Help.closed.hidden && t991Help.closed.focus === 'btnNew' && !t991Help.closed.inert && t991Help.closed.ariaHidden === null && t991Help.closed.storage[0] === 0 && t991Help.closed.storage[1] === 0 && t991Help.editableBlocked), t991Help);
+
+    const t991Slash = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const q = document.getElementById('questionInput'); const pal = document.getElementById('harnessPalette'); const inp = document.getElementById('hpInput');
+      q.value = ''; q.focus(); const ev1 = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }); const slashReturn = q.dispatchEvent(ev1); await sleep(120);
+      const opened = Boolean(pal && !pal.hidden); const slashVal = inp.value;
+      const labels = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent);
+      const disabledCount = document.querySelectorAll('#hpList .hp-item.is-disabled').length; const reasons = Array.from(document.querySelectorAll('#hpList .hp-reason')).map((e) => e.textContent); const kbds = Array.from(document.querySelectorAll('#hpList .hp-kbd')).map((e) => e.textContent);
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(80);
+      q.value = 'abc'; q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); await sleep(70); const nonEmptyBlocked = pal.hidden;
+      q.value = ''; q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', shiftKey: true, bubbles: true, cancelable: true })); await sleep(70); const shiftBlocked = pal.hidden;
+      try { q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', isComposing: true, bubbles: true, cancelable: true })); } catch (e) { /* ignore */ } await sleep(70); const compBlocked = pal.hidden;
+      q.value = '';
+      document.getElementById('btnHarnessCmd').click(); await sleep(100);
+      inp.value = '/聚焦'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(80);
+      const slashFilter = Array.from(document.querySelectorAll('#hpList .hp-item-label')).map((e) => e.textContent);
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(110);
+      const afterExecFocus = document.activeElement && document.activeElement.id;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); await sleep(100);
+      const groups = Array.from(document.querySelectorAll('#hpList .hp-group')).map((e) => e.textContent); const firstLabel = (document.querySelector('#hpList .hp-item-label') || {}).textContent || '';
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
+      return { opened, slashVal, slashPrevented: !slashReturn, labels, disabledCount, reasons, kbds, nonEmptyBlocked, shiftBlocked, compBlocked, slashFilter, afterExecFocus, groups, firstLabel, storage: [localStorage.length, sessionStorage.length] };
+    })()`);
+    check('t991-offline-slash-disabled-recent', Boolean(t991Slash.opened && t991Slash.slashVal === '/' && t991Slash.slashPrevented && t991Slash.labels.length === 20 && t991Slash.disabledCount >= 4 && t991Slash.reasons.length === t991Slash.disabledCount && t991Slash.reasons.every((x) => x.startsWith('不可用：')) && t991Slash.kbds.includes('Enter') && t991Slash.kbds.includes('Esc') && t991Slash.kbds.includes('?') && t991Slash.nonEmptyBlocked && t991Slash.shiftBlocked && t991Slash.compBlocked && t991Slash.slashFilter.length === 1 && t991Slash.slashFilter[0].includes('聚焦') && t991Slash.afterExecFocus === 'questionInput' && t991Slash.groups.includes('最近使用') && t991Slash.firstLabel.includes('聚焦') && t991Slash.storage[0] === 0 && t991Slash.storage[1] === 0), t991Slash);
+
+    // 运行中 Esc 仅暂停演示展示（不重置、不丢状态）；恢复后到闸门测 Ctrl/⌘+Enter
+    await openPage(1440, 900);
+    const t991Enter = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const q = document.getElementById('questionInput');
+      q.focus();
+      const shiftEv = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }); const shiftRet = q.dispatchEvent(shiftEv);
+      return { shiftPrevented: !shiftRet, shiftOk: shiftEv.defaultPrevented === false };
+    })()`);
+    await ev("document.getElementById('btnLoadDemo').click(); true");
+    await waitFor("document.getElementById('btnPause') && !document.getElementById('btnPause').disabled", 'offline demo running', 8000);
+    const t991Esc = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const before = { status: document.getElementById('statusChip').textContent.trim(), progress: document.getElementById('progressText').textContent.trim(), btnText: document.getElementById('btnRun').textContent.trim() };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await sleep(120);
+      const after = { status: document.getElementById('statusChip').textContent.trim(), progress: document.getElementById('progressText').textContent.trim(), pauseDisabled: document.getElementById('btnPause').disabled, runText: document.getElementById('btnRun').textContent.trim(), toast: document.getElementById('toast').textContent.trim(), storage: [localStorage.length, sessionStorage.length] };
+      return { before, after };
+    })()`);
+    check('t991-offline-esc-pause-running', Boolean(t991Enter.shiftOk && !t991Enter.shiftPrevented && /已暂停/.test(t991Esc.after.status) && t991Esc.after.pauseDisabled === true && /继续/.test(t991Esc.after.runText) && t991Esc.after.progress !== '' && t991Esc.after.storage[0] === 0 && t991Esc.after.storage[1] === 0), { t991Enter, t991Esc });
+
+    await ev("document.getElementById('btnRun').click(); true");
+    await waitFor("document.getElementById('statusChip').textContent.includes('等待人工')", '等待人工闸门', 30000);
+    await sleep(300);
+    const t991Gate = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const action = document.querySelector('[data-gate-action="rewrite"]:not(:disabled), [data-gate-action="ignore"]:not(:disabled)');
+      if (!action) return { hasAction: false };
+      action.click(); await sleep(180);
+      const ta = document.getElementById('gateText'); const btn = document.getElementById('gateConfirm');
+      if (!ta || !btn) return { hasAction: true, hasForm: false };
+      ta.value = 'T-99.1 Ctrl+Enter 键盘确认覆盖理由：保留观察性局限。';
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      await sleep(120);
+      let clicks = 0; const oldClick = btn.click; btn.click = function () { clicks += 1; };
+      ta.focus();
+      const kEv = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true });
+      const ret = ta.dispatchEvent(kEv);
+      btn.click = oldClick;
+      return { hasAction: true, hasForm: true, clicks, prevented: !ret, enabled: !btn.disabled, storage: [localStorage.length, sessionStorage.length] };
+    })()`);
+    check('t991-offline-gate-ctrl-enter', Boolean(t991Gate.hasAction && t991Gate.hasForm && t991Gate.enabled && t991Gate.clicks === 1 && t991Gate.prevented && t991Gate.storage[0] === 0 && t991Gate.storage[1] === 0), t991Gate);
+
   } catch (e) {
     check('t96-suite-exec', false, String(e && e.stack ? e.stack : e).slice(0, 1200));
   }
@@ -927,7 +1016,7 @@ async function main() {
     check('1280-gate-board', Boolean(v1280.gate?.gateBoardVisible && v1280.gate.cols.length === 3 && v1280.gate.contrast.violationCount === 0), { cols: v1280.gate?.cols?.length, first: v1280.gate?.firstActionDistance });
     check('1366-gate-board', Boolean(v1366.gate?.gateBoardVisible && v1366.gate.cols.length === 3 && v1366.gate.contrast.violationCount === 0), { cols: v1366.gate?.cols?.length, first: v1366.gate?.firstActionDistance });
     check('1440-flow-gate-export', Boolean(v1440.gate?.gateBoardVisible && v1440.gate.cols.length === 3 && v1440.gate.contrast.violationCount === 0 && v1440.workbench?.hasMatrix && v1440.workbench?.rows === 12 && v1440.workbench?.cols >= 6 && v1440.export?.modalOpen && v1440.export?.hasPreviewToggle && v1440.export?.files >= 3), { gate: v1440.gate && { cols: v1440.gate.cols, firstActionDistance: v1440.gate.firstActionDistance }, workbench: v1440.workbench, export: v1440.export });
-    check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.groupsBefore >= 3 && v1440.palette?.listFits && v1440.palette?.groupsFiltered === 0 && v1440.palette?.hitsFiltered >= 1 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
+    check('1440-command-palette', Boolean(v1440.palette?.opened && v1440.palette?.optionsBefore >= 5 && v1440.palette?.groupsBefore >= 3 && (v1440.palette?.listFits || v1440.palette?.listScrollable) && v1440.palette?.groupsFiltered === 0 && v1440.palette?.hitsFiltered >= 1 && v1440.palette?.filteredCount === 1 && v1440.palette?.label.includes('聚焦') && v1440.palette?.afterRun && v1440.palette?.reopened && v1440.palette?.closedByEsc), v1440.palette);
     check('1440-quick-profile-dark-charts', Boolean(v1440.quick?.hasResult && v1440.quick?.charts >= 2 && v1440.quick?.svgTextCount > 0 && v1440.quick?.darkText === v1440.quick?.svgTextCount && v1440.quick?.modalWidth >= 600 && v1440.quick?.closed), v1440.quick);
     check('1440-quick-profile-contrast', Boolean(v1440.quick?.contrast?.violationCount === 0), v1440.quick?.contrast);
     check('1440-export-modal-contrast', Boolean(v1440.export?.contrast?.violationCount === 0), v1440.export?.contrast);
@@ -969,6 +1058,7 @@ async function main() {
     check('1024-two-column-decision-row', v1024.gate?.gridCols === 2 && c1024.length === 3 && c1024[0].cls.includes('claim') && c1024[1].cls.includes('review') && c1024[2].cls.includes('decision') && c1024[2].w > c1024[0].w + 100 && c1024[0].top === c1024[1].top && c1024[2].top < c1024[0].top, v1024.gate && { gridCols: v1024.gate.gridCols, cols: v1024.gate.cols });
     check('768-single-column-collapsed', v768.gate?.gridCols === 1 && v768.gate.cols.length === 3 && v768.gate.visibleSummaries > 0 && v768.gate.firstActionDistance != null && v768.gate.firstActionDistance <= 1400, v768.gate && { gridCols: v768.gate.gridCols, firstActionDistance: v768.gate.firstActionDistance, summaries: v768.gate.visibleSummaries });
     check('320-first-action-1200', v320.gate?.firstActionDistance != null && v320.gate.firstActionDistance <= 1200, v320.gate && { firstActionDistance: v320.gate.firstActionDistance });
+
     check('320-first-screen-entries', v320.entries.every((e) => e.bottom <= 720), v320.entries);
     await runT93Suite(cdp);
     await runT96Suite(cdp);

@@ -15,9 +15,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
 const EXPECTED = {
-  site: { file: 'site/index.html', bytes: 33824, sha256: 'a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 943170, sha256: 'a8c2137c251d97d9f8e76400b632e1ef1045d0c82dc32376af562d1b141ef4c5' },
-  cloud: { file: 'release/study-agent-cloud.html', bytes: 326875, sha256: '68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05' },
+  site: { file: 'site/index.html', bytes: 33854, sha256: '83feea978ce85c847793c38dbe3059b7a916af66264832c61b647561af55344f' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 953011, sha256: '5b7295620b578cf9c82b9ca8abe3ffb958685ceabd07da4fe232840297038184' },
+  cloud: { file: 'release/study-agent-cloud.html', bytes: 330586, sha256: 'c92bd312b930a7e05dab7f12fbe0a11efc960eefd436f28f246484ec21e5081b' },
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' }
 };
 

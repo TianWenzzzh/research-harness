@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 943,170 B · 云端 326,875 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-98.1，未部署）：Harness 943,170 B / `a8c2137c…f4c5`；云端 326,875 B / `68a023a9…fa05`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,824 B / `a751000c…5d8a`。历史 T-30B/T-96/T-98 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 953,011 B · 云端 330,586 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-98.1，未部署）：Harness 953,011 B / `5b729562…8184`；云端 330,586 B / `c92bd312…081b`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,854 B / `83feea97…344f`。历史 T-30B/T-96/T-98 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-98.1 视觉复核修复，2026-12-22，未部署）：33,824 B（33824）与 a751000c63015482630cf62f5075f4bbad275cbed757c16636857ccca25c5d8a；CSP meta/安全头存在；无外链资源
+# 当前候选（T-98.1 视觉复核修复，2026-12-22，未部署）：33,854 B（33854）与 83feea978ce85c847793c38dbe3059b7a916af66264832c61b647561af55344f；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-98.1，2026-12-22，未部署）：943,170 B（943170）与 a8c2137c251d97d9f8e76400b632e1ef1045d0c82dc32376af562d1b141ef4c5（/harness 同文件同指纹）
+# 当前候选（T-98.1，2026-12-22，未部署）：953,011 B（953011）与 5b7295620b578cf9c82b9ca8abe3ffb958685ceabd07da4fe232840297038184（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选（T-98.1，2026-12-22，未部署）：326,875 B（326875）与 68a023a9659bc077696313344c2ac619350065e1ccfeabf3e4c4782b679dfa05
+# 当前候选（T-98.1，2026-12-22，未部署）：330,586 B（330586）与 c92bd312b930a7e05dab7f12fbe0a11efc960eefd436f28f246484ec21e5081b
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -417,3 +417,19 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 截图（本地，不入库）：`private/t-98-1/shots/`（落地页 1440/1024/768/320、离线欢迎/闸门、云端入口/闸门/工作台多视口）。
 - 线上与部署：实际 curl 线上仍为 T-97 部署的 T-96 候选（`/` 42,619 B / `74bedeaa…a67c`；`/harness` 与 `/study-agent.html` 954,598 B / `2958492b…40c2`；`/cloud` 344,573 B / `a7202c77…3f06`；部署时间见 §23 2026-12-21 22:40 CST）。本机 `ssh -o BatchMode=yes -o ConnectTimeout=8 root@47.114.38.125` 仍 `Connection timed out`（exit 255），按流程未执行备份/上传/重启/回滚；`scripts/deploy_release.mjs` dry-run 本地四份指纹通过。SSH 恢复后由负责人执行 `--execute` 并按 §4.2 新值 curl 四端。
 - 遗留风险：SSH 阻塞导致未部署；未做真人测试（0/0）、读屏器人工走查、真机/跨浏览器；P2 顶栏环境名移除未做；gzip 余量 2,029 B 贴近 2KB 下限，后续新增 CSS 必须先清理；`t30a` 已知 P2 `site-link-count-zero`。
+## 26. T-99.1 键盘优先与命令面板深化（待部署记录，2026-12-22）
+
+- 基线 main `52aae73`（T-99 体感指标基线）；分支 `feat/t-99-1-keyboard-palette`；依据 `docs/qa/t-99-metrics.md` Top 3/Top 4。
+- 键盘/帮助：云端 `#cloudHelp` 与离线 `#harnessHelp` 同一视觉（`.hp-backdrop/.hp-dialog/.hp-help-list/.help-row`），`?` 全局打开（输入框内不触发），Esc 关闭并回焦触发控件；仅列真实键位（⌘K/Ctrl K、/、Enter、Shift+Enter、Ctrl/⌘+Enter、Esc、Tab/Shift+Tab、?、↑↓←→/Home/End）。
+- `/` 唤起：仅在研究问题输入框为空、非 Shift、非输入法组合（isComposing/keyCode 229）时触发，打开命令面板并预填 `/`；云端与离线均支持 `/run`、`/help` 等斜杠前缀过滤与直接跳转。
+- 键位统一：云端 `#cloudQuestion` Enter 运行（按钮可用时 click）、Shift+Enter 换行；人工闸门 `Ctrl/⌘+Enter` 触发当前主决定确认（禁用时聚焦必填文本框）；运行中/等待人工时 Esc 在无浮层且工作台关闭时仅暂停前端展示（`state.displayPaused`，不停止服务端、不改变 run 状态/闸门）；离线在 `harness.js` 补齐 `?`、`/`、Esc 暂停（`#btnPause`）与闸门 `Ctrl/⌘+Enter`，未改共享 `app.js`。
+- 命令面板补全：云端 14 条（新增导出/回放/帮助，全部高频命令可达）、离线 20 条（新增工作台四页签直跳、回放、帮助、离线隐私/Key 禁用说明）；所有命令显示快捷键列（`hp-kbd`：Enter/Esc/?/—/↵），禁用命令以 `.is-disabled` + `aria-disabled` + `.hp-reason`（“不可用：原因”）展示；可用命令在前、“当前不可用”在后；最近使用仅存内存数组（最多 5 条），不写 localStorage/sessionStorage。
+- 入口 CLS：`web/template.html` `<head>` 预取 `/api/session`（`window.__sp`），`web/app.js` `apiSession()` 复用预取并清理；`init()` 先应用会话再延迟（`setTimeout 0`）初始化帮助/面板以缩短 CTA 就绪；入口 Key/配额/主按钮预留固定尺寸（`.entry-status-inline{min-height:18px}`、`.entry-status-inline .chip{min-width:168px}`、`.entry-quota{min-width:256px}`、`#btnPrimaryAction{min-width:136px}`）。
+- 测试新增：`tests/unit/t991-keyboard-palette.test.js`（2 项静态契约，Node 304→306）；`cloud_ui_smoke` 113→**118**（新增 `cloud-t991-entry-cls`、`cloud-t991-help-overlay`、`cloud-t991-slash-disabled-recent`、`cloud-t991-enter-gate-esc` 并更新面板命令数/禁用原因断言）；`harness-ui-selftest` 217→**221**（新增 `t991-offline-help-overlay`、`t991-offline-slash-disabled-recent`、`t991-offline-esc-pause-running`、`t991-offline-gate-ctrl-enter`；命令面板列表允许滚动以容纳 20 条命令）。
+- 门禁（本机 2026-12-22 复跑）：`harness-ui-selftest` **221/221**；`cloud_ui_smoke` **118/118**；Node **306/306**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`t30b-site-chrome` **3/3**；`perf_budget` ok true；`t90-crosslink` **100 项 98 通过 / 0 失败 / 2 信息**；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true（P0/P1/P2 失败 0）；`check`/`privacy_scan` 0 命中。
+- 冷启动/CLS 实测（`private/t-99-1/raw/measurements.json`，Chrome 157/CDP，3 次）：云端首屏可见中位 96.2ms、DCL 85.1ms、load 89.9ms；**CLS 0 / 1.48e-05 / 1.48e-05（中位 1.48e-05 ≤ 0.0001，达标）**；**CTA 就绪与首屏差 0.0 / 13.0 / 18.9ms（中位 13.0ms > 10ms，未达标，如实记录）**；离线首屏可见中位 190.1ms、CLS 0。原因：首次绘制可在底部大脚本执行前的帧提交，会话 Promise 微任务在脚本/初始化完成后才更新按钮；已通过预取 + 延迟面板初始化把单次最好做到 0ms，仍未稳定 ≤10ms。
+- 四份当前指纹（未部署，2026-12-22 实测）：Harness **953,011 B / `5b7295620b578cf9c82b9ca8abe3ffb958685ceabd07da4fe232840297038184`**（短 `5b729562…8184`，gzip9 220,736）；云端 **330,586 B / `c92bd312b930a7e05dab7f12fbe0a11efc960eefd436f28f246484ec21e5081b`**（短 `c92bd312…081b`，gzip9 79,419）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,854 B / `83feea978ce85c847793c38dbe3059b7a916af66264832c61b647561af55344f`**（短 `83feea97…344f`，gzip9 10,056）。
+- CSS 卫生记录（本脚本口径：web dup 470 / overridden 253 / important 25；harness dup 506 / overridden 330 / important 30；2026-12-22 实测；预算上限未上调：web 480/270、harness 515/350）。
+- 体积风险：cloud gzip9 79,419 / 上限 79,449，**余量仅 30 B**（T-98.1 的 2KB 余量被 T-99.1 新增键盘/面板/帮助逻辑消耗；未上调任何预算，后续波次必须先做清理/拆分决策卡，不能继续加 CSS/JS）。
+- 截图（本地，不入库）：`private/t-99-1/shots/` 与 `private/t-99-1/review-fix/shots/`（复用复核脚本确认布局无回归）。
+- 部署状态：本机 SSH `root@47.114.38.125:22` 仍超时，未部署；线上仍为 T-97 部署的 T-96 候选（见 §23）；`deploy_release.mjs` dry-run 本地四份指纹通过。
