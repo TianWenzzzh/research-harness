@@ -384,3 +384,23 @@ $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 
 - 当前指纹（T-96，最终）：Harness 954,598 B / 2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2（短 2958492b…40c2）；云端 344,573 B / a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06（短 a7202c77…3f06）；legacy 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba；落地页 42,619 B / 74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c（短 74bedeaa…a67c）。
 - 说明：以上为当前 main 复跑结果；历史章节的 T-94/T-95 指纹保留不回改。未部署（SSH 仍阻塞）；未做真人测试/读屏器人工走查/真机触屏。
+
+
+## T-97 发布审计复跑（2026-12-21，当前指纹）
+
+```text
+$ node tests/redteam/harness-ui-selftest.mjs → 205/205
+$ node scripts/cloud_ui_smoke.mjs → 110/110
+$ npm test → 302/302
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node scripts/check.mjs → ok true, filesScanned 302, privacyFindings 0
+$ node scripts/privacy_scan.mjs → ok true, findings 0
+$ node tests/redteam/t30b-site-chrome.mjs → 2/2
+$ node scripts/perf_budget.mjs → ok true
+$ node tests/redteam/t90-crosslink.mjs → 100 项 98 通过 / 0 失败 / 2 信息
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+```
+
+- 当前指纹（未部署）：Harness 954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`（短 `2958492b…40c2`）；云端 344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`（短 `a7202c77…3f06`）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`；落地页 42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`（短 `74bedeaa…a67c`）。
+- 部署：SSH `47.114.38.125:22` 连接超时，未部署；可复跑脚本 `scripts/deploy_release.mjs --execute`（默认 dry-run）。详见 `docs/qa/t-97-release-audit.md`。
