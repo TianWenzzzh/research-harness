@@ -88,6 +88,13 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   // T-80：流式进度空闲态不再并列两枚「未开始」——阶段徽标改为「阶段：—」
   assert.ok(html.includes("setText('phaseChip', '阶段：—')"), '空闲态阶段徽标应为「阶段：—」');
   assert.equal(/setText\('phaseChip', '未开始'\)/.test(html), false, '阶段徽标不得在空闲态重复「未开始」');
+  // T-81：云端模型调用状态/用途/原因/审稿消息枚举中文化
+  assert.ok(html.includes("LLM_STATUS_LABEL = { ok: '成功', cache_hit: '缓存命中', degraded: '已降级', not_run: '未调用' }"), '云端应含模型调用状态中文化映射');
+  assert.ok(html.includes("LLM_PURPOSE_LABEL = { advisory: '模型建议生成' }"), '云端应含模型调用用途中文化映射');
+  assert.ok(html.includes("主张标为「' + (VERIFY_LABEL[k] || k) + '」且缺少证据/产物支持："), '审稿发现消息应本地化 needs_evidence 等枚举');
+  assert.equal(/状态：' \+ llm\.status/.test(html), false, '模型状态行不得直接输出 cache_hit 等原始枚举');
+  assert.equal(/c\.purpose \+ ' · ' \+ c\.status/.test(html), false, '模型调用留痕不得直接输出 advisory / cache_hit');
+  assert.equal(/' · actor ' \+ d\.actor/.test(html), false, '人工决定记录不得输出 actor human:anonymous');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
