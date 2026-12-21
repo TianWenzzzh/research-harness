@@ -640,7 +640,7 @@ export function buildCloudSupplement({ row, evidenceCards, llmCalls, replay, unr
 }
 
 /** 从持久化状态导出三文件（不依赖内存 Runtime；导出前独立复核）。 */
-export function exportCloudRun({ runId, store, fileStore, redactor }) {
+export function exportCloudRun({ runId, store, fileStore, redactor, preview = false }) {
   const row = store.getRunRow(runId);
   if (!row) throw new HttpError(404, 'NOT_FOUND', '运行不存在');
   if (row.status !== 'done') {
@@ -697,6 +697,26 @@ export function exportCloudRun({ runId, store, fileStore, redactor }) {
     'run-bundle.json': `${r ? r.redactString(exported.files['run-bundle.json']) : exported.files['run-bundle.json']}`.trimEnd() + '\n',
     'cloud-supplement.json': `${JSON.stringify(r ? r.redactValue(supplement) : supplement, null, 2)}\n`
   };
+  if (preview) {
+    const metaFiles = {};
+    const hashes = {};
+    for (const name of Object.keys(files).sort()) {
+      const content = String(files[name]);
+      const bytes = Buffer.byteLength(content, 'utf8');
+      const sha256 = sha256Hex(content);
+      hashes[name] = { sha256, bytes };
+      metaFiles[name] = { sha256, bytes, chars: content.length };
+    }
+    return {
+      ok: true,
+      preview: true,
+      runId,
+      exportedAt: new Date().toISOString(),
+      files: metaFiles,
+      hashes,
+      markdown: { 'research-dossier.md': files['research-dossier.md'] }
+    };
+  }
   const writeResult = fileStore.writeExportFiles(runId, files);
   const hashes = {};
   const metaFiles = [];

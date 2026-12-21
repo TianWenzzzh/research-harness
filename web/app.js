@@ -197,7 +197,9 @@
     wbDrawerOpen: false,
     sidebarOpen: false,
     wbTab: 'evidence',
-    evidenceQuery: '',
+    evidenceView: 'evidences',
+    claimVerifyFilter: 'all',
+        evidenceQuery: '',
     evidenceCategory: 'all',
     evidenceRelevance: 'all',
     crosslink: null,
@@ -210,6 +212,9 @@
     exportPreviewFile: null,
     exportPreviewTrigger: null,
     exportPreviewModalOpen: false,
+    exportPreviewPreExport: false,
+    exportPreviewBusy: false,
+    exportPreviewData: null,
     exportCopyTimers: {},
     wbReplayOpen: false,
     modalInertActive: false
@@ -1015,6 +1020,11 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       tab.setAttribute('aria-selected', on ? 'true' : 'false');
       tab.setAttribute('tabindex', (active && on) ? '0' : '-1');
     });
+    var subs = wb.querySelectorAll('[data-evidence-sub]');
+    Array.prototype.forEach.call(subs, function (sub) {
+      var on = sub.getAttribute('aria-selected') === 'true';
+      sub.setAttribute('tabindex', (active && on) ? '0' : '-1');
+    });
     var resizer = byId('wbResizer');
     if (resizer) resizer.setAttribute('tabindex', (active && isWbResizable()) ? '0' : '-1');
   }
@@ -1084,6 +1094,9 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setText('wbEvidenceCount', String(ev));
     setText('wbTraceCount', String(tr));
     setText('wbArtifactsCount', String(ar));
+    var gateOpen = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length : 0;
+    setText('wbGateCount', String(gateOpen));
+    syncEvidenceSubtabs(state.snapshot);
     var traceHint = byId('traceEmptyHint');
     if (traceHint) traceHint.hidden = tr > 0;
     var artHint = byId('artifactsEmptyHint');
@@ -1132,6 +1145,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     var panel = byId('wbPanel');
     if (panel) panel.setAttribute('aria-labelledby', 'wbTab' + state.wbTab.charAt(0).toUpperCase() + state.wbTab.slice(1));
+    syncWorkbenchPanels(state.snapshot);
     updateWbCounts();
     syncOverlays();
   }
@@ -1792,6 +1806,177 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       return Array.isArray(claim.evidenceIds) && claim.evidenceIds.indexOf(evId) >= 0;
     });
   }
+  var VERIFY_ORDER = ['all', 'supported', 'weak', 'needs_evidence', 'unsupported', 'contradicted', 'not_checked'];
+  var VERIFY_FILTER_LABEL = { all: '全部', supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验' };
+  function mkBtn(text, cls, attrs) {
+    var b = mk('button', 'btn sm' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    if (attrs) Object.keys(attrs).forEach(function (k) { b.setAttribute(k, attrs[k]); });
+    return b;
+  }
+  function claimVerifyKey(claim) {
+    var v = claim && claim.verification;
+    return Object.prototype.hasOwnProperty.call(VERIFY_LABEL, v) ? v : 'not_checked';
+  }
+  function syncEvidenceSubtabs(snapshot) {
+    var claims = snapshot && Array.isArray(snapshot.claims) ? snapshot.claims : [];
+    var cards = snapshot && Array.isArray(snapshot.evidenceCards) ? snapshot.evidenceCards : [];
+    if (state.evidenceView === 'claims' && claims.length === 0) state.evidenceView = 'evidences';
+    setText('evClaimCount', String(claims.length));
+    setText('evCardCount', String(cards.length));
+    var cb = byId('evtab-claims');
+    if (cb) cb.disabled = claims.length === 0;
+    var wbActive = isWbOverlayViewport() ? state.wbDrawerOpen : state.wbOpen;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-evidence-sub]'), function (b) {
+      var on = b.getAttribute('data-evidence-sub') === state.evidenceView;
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', (wbActive && on) ? '0' : '-1');
+    });
+    var claimsOn = state.evidenceView === 'claims';
+    var p = byId('evPanel');
+    if (p) p.setAttribute('aria-labelledby', 'evtab-' + state.evidenceView);
+    var cv = byId('evClaimsView');
+    if (cv) cv.hidden = !claimsOn;
+    var et = byId('evTools');
+    if (et) et.hidden = claimsOn || cards.length === 0;
+    var note = byId('sourcesNote');
+    if (note) note.hidden = claimsOn;
+    var list = byId('sourcesList');
+    if (list) list.hidden = claimsOn;
+  }
+
+  function renderClaimsView(snapshot) {
+    var box = byId('wbClaimList');
+    if (!box) return;
+    var all = snapshot && Array.isArray(snapshot.claims) ? snapshot.claims : [];
+    var counts = { all: all.length };
+    all.forEach(function (c) { var k = claimVerifyKey(c); counts[k] = (counts[k] || 0) + 1; });
+    var sel = byId('claimVerifyFilter');
+    if (sel) {
+      clear(sel);
+      VERIFY_ORDER.forEach(function (k) {
+        var o = document.createElement('option');
+        o.value = k;
+        o.textContent = VERIFY_FILTER_LABEL[k] + '（' + (counts[k] || 0) + '）';
+        sel.appendChild(o);
+      });
+      sel.value = state.claimVerifyFilter;
+    }
+    var reset = byId('claimFilterReset');
+    if (reset) reset.hidden = state.claimVerifyFilter === 'all';
+    var filtered = all.filter(function (c) { return state.claimVerifyFilter === 'all' || claimVerifyKey(c) === state.claimVerifyFilter; });
+    setText('claimFilterCount', '显示 ' + filtered.length + ' / ' + all.length + ' 条主张');
+    clear(box);
+    var empty = byId('claimEmptyState');
+    if (empty) {
+      var et = empty.querySelector('.ev-empty-title'), eh = empty.querySelector('.ev-empty-hint'), er = empty.querySelector('[data-claim-reset]');
+      if (et) et.textContent = all.length === 0 ? '尚无主张台账' : '没有匹配的主张';
+      if (eh) eh.textContent = all.length === 0 ? '起草阶段后生成。' : '试试其他核验状态，或重置筛选。';
+      if (er) er.hidden = all.length === 0;
+      empty.hidden = filtered.length > 0;
+    }
+    filtered.forEach(function (claim) {
+      var key = claimVerifyKey(claim);
+      var li = mk('div', 'claim-item');
+      li.id = 'wb-claim-' + safeDomId(claim.id || '');
+      li.setAttribute('tabindex', '-1');
+      li.setAttribute('data-claim-id', claim.id || '');
+      li.setAttribute('data-verification', key);
+      append(li, mk('span', 'cl-id', claim.id || '—'), ' ', mk('span', 'badge ' + (key === 'supported' ? 'real' : (key === 'contradicted' ? 'danger' : 'warn')), VERIFY_LABEL[key]));
+      append(li, mk('p', 'cl-text', claim.text || ''));
+      var existing = existingEvidenceIds(claim), arts = Array.isArray(claim.artifactIds) ? claim.artifactIds : [], fs = findingsOfClaim(snapshot, claim.id);
+      append(li, mk('p', 'cl-meta', '证据 ' + existing.length + ' 张 · 产物 ' + arts.length + ' 项 · 审稿发现 ' + fs.length + ' 条'));
+      var actions = mk('div', 'ev-actions');
+      if (existing.length > 0) append(actions, mkBtn('查看证据' + (existing.length > 1 ? '（' + existing.length + '）' : ''), 'cl-jump-ev', { 'data-jump-evidence': existing[0], 'data-jump-evidence-list': existing.join(','), 'data-claim-id': claim.id || '', 'aria-label': '查看证据：主张 ' + idOrdinal(claim.id) + '（' + existing.length + ' 张证据卡）' }));
+      if (fs.length > 0) append(actions, mkBtn('查看审稿发现' + (fs.length > 1 ? '（' + fs.length + '）' : ''), '', { 'data-wb-jump-finding': fs[0].id || '', 'aria-label': '查看审稿发现 ' + idOrdinal(fs[0].id) }));
+      append(li, actions);
+      box.appendChild(li);
+    });
+  }
+
+  function renderWbGate(snapshot) {
+    var box = byId('wbGateList');
+    if (!box) return;
+    clear(box);
+    var findings = snapshot && Array.isArray(snapshot.findings) ? sortedFindings(snapshot.findings) : [];
+    var open = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+    var summary = byId('wbGateSummary');
+    if (summary) summary.textContent = findings.length === 0 ? '尚无审稿发现' : ('待处理 ' + open + ' / ' + findings.length + ' 条');
+    if (findings.length === 0) {
+      var empty = mk('div', 'empty-hint wb-empty');
+      empty.id = 'wbGateEmpty';
+      empty.setAttribute('role', 'status');
+      append(empty, mk('p', 'wb-empty-title', '尚无审稿发现'), mk('p', 'meta', '审稿阶段后生成。'));
+      box.appendChild(empty);
+      return;
+    }
+    findings.forEach(function (f) {
+      var li = mk('div', 'finding-item ' + (f.severity || 'minor'));
+      li.id = 'wb-finding-' + safeDomId(f.id || '');
+      li.setAttribute('tabindex', '-1');
+      li.setAttribute('data-wb-finding', f.id || '');
+      append(li, mk('span', 'fi-id', f.id || '—'), ' ', mk('span', 'badge ' + (f.severity === 'blocker' ? 'danger' : (f.severity === 'major' ? 'warn' : '')), (SEVERITY_LABEL[f.severity] || f.severity || '—') + ' · ' + (FINDING_CAT_LABEL[f.category] || f.category || '—')), ' ', mk('span', 'di-status', findingStatusLabel(snapshot, f)));
+      append(li, mk('p', 'cl-text', localizeFindingEnums(f.message || '')));
+      var claim = f.claimId ? claimById(f.claimId) : null;
+      if (claim) append(li, mk('p', 'cl-meta', '涉及主张 ' + idOrdinal(claim.id) + '：' + (claim.text || '')));
+      var dec = lastDecisionFor(snapshot, f.id);
+      if (dec) append(li, mk('p', 'cl-meta', '决定：' + (ACTION_LABEL[dec.action] || dec.action || '—')));
+      var actions = mk('div', 'ev-actions');
+      if (f.severity === 'blocker' && f.status === 'open') append(actions, mkBtn('去处理', 'primary', { 'data-wb-goto-decision': f.id || '', 'aria-label': '去处理审稿发现 ' + idOrdinal(f.id) }));
+      if (claim) append(actions, mkBtn('查看主张', '', { 'data-jump-claim': claim.id, 'aria-label': '查看主张 ' + idOrdinal(claim.id) }));
+      append(li, actions);
+      box.appendChild(li);
+    });
+  }
+
+  function syncWorkbenchPanels(snapshot) {
+    syncEvidenceSubtabs(snapshot);
+    renderClaimsView(snapshot);
+    renderWbGate(snapshot);
+  }
+  function setEvidenceView(next) {
+    if (next !== 'claims' && next !== 'evidences') return;
+    if (next === 'claims' && snapshotClaims().length === 0) return;
+    state.evidenceView = next;
+    renderWorkbench();
+    var btn = byId('evtab-' + next);
+    if (btn) focusTarget(btn);
+  }
+  function jumpToWbDecision(findingId) {
+    var target = null;
+    Array.prototype.forEach.call(document.querySelectorAll('#decisionForm [data-decision-for]'), function (el) {
+      if (!target && String(el.getAttribute('data-decision-for')) === String(findingId)) target = el;
+    });
+    if (!target) target = byId('decision-' + safeDomId(findingId || ''));
+    if (!target) { announce('未找到对应人工闸门决定'); toast('未找到对应人工闸门决定'); return; }
+    if (isWbOverlayViewport() || isMobileViewport()) closeWorkbench({ restoreFocus: false });
+    openAncestorFold(target);
+    scrollElementIntoMain(target);
+    var act = target.querySelector('[data-gate-action="accept"]:not(:disabled)') || target.querySelector('[data-gate-action]:not(:disabled)') || target.querySelector('textarea:not(:disabled)') || target.querySelector('[data-decision-confirm]:not(:disabled)') || target;
+    if (!act.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(act.tagName)) act.setAttribute('tabindex', '-1');
+    focusTarget(act);
+    announce('已定位人工闸门：审稿发现 ' + idOrdinal(findingId));
+  }
+  function jumpToWbFinding(findingId) {
+    state.wbTab = 'gate';
+    renderWorkbench();
+    var row = byId('wb-finding-' + safeDomId(findingId || ''));
+    if (!row) { announce('未找到对应审稿发现 ' + idOrdinal(findingId)); return; }
+    row.classList.add('is-crosslink-target');
+    if (!row.querySelector('.crosslink-flag')) {
+      var flag = mk('span', 'crosslink-flag', '已定位');
+      flag.setAttribute('aria-hidden', 'true');
+      row.insertBefore(flag, row.firstChild);
+    }
+    var panel = byId('wbPanel');
+    if (panel) {
+      var pr = panel.getBoundingClientRect();
+      var rr = row.getBoundingClientRect();
+      if (rr.top < pr.top + 8 || rr.bottom > pr.bottom - 8) panel.scrollTop += (rr.top - pr.top) - 12;
+    }
+    focusTarget(row);
+    announce('已定位审稿发现 ' + idOrdinal(findingId));
+  }
   function clearCopyTimers() {
     Object.keys(state.copyTimers || {}).forEach(function (key) { clearTimeout(state.copyTimers[key]); });
     state.copyTimers = {};
@@ -1917,6 +2102,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     clearCopyTimers();
     state.wbWidth = WB_WIDTH_DEFAULT;
     state.wbTab = 'evidence';
+    state.evidenceView = 'evidences';
+    state.claimVerifyFilter = 'all';
     state.wbOpen = false;
     state.wbDrawerOpen = false;
     applyWbWidth();
@@ -1937,11 +2124,17 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     state.exportPreviewFile = null;
     state.exportPreviewModalOpen = false;
     state.exportPreviewTrigger = null;
+    state.exportPreviewPreExport = false;
+    state.exportPreviewBusy = false;
+    state.exportPreviewData = null;
     state.wbReplayOpen = false;
     Object.keys(state.exportCopyTimers || {}).forEach(function (k) { clearTimeout(state.exportCopyTimers[k]); });
     state.exportCopyTimers = {};
     var cm = byId('exportConfirmModal'); if (cm) cm.hidden = true;
     var pm = byId('exportPreviewModal'); if (pm) pm.hidden = true;
+    var pErr = byId('exportPreviewError'); if (pErr) { pErr.hidden = true; clear(pErr); }
+    var pH = byId('exportPreviewHashes'); if (pH) clear(pH);
+    var pS = byId('exportPreviewState'); if (pS) pS.textContent = '';
     var eb = byId('exportError'); if (eb) { eb.hidden = true; clear(eb); }
     var sb = byId('exportSummaryBar'); if (sb) { sb.hidden = true; clear(sb); sb.removeAttribute('data-exported-at'); sb.removeAttribute('data-gap-count'); sb.removeAttribute('data-file-count'); }
     var rb = byId('wbReplayBox'); if (rb) { rb.hidden = true; clear(rb); }
@@ -2055,6 +2248,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     state.evidenceQuery = '';
     state.evidenceCategory = 'all';
     state.evidenceRelevance = 'all';
+    state.evidenceView = 'evidences';
     syncEvidenceToolControls();
     openWorkbench('evidence');
     applyEvidenceFilter();
@@ -3053,6 +3247,11 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (state.exportBusy) return;
     var snap = state.snapshot;
     if (!snap || !exportEligible(snap)) return;
+    state.exportPreviewBusy = false;
+    state.exportPreviewData = null;
+    setText('exportPreviewState', '');
+    var pErr = byId('exportPreviewError');
+    if (pErr) { pErr.hidden = true; clear(pErr); }
     var gaps = clientUnresolvedGaps(snap);
     setText('exportConfirmGapsTitle', gaps.length > 0 ? '未解决缺口（' + gaps.length + ' 项）' : '未发现未解决缺口');
     var gbox = byId('exportConfirmGaps');
@@ -3259,10 +3458,10 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       append(card, mk('div', 'ef-hash', 'SHA-256 ' + (sha || '哈希不可用')));
       var actions = mk('div', 'ef-actions');
       if (name === 'research-dossier.md') {
-        var pv = mk('button', 'btn sm', '预览');
+        var pv = mk('button', 'btn sm', '预览研究档案（只读）');
         pv.type = 'button';
         pv.setAttribute('data-preview-file', name);
-        pv.setAttribute('aria-label', '预览 Markdown 原文：' + name);
+        pv.setAttribute('aria-label', '预览研究档案（只读）：' + name);
         pv.disabled = !hasContent;
         if (!hasContent) pv.title = '需重新导出后预览或下载';
         pv.addEventListener('click', function () { if (hasContent) openExportPreview(pv, name); });
@@ -3284,17 +3483,41 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       else dl.addEventListener('click', function () { downloadTextFile(name, content); });
       append(actions, dl);
       card.appendChild(actions);
+      if (name !== 'research-dossier.md' && hasContent) append(card, mk('p', 'meta', 'JSON 仅提供下载与哈希'));
       box.appendChild(card);
     });
     updateWbCounts();
   }
-  function openExportPreview(trigger, name) {
-    var exp = state.lastExport;
-    if (!exp || !exp.files || typeof exp.files[name] !== 'string') return;
-    var content = exp.files[name];
+  function renderPreviewHashes(hashes, files, currentName) {
+    var box = byId('exportPreviewHashes');
+    if (!box) return;
+    clear(box);
+    var map = hashes || {};
+    var names = EXPORT_FILES_ORDER.filter(function (n) { return Object.prototype.hasOwnProperty.call(map, n); });
+    Object.keys(map).forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    if (names.length === 0) { append(box, mk('p', 'meta', '哈希不可用')); return; }
+    names.forEach(function (n) {
+      var info = map[n] || {}, meta = (files && files[n]) || {};
+      var row = mk('div', 'preview-hash-row');
+      append(row, mk('span', 'preview-hash-name', n));
+      var bytes = info.bytes !== undefined && info.bytes !== null ? info.bytes : meta.bytes;
+      append(row, mk('span', 'preview-hash-val', 'SHA-256 ' + (info.sha256 || '哈希不可用') + ' · ' + fmtBytes(bytes) + (meta.chars !== undefined && meta.chars !== null ? ' · ' + fmtChars(meta.chars) : '')));
+      var cp = mkBtn('复制哈希', '', { 'data-copy-preview-hash': n, 'aria-label': '复制 SHA-256 哈希：' + n });
+      cp.disabled = !info.sha256;
+      cp.addEventListener('click', function () { handleCopyHash(n, cp, row, info.sha256 || ''); });
+      append(row, cp);
+      box.appendChild(row);
+    });
+  }
+
+  function openExportPreviewData(opts) {
+    opts = opts || {};
+    var name = opts.name || 'research-dossier.md';
+    var content = typeof opts.content === 'string' ? opts.content : '';
     var chars = content.length;
     state.exportPreviewFile = name;
-    state.exportPreviewTrigger = trigger || document.activeElement;
+    state.exportPreviewTrigger = opts.trigger || document.activeElement;
+    state.exportPreviewPreExport = Boolean(opts.preExport);
     setText('exportPreviewMeta', name + ' · 共 ' + fmtNumEn(chars) + ' 字符 · 纯文本显示：不执行 HTML，不加载外部链接、图片或字体。');
     var note = byId('exportPreviewTruncNote');
     if (note) {
@@ -3303,6 +3526,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         note.textContent = '文件较大（共 ' + fmtNumEn(chars) + ' 字符），预览仅显示前 200,000 字符；完整内容请下载原文件。';
       } else { note.hidden = true; note.textContent = ''; }
     }
+    renderPreviewHashes(opts.hashes || {}, opts.files || null, name);
     var pre = byId('exportPreviewText');
     if (pre) pre.textContent = chars > 200000 ? content.slice(0, 200000) : content;
     var modal = byId('exportPreviewModal');
@@ -3311,16 +3535,71 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     setAppModalInert(true);
     setTimeout(function () { if (pre) { try { pre.focus({ preventScroll: true }); } catch (e) { try { pre.focus(); } catch (e2) { /* ignore */ } } } }, 0);
   }
+  function openExportPreview(trigger, name) {
+    var exp = state.lastExport;
+    if (!exp || !exp.files || typeof exp.files[name] !== 'string') return;
+    openExportPreviewData({ name: name, content: exp.files[name], hashes: exp.hashes || {}, files: null, trigger: trigger, preExport: false });
+  }
   function closeExportPreview() {
     var modal = byId('exportPreviewModal');
     if (modal) modal.hidden = true;
     state.exportPreviewModalOpen = false;
     state.exportPreviewFile = null;
+    state.exportPreviewPreExport = false;
     setAppModalInert(state.exportConfirmOpen);
     var trigger = state.exportPreviewTrigger;
     state.exportPreviewTrigger = null;
     if (trigger && trigger.isConnected) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+    else if (state.exportConfirmOpen) {
+      var cb = byId('btnExportPreview');
+      if (cb) { try { cb.focus({ preventScroll: true }); } catch (e3) { try { cb.focus(); } catch (e4) { /* ignore */ } } }
+    }
   }
+  function showExportPreviewError(text) {
+    var box = byId('exportPreviewError');
+    if (!box) return;
+    clear(box);
+    append(box, mk('span', 'export-error-text', text));
+    var retry = mk('button', 'btn sm', '重试预览');
+    retry.type = 'button';
+    retry.id = 'btnExportPreviewRetry';
+    retry.addEventListener('click', loadExportPreview);
+    append(box, retry);
+    box.hidden = false;
+    announce(text);
+    try { retry.focus({ preventScroll: true }); } catch (e) { try { retry.focus(); } catch (e2) { /* ignore */ } }
+  }
+  function loadExportPreview() {
+    if (state.exportPreviewBusy || !exportEligible(state.snapshot)) return;
+    state.exportPreviewBusy = true;
+    var btn = byId('btnExportPreview');
+    if (btn) btn.disabled = true;
+    setText('exportPreviewState', '正在生成只读预览…');
+    var errBox = byId('exportPreviewError');
+    if (errBox) { errBox.hidden = true; clear(errBox); }
+    function fail(text) {
+      state.exportPreviewBusy = false;
+      if (btn) btn.disabled = false;
+      setText('exportPreviewState', '');
+      showExportPreviewError(text);
+    }
+    api('/api/runs/' + encodeURIComponent(state.runId) + '/export', { method: 'POST', body: { preview: true } }).then(function (res) {
+      if (!res.ok) {
+        var err = res.json && res.json.error ? res.json.error : { code: 'HTTP_' + res.status, message: res.text || '预览失败' };
+        fail('预览失败：' + err.code + ' — ' + err.message);
+        return;
+      }
+      var data = res.json || {};
+      var md = data.markdown && typeof data.markdown['research-dossier.md'] === 'string' ? data.markdown['research-dossier.md'] : '';
+      if (!md || !data.hashes) { fail('预览失败：缺少预览或哈希'); return; }
+      state.exportPreviewBusy = false;
+      if (btn) btn.disabled = false;
+      setText('exportPreviewState', '');
+      state.exportPreviewData = data;
+      openExportPreviewData({ name: 'research-dossier.md', content: md, hashes: data.hashes, files: data.files || null, trigger: btn, preExport: true });
+    }).catch(function () { fail('预览失败：网络错误'); });
+  }
+
   function renderWbReplayBox(snapshot) {
     var box = byId('wbReplayBox');
     if (!box) return;
@@ -3556,6 +3835,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     renderDecisionForm(snapshot);
     renderLlm(snapshot);
     renderReplayExport(snapshot);
+    syncWorkbenchPanels(snapshot);
+    updateWbCounts();
     if (run.status === 'done' || run.status === 'failed') closeStream(true);
     updateConnStatus(currentRunStateKey());
     if (run.status === 'done' || run.status === 'failed') state.terminal = true;
@@ -4159,7 +4440,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       tab.addEventListener('keydown', function (ev) {
         if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
         ev.preventDefault();
-        var order = ['evidence', 'trace', 'artifacts'];
+        var order = ['artifacts', 'evidence', 'gate', 'trace'];
         var idx = order.indexOf(state.wbTab);
         var next;
         if (ev.key === 'Home') next = order[0];
@@ -4173,6 +4454,30 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
         var focusTab = document.querySelector('[data-wb-tab="' + next + '"]');
         if (focusTab) focusTab.focus();
       });
+    });
+    var evSubBtns = document.querySelectorAll('[data-evidence-sub]');
+    Array.prototype.forEach.call(evSubBtns, function (btn) {
+      btn.addEventListener('click', function () { setEvidenceView(btn.getAttribute('data-evidence-sub')); });
+      btn.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
+        ev.preventDefault();
+        var order = ['claims', 'evidences'];
+        var idx = order.indexOf(state.evidenceView);
+        var next = ev.key === 'Home' ? order[0] : (ev.key === 'End' ? order[order.length - 1] : (ev.key === 'ArrowRight' ? order[(idx + 1) % order.length] : order[(idx - 1 + order.length) % order.length]));
+        setEvidenceView(next);
+      });
+    });
+    var claimFilter = byId('claimVerifyFilter');
+    if (claimFilter) claimFilter.addEventListener('change', function () {
+      state.claimVerifyFilter = claimFilter.value || 'all';
+      renderClaimsView(state.snapshot);
+    });
+    var claimReset = byId('claimFilterReset');
+    if (claimReset) claimReset.addEventListener('click', function () {
+      state.claimVerifyFilter = 'all';
+      renderClaimsView(state.snapshot);
+      var f = byId('claimVerifyFilter');
+      if (f) focusTarget(f);
     });
     var evSearch = byId('evSearch');
     if (evSearch) {
@@ -4215,6 +4520,19 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     });
     var evReset = byId('evFilterReset');
     if (evReset) evReset.addEventListener('click', resetEvidenceFilters);
+    document.addEventListener('click', function (ev) {
+      var wt = ev.target && ev.target.closest ? ev.target.closest('[data-claim-reset],[data-wb-goto-decision],[data-wb-jump-finding]') : null;
+      if (!wt || wt.disabled) return;
+      if (wt.hasAttribute('data-claim-reset')) {
+        state.claimVerifyFilter = 'all';
+        renderClaimsView(state.snapshot);
+        var cf = byId('claimVerifyFilter');
+        if (cf) focusTarget(cf);
+        return;
+      }
+      if (wt.hasAttribute('data-wb-goto-decision')) { jumpToWbDecision(wt.getAttribute('data-wb-goto-decision')); return; }
+      if (wt.hasAttribute('data-wb-jump-finding')) { jumpToWbFinding(wt.getAttribute('data-wb-jump-finding')); return; }
+    });
     document.addEventListener('click', function (ev) {
       var target = ev.target && ev.target.closest ? ev.target.closest('[data-ev-reset],[data-crosslink-back],[data-jump-evidence],[data-jump-claim],[data-copy-citation]') : null;
       if (!target || target.disabled) return;
@@ -4327,6 +4645,8 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (exportBtn) exportBtn.addEventListener('click', onExport);
     var confirmOk = byId('btnExportConfirmOk');
     if (confirmOk) confirmOk.addEventListener('click', confirmExport);
+    var previewBtn = byId('btnExportPreview');
+    if (previewBtn) previewBtn.addEventListener('click', loadExportPreview);
     var confirmCancel = byId('btnExportConfirmCancel');
     if (confirmCancel) confirmCancel.addEventListener('click', function () { closeExportConfirm(); });
     var confirmClose = byId('btnExportConfirmClose');
@@ -4351,15 +4671,15 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       }
     });
     document.addEventListener('keydown', function (ev) {
-      var cm = byId('exportConfirmModal');
-      if (cm && !cm.hidden) {
-        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeExportConfirm(); return; }
-        if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(cm, ev); return; }
-      }
       var pm = byId('exportPreviewModal');
       if (pm && !pm.hidden) {
         if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeExportPreview(); return; }
         if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(pm, ev); return; }
+      }
+      var cm = byId('exportConfirmModal');
+      if (cm && !cm.hidden) {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeExportConfirm(); return; }
+        if (ev.key === 'Tab') { ev.stopPropagation(); trapExportModalTab(cm, ev); return; }
       }
     }, true);
     window.addEventListener('resize', function () {

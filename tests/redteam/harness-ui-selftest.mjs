@@ -832,6 +832,63 @@ async function runT96Suite(cdp) {
     check('t992-offline-gate-bar-copy-focus-320', Boolean(t992Gate320.exists && t992Gate320.text === ('待处理 ' + t992GateText.openCount + ' 项 · 去处理') && t992Gate320.before.btnRight <= 321 && t992Gate320.before.btnH >= 40 && !t992Gate320.before.away && ['accept', 'rewrite', 'ignore'].includes(t992Gate320.activeAction) && t992Gate320.inFirstBlockerItem && t992Gate320.activeVisible && t992Gate320.overflow <= 0), t992Gate320);
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     await sleep(220);
+    // ===== T-99.3 W2-01 离线四页签一致 / 主张子视图 / 核验筛选与统一词表 =====
+    const t993Offline = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      if (!document.getElementById('app').classList.contains('wb-open')) { document.getElementById('btnWbToggle').click(); await sleep(200); }
+      document.getElementById('wbtab-evidence').click(); await sleep(900);
+      const tabs = Array.from(document.querySelectorAll('#wbTabs [data-wb-tab]')).map((t) => ({ k: t.getAttribute('data-wb-tab'), label: Array.from(t.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim(), cnt: t.querySelector('.cnt') ? t.querySelector('.cnt').textContent : '' }));
+      const evSub = document.getElementById('evtab-claims'); if (evSub) evSub.click(); await sleep(700);
+      const subTabs = Array.from(document.querySelectorAll('[data-evidence-sub]')).map((t) => ({ k: t.getAttribute('data-evidence-sub'), text: t.textContent.replace(/\\s+/g, ' ').trim(), sel: t.getAttribute('aria-selected') }));
+      const rows = Array.from(document.querySelectorAll('#evPanel .wb-claim[data-claim]'));
+      const labels = Array.from(document.querySelectorAll('#evPanel .wb-claim[data-claim] .claim-flag')).map((b) => b.textContent.trim());
+      const filter = document.getElementById('claimVerifyFilter');
+      const opts = filter ? Array.from(filter.options).map((o) => ({ v: o.value, t: o.textContent })) : [];
+      const count = document.getElementById('claimFilterCount');
+      const allCount = rows.filter((r) => !r.hidden).length;
+      const pick = opts.find((o) => o.v !== 'all' && /（[1-9]\\d*）/.test(o.t));
+      let filtered = null;
+      if (pick && filter) {
+        filter.value = pick.v; filter.dispatchEvent(new Event('change', { bubbles: true })); await sleep(240);
+        const vis = rows.filter((r) => !r.hidden);
+        filtered = { pick: pick.v, option: pick.t, count: count ? count.textContent : '', visible: vis.length, matches: vis.every((r) => r.getAttribute('data-verify') === pick.v), resetHidden: document.getElementById('claimFilterReset') ? document.getElementById('claimFilterReset').hidden : null };
+      }
+      const zero = opts.find((o) => o.v !== 'all' && /（0）/.test(o.t));
+      let empty = null;
+      if (zero && filter) {
+        filter.value = zero.v; filter.dispatchEvent(new Event('change', { bubbles: true })); await sleep(240);
+        const es = document.getElementById('claimEmptyState');
+        empty = { v: zero.v, hidden: es ? es.hidden : null, text: es ? es.textContent.replace(/\\s+/g, ' ').trim() : '', count: count ? count.textContent : '' };
+        const rb = document.querySelector('[data-claim-reset]'); if (rb) rb.click(); await sleep(240);
+      }
+      const afterReset = rows.filter((r) => !r.hidden).length;
+      const panelText = document.getElementById('wbPanel').innerText || '';
+      const out = {
+        tabs, subTabs, rows: rows.length, labels, opts, allCount, filtered, empty, afterReset,
+        oldWords: /已支持|待核验|有依据|无依据|与证据矛盾/.test(panelText),
+        rawEnum: /supported|weak|needs_evidence|unsupported|contradicted|not_checked/.test(panelText),
+        storage: [localStorage.length, sessionStorage.length]
+      };
+      document.getElementById('btnWbClose').click(); await sleep(180);
+      return out;
+    })()`);
+    check('t993-offline-four-tabs-claims-filter-unified', Boolean(
+      t993Offline.tabs.map((t) => t.k).join(',') === 'artifacts,evidence,gate,trace' &&
+      t993Offline.tabs.map((t) => t.label).join(',') === '产物,证据与主张,审稿闸门,运行轨迹' &&
+      t993Offline.subTabs.map((t) => t.k).join(',') === 'claims,evidences' &&
+      t993Offline.subTabs[0].text.startsWith('主张') && t993Offline.subTabs[1].text.startsWith('证据卡') &&
+      t993Offline.rows > 0 && t993Offline.labels.length === t993Offline.rows &&
+      t993Offline.labels.every((x) => ['已确认', '证据较弱', '需补证据', '不支持', '矛盾', '未核验'].includes(x)) &&
+      ['全部（', '已确认（', '证据较弱（', '需补证据（', '不支持（', '矛盾（', '未核验（'].every((p) => t993Offline.opts.some((o) => o.t.startsWith(p))) &&
+      t993Offline.allCount === t993Offline.rows && t993Offline.filtered && t993Offline.filtered.visible > 0 &&
+      t993Offline.filtered.matches && new RegExp('显示 ' + t993Offline.filtered.visible + ' / \\d+ 条主张').test(t993Offline.filtered.count) &&
+      t993Offline.filtered.resetHidden === false &&
+      (t993Offline.opts.some((o) => o.v === 'not_checked' && /（0）/.test(o.t)) ? Boolean(t993Offline.empty && t993Offline.empty.hidden === false && t993Offline.empty.text.includes('没有匹配的主张') && t993Offline.empty.count.includes('显示 0 / ')) : true) &&
+      t993Offline.afterReset === t993Offline.rows &&
+      t993Offline.oldWords === false && t993Offline.rawEnum === false &&
+      t993Offline.storage[0] === 0 && t993Offline.storage[1] === 0
+    ), t993Offline);
+
     const t96NamesGate = await ev(`(() => {
       const ctrls = Array.from(document.querySelectorAll('#app button, #app a[href], #app [role="button"], #app [role="tab"], #app summary'));
       const vis = ctrls.filter((el) => { if (el.closest('[inert]') || el.closest('[hidden]') || el.disabled) return false; const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const r = el.getBoundingClientRect(); return r.width > 0 || r.height > 0; });
@@ -875,6 +932,33 @@ async function runT96Suite(cdp) {
     check('t96-a02-no-auto-open-workbench', Boolean(t96Done.wbClosed && !t96Done.wbOpen && !t96Done.bodyWb && !t96Done.bodyOverlay && !t96Done.centerInert && t96Done.centerAria === null && !t96Done.sbInert), t96Done);
     check('t96-done-contrast', Boolean(t96Done.contrast.violationCount === 0 && t96Done.contrast.minRatio >= 4.5), { minRatio: t96Done.contrast.minRatio, minText: t96Done.contrast.minText, violations: t96Done.contrast.violations });
     check('t96-done-tint-under-8', Boolean(t96Done.tintCount === 0), { count: t96Done.tintCount, sample: t96Done.tint });
+
+    // ===== T-99.3 W2-02 离线导出弹窗预览/哈希语言与云端一致 =====
+    await ev("(() => { const t = document.querySelector('#finalizeCard [data-export], #alertSlot [data-export]'); if (t) t.click(); return true; })()");
+    await waitFor("!document.getElementById('exportModal').hidden", 't993 export modal', 5000);
+    await sleep(260);
+    const t993Export = await ev(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('btnTogglePreview');
+      const before = { text: btn ? btn.textContent.trim() : '', aria: btn ? btn.getAttribute('aria-label') : '', expanded: btn ? btn.getAttribute('aria-expanded') : null };
+      if (btn) btn.click(); await sleep(260);
+      const box = document.getElementById('exportPreviewBox');
+      const pre = box ? box.querySelector('pre') : null;
+      const meta = box ? (box.querySelector('.preview-meta, .meta, [data-preview-meta]') || {}).textContent || '' : '';
+      const btn2 = document.getElementById('btnTogglePreview');
+      const rows = Array.from(document.querySelectorAll('#exportModal .manifest li')).map((li) => li.textContent.replace(/\\s+/g, ' ').trim());
+      const out = { before, after: { text: btn2 ? btn2.textContent.trim() : '', aria: btn2 ? btn2.getAttribute('aria-label') : '', expanded: btn2 ? btn2.getAttribute('aria-expanded') : null }, boxHidden: box ? box.hidden : null, preChildren: pre ? pre.children.length : -1, preLen: pre ? pre.textContent.length : -1, boxText: box ? box.textContent.slice(0, 160) : '', rows, hashes: rows.filter((r) => /SHA-256 [0-9a-f]{64}/.test(r)).length, storage: [localStorage.length, sessionStorage.length] };
+      const close = document.getElementById('btnCloseModal'); if (close) close.click(); await sleep(180);
+      out.modalHidden = document.getElementById('exportModal').hidden;
+      return out;
+    })()`);
+    check('t993-offline-export-preview-wording-hash', Boolean(
+      t993Export.before.text === '预览研究档案（只读）' && t993Export.before.aria === '预览研究档案（只读）：research-dossier.md' && t993Export.before.expanded === 'false' &&
+      t993Export.after.text === '收起研究档案预览' && t993Export.after.aria === '收起研究档案预览：research-dossier.md' && t993Export.after.expanded === 'true' &&
+      t993Export.boxHidden === false && t993Export.preChildren === 0 && t993Export.preLen > 100 && /Markdown 原文预览（只读）/.test(t993Export.boxText) &&
+      t993Export.rows.length >= 3 && t993Export.hashes >= 3 &&
+      t993Export.storage[0] === 0 && t993Export.storage[1] === 0 && t993Export.modalHidden === true
+    ), t993Export);
 
     // ===== 3) 1024 / 768 / 320：决定后工作台不自开 + 导出弹窗关闭回触发按钮（A-02 AC-23） =====
     for (const [w, h, style] of [[1024, 768, 'rewrite'], [768, 1024, 'ignore'], [320, 720, 'accept']]) {

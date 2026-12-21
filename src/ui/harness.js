@@ -380,8 +380,8 @@
      与图表脚注里。legacy 的 app.js/运行时不可改，这里只在 Harness 可见节点上做精确短语
      替换（折叠技术详情、运行轨迹、原文引用、导出 Markdown 原文保持原样）。 */
   var VERIFY_ENUM_ZH = {
-    supported: '有依据', weak: '证据较弱', needs_evidence: '需补证据',
-    unsupported: '无依据', contradicted: '与证据矛盾', not_checked: '未核验'
+    supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据',
+    unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验'
   };
   function polishCopyText(s) {
     if (!s) return s;
@@ -1048,8 +1048,8 @@
     var md = files['research-dossier.md'];
     var chars = md ? md.chars : 0;
     var trunc = chars > 200000;
-    var previewLabel = t92.previewOpen ? '收起预览' : '预览';
-    var previewAria = t92.previewOpen ? '收起 Markdown 原文预览：research-dossier.md' : '预览 Markdown 原文：research-dossier.md';
+    var previewLabel = t92.previewOpen ? '收起研究档案预览' : '预览研究档案（只读）';
+    var previewAria = t92.previewOpen ? '收起研究档案预览：research-dossier.md' : '预览研究档案（只读）：research-dossier.md';
     var previewText = trunc ? md.content.slice(0, 200000) : (md ? md.content : '');
     var noteHtml = trunc ? '<p class="preview-trunc-note" id="exportPreviewTruncNote" role="note">文件较大（共 ' + escOffT92(fmtOffNum(chars)) + ' 字符），预览仅显示前 200,000 字符；完整内容请下载原文件。</p>' : '';
     var names = ['research-dossier.md', 'run-bundle.json', 'trace.jsonl'];
@@ -1284,9 +1284,9 @@
     var btn = byId('btnTogglePreview');
     var box = byId('exportPreviewBox');
     if (btn) {
-      btn.textContent = t92.previewOpen ? '收起预览' : '预览';
+      btn.textContent = t92.previewOpen ? '收起研究档案预览' : '预览研究档案（只读）';
       btn.setAttribute('aria-expanded', t92.previewOpen ? 'true' : 'false');
-      btn.setAttribute('aria-label', t92.previewOpen ? '收起 Markdown 原文预览：research-dossier.md' : '预览 Markdown 原文：research-dossier.md');
+      btn.setAttribute('aria-label', t92.previewOpen ? '收起研究档案预览：research-dossier.md' : '预览研究档案（只读）：research-dossier.md');
     }
     if (box) box.hidden = !t92.previewOpen;
     if (btn) { try { btn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
@@ -1604,6 +1604,8 @@
     evRelevance: 'all',
     cardData: {},
     claimData: {},
+    claimVerify: {},
+    claimFilter: 'all',
     evToClaims: {},
     crosslink: null,
     copyTimers: {},
@@ -2569,6 +2571,8 @@
   function t93EnhanceClaimDetailEl(detailEl) {
     if (!detailEl || detailEl.getAttribute('data-t93-jump') === '1') return;
     var claimId = detailEl.getAttribute('data-claim-detail') || '';
+    var cvm = t993VerificationOf(detailEl);
+    if (claimId && cvm) { if (!t93.claimVerify) t93.claimVerify = {}; t93.claimVerify[claimId] = cvm; }
     var evIds = qsaIn(detailEl, '[data-evidence-id]').map(function (e) { return e.getAttribute('data-evidence-id'); });
     if (!evIds.length) {
       var tech = detailEl.querySelector('.tech-details');
@@ -2843,6 +2847,8 @@
           }
         }
         evIds = evIds.filter(function (x, i, arr) { return x && arr.indexOf(x) === i; });
+        var vm = t993VerificationOf(detail);
+        if (vm) { if (!t93.claimVerify) t93.claimVerify = {}; t93.claimVerify[id] = vm; }
         var cleanText = t93Norm(tEl ? tEl.textContent : '');
         if (!t93.claimData) t93.claimData = {};
         if (!t93.evToClaims) t93.evToClaims = {};
@@ -2898,6 +2904,176 @@
     }
     if (restore && restore.isConnected) t93FocusEl(restore);
     return true;
+  }
+  var T993_VERIFY_LABEL = { supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验' };
+  var T993_VERIFY_ORDER = ['all', 'supported', 'weak', 'needs_evidence', 'unsupported', 'contradicted', 'not_checked'];
+  var T993_OLD_VERIFY = { '已支持': 'supported', '已确认': 'supported', '证据较弱': 'weak', '需补证据': 'needs_evidence', '待核验': 'needs_evidence', '不支持': 'unsupported', '矛盾': 'contradicted', '未核验': 'not_checked' };
+  function t993VerificationOf(container) {
+    if (!container) return '';
+    var tech = container.querySelector('.tech-details');
+    if (!tech) return '';
+    var m = t93Norm(tech.textContent).match(/verification\s+(supported|weak|needs_evidence|unsupported|contradicted|not_checked)/);
+    return m ? m[1] : '';
+  }
+  function t993ClaimVerify(id, rowEl) {
+    if (id && t93.claimVerify && t93.claimVerify[id]) return t93.claimVerify[id];
+    if (rowEl) {
+      var badge = rowEl.querySelector('.claim-flag');
+      var lbl = badge ? t93Norm(badge.textContent).replace(/^阻断\s*·\s*/, '') : '';
+      if (T993_OLD_VERIFY[lbl]) return T993_OLD_VERIFY[lbl];
+    }
+    return 'not_checked';
+  }
+  function t993UnifyVerifyDom(root) {
+    if (!root || !root.querySelectorAll) return;
+    function setVerify(el, v, fallbackLabel) {
+      if (!el) return;
+      var label = T993_VERIFY_LABEL[v] || fallbackLabel || '';
+      if (!label) return;
+      if (t93Norm(el.textContent) !== label) el.textContent = label;
+    }
+    qsaIn(root, '.wb-claim[data-claim], #draftClaims [data-claim], #streamInner [data-claim]').forEach(function (row) {
+      var id = row.getAttribute('data-claim');
+      var v = t993ClaimVerify(id, row);
+      setVerify(row.querySelector('.claim-flag'), v);
+      var aria = row.getAttribute('aria-label');
+      if (aria && /已支持|待核验/.test(aria)) {
+        row.setAttribute('aria-label', aria.replace(/已支持/g, '已确认').replace(/待核验/g, '需补证据'));
+      }
+    });
+    qsaIn(root, '[data-claim-detail]').forEach(function (detail) {
+      var id = detail.getAttribute('data-claim-detail') || '';
+      var v = t93.claimVerify[id] || t993VerificationOf(detail) || t993ClaimVerify(id, null);
+      var label = T993_VERIFY_LABEL[v] || '未核验';
+      setVerify(detail.querySelector('.dc-head .claim-flag'), v, label);
+      var counts = detail.querySelector('.dc-counts');
+      if (counts) {
+        var ct = counts.textContent || '';
+        var nc = ct.replace(/核验：[^·]+/, '核验：' + label);
+        if (nc !== ct) counts.textContent = nc;
+      }
+      var ne = detail.querySelector('.no-evidence');
+      if (ne) {
+        var nt = ne.textContent || '';
+        var nn = nt.replace(/（核验：[^）]+）/, '（核验：' + label + '）');
+        if (nn !== nt) ne.textContent = nn;
+      }
+      var nv = detail.querySelector('.nr-verify');
+      if (nv && /^核验状态：/.test(t93Norm(nv.textContent))) nv.textContent = '核验状态：' + label;
+      var aria = detail.getAttribute('aria-label');
+      if (aria && /已支持|待核验/.test(aria)) {
+        detail.setAttribute('aria-label', aria.replace(/已支持/g, '已确认').replace(/待核验/g, '需补证据'));
+      }
+    });
+    qsaIn(root, '.ev-matrix tbody tr').forEach(function (tr) {
+      var idEl = tr.querySelector('.em-id');
+      var id = idEl ? t93Norm(idEl.textContent) : '';
+      var badge = tr.querySelector('.claim-flag');
+      if (badge) setVerify(badge, t993ClaimVerify(id, null));
+    });
+    qsaIn(root, '.claim-flag').forEach(function (badge) {
+      if (badge.closest && badge.closest('.wb-claim')) return;
+      var cur = t93Norm(badge.textContent).replace(/^阻断\s*·\s*/, '');
+      if (T993_OLD_VERIFY[cur] && T993_VERIFY_LABEL[T993_OLD_VERIFY[cur]]) badge.textContent = T993_VERIFY_LABEL[T993_OLD_VERIFY[cur]];
+    });
+  }
+  function t993EnsureClaimTools(panel, rows) {
+    if (!panel) return null;
+    var counts = { all: rows.length };
+    rows.forEach(function (row) { var v = t993ClaimVerify(row.getAttribute('data-claim'), row); row.setAttribute('data-verify', v); counts[v] = (counts[v] || 0) + 1; });
+    var tools = byId('claimTools');
+    if (tools && tools.parentNode !== panel) { tools.parentNode.removeChild(tools); tools = null; }
+    if (!tools) {
+      tools = document.createElement('div');
+      tools.className = 'ev-tools';
+      tools.id = 'claimTools';
+      tools.setAttribute('role', 'group');
+      tools.setAttribute('aria-label', '主张核验筛选');
+      var rowEl = document.createElement('div');
+      rowEl.className = 'ev-filter-row';
+      var lab = document.createElement('label');
+      lab.className = 'ev-filter';
+      lab.setAttribute('for', 'claimVerifyFilter');
+      lab.textContent = '核验状态';
+      var sel = document.createElement('select');
+      sel.id = 'claimVerifyFilter';
+      sel.setAttribute('aria-label', '按核验状态筛选主张');
+      var reset = document.createElement('button');
+      reset.type = 'button';
+      reset.className = 'btn sm';
+      reset.id = 'claimFilterReset';
+      reset.textContent = '重置筛选';
+      reset.addEventListener('click', function () { t93.claimFilter = 'all'; t993ApplyClaimFilter(); var f = byId('claimVerifyFilter'); if (f) t93FocusEl(f); });
+      var cnt = document.createElement('span');
+      cnt.id = 'claimFilterCount';
+      cnt.className = 'meta';
+      cnt.setAttribute('role', 'status');
+      cnt.setAttribute('aria-live', 'polite');
+      cnt.setAttribute('aria-atomic', 'true');
+      rowEl.appendChild(lab); rowEl.appendChild(sel); rowEl.appendChild(reset); rowEl.appendChild(cnt);
+      tools.appendChild(rowEl);
+      sel.addEventListener('change', function () { t93.claimFilter = sel.value || 'all'; t993ApplyClaimFilter(); });
+      var subTabs = byId('evSubTabs');
+      var sumEl = panel.querySelector('.wb-summary');
+      if (subTabs && subTabs.parentNode === panel) panel.insertBefore(tools, subTabs.nextSibling);
+      else if (sumEl && sumEl.parentNode === panel) panel.insertBefore(tools, sumEl.nextSibling);
+      else panel.insertBefore(tools, panel.firstChild);
+    }
+    var sel2 = byId('claimVerifyFilter');
+    if (sel2) {
+      while (sel2.firstChild) sel2.removeChild(sel2.firstChild);
+      var labels = { all: '全部', supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验' };
+      T993_VERIFY_ORDER.forEach(function (k) {
+        var o = document.createElement('option');
+        o.value = k;
+        o.textContent = labels[k] + '（' + (counts[k] || 0) + '）';
+        sel2.appendChild(o);
+      });
+      sel2.value = t93.claimFilter;
+    }
+    var reset2 = byId('claimFilterReset');
+    if (reset2) t93SetHidden(reset2, t93.claimFilter === 'all');
+    return tools;
+  }
+  function t993ApplyClaimFilter() {
+    var panel = byId('evPanel');
+    if (!panel) return;
+    var subClaims = byId('evtab-claims');
+    if (!subClaims || subClaims.getAttribute('aria-selected') !== 'true') {
+      var oldT = byId('claimTools'); if (oldT) oldT.remove();
+      var oldE = byId('claimEmptyState'); if (oldE) oldE.remove();
+      return;
+    }
+    var rows = qsa('#evPanel .wb-claim[data-claim]');
+    if (!rows.length) {
+      var oldT2 = byId('claimTools'); if (oldT2) oldT2.remove();
+      return;
+    }
+    t993UnifyVerifyDom(panel);
+    t993EnsureClaimTools(panel, rows);
+    var shown = 0;
+    rows.forEach(function (row) {
+      var ok = t93.claimFilter === 'all' || row.getAttribute('data-verify') === t93.claimFilter;
+      t93SetHidden(row, !ok);
+      if (ok) shown += 1;
+    });
+    var cnt = byId('claimFilterCount');
+    if (cnt) t93SetText(cnt, '显示 ' + shown + ' / ' + rows.length + ' 条主张');
+    var empty = byId('claimEmptyState');
+    if (shown === 0) {
+      if (!empty) {
+        empty = document.createElement('div');
+        empty.className = 'ev-empty';
+        empty.id = 'claimEmptyState';
+        var et = document.createElement('p'); et.className = 'ev-empty-title'; et.textContent = '没有匹配的主张';
+        var eh = document.createElement('p'); eh.className = 'ev-empty-hint meta'; eh.textContent = '试试其他核验状态，或重置筛选。';
+        var er = document.createElement('button'); er.type = 'button'; er.className = 'btn sm'; er.textContent = '重置筛选'; er.setAttribute('data-claim-reset', '');
+        empty.appendChild(et); empty.appendChild(eh); empty.appendChild(er);
+        var list = panel.querySelector('.wb-list');
+        if (list && list.parentNode === panel) panel.insertBefore(empty, list.nextSibling); else panel.appendChild(empty);
+      }
+      t93SetHidden(empty, false);
+    } else if (empty) t93SetHidden(empty, true);
   }
   function t93EnhanceEvidence() {
     if (t93.scanning) return;
@@ -2980,6 +3156,9 @@
     t93EnhanceGateClaims();
     t93EnhanceEmptyStates();
     t93EnhanceEvidence();
+    var panelNow = byId('wbPanel');
+    if (panelNow) t993UnifyVerifyDom(panelNow);
+    t993ApplyClaimFilter();
   }
   function t93ScheduleEnhance() {
     if (t93.panelRaf) return;
@@ -2995,8 +3174,12 @@
     t93.evRelevance = 'all';
     t93.cardData = {};
     t93.claimData = {};
+    t93.claimVerify = {};
+    t93.claimFilter = 'all';
     t93.evToClaims = {};
     t93.claimScanSig = '';
+    var ct = byId('claimTools'); if (ct) ct.remove();
+    var ce = byId('claimEmptyState'); if (ce) ce.remove();
     Object.keys(t93.copyTimers || {}).forEach(function (k) { clearTimeout(t93.copyTimers[k]); });
     t93.copyTimers = {};
     t93ClearCrosslink(true);
@@ -3028,6 +3211,16 @@
       new MutationObserver(function () { t96SyncSidebarIsolation(); }).observe(sidebarForT96, { attributes: true, attributeFilter: ['class'] });
     }
 
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('[data-claim-reset]') : null;
+      if (!t) return;
+      e.preventDefault();
+      e.stopPropagation();
+      t93.claimFilter = 'all';
+      t993ApplyClaimFilter();
+      var f = byId('claimVerifyFilter');
+      if (f) t93FocusEl(f);
+    }, true);
     // T-96 A-05：在 app 收起侧栏/回焦之前同步解除 #center inert，避免关闭后焦点落到 body
     document.addEventListener('click', function (e) {
       var side = byId('sidebar');

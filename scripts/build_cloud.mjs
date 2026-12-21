@@ -21,13 +21,18 @@ function normalizeNewlines(text) {
   return text.replace(/\r\n?/g, '\n');
 }
 
-// 内联脚本空白压缩：仅去除行首缩进与空行（不改变字符串/注释/语义，保持确定性）。
+// 内联脚本空白压缩：去除行首缩进/空行，并在安全标点（; { } , :）后折叠换行（不改变语义/字符串，保持确定性）。
 function compactInlineScript(text) {
-  return text
+  const lines = text
     .split('\n')
     .map((line) => line.replace(/^[ \t]+/, ''))
-    .filter((line) => line.length > 0)
-    .join('\n');
+    .filter((line) => line.length > 0);
+  const out = [];
+  for (const line of lines) {
+    if (out.length > 0 && /[;{},:]$/.test(out[out.length - 1])) out[out.length - 1] += line;
+    else out.push(line);
+  }
+  return out.join('\n');
 }
 
 function assertCloudSources(template, styles, app) {
