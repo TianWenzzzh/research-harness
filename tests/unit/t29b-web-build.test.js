@@ -55,27 +55,34 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(/\bnode:/.test(html), false, '浏览器脚本不得含 node: 模块');
   assert.equal(/require\(\s*['"]/.test(html), false, '浏览器脚本不得 require()');
 
-  // 设计对齐关键要素：入口/徽标/联网提示/离线出口/Key 弹窗/匿名配额/隐私/流式/来源/模型/四类降级/三栏闸门/缺口/导出
+  // 设计对齐关键要素：Harness 外壳（侧栏 Agent/顶栏/阶段轨/Composer）/入口/徽标/联网提示/Key 弹窗/匿名配额/隐私/流式/来源/模型/四类降级/三栏闸门/缺口/导出
   for (const id of [
     'cloudBadge', 'entryView', 'entryTitle', 'entrySub', 'connectNotice', 'connectNoticeText',
-    'btnPrimaryAction', 'offlineLink', 'keyStatusChip', 'btnOpenKeyFromStatus', 'privacyDetails',
+    'btnPrimaryAction', 'keyStatusChip', 'btnOpenKeyFromStatus', 'privacyDetails',
     'quotaRuns', 'quotaTokens', 'tokenProgress', 'btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer',
     'workspaceView', 'cloudQuestion', 'btnCloudRun', 'quotaExhaustedNote', 'composerQuota',
     'privacySummaryEntry', 'privacySummaryComposer', 'reconnectBanner', 'reconnectText', 'reconnectCount',
     'btnReconnectNow', 'streamStateChip', 'latestEvent', 'btnPauseDisplay', 'pauseNote', 'waitNotice',
     'streamDegrade', 'unresolvedGaps', 'sourcesList', 'llmAdvisory', 'gateSection', 'gateGaps',
     'gateDecision', 'gateClaims', 'gateReview', 'exportSection', 'exportGaps', 'btnCloudExport',
-    'exportFiles', 'keyModal', 'keyInput', 'keyError', 'btnKeySave', 'btnKeyCancel'
+    'exportFiles', 'keyModal', 'keyInput', 'keyError', 'btnKeySave', 'btnKeyCancel',
+    'sidebar', 'cloudAgentList', 'btnNewRun', 'btnMobileAgents', 'btnSideClose', 'cloudTitle',
+    'progressWrap', 'stepList', 'composerCard', 'scrim', 'streamInner'
   ]) assert.ok(html.includes(`id="${id}"`), `缺少云端界面要素 #${id}`);
   for (const needle of [
-    '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据',
-    '打开离线演示（无需联网/Key）', '云端模式需要联网与模型 Key', '/study-agent.html',
+    '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
+    '云端模式需要联网与模型 Key',
     '隐私与数据流向', '提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。',
     'Key 仅保存在服务端', '匿名会话 · 临时', '剩余 ', '模型预算 ', 'role="progressbar"',
     '连接中断，正在重连', '已暂停展示，服务端仍在运行', '暂停展示',
     '模型建议，非证据', '未解决缺口', 'HUMAN_GATE', '接受修改', '手动改写', '写理由覆盖',
-    '人工覆盖，不算系统通过', 'type="password"', 'autocomplete="off"'
+    '人工覆盖，不算系统通过', 'type="password"', 'autocomplete="off"',
+    'CLOUD · HARNESS', '科研 Agent', '6 个角色', '云端真实检索', '云端流程 · 7 阶段 + 人工闸门'
   ]) assert.ok(html.includes(needle), `云端前端缺少：${needle}`);
+  // T-87：云端与离线 Harness 同一外壳；入口不再重复离线入口
+  assert.equal(html.includes('id="offlineLink"'), false, '云端入口不得重复离线入口按钮');
+  assert.equal(html.includes('href="/study-agent.html"'), false, '云端前端不得再出现离线入口链接');
+  assert.equal(html.includes('离线演示无需联网与 Key'), false, '云端入口说明不得再提离线演示');
   // T-75：审稿发现类别中文化——可见徽标/缺口不暴露 overreach / no_evidence 等内部枚举
   assert.ok(html.includes("FINDING_CAT_LABEL = { overreach: '过度推断', no_evidence: '无依据', number_mismatch: '数字不一致', citation: '引用', limitation: '局限', methodology: '方法', other: '其他' }"), '云端前端应含审稿类别中文化映射');
   assert.equal(/mk\('span', 'badge', f\.category \|\| '—'\)/.test(html), false, '决策卡类别徽标不得直接输出英文枚举');

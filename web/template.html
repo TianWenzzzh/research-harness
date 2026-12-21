@@ -14,179 +14,216 @@
 </head>
 <body>
 <a class="skip-link" href="#main">跳到主内容</a>
-<header class="topbar" role="banner">
-  <div class="brand">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
-    <div class="brand-text">
-      <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span><span class="cloud-badge" id="cloudBadge">云端增强（P1）</span></div>
-      <div class="brand-sub">科研协作 Harness · 独立云端前端</div>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="导航与云端科研 Agent">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" focusable="false"><path d="M29.5 9.5H16.75a6.5 6.5 0 0 0 0 13h6.5a6.5 6.5 0 0 1 0 13H10.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="33.6" cy="9.5" r="2.4" fill="currentColor"/><circle cx="6.4" cy="35.5" r="2.4" fill="currentColor"/></svg></span>
+      <div class="brand-text">
+        <div class="brand-row"><span class="brand-name">study agent</span><span class="brand-badge">HARNESS</span></div>
+        <div class="brand-sub">云端增强 · 科研协作 Harness</div>
+      </div>
+      <button type="button" class="side-close" id="btnSideClose" aria-label="关闭 Agent 列表与导航" title="关闭导航"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
     </div>
-  </div>
-  <nav class="cloud-nav" aria-label="站点导航">
-    <a href="/">落地页</a>
-    <a href="/harness">离线 Harness</a>
-  </nav>
-  <div class="top-status" aria-label="匿名会话与限额">
-    <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
-    <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
-    <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
-    <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
-    <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
-  </div>
-</header>
-
-<section id="privacyDetails" class="privacy-details" aria-label="隐私与数据流向" hidden>
-  <div class="privacy-details-inner">
-    <div class="section-head"><h2>隐私与数据流向</h2><button type="button" class="btn small" id="btnPrivacyClose">收起</button></div>
-    <ol class="privacy-list">
-      <li><strong>发送范围：</strong>研究问题、粘贴文本/CSV、检索词会发送到云端服务端；检索请求发送到检索源；模型请求仅发送本次运行必要上下文（问题、相关证据摘录、待写/待审文本片段），不发送模型 Key 或会话令牌给模型提供方。</li>
-      <li><strong>不写入公开仓库：</strong>运行数据仅保存在本次匿名会话的服务端运行记录中，用于本次流式运行、人工闸门与导出；不写入公开 GitHub 仓库、不进入演示数据/评测集。</li>
-      <li><strong>匿名与留存：</strong>不要求登录，不采集姓名/手机号/学号；匿名令牌保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效；服务端留存期限以部署配置为准，界面不自行承诺。</li>
-      <li><strong>敏感内容提醒：</strong>请勿粘贴未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</li>
-      <li><strong>Key 安全：</strong>模型 Key 仅保存在服务端环境变量/会话，前端不回显完整 Key、不写 localStorage、不写 URL；Key 不会出现在导出文件中。</li>
-    </ol>
-  </div>
-</section>
-
-<div id="cloudUnavailableBanner" class="banner" role="alert" hidden></div>
-
-<main id="main" class="layout">
-  <section id="entryView" class="entry-view" aria-labelledby="entryTitle">
-    <div class="entry-card">
-      <p class="entry-eyebrow"><i aria-hidden="true"></i>CLOUD HARNESS · P1 <span>/</span> 独立云端前端</p>
-      <h1 id="entryTitle">Study Agent · 云端增强</h1>
-      <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
-      <ul class="entry-caps" aria-label="云端能力">
-        <li>真实检索</li>
-        <li>模型建议（非证据）</li>
-        <li>人工闸门</li>
-      </ul>
-      <div class="connect-notice" id="connectNotice" role="note">
-        <strong>需要联网与模型 Key</strong>
-        <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据；离线演示无需联网与 Key 仍可独立使用。</p>
-      </div>
-      <div class="key-row">
-        <span class="chip" id="keyStatusChip">未配置 Key</span>
-        <button type="button" class="link-btn" id="btnOpenKeyFromStatus">配置模型 Key</button>
-      </div>
-      <div class="entry-actions" id="entryActions">
-        <button type="button" class="btn primary" id="btnPrimaryAction">配置模型 Key</button>
-        <a class="btn secondary" id="offlineLink" href="/study-agent.html" data-offline-link aria-label="打开离线演示（无需联网与 Key）">打开离线演示（无需联网/Key）</a>
-      </div>
-      <div id="entryDegrade" class="degrade-list" aria-live="off"></div>
-      <p class="anon-note" id="anonNote">匿名会话：不登录；匿名令牌仅保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效。</p>
-      <p class="privacy-summary" id="privacySummaryEntry">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyEntry" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
-      <p class="boundary">边界：只做科研辅助与证据整理；模型建议不是证据；未找到来源会标为「未解决缺口」。离线主站仍是独立单文件。</p>
+    <div class="side-section-label">工作区</div>
+    <button type="button" class="btn new-btn block" id="btnNewRun" aria-label="新建云端研究">
+      <span class="plus" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v10M3 8h10"/></svg></span>
+      <span class="new-btn-text"><span class="new-btn-main">新建研究</span><span class="new-btn-sub">云端真实检索</span></span>
+    </button>
+    <div class="side-head">
+      <span class="t">科研 Agent</span>
+      <span class="c">6 个角色</span>
     </div>
-  </section>
+    <ul class="agent-list" id="cloudAgentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
+    <div class="side-foot">云端增强 · 需联网与模型 Key<br>模型建议不是证据 · 匿名会话限额</div>
+  </aside>
 
-  <div id="workspaceView" class="workspace" hidden>
-    <div class="workspace-head">
-      <div><h1>云端研究工作区</h1><p class="meta" id="runMeta">尚未创建运行</p></div>
-      <div class="workspace-head-actions"><button type="button" class="btn small" id="btnNewRun">新建研究</button></div>
+  <div class="center" id="center">
+    <header class="topbar" role="banner">
+      <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
+      <div class="title-wrap">
+        <h1 id="cloudTitle">Study Agent · 云端增强</h1>
+        <p class="task-meta" id="runMeta">尚未创建运行</p>
+      </div>
+      <div class="topbar-right" aria-label="匿名会话与限额">
+        <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS</span>
+        <span class="cloud-badge" id="cloudBadge">云端增强（P1）</span>
+        <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
+        <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
+        <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
+        <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
+        <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
+      </div>
+    </header>
+
+    <div class="progress-wrap" id="progressWrap" hidden>
+      <div class="progress-head">
+        <span class="pt">云端流程 · 7 阶段 + 人工闸门</span>
+        <span class="stage-now" id="stageNow" aria-hidden="true"></span>
+        <span class="ps"><span class="chip" id="streamStateChip">未开始</span><span class="chip ghost" id="phaseChip">阶段：—</span></span>
+      </div>
+      <div class="progress-scroll">
+        <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
+      </div>
     </div>
 
-    <section class="card composer-card" id="composerCard" aria-labelledby="composerTitle">
-      <div class="section-head"><h2 id="composerTitle">研究问题</h2><span class="chip" id="composerQuota">剩余 --/3 次 · 预算 -- / 20k tokens</span></div>
-      <label for="cloudQuestion">研究问题（1–1200 字符）</label>
-      <textarea id="cloudQuestion" name="question" rows="2" maxlength="1200" required placeholder="例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
-      <details class="context-details">
-        <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>
-        <label for="cloudContext">补充上下文（≤4000 字符）</label>
-        <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
-      </details>
-      <p class="privacy-constant" id="privacySummaryComposer">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
-      <div class="composer-actions">
-        <button type="button" class="btn primary" id="btnCloudRun">运行</button>
-        <span id="quotaExhaustedNote" class="quota-warning" hidden></span>
-        <span id="composerHint" class="meta" role="status" aria-live="polite"></span>
+    <section id="privacyDetails" class="privacy-details" aria-label="隐私与数据流向" hidden>
+      <div class="privacy-details-inner">
+        <div class="section-head"><h2>隐私与数据流向</h2><button type="button" class="btn small" id="btnPrivacyClose">收起</button></div>
+        <ol class="privacy-list">
+          <li><strong>发送范围：</strong>研究问题、粘贴文本/CSV、检索词会发送到云端服务端；检索请求发送到检索源；模型请求仅发送本次运行必要上下文（问题、相关证据摘录、待写/待审文本片段），不发送模型 Key 或会话令牌给模型提供方。</li>
+          <li><strong>不写入公开仓库：</strong>运行数据仅保存在本次匿名会话的服务端运行记录中，用于本次流式运行、人工闸门与导出；不写入公开 GitHub 仓库、不进入演示数据/评测集。</li>
+          <li><strong>匿名与留存：</strong>不要求登录，不采集姓名/手机号/学号；匿名令牌保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效；服务端留存期限以部署配置为准，界面不自行承诺。</li>
+          <li><strong>敏感内容提醒：</strong>请勿粘贴未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</li>
+          <li><strong>Key 安全：</strong>模型 Key 仅保存在服务端环境变量/会话，前端不回显完整 Key、不写 localStorage、不写 URL；Key 不会出现在导出文件中。</li>
+        </ol>
       </div>
     </section>
 
-    <section class="card" id="progressSection" aria-labelledby="progressTitle">
-      <div class="section-head">
-        <h2 id="progressTitle">流式进度</h2>
-        <div class="chip-row"><span class="chip" id="streamStateChip">未开始</span><span class="chip" id="phaseChip">未开始</span></div>
-      </div>
-      <div id="reconnectBanner" class="reconnect-banner" role="status" aria-live="polite" hidden>
-        <span class="reconnect-icon" aria-hidden="true">⚠</span>
-        <span id="reconnectText">连接中断，正在重连…</span>
-        <span id="reconnectCount" class="reconnect-count"></span>
-        <button type="button" class="btn small" id="btnReconnectNow">立即重连</button>
-      </div>
-      <ol id="stepList" class="steps" aria-label="7 阶段与人工闸门进度"></ol>
-      <div class="stream-head">
-        <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
-        <div class="stream-tools">
-          <button type="button" class="btn small" id="btnPauseDisplay" aria-pressed="false">暂停展示</button>
-          <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
+    <div id="cloudUnavailableBanner" class="banner" role="alert" hidden></div>
+
+    <main id="main" class="stream">
+      <div class="stream-inner" id="streamInner">
+        <section id="entryView" class="entry-view" aria-labelledby="entryTitle">
+          <div class="entry-card welcome-card">
+            <p class="entry-eyebrow"><i aria-hidden="true"></i>CLOUD HARNESS · P1 <span>/</span> 云端增强</p>
+            <h1 id="entryTitle">Study Agent · 云端增强</h1>
+            <p class="entry-sub" id="entrySub">联网检索真实来源 + 模型辅助草稿与审稿建议；需要联网与模型 Key。</p>
+            <ul class="entry-caps" aria-label="云端能力">
+              <li>真实检索</li>
+              <li>模型建议（非证据）</li>
+              <li>人工闸门</li>
+            </ul>
+            <div class="connect-notice" id="connectNotice" role="note">
+              <strong>需要联网与模型 Key</strong>
+              <p id="connectNoticeText">云端模式需要联网与模型 Key；模型输出仅作建议，不是证据，不进入证据链。</p>
+            </div>
+            <div class="key-row">
+              <span class="chip" id="keyStatusChip">未配置 Key</span>
+              <button type="button" class="link-btn" id="btnOpenKeyFromStatus">配置模型 Key</button>
+            </div>
+            <div class="entry-actions" id="entryActions">
+              <button type="button" class="btn primary" id="btnPrimaryAction">配置模型 Key</button>
+            </div>
+            <div id="entryDegrade" class="degrade-list" aria-live="off"></div>
+            <p class="anon-note" id="anonNote">匿名会话：不登录；匿名令牌仅保存在 HttpOnly Cookie，关闭浏览器会话或过期后失效。</p>
+            <p class="privacy-summary" id="privacySummaryEntry">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyEntry" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></p>
+            <p class="boundary">边界：只做科研辅助与证据整理；模型建议不是证据；未找到来源会标为「未解决缺口」。</p>
+          </div>
+        </section>
+
+        <div id="workspaceView" class="workspace" hidden>
+          <section class="card" id="progressSection" aria-labelledby="progressTitle">
+            <div class="section-head">
+              <h2 id="progressTitle">进度与轨迹</h2>
+              <div class="stream-tools">
+                <button type="button" class="btn small" id="btnPauseDisplay" aria-pressed="false">暂停展示</button>
+                <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
+              </div>
+            </div>
+            <div id="reconnectBanner" class="reconnect-banner" role="status" aria-live="polite" hidden>
+              <span class="reconnect-icon" aria-hidden="true">⚠</span>
+              <span id="reconnectText">连接中断，正在重连…</span>
+              <span id="reconnectCount" class="reconnect-count"></span>
+              <button type="button" class="btn small" id="btnReconnectNow">立即重连</button>
+            </div>
+            <div class="stream-head">
+              <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
+            </div>
+            <p id="waitNotice" class="wait-notice" role="status" hidden></p>
+            <div id="streamDegrade" class="degrade-list" aria-live="off"></div>
+            <details class="stream-details" id="streamDetails" open>
+              <summary>运行轨迹（按 seq）</summary>
+              <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
+            </details>
+            <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
+          </section>
+
+          <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
+            <div class="section-head">
+              <h2 id="sourcesTitle">真实来源与证据卡</h2>
+              <span class="chip" id="sourcesSummary">0 张</span>
+            </div>
+            <p id="sourcesNote" class="meta">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
+            <div id="sourcesList" class="sources"></div>
+          </section>
+
+          <section class="card" id="llmSection" aria-labelledby="llmTitle">
+            <div class="section-head">
+              <h2 id="llmTitle">模型建议（非证据）</h2>
+              <div class="chip-row"><span class="badge model">模型建议，非证据</span><span class="chip" id="llmChip">未调用</span></div>
+            </div>
+            <div id="llmAdvisory" class="advisory"><p class="meta">尚无模型建议。模型未配置或失败时会明确标注降级原因。</p></div>
+          </section>
+
+          <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
+            <div class="section-head">
+              <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
+              <span class="chip" id="gateSummary">等待运行</span>
+            </div>
+            <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
+            <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
+            <div class="gate-grid" id="gateGrid">
+              <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
+                <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
+                <div class="gate-col-body" id="decisionForm"></div>
+              </section>
+              <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
+                <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
+                <div class="gate-col-body" id="claimsList"></div>
+              </section>
+              <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
+                <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
+                <div class="gate-col-body" id="reviewList"></div>
+              </section>
+            </div>
+            <div class="gate-feedback"><span id="decisionMessage" class="meta" role="status" aria-live="polite"></span></div>
+          </section>
+
+          <section class="card" id="exportSection" aria-labelledby="exportTitle">
+            <div class="section-head">
+              <h2 id="exportTitle">导出与回放</h2>
+              <span class="chip" id="replayChip">未校验</span>
+            </div>
+            <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。</p>
+            <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
+            <div class="actions">
+              <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
+              <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
+            </div>
+            <div id="exportFiles" class="export-files"></div>
+          </section>
         </div>
       </div>
-      <p id="waitNotice" class="wait-notice" role="status" hidden></p>
-      <div id="streamDegrade" class="degrade-list" aria-live="off"></div>
-      <details class="stream-details" id="streamDetails" open>
-        <summary>运行轨迹（按 seq）</summary>
-        <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
-      </details>
-      <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
-    </section>
+    </main>
 
-    <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
-      <div class="section-head">
-        <h2 id="sourcesTitle">真实来源与证据卡</h2>
-        <span class="chip" id="sourcesSummary">0 张</span>
+    <footer class="composer" id="composerCard" aria-label="任务输入与运行控制" hidden>
+      <div class="composer-inner">
+        <div class="input-row">
+          <textarea id="cloudQuestion" name="question" rows="1" maxlength="1200" required placeholder="输入研究问题，例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
+        </div>
+        <details class="context-details">
+          <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>
+          <label for="cloudContext">补充上下文（≤4000 字符）</label>
+          <textarea id="cloudContext" rows="2" maxlength="4000" spellcheck="false"></textarea>
+        </details>
+        <div class="composer-route-note" id="privacySummaryComposer">提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。 <button type="button" class="link-btn" id="btnPrivacyComposer" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button></div>
+        <div class="control-row">
+          <div class="control-left">
+            <button type="button" class="btn primary" id="btnCloudRun"><svg class="ico" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M5 3.5l7 4.5-7 4.5z"/></svg><span>运行</span></button>
+            <span id="quotaExhaustedNote" class="quota-warning" hidden></span>
+            <span id="composerHint" class="meta" role="status" aria-live="polite"></span>
+          </div>
+          <div class="control-right">
+            <span class="composer-meta" id="composerQuota">剩余 --/3 次 · 预算 -- / 20k tokens</span>
+            <span class="composer-hint">云端增强 · 真实检索 · 模型建议（非证据）</span>
+          </div>
+        </div>
       </div>
-      <p id="sourcesNote" class="meta">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
-      <div id="sourcesList" class="sources"></div>
-    </section>
-
-    <section class="card" id="llmSection" aria-labelledby="llmTitle">
-      <div class="section-head">
-        <h2 id="llmTitle">模型建议（非证据）</h2>
-        <div class="chip-row"><span class="badge model">模型建议，非证据</span><span class="chip" id="llmChip">未调用</span></div>
-      </div>
-      <div id="llmAdvisory" class="advisory"><p class="meta">尚无模型建议。模型未配置或失败时会明确标注降级原因。</p></div>
-    </section>
-
-    <section class="card gate-card" id="gateSection" aria-labelledby="gateTitle">
-      <div class="section-head">
-        <h2 id="gateTitle">人工闸门 · HUMAN_GATE</h2>
-        <span class="chip" id="gateSummary">等待运行</span>
-      </div>
-      <p class="gate-hint" id="gateHint">人工闸门：存在待处理的阻断项时不得定稿；三动作 接受修改 / 手动改写 / 写理由覆盖；人工覆盖，不算系统通过。</p>
-      <section id="gateGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（闸门）"></section>
-      <div class="gate-grid" id="gateGrid">
-        <section class="gate-col gate-col-decision" id="gateDecision" data-gate-col="decision" aria-labelledby="gateColDecisionTitle">
-          <div class="gate-col-head"><div class="gate-col-k">03 / DECISION</div><h2 id="gateColDecisionTitle">你的决定</h2><p>三种既有动作；人工覆盖，不算系统通过</p></div>
-          <div class="gate-col-body" id="decisionForm"></div>
-        </section>
-        <section class="gate-col gate-col-claim" id="gateClaims" data-gate-col="claim" aria-labelledby="gateColClaimTitle">
-          <div class="gate-col-head"><div class="gate-col-k">01 / CLAIM</div><h2 id="gateColClaimTitle">主张与证据</h2><p>运行时草稿与证据集；不重算、不编造</p></div>
-          <div class="gate-col-body" id="claimsList"></div>
-        </section>
-        <section class="gate-col gate-col-review" id="gateReview" data-gate-col="review" aria-labelledby="gateColReviewTitle">
-          <div class="gate-col-head"><div class="gate-col-k">02 / REVIEW</div><h2 id="gateColReviewTitle">Reviewer 审稿发现</h2><p>只在真实运行时产生；不预渲染假发现</p></div>
-          <div class="gate-col-body" id="reviewList"></div>
-        </section>
-      </div>
-      <div class="gate-feedback"><span id="decisionMessage" class="meta" role="status" aria-live="polite"></span></div>
-    </section>
-
-    <section class="card" id="exportSection" aria-labelledby="exportTitle">
-      <div class="section-head">
-        <h2 id="exportTitle">导出与回放</h2>
-        <span class="chip" id="replayChip">未校验</span>
-      </div>
-      <p id="replaySummary" class="meta">完成后可导出 research-dossier.md / run-bundle.json / cloud-supplement.json；导出包含真实来源、未解决缺口与降级说明。</p>
-      <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
-      <div class="actions">
-        <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
-        <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
-      </div>
-      <div id="exportFiles" class="export-files"></div>
-    </section>
+    </footer>
   </div>
-</main>
+</div>
+
+<div class="scrim" id="scrim"></div>
 
 <div class="modal-backdrop" id="keyModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle" aria-describedby="keyHelp">
