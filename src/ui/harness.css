@@ -626,6 +626,7 @@ body::before{
 .hp-close{
   width:26px;height:26px;border-radius:8px;border:1px solid rgba(255,255,255,.10);background:rgba(255,255,255,.04);
   color:#B3BFD1;font-size:16px;line-height:1;display:inline-flex;align-items:center;justify-content:center;flex:none;
+  margin-left:auto;
 }
 .hp-close:hover{background:rgba(255,255,255,.09);color:#fff}
 .hp-input{
