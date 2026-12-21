@@ -153,3 +153,25 @@ links（curl 2026-12-21）：
 - 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。
 
 - 口径：内部自动化，非真人；G1 Gate 尚未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收/全自动科研」。
+
+## I. T-89 云端 ⌘K 命令面板复验记录（2026-12-21，本地构建，待部署）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 817,164 B / 6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12（白色极简 Harness + ready 态阶段点对比度与 1366 顶栏标题让位）
+  云端 248,744 B / 80d095532d5a287fc060ae543ea2ba7deb0dbecf40c2ac3aec79f0aaddb1a585（云端 Harness + 右侧工作台 + ⌘K 命令面板）
+  落地页 35,924 B / a8c4728ceb419d5557746453661eae39639997a2be7b89e97697f255989c969e（离线/云端体积与哈希文案同步）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 59/59（新增 13 项云端命令面板断言）
+$ node tests/redteam/harness-ui-selftest.mjs → 145/145
+$ node --test tests/unit/t29b-web-build.test.js → 1/1
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 292/292
+$ node scripts/check.mjs → ok；node scripts/privacy_scan.mjs → 0 命中
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
+$ node tests/redteam/t30b-site-chrome.mjs → exit 0
+```
+
+- 部署阻塞：当前沙箱无 GitHub 认证（gh 未登录 / 无 token）且 SSH 22 端口连接超时，无法 push / 建 PR / 合并或部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`），本次未执行线上 curl，不假装部署。
+- 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。

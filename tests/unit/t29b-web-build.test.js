@@ -69,8 +69,20 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
     'sidebar', 'cloudAgentList', 'btnNewRun', 'btnMobileAgents', 'btnSideClose', 'cloudTitle',
     'progressWrap', 'stepList', 'composerCard', 'scrim', 'streamInner',
     'workbench', 'btnWbToggle', 'wbBadge', 'btnWbClose', 'wbTabs', 'wbTabEvidence', 'wbTabTrace',
-    'wbTabArtifacts', 'wbPanel', 'wbPaneEvidence', 'wbPaneTrace', 'wbPaneArtifacts', 'wbSub'
+    'wbTabArtifacts', 'wbPanel', 'wbPaneEvidence', 'wbPaneTrace', 'wbPaneArtifacts', 'wbSub',
+    'btnCloudCmd'
   ]) assert.ok(html.includes(`id="${id}"`), `缺少云端界面要素 #${id}`);
+  // T-89：云端 ⌘K 命令面板（同离线组件语汇 + 全量命令 + 零 storage）
+  for (const needle of [
+    'cloudPalette', 'cloudHpInput', 'cloudHpList', 'cloudHpClose', 'cloudHpStatus', '搜索云端命令',
+    'aria-keyshortcuts="Meta+K Control+K"', "setAttribute('role', 'combobox')", "setAttribute('role', 'listbox')",
+    '开始云端研究', '新建研究', '配置模型 Key', '隐私与数据流向',
+    '打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物', '跳转人工闸门', '聚焦研究问题输入框',
+    '没有匹配的命令', '当前状态下没有可执行命令'
+  ]) assert.ok(html.includes(needle), `云端命令面板缺少：${needle}`);
+  assert.equal(/localStorage|sessionStorage/.test(fs.readFileSync(path.join(root, 'web/app.js'), 'utf8')), false, '云端前端不得读写 localStorage/sessionStorage');
+  const paletteCss = fs.readFileSync(path.join(root, 'web/styles.css'), 'utf8');
+  assert.ok(paletteCss.includes('.hp-backdrop') && paletteCss.includes('.harness-cmd-btn') && paletteCss.includes('prefers-reduced-motion'), '云端命令面板应有同语汇样式与 reduced-motion');
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',

@@ -47,7 +47,8 @@
         <h1 id="cloudTitle">Study Agent · 云端增强</h1>
         <p class="task-meta" id="runMeta">尚未创建运行</p>
       </div>
-      <div class="topbar-right" aria-label="匿名会话与限额">
+      <div class="topbar-right" role="group" aria-label="匿名会话与限额">
+        <button type="button" class="harness-cmd-btn" id="btnCloudCmd" aria-haspopup="dialog" aria-controls="cloudPalette" aria-expanded="false" aria-keyshortcuts="Meta+K Control+K" title="命令面板（Ctrl/⌘ K）"><span class="kbd">⌘K</span><span class="hcmd-label">命令</span></button>
         <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS <span class="env-sep">·</span> <span id="cloudBadge">云端增强（P1）</span></span>
         <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
         <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
@@ -196,7 +197,7 @@
     <footer class="composer" id="composerCard" aria-label="任务输入与运行控制" hidden>
       <div class="composer-inner">
         <div class="input-row">
-          <textarea id="cloudQuestion" name="question" rows="1" maxlength="1200" required placeholder="输入研究问题，例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
+          <textarea id="cloudQuestion" name="question" rows="1" maxlength="1200" required aria-label="研究问题" placeholder="输入研究问题，例如：学习时间与数学成绩的观察性关联应如何表述？" spellcheck="false"></textarea>
         </div>
         <details class="context-details">
           <summary>补充上下文（可选，仅用于检索/建议，不作为证据）</summary>

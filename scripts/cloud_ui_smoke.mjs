@@ -377,11 +377,95 @@ async function main() {
     }))()`);
     check('cloud-harness-shell-entry', shellEntry.agents === 6 && shellEntry.sidebarVisible && shellEntry.progressHidden && shellEntry.composerHidden && shellEntry.title.includes('Study Agent · 云端增强') && shellEntry.env.includes('CLOUD · HARNESS') && shellEntry.navLinks === 0, shellEntry);
 
+    // T-89：云端 ⌘K 命令面板（入口态：键盘打开 / aria / 搜索高亮 / 空态 / 焦点陷阱与返回 / 命令执行 / 不写 storage）
+    const beforePaletteFocus = await evaluate("document.activeElement && document.activeElement.id");
+    await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })); true");
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette open (entry)', 3000);
+    const palEntry = await evaluate(`(() => {
+      const p = document.getElementById('cloudPalette'); const dlg = p.querySelector('.hp-dialog'); const input = document.getElementById('cloudHpInput'); const list = document.getElementById('cloudHpList'); const app = document.getElementById('app');
+      const labels = Array.from(document.querySelectorAll('#cloudHpList .hp-item-label')).map((e) => e.textContent);
+      const opt0 = document.querySelector('#cloudHpList .hp-item[aria-selected="true"]');
+      const statusText = document.getElementById('cloudHpStatus').textContent;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      const afterTab = document.activeElement && document.activeElement.id;
+      document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+      const afterTabBack = document.activeElement && document.activeElement.id;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+      const downOpt = document.querySelector('#cloudHpList .hp-item[aria-selected="true"]');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      const upOpt = document.querySelector('#cloudHpList .hp-item[aria-selected="true"]');
+      return {
+        hidden: p.hidden, expanded: document.getElementById('btnCloudCmd').getAttribute('aria-expanded'), controls: document.getElementById('btnCloudCmd').getAttribute('aria-controls'),
+        dialog: { role: dlg.getAttribute('role'), modal: dlg.getAttribute('aria-modal'), labelled: dlg.getAttribute('aria-labelledby'), described: dlg.getAttribute('aria-describedby') },
+        input: { role: input.getAttribute('role'), expanded: input.getAttribute('aria-expanded'), controls: input.getAttribute('aria-controls'), autocomplete: input.getAttribute('aria-autocomplete'), label: input.getAttribute('aria-label') },
+        list: { role: list.getAttribute('role'), options: document.querySelectorAll('#cloudHpList .hp-item').length, allOptionRole: Array.from(document.querySelectorAll('#cloudHpList .hp-item')).every((b) => b.getAttribute('role') === 'option') },
+        inert: app.hasAttribute('inert'), ariaHidden: app.getAttribute('aria-hidden'), labels, groups: document.querySelectorAll('#cloudHpList .hp-group').length,
+        opt0: opt0 ? opt0.id : '', activeDesc: input.getAttribute('aria-activedescendant'), statusText,
+        afterTab, afterTabBack, downOpt: downOpt ? downOpt.id : '', upOpt: upOpt ? upOpt.id : '',
+        active: document.activeElement && document.activeElement.id, storage: [localStorage.length, sessionStorage.length]
+      };
+    })()`);
+    check('cloud-palette-entry-open-aria-trap',
+      !palEntry.hidden && palEntry.expanded === 'true' && palEntry.controls === 'cloudPalette' &&
+      palEntry.dialog.role === 'dialog' && palEntry.dialog.modal === 'true' && palEntry.dialog.labelled === 'cloudHpTitle' && palEntry.dialog.described === 'cloudHpDesc' &&
+      palEntry.input.role === 'combobox' && palEntry.input.expanded === 'true' && palEntry.input.controls === 'cloudHpList' && palEntry.input.autocomplete === 'list' && palEntry.input.label.includes('搜索') &&
+      palEntry.list.role === 'listbox' && palEntry.list.allOptionRole && palEntry.list.options === 7 && palEntry.groups >= 3 &&
+      palEntry.inert && palEntry.ariaHidden === 'true' && palEntry.active === 'cloudHpInput' &&
+      palEntry.labels.includes('开始云端研究') && palEntry.labels.includes('新建研究') && palEntry.labels.includes('配置模型 Key') && palEntry.labels.includes('隐私与数据流向') &&
+      ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palEntry.labels.includes(x)) &&
+      !palEntry.labels.includes('运行') && !palEntry.labels.includes('暂停 / 继续展示') && !palEntry.labels.includes('跳转人工闸门') && !palEntry.labels.includes('聚焦研究问题输入框') &&
+      palEntry.opt0 === 'cloud-hp-opt-0' && palEntry.activeDesc === 'cloud-hp-opt-0' && palEntry.statusText.includes('7') &&
+      palEntry.afterTab === 'cloudHpClose' && palEntry.afterTabBack === 'cloudHpInput' && palEntry.downOpt === 'cloud-hp-opt-1' && palEntry.upOpt === 'cloud-hp-opt-0' &&
+      palEntry.storage[0] === 0 && palEntry.storage[1] === 0, palEntry);
+    await setInput('#cloudHpInput', '隐私');
+    await sleep(70);
+    const palFilter = await evaluate(`(() => { const items = Array.from(document.querySelectorAll('#cloudHpList .hp-item')); const hits = Array.from(document.querySelectorAll('#cloudHpList .hp-hit')).map((e) => e.textContent); return { count: items.length, label: items[0] ? items[0].querySelector('.hp-item-label').textContent : '', hits, groups: document.querySelectorAll('#cloudHpList .hp-group').length, activeDesc: document.getElementById('cloudHpInput').getAttribute('aria-activedescendant') }; })()`);
+    check('cloud-palette-search-highlight', palFilter.count === 1 && palFilter.label === '隐私与数据流向' && palFilter.hits.includes('隐私') && palFilter.groups === 0 && palFilter.activeDesc === 'cloud-hp-opt-0', palFilter);
+    await setInput('#cloudHpInput', 'zzzz无此命令');
+    await sleep(70);
+    const palNoMatch = await evaluate(`(() => { const input = document.getElementById('cloudHpInput'); const p = document.getElementById('cloudPalette'); return { options: document.querySelectorAll('#cloudHpList .hp-item').length, empty: (document.querySelector('#cloudHpList .hp-empty') || {}).textContent || '', activeDesc: input.getAttribute('aria-activedescendant'), status: document.getElementById('cloudHpStatus').textContent, hidden: p.hidden }; })()`);
+    check('cloud-palette-empty-state', palNoMatch.options === 0 && palNoMatch.empty === '没有匹配的命令' && palNoMatch.activeDesc === null && palNoMatch.status === '没有匹配的命令' && !palNoMatch.hidden, palNoMatch);
+    await setInput('#cloudHpInput', '隐私');
+    await sleep(60);
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
+    await waitFor("!document.getElementById('privacyDetails').hidden && document.activeElement && document.activeElement.id === 'btnPrivacyClose'", 'palette privacy command', 3000);
+    const palPrivacy = await evaluate(`(() => ({ paletteHidden: document.getElementById('cloudPalette').hidden, expanded: document.getElementById('btnCloudCmd').getAttribute('aria-expanded'), inert: document.getElementById('app').hasAttribute('inert'), focus: document.activeElement && document.activeElement.id, storage: [localStorage.length, sessionStorage.length] }))()`);
+    check('cloud-palette-exec-privacy-focus', palPrivacy.paletteHidden && palPrivacy.expanded === 'false' && !palPrivacy.inert && palPrivacy.focus === 'btnPrivacyClose' && palPrivacy.storage[0] === 0 && palPrivacy.storage[1] === 0, palPrivacy);
+    await click('#btnPrivacyClose');
+    await waitFor("document.getElementById('privacyDetails').hidden", 'privacy closed after palette', 3000);
+    check('cloud-palette-close-focus-return', await evaluate(`document.activeElement && document.activeElement.id === 'btnCloudCmd'`), await evaluate('document.activeElement && document.activeElement.id'));
+    await click('#btnCloudCmd');
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette reopen for key', 3000);
+    await setInput('#cloudHpInput', 'Key');
+    await sleep(60);
+    const keyFilterFirst = await evaluate("(document.querySelector('#cloudHpList .hp-item-label') || {}).textContent || ''");
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
+    await waitFor("!document.getElementById('keyModal').hidden && document.activeElement && document.activeElement.id === 'keyInput'", 'palette key command opens modal', 3000);
+    const palKey = await evaluate(`(() => ({ paletteHidden: document.getElementById('cloudPalette').hidden, modalOpen: !document.getElementById('keyModal').hidden, focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), storage: [localStorage.length, sessionStorage.length] }))()`);
+    check('cloud-palette-exec-key-modal', keyFilterFirst.includes('配置模型 Key') && palKey.paletteHidden && palKey.modalOpen && palKey.focus === 'keyInput' && !palKey.inert && palKey.storage[0] === 0 && palKey.storage[1] === 0, { keyFilterFirst, ...palKey });
+    await evaluate("document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
+    await waitFor("document.getElementById('keyModal').hidden", 'key modal closed after palette', 3000);
+    check('cloud-palette-key-close-focus', await evaluate("document.activeElement && document.activeElement.id === 'btnCloudCmd'"), await evaluate('document.activeElement && document.activeElement.id'));
+    await evaluate("document.getElementById('btnCloudCmd').focus(); true");
+
     // 320×640 入口首屏
     await setViewport(320, 640);
     await sleep(150);
     const entry320 = await evaluate(`(() => { const actions = document.getElementById('entryActions').getBoundingClientRect(); const p = document.getElementById('btnPrimaryAction').getBoundingClientRect(); return { actionsBottom: +actions.bottom.toFixed(2), viewportH: window.innerHeight, primaryH: +p.height.toFixed(2), overflow: document.documentElement.scrollWidth - window.innerWidth }; })()`);
     check('entry-320x640-first-screen', entry320.actionsBottom <= entry320.viewportH + 1 && entry320.primaryH >= 40 && entry320.overflow <= 0, entry320);
+    // T-89：320 宽移动端命令面板可点开、不溢出、触控 ≥40/44、Esc 可关、不写 storage
+    await click('#btnCloudCmd');
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette open 320', 3000);
+    await sleep(220);
+    const pal320 = await evaluate(`(() => {
+      const btn = document.getElementById('btnCloudCmd').getBoundingClientRect(); const dlg = document.querySelector('#cloudPalette .hp-dialog').getBoundingClientRect();
+      const close = document.getElementById('cloudHpClose').getBoundingClientRect(); const item = document.querySelector('#cloudHpList .hp-item').getBoundingClientRect();
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      const input = document.getElementById('cloudHpInput');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      return { btnW: +btn.width.toFixed(1), btnH: +btn.height.toFixed(1), dlg: { l: +dlg.left.toFixed(1), r: +dlg.right.toFixed(1), t: +dlg.top.toFixed(1), b: +dlg.bottom.toFixed(1) }, vw: window.innerWidth, vh: window.innerHeight, closeW: +close.width.toFixed(1), closeH: +close.height.toFixed(1), itemH: +item.height.toFixed(1), overflow, hiddenAfterEsc: document.getElementById('cloudPalette').hidden, inert: document.getElementById('app').hasAttribute('inert'), storage: [localStorage.length, sessionStorage.length] };
+    })()`);
+    check('cloud-palette-mobile-320', pal320.btnW > 0 && pal320.btnH >= 40 && pal320.dlg.l >= 0 && pal320.dlg.r <= pal320.vw && pal320.dlg.t >= 0 && pal320.dlg.b <= pal320.vh && pal320.closeW >= 40 && pal320.closeH >= 40 && pal320.itemH >= 44 && pal320.overflow <= 0 && pal320.hiddenAfterEsc && !pal320.inert && pal320.storage[0] === 0 && pal320.storage[1] === 0, pal320);
     await setViewport(1440, 900);
 
     // 隐私三处（入口 / 详情 / 后续 Composer）
@@ -458,6 +542,50 @@ async function main() {
     check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('阻断项待处理'), waitInfo.gate);
     const wbLive = await evaluate(`(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, evidenceCount: document.getElementById('wbEvidenceCount').textContent, traceCount: document.getElementById('wbTraceCount').textContent, artifactsCount: document.getElementById('wbArtifactsCount').textContent, sub: document.getElementById('wbSub').textContent, sourcesSummary: document.getElementById('sourcesSummary').textContent }))()`);
     check('cloud-workbench-live-counts', Number(wbLive.badge) >= 2 && wbLive.badgeHidden === false && Number(wbLive.evidenceCount) >= 3 && Number(wbLive.traceCount) >= 8 && wbLive.artifactsCount === '0' && wbLive.sub.includes('审稿阻断待处理') && wbLive.sourcesSummary.includes('3'), wbLive);
+
+    // T-89：工作区/等待人工闸门态命令面板（可用命令随状态变化；↑↓ 环绕；执行聚焦输入 / 工作台页签 / 人工闸门；Esc 焦点返回）
+    await evaluate("document.getElementById('btnCloudCmd').focus(); document.getElementById('btnCloudCmd').click(); true");
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette open (gate)', 3000);
+    const palGate = await evaluate(`(() => {
+      const labels = Array.from(document.querySelectorAll('#cloudHpList .hp-item-label')).map((e) => e.textContent);
+      const input = document.getElementById('cloudHpInput');
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+      const wrapOpt = document.querySelector('#cloudHpList .hp-item[aria-selected="true"]');
+      return { labels, count: labels.length, wrapLabel: wrapOpt ? wrapOpt.querySelector('.hp-item-label').textContent : '', activeDesc: input.getAttribute('aria-activedescendant'), storage: [localStorage.length, sessionStorage.length] };
+    })()`);
+    check('cloud-palette-gate-commands-and-wrap',
+      palGate.labels.includes('跳转人工闸门') && palGate.labels.includes('聚焦研究问题输入框') && palGate.labels.includes('暂停 / 继续展示') && palGate.labels.includes('新建研究') && palGate.labels.includes('隐私与数据流向') &&
+      ['打开工作台 · 证据', '打开工作台 · 轨迹', '打开工作台 · 产物'].every((x) => palGate.labels.includes(x)) &&
+      !palGate.labels.includes('运行') && !palGate.labels.includes('配置模型 Key') &&
+      palGate.count === 8 && palGate.wrapLabel === '聚焦研究问题输入框' && palGate.activeDesc === 'cloud-hp-opt-7' && palGate.storage[0] === 0 && palGate.storage[1] === 0, palGate);
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
+    await waitFor("document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudQuestion'", 'palette focus question', 3000);
+    check('cloud-palette-exec-focus-question', await evaluate("document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudQuestion' && !document.getElementById('app').hasAttribute('inert')"), await evaluate('document.activeElement && document.activeElement.id'));
+    await click('#btnCloudCmd');
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette reopen (trace)', 3000);
+    await setInput('#cloudHpInput', '轨迹');
+    await sleep(60);
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
+    await waitFor("document.getElementById('app').classList.contains('wb-open') && !document.getElementById('wbPaneTrace').hidden", 'palette opens workbench trace', 3000);
+    const palTrace = await evaluate(`(() => ({ paletteHidden: document.getElementById('cloudPalette').hidden, wbOpen: document.getElementById('app').classList.contains('wb-open'), trace: !document.getElementById('wbPaneTrace').hidden, evidence: !document.getElementById('wbPaneEvidence').hidden, sel: document.getElementById('wbTabTrace').getAttribute('aria-selected'), focus: document.activeElement && document.activeElement.id }))()`);
+    check('cloud-palette-exec-workbench-tab', palTrace.paletteHidden && palTrace.wbOpen && palTrace.trace && !palTrace.evidence && palTrace.sel === 'true' && palTrace.focus === 'wbTabTrace', palTrace);
+    await click('#btnWbClose');
+    await sleep(120);
+    await click('#btnCloudCmd');
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette reopen (gate jump)', 3000);
+    await setInput('#cloudHpInput', '闸门');
+    await sleep(60);
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
+    await sleep(220);
+    const palGateJump = await evaluate(`(() => { const gate = document.getElementById('gateSection'); const active = document.activeElement; const r = gate.getBoundingClientRect(); return { paletteHidden: document.getElementById('cloudPalette').hidden, inGate: Boolean(active && gate.contains(active)), activeId: active && active.id, activeText: active ? (active.textContent || '').trim().slice(0, 20) : '', gateVisible: r.bottom > 0 && r.top < window.innerHeight, inert: document.getElementById('app').hasAttribute('inert') }; })()`);
+    check('cloud-palette-exec-gate-jump', palGateJump.paletteHidden && palGateJump.inGate && palGateJump.gateVisible && !palGateJump.inert, palGateJump);
+    await evaluate("document.getElementById('main').scrollTop = 0; true");
+    await evaluate("document.getElementById('btnCloudCmd').focus(); document.getElementById('btnCloudCmd').click(); true");
+    await waitFor("!document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudHpInput'", 'cloud palette reopen (esc)', 3000);
+    await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); true");
+    await sleep(60);
+    const palEsc = await evaluate(`(() => ({ hidden: document.getElementById('cloudPalette').hidden, expanded: document.getElementById('btnCloudCmd').getAttribute('aria-expanded'), inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), focus: document.activeElement && document.activeElement.id, storage: [localStorage.length, sessionStorage.length] }))()`);
+    check('cloud-palette-esc-focus-return', palEsc.hidden && palEsc.expanded === 'false' && !palEsc.inert && palEsc.ariaHidden === null && palEsc.focus === 'btnCloudCmd' && palEsc.storage[0] === 0 && palEsc.storage[1] === 0, palEsc);
 
     // 来源字段 / 模型徽标 / 缺口三处同源
     const src = await evaluate(`(() => {

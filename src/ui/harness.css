@@ -1405,3 +1405,17 @@ body::before{display:none}
 /* stat tables / charts */
 .stat-table th{background:#FAFAFA}
 .stat-table tr:hover{background:#FAFAFA}
+
+/* ==========================================================================
+   T-89 wave-45 · Offline polish
+   1) ready 态阶段点文字（如 07）在 rgba(15,118,110,.08) 浅底上对比度 4.42:1，
+      低于 4.5:1；阶段点改白底，保留 #0F766E 文字与描边（5.48:1）。
+   2) 1366×768 工作台展开（center 774）时顶栏右侧四项把研究问题标题压到
+      288px（<300px）；741–800 与既有 ≤740 规则同口径隐藏「命令」文字并收紧
+      内边距，保留 ⌘K 芯片、环境徽标、状态与工作台按钮。
+   ========================================================================== */
+.stage.ready .stage-dot{background:#FFFFFF;color:#0F766E}
+@container center (min-width:741px) and (max-width:800px){
+  .topbar{padding-left:12px;padding-right:12px;gap:8px}
+  .topbar .hcmd-label{display:none}
+}
