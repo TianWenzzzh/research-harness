@@ -67,7 +67,9 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
     'gateDecision', 'gateClaims', 'gateReview', 'exportSection', 'exportGaps', 'btnCloudExport',
     'exportFiles', 'keyModal', 'keyInput', 'keyError', 'btnKeySave', 'btnKeyCancel',
     'sidebar', 'cloudAgentList', 'btnNewRun', 'btnMobileAgents', 'btnSideClose', 'cloudTitle',
-    'progressWrap', 'stepList', 'composerCard', 'scrim', 'streamInner'
+    'progressWrap', 'stepList', 'composerCard', 'scrim', 'streamInner',
+    'workbench', 'btnWbToggle', 'wbBadge', 'btnWbClose', 'wbTabs', 'wbTabEvidence', 'wbTabTrace',
+    'wbTabArtifacts', 'wbPanel', 'wbPaneEvidence', 'wbPaneTrace', 'wbPaneArtifacts', 'wbSub'
   ]) assert.ok(html.includes(`id="${id}"`), `缺少云端界面要素 #${id}`);
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',

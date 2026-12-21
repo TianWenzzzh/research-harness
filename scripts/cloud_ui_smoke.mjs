@@ -422,6 +422,21 @@ async function main() {
     check('composer-privacy-and-quota-and-8-stages', comp.privacy.includes('提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。') && comp.quota.includes('剩余 3/3 次') && comp.quota.includes('20k tokens') && comp.steps.length === 8 && !comp.percentText, comp);
     const shellWs = await evaluate(`(() => ({ progressHidden: document.getElementById('progressWrap').hidden, composerHidden: document.getElementById('composerCard').hidden, agents: document.querySelectorAll('#cloudAgentList .agent-row').length, title: document.getElementById('cloudTitle').textContent, stepsVisible: document.querySelectorAll('#stepList .step').length, stageBar: document.querySelectorAll('#stepList .step').length }))()`);
     check('cloud-harness-shell-workspace', !shellWs.progressHidden && !shellWs.composerHidden && shellWs.agents === 6 && shellWs.title.includes('云端研究工作区') && shellWs.stepsVisible === 8, shellWs);
+    // T-88：右侧工作台（证据 / 轨迹 / 产物）
+    const wbBefore = await evaluate(`(() => ({ open: document.getElementById('app').classList.contains('wb-open'), visible: document.getElementById('workbench').getBoundingClientRect().width > 0, toggle: Boolean(document.getElementById('btnWbToggle')), tabs: document.querySelectorAll('#wbTabs [data-wb-tab]').length }))()`);
+    await click('#btnWbToggle');
+    await sleep(120);
+    const wbOpen1 = await evaluate(`(() => ({ open: document.getElementById('app').classList.contains('wb-open'), visible: document.getElementById('workbench').getBoundingClientRect().width > 0, expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded'), evidence: !document.getElementById('wbPaneEvidence').hidden, trace: !document.getElementById('wbPaneTrace').hidden, artifacts: !document.getElementById('wbPaneArtifacts').hidden }))()`);
+    await click('#wbTabTrace');
+    await sleep(60);
+    const wbTrace = await evaluate(`(() => ({ evidence: !document.getElementById('wbPaneEvidence').hidden, trace: !document.getElementById('wbPaneTrace').hidden, sel: document.getElementById('wbTabTrace').getAttribute('aria-selected') }))()`);
+    await click('#wbTabArtifacts');
+    await sleep(60);
+    const wbArt = await evaluate(`(() => ({ trace: !document.getElementById('wbPaneTrace').hidden, artifacts: !document.getElementById('wbPaneArtifacts').hidden, sel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected') }))()`);
+    await click('#btnWbClose');
+    await sleep(120);
+    const wbClosed = await evaluate(`(() => ({ open: document.getElementById('app').classList.contains('wb-open'), expanded: document.getElementById('btnWbToggle').getAttribute('aria-expanded') }))()`);
+    check('cloud-workbench-tabs-toggle', wbBefore.toggle && wbBefore.tabs === 3 && !wbBefore.open && !wbBefore.visible && wbOpen1.open && wbOpen1.visible && wbOpen1.expanded === 'true' && wbOpen1.evidence && !wbOpen1.trace && !wbOpen1.artifacts && !wbTrace.evidence && wbTrace.trace && wbTrace.sel === 'true' && !wbArt.trace && wbArt.artifacts && wbArt.sel === 'true' && !wbClosed.open && wbClosed.expanded === 'false', { wbBefore, wbOpen1, wbTrace, wbArt, wbClosed });
 
     // 发起云端运行
     await startRunFromUi('学习时间与数学成绩的观察性关联如何表述？');
@@ -441,6 +456,8 @@ async function main() {
       { doneSteps, gateStep, latest: waitInfo.latest, seqCount: waitInfo.seqCount, conn: waitInfo.conn });
     check('quota-updated-after-run', waitInfo.quotas === '剩余 2/3 次', waitInfo.quotas);
     check('waiting-has-open-blockers', waitInfo.decisionItems.length >= 2 && waitInfo.gate.includes('阻断项待处理'), waitInfo.gate);
+    const wbLive = await evaluate(`(() => ({ badge: document.getElementById('wbBadge').textContent, badgeHidden: document.getElementById('wbBadge').hidden, evidenceCount: document.getElementById('wbEvidenceCount').textContent, traceCount: document.getElementById('wbTraceCount').textContent, artifactsCount: document.getElementById('wbArtifactsCount').textContent, sub: document.getElementById('wbSub').textContent, sourcesSummary: document.getElementById('sourcesSummary').textContent }))()`);
+    check('cloud-workbench-live-counts', Number(wbLive.badge) >= 2 && wbLive.badgeHidden === false && Number(wbLive.evidenceCount) >= 3 && Number(wbLive.traceCount) >= 8 && wbLive.artifactsCount === '0' && wbLive.sub.includes('审稿阻断待处理') && wbLive.sourcesSummary.includes('3'), wbLive);
 
     // 来源字段 / 模型徽标 / 缺口三处同源
     const src = await evaluate(`(() => {
@@ -579,8 +596,8 @@ async function main() {
     check('decisions-three-actions-state-and-done', doneInfo.exportEnabled && doneInfo.replay.includes('回放一致') && doneInfo.stepDone >= 7 && doneInfo.records.includes('已写理由覆盖') && doneInfo.records.includes('已手动改写') && doneInfo.records.includes('已接受修改') && !/全部通过|成功保证/.test(doneInfo.body), { status: doneInfo.status, replay: doneInfo.replay, stepDone: doneInfo.stepDone, records: doneInfo.records.slice(0, 260) });
     await click('#btnCloudExport');
     await waitFor("document.querySelectorAll('#exportFiles .export-file').length === 3", 'export files UI', 15000);
-    const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map((x) => x.textContent), msg: document.getElementById('exportMessage').textContent, exportGapsCount: document.getElementById('exportGaps').getAttribute('data-gap-count'), streamGapsCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count') }))()`);
-    check('export-three-files-and-gaps-same-count', expInfo.files.length === 3 && expInfo.files.includes('research-dossier.md') && expInfo.files.includes('run-bundle.json') && expInfo.files.includes('cloud-supplement.json') && expInfo.msg.includes('导出完成') && expInfo.msg.includes('未解决缺口') && expInfo.exportGapsCount === expInfo.streamGapsCount, expInfo);
+    const expInfo = await evaluate(`(() => ({ files: Array.from(document.querySelectorAll('#exportFiles .ef-name')).map((x) => x.textContent), msg: document.getElementById('exportMessage').textContent, exportGapsCount: document.getElementById('exportGaps').getAttribute('data-gap-count'), streamGapsCount: document.getElementById('unresolvedGaps').getAttribute('data-gap-count'), wbOpen: document.getElementById('app').classList.contains('wb-open'), artifactsSel: document.getElementById('wbTabArtifacts').getAttribute('aria-selected'), artifactsCount: document.getElementById('wbArtifactsCount').textContent }))()`);
+    check('export-three-files-and-gaps-same-count', expInfo.files.length === 3 && expInfo.files.includes('research-dossier.md') && expInfo.files.includes('run-bundle.json') && expInfo.files.includes('cloud-supplement.json') && expInfo.msg.includes('导出完成') && expInfo.msg.includes('未解决缺口') && expInfo.exportGapsCount === expInfo.streamGapsCount && expInfo.wbOpen && expInfo.artifactsSel === 'true' && expInfo.artifactsCount === '3', expInfo);
     // 无外部请求 & 无 console/page errors（主流程）
     const phaseRequests = requestUrls.slice(reqStart);
     const allowedMain = activeMain.base;
