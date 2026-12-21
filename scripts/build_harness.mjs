@@ -107,7 +107,8 @@ function transformModule(source, id, importedIds) {
 
 function buildBundle() {
   const inputs = loadBuiltInDemoInputs({ root });
-  // 直接构造数据模块，避免依赖 export 转换细节
+  // 共享 app.js 初始化期会创建 ResearchRuntime（依赖 dataset/证据卡），因此内置数据保持在首屏 bundle；
+  // T-100 首屏瘦身改为把 harness.js 增强层整体延迟到惰性块。
   const modules = new Map();
   modules.set(DATA_MODULE_ID, [
     `__modules[${JSON.stringify(DATA_MODULE_ID)}] = function(__require) {`,
@@ -154,6 +155,91 @@ function buildBundle() {
   return { bundle, moduleIds: [...modules.keys()], inputs };
 }
 
+// T-100 首屏引导器：仅负责在首屏后（requestIdleCallback/setTimeout）或首次交互时注入离线惰性块；
+// 单文件、零外链、零 storage；加载次数守卫避免重复绑定。
+function offlineLazyLoader() {
+  return `<script>
+(function () {
+  'use strict';
+  if (window.__harnessLazyReady || window.__harnessLazyLoads) return;
+  window.__harnessLazyLoads = 0;
+  var blocks = ['offline-app', 'offline-harness'];
+  var events = ['pointerdown', 'keydown', 'focusin', 'click', 'input'];
+  var pendingEntry = null;
+  function loadLazy() {
+    if (window.__harnessLazyReady) return;
+    window.__harnessLazyLoads += 1;
+    // 清掉首屏静态入口壳，紧接着由离线 app 惰性块同步渲染真实入口（同一任务内，不产生中间闪烁）。
+    var shell = document.getElementById('streamInner');
+    if (shell && !window.__offlineAppReady) shell.textContent = '';
+    for (var i = 0; i < blocks.length; i += 1) {
+      var block = document.querySelector('script[data-lazy-block="' + blocks[i] + '"]');
+      if (!block) continue;
+      var s = document.createElement('script');
+      // 追加 sourceURL 便于真实 Chrome/CDP 调试与断点（t92 closureEval 依赖脚本 URL）；不发起网络请求。
+      s.textContent = block.textContent + '\\n//# sourceURL=study-agent-' + blocks[i] + '.js';
+      document.body.appendChild(s);
+    }
+    window.__harnessLazyReady = true;
+    for (var j = 0; j < events.length; j += 1) window.removeEventListener(events[j], onFirst, true);
+  }
+  window.__ensureHarnessLazy = loadLazy;
+  function replayShortcut(ev) {
+    if (!ev || ev.type !== 'keydown' || ev.__t100Replay || ev.defaultPrevented) return;
+    var k = ev.key;
+    var shortcut = ((k === 'k' || k === 'K') && (ev.ctrlKey || ev.metaKey) && !ev.altKey) || k === '?' || k === '/' || k === '[' || k === ']';
+    if (!shortcut) return;
+    try {
+      var ev2 = new KeyboardEvent('keydown', { key: ev.key, code: ev.code, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey, shiftKey: ev.shiftKey, altKey: ev.altKey, bubbles: true, cancelable: true });
+      ev2.__t100Replay = true;
+      (ev.target || window).dispatchEvent(ev2);
+    } catch (e) { /* ignore */ }
+  }
+  function onFirst(ev) {
+    var wasReady = window.__harnessLazyReady;
+    if (!wasReady && ev && ev.type === 'pointerdown') {
+      var p = ev.target && ev.target.closest ? ev.target.closest('#btnLoadDemo,#btnQuickProfile') : null;
+      if (p) pendingEntry = p.id;
+    }
+    loadLazy();
+    if (ev && ev.type === 'click' && !ev.__t100Forward) {
+      var targetBtn = ev.target && ev.target.closest ? ev.target.closest('#btnLoadDemo,#btnQuickProfile') : null;
+      var id = (targetBtn && targetBtn.id) || pendingEntry;
+      if (id) {
+        var fresh = document.getElementById(id);
+        if (fresh && fresh !== targetBtn) {
+          try {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var ev2 = new MouseEvent('click', { bubbles: true, cancelable: true });
+            ev2.__t100Forward = true;
+            fresh.dispatchEvent(ev2);
+          } catch (e) { /* ignore */ }
+        }
+      }
+      pendingEntry = null;
+    }
+    replayShortcut(ev);
+  }
+  window.addEventListener('pointerdown', onFirst, true);
+  window.addEventListener('keydown', onFirst, true);
+  window.addEventListener('focusin', onFirst, true);
+  window.addEventListener('click', onFirst, true);
+  window.addEventListener('input', onFirst, true);
+  function schedule() {
+    if (window.requestIdleCallback) window.requestIdleCallback(loadLazy, { timeout: 300 });
+    else setTimeout(loadLazy, 60);
+  }
+  function afterPaint() {
+    if (window.requestAnimationFrame) window.requestAnimationFrame(function () { setTimeout(schedule, 0); });
+    else setTimeout(schedule, 0);
+  }
+  if (document.readyState === 'complete') afterPaint();
+  else window.addEventListener('load', afterPaint);
+})();
+</script>`;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const template = normalizeNewlines(readFileSync(join(root, 'src/ui/harness-template.html'), 'utf8'));
@@ -163,10 +249,15 @@ function main() {
   const { bundle, moduleIds, inputs } = buildBundle();
 
   const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
+  // 惰性块内容保持为未执行文本（type=text/plain），由首屏引导器在空闲/首次交互时注入执行。
   const harnessJs = compactInlineScript(normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8'))).replace(/<\/script/gi, '<\\/script');
+  // 首屏仅保留轻量引导器 + 静态入口壳；离线 app/runtime/data 与 harness 增强层均在惰性块内（零外链）。
   let html = template
     .replace('/*__STYLES__*/', () => css)
-    .replace('<!--__APP_SCRIPT__-->', () => `<script>\n${scriptSafe}\n</script>\n<script>\n${harnessJs}\n</script>`);
+    .replace(
+      '<!--__APP_SCRIPT__-->',
+      () => `${offlineLazyLoader()}\n<script type="text/plain" data-lazy-block="offline-app" id="harnessLazyApp">\n${scriptSafe}\n</script>\n<script type="text/plain" data-lazy-block="offline-harness" id="harnessLazyCode">\n${harnessJs}\n</script>`
+    );
   if (html.includes('<!--__APP_SCRIPT__-->') || html.includes('/*__STYLES__*/')) {
     throw new Error('模板占位符替换失败');
   }

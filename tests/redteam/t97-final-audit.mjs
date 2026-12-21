@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 946141, sha256: '208350fb451b0e41a91bd9e556567d8abfcc1638117f4e615cd1e04b69dc929d' },
-  cloud: { file: 'release/study-agent-cloud.html', bytes: 309729, sha256: 'f974769d7439ffca19b1da52533c6e43d5b07aa8717e5ca55b7dd325348d3eee' },
-  site: { file: 'site/index.html', bytes: 33857, sha256: '5bfa345046c99ced930eac908bb3de50442a67406b46f96ddfe20f66b5d6a2ee' }
+  harness: { file: 'release/study-agent-harness.html', bytes: 952365, sha256: 'e20dbe522caf522058c6a82751192e3bfa7fb755e2dbf6c43a59c9ff5ba24e4d' },
+  cloud: { file: 'release/study-agent-cloud.html', bytes: 294600, sha256: 'ae377d507cd36a1f92250707ceeedb7fcfbff6536fb9f1d9313f88cca8db2567' },
+  site: { file: 'site/index.html', bytes: 33886, sha256: '2295fb4f722f5dfd926eb25126af5b466f2659667c4bee072ec42c4e4d45a290' }
 };
 
 const chrome = findChrome();
@@ -246,16 +246,16 @@ function main() {
   const deployDoc = readText('docs/qa/g3-landing-deploy.md');
   const lockChecks = {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
-    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*309729/.test(g3Src),
-    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33857/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 946,141 B') && g3Src.includes('云端 309,729 B'),
-    siteHarnessSize: siteHtml.includes('946,141 B') && siteHtml.includes('208350fb'),
-    siteCloudSize: siteHtml.includes('309,729 B') && siteHtml.includes('f974769d'),
+    g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*294600/.test(g3Src),
+    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*33886/.test(g3Src),
+    g3RawFacts: g3Src.includes('离线 952,365 B') && g3Src.includes('云端 294,600 B'),
+    siteHarnessSize: siteHtml.includes('952,365 B') && siteHtml.includes('e20dbe52'),
+    siteCloudSize: siteHtml.includes('294,600 B') && siteHtml.includes('ae377d50'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('946,141'),
-    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('309,729'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('952,365'),
+    deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('294,600'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,857'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('33,886'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),
