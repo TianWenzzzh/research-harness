@@ -464,8 +464,10 @@
     }
   }
 
+function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(function(r){if(!r)throw new Error('SESSION_FAILED');var id=r.headers&&r.headers.get?r.headers.get('x-request-id'):null;if(id)state.requestId=id;return r;});}return api('/api/session');}
+
   function loadSession() {
-    return api('/api/session').then(function (res) {
+    return apiSession().then(function (res) {
       if (!res.ok || !res.json) throw new Error('SESSION_FAILED');
       state.session = res.json;
       state.quota = res.json.quota;
@@ -4133,321 +4135,7 @@
   // ---------------- T-89 云端命令面板（⌘K / Ctrl K） ----------------
   // 与离线 Harness 命令面板同组件语汇（.harness-cmd-btn / .hp-*），只执行页面既有动作；
   // 不写浏览器持久化存储，不把 Key 或问题写入任何持久化位置。
-  function initCloudPalette() {
-    if (byId('cloudPalette')) return;
-    var btn = byId('btnCloudCmd');
-    var app = byId('app');
-    if (!btn || !app) return;
-
-    var wrap = mk('div', 'hp-backdrop');
-    wrap.id = 'cloudPalette';
-    wrap.hidden = true;
-    var dialog = mk('div', 'hp-dialog');
-    dialog.setAttribute('role', 'dialog');
-    dialog.setAttribute('aria-modal', 'true');
-    dialog.setAttribute('aria-labelledby', 'cloudHpTitle');
-    dialog.setAttribute('aria-describedby', 'cloudHpDesc');
-    var head = mk('div', 'hp-head');
-    var titleEl = mk('span', 'hp-title', '云端命令');
-    titleEl.id = 'cloudHpTitle';
-    var descEl = mk('span', 'hp-desc', 'Esc 关闭 · ↑↓ 选择 · Enter 执行');
-    descEl.id = 'cloudHpDesc';
-    var closeEl = mk('button', 'hp-close', '×');
-    closeEl.type = 'button';
-    closeEl.id = 'cloudHpClose';
-    closeEl.setAttribute('aria-label', '关闭命令面板');
-    append(head, titleEl, descEl, closeEl);
-    var inputEl = mk('input', 'hp-input');
-    inputEl.id = 'cloudHpInput';
-    inputEl.type = 'text';
-    inputEl.setAttribute('role', 'combobox');
-    inputEl.setAttribute('aria-expanded', 'true');
-    inputEl.setAttribute('aria-controls', 'cloudHpList');
-    inputEl.setAttribute('aria-autocomplete', 'list');
-    inputEl.setAttribute('aria-label', '搜索云端命令');
-    inputEl.setAttribute('placeholder', '搜索命令：运行、工作台、闸门、隐私、Key…');
-    inputEl.setAttribute('autocomplete', 'off');
-    inputEl.setAttribute('spellcheck', 'false');
-    var listEl = mk('div', 'hp-list');
-    listEl.id = 'cloudHpList';
-    listEl.setAttribute('role', 'listbox');
-    listEl.setAttribute('aria-label', '可用命令');
-    var foot = mk('div', 'hp-foot');
-    var footRight = mk('span');
-    append(footRight, mk('kbd', null, '⌘K'), ' / ', mk('kbd', null, 'Ctrl K'), ' 打开 · ', mk('kbd', null, 'Esc'), ' 关闭');
-    append(foot, mk('span', null, 'Study Agent · 云端增强'), footRight);
-    var statusEl = mk('div', 'sr-only');
-    statusEl.id = 'cloudHpStatus';
-    statusEl.setAttribute('role', 'status');
-    statusEl.setAttribute('aria-live', 'polite');
-    append(dialog, head, inputEl, listEl, foot, statusEl);
-    append(wrap, dialog);
-    document.body.appendChild(wrap);
-
-    var input = byId('cloudHpInput');
-    var list = byId('cloudHpList');
-    var closeBtn = byId('cloudHpClose');
-    var selected = 0;
-    var visible = [];
-    var lastFocus = null;
-
-    function viewIs(name) { return state.view === name; }
-    function targetReady(sel) {
-      var nodes = document.querySelectorAll(sel);
-      for (var i = 0; i < nodes.length; i += 1) {
-        var n = nodes[i];
-        if (!n || n.hidden || n.disabled) continue;
-        if (n.closest && n.closest('[hidden]')) continue;
-        var st = window.getComputedStyle(n);
-        if (st.display === 'none' || st.visibility === 'hidden') continue;
-        var r = n.getBoundingClientRect();
-        if (r.width === 0 && r.height === 0) continue;
-        return true;
-      }
-      return false;
-    }
-    function hasGateContent() {
-      if (!viewIs('workspace')) return false;
-      var gs = byId('gateSummary');
-      var hasDecision = document.querySelectorAll('#decisionForm [data-decision-for]').length > 0;
-      return hasDecision || Boolean(gs && !/^(待运行|等待运行)$/.test(gs.textContent.trim()));
-    }
-    function clickSelector(sel) {
-      var el = document.querySelector(sel);
-      if (el && !el.disabled) { try { el.click(); } catch (e) { /* ignore */ } }
-    }
-    function openPrivacy() {
-      var panel = byId('privacyDetails');
-      if (!panel) return;
-      if (panel.hidden) {
-        togglePrivacy(btn);
-        var close = byId('btnPrivacyClose');
-        if (close) { try { close.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
-      } else {
-        var c = byId('btnPrivacyClose');
-        if (c) { try { c.focus(); } catch (e) { /* ignore */ } try { c.scrollIntoView({ block: 'nearest' }); } catch (e2) { /* ignore */ } }
-      }
-    }
-    function openWbTab(tabName) {
-      openWorkbench(tabName, { opener: byId('btnCloudCmd') || byId('btnWbToggle') });
-      var panel = byId('wbPanel');
-      if (panel) panel.scrollTop = 0;
-      var tabBtn = document.querySelector('[data-wb-tab="' + tabName + '"]');
-      if (tabBtn) { try { tabBtn.focus({ preventScroll: true }); } catch (e) { try { tabBtn.focus(); } catch (e2) { /* ignore */ } } }
-    }
-    function jumpToGate() {
-      var gate = byId('gateSection');
-      if (!gate) return;
-      var target = gate.querySelector('#decisionForm [data-decision-for] button:not(:disabled)') ||
-        gate.querySelector('#decisionForm [data-gate-action]:not(:disabled)') ||
-        gate.querySelector('#gateTitle');
-      if (!target) return;
-      if (!target.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
-      try { target.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ }
-      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
-    }
-
-    var COMMANDS = [
-      { id: 'run', group: '运行', label: '运行', hint: '在当前工作区发起云端研究（真实检索 + 模型建议）', keys: '运行 继续 run 开始', available: function () { return viewIs('workspace') && targetReady('#btnCloudRun'); }, run: function () { clickSelector('#btnCloudRun'); } },
-      { id: 'start', group: '运行', label: '开始云端研究', hint: '进入工作区；未配置 Key 时先配置模型 Key', keys: '开始 进入 工作区 start 研究 云端', available: function () { return viewIs('entry') && targetReady('#btnPrimaryAction'); }, run: function () { clickSelector('#btnPrimaryAction'); } },
-      { id: 'new', group: '运行', label: '新建研究', hint: '返回入口，开始新的云端研究（当前运行不会继续）', keys: '新建 new 重置 返回 研究', available: function () { return targetReady('#btnNewRun'); }, run: function () { clickSelector('#btnNewRun'); } },
-      { id: 'pause', group: '运行', label: '暂停 / 继续展示', hint: '仅暂停前端滚动与播报，不停止服务端', keys: '暂停 继续 展示 pause 播报', available: function () { return viewIs('workspace') && targetReady('#btnPauseDisplay'); }, run: function () { clickSelector('#btnPauseDisplay'); } },
-      { id: 'key', group: '配置与隐私', label: '配置模型 Key', hint: '打开 Key 配置弹窗；仅提交到服务端会话，前端不回显', keys: 'key 密钥 模型 配置 api 令牌', available: function () { return viewIs('entry') || !state.keyConfigured; }, run: function () { openKeyModal(btn); } },
-      { id: 'privacy', group: '配置与隐私', label: '隐私与数据流向', hint: '查看发送范围、匿名留存与 Key 安全说明', keys: '隐私 数据 流向 安全 privacy 留存', available: function () { return Boolean(byId('privacyDetails')); }, run: openPrivacy },
-      { id: 'wb-evidence', group: '工作台', label: '打开工作台 · 证据与主张', hint: '真实来源与证据卡（标题 / 作者 / 年份 / DOI / 局限）', keys: '工作台 证据 来源 证据卡 evidence 面板', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('evidence'); } },
-      { id: 'wb-trace', group: '工作台', label: '打开工作台 · 运行轨迹', hint: '按序号追加的运行事件与未解决缺口', keys: '工作台 轨迹 日志 事件 缺口 trace 序号', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('trace'); } },
-      { id: 'wb-artifacts', group: '工作台', label: '打开工作台 · 产物', hint: '导出文件与下载（dossier / run-bundle / cloud-supplement）', keys: '工作台 产物 导出 文件 artifacts export', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('artifacts'); } },
-      { id: 'gate', group: '工作台', label: '处理人工闸门', hint: '滚动到人工闸门与你的决定（等待人工时可用）', keys: '闸门 人工 阻断 审稿 决定 gate 拍板 等待人工', available: hasGateContent, run: jumpToGate },
-      { id: 'focus', group: '导航', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 聚焦 提问 focus 输入框', available: function () { return viewIs('workspace') && targetReady('#cloudQuestion'); }, run: function () { var q = byId('cloudQuestion'); if (q) { try { q.focus(); } catch (e) { /* ignore */ } try { q.scrollIntoView({ block: 'center' }); } catch (e2) { /* ignore */ } } } }
-    ];
-
-    function isAvailable(cmd) {
-      try { return Boolean(cmd.available && cmd.available()); } catch (e) { return false; }
-    }
-    function rankOf(cmd, q) {
-      if (String(cmd.label || '').toLowerCase().indexOf(q) >= 0) return 0;
-      if (String(cmd.keys || '').toLowerCase().indexOf(q) >= 0) return 1;
-      return 2;
-    }
-    function filtered(query) {
-      var q = String(query || '').trim().toLowerCase();
-      if (!q) return COMMANDS.slice();
-      var scored = [];
-      COMMANDS.forEach(function (cmd, i) {
-        if ((cmd.label + ' ' + cmd.hint + ' ' + cmd.keys).toLowerCase().indexOf(q) < 0) return;
-        scored.push({ cmd: cmd, rank: rankOf(cmd, q), i: i });
-      });
-      scored.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
-      return scored.map(function (x) { return x.cmd; });
-    }
-    function makeLabel(text, q, cls) {
-      var lab = document.createElement('span');
-      lab.className = cls || 'hp-item-label';
-      if (!q) { lab.textContent = text; return lab; }
-      var lower = text.toLowerCase();
-      var ql = q.toLowerCase();
-      var from = 0;
-      var idx = lower.indexOf(ql, from);
-      if (idx < 0) { lab.textContent = text; return lab; }
-      while (idx >= 0) {
-        if (idx > from) lab.appendChild(document.createTextNode(text.slice(from, idx)));
-        var mkEl = document.createElement('mark');
-        mkEl.className = 'hp-hit';
-        mkEl.textContent = text.slice(idx, idx + q.length);
-        lab.appendChild(mkEl);
-        from = idx + q.length;
-        idx = lower.indexOf(ql, from);
-      }
-      if (from < text.length) lab.appendChild(document.createTextNode(text.slice(from)));
-      return lab;
-    }
-    function setStatus(text) {
-      var el = byId('cloudHpStatus');
-      if (el) el.textContent = text;
-    }
-    function render() {
-      var rawQ = String(input.value || '').trim();
-      var all = filtered(input.value);
-      visible = all.filter(isAvailable);
-      if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
-      if (selected < 0) selected = 0;
-      list.textContent = '';
-      if (visible.length === 0) {
-        var empty = document.createElement('div');
-        empty.className = 'hp-empty';
-        empty.textContent = all.length === 0 ? '没有匹配的命令' : '当前状态下没有可执行命令';
-        list.appendChild(empty);
-        input.removeAttribute('aria-activedescendant');
-        setStatus(empty.textContent);
-        return;
-      }
-      setStatus('可用命令 ' + visible.length + ' 条');
-      var lastGroup = null;
-      visible.forEach(function (cmd, idx) {
-        if (!rawQ && cmd.group && cmd.group !== lastGroup) {
-          var gh = document.createElement('div');
-          gh.className = 'hp-group';
-          gh.setAttribute('role', 'presentation');
-          gh.textContent = cmd.group;
-          list.appendChild(gh);
-          lastGroup = cmd.group;
-        }
-        var b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'hp-item';
-        b.id = 'cloud-hp-opt-' + idx;
-        b.setAttribute('role', 'option');
-        b.setAttribute('aria-selected', idx === selected ? 'true' : 'false');
-        b.tabIndex = -1;
-        b.dataset.index = String(idx);
-        var left = document.createElement('span');
-        left.className = 'hp-item-main';
-        var lab = makeLabel(cmd.label, rawQ);
-        var hint = makeLabel(cmd.hint, rawQ, 'hp-item-hint');
-        left.appendChild(lab); left.appendChild(hint);
-        var kbd = document.createElement('span');
-        kbd.className = 'hp-kbd';
-        kbd.setAttribute('aria-hidden', 'true');
-        kbd.textContent = '↵';
-        b.appendChild(left); b.appendChild(kbd);
-        b.addEventListener('mouseenter', function () { selected = idx; paintSelection(); });
-        b.addEventListener('click', function () { execute(cmd); });
-        list.appendChild(b);
-      });
-      input.setAttribute('aria-activedescendant', 'cloud-hp-opt-' + selected);
-      paintSelection();
-    }
-    function paintSelection() {
-      Array.prototype.forEach.call(list.querySelectorAll('.hp-item'), function (el) {
-        var idx = Number(el.dataset.index);
-        el.setAttribute('aria-selected', idx === selected ? 'true' : 'false');
-        if (idx === selected && el.scrollIntoView) {
-          try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
-        }
-      });
-      if (visible.length > 0) input.setAttribute('aria-activedescendant', 'cloud-hp-opt-' + selected);
-    }
-    function openPalette() {
-      if (!wrap.hidden) return;
-      var keyModal = byId('keyModal');
-      if (keyModal && !keyModal.hidden) return;
-      lastFocus = document.activeElement;
-      wrap.hidden = false;
-      btn.setAttribute('aria-expanded', 'true');
-      app.setAttribute('inert', '');
-      app.setAttribute('aria-hidden', 'true');
-      input.value = '';
-      selected = 0;
-      render();
-      setTimeout(function () { try { input.focus(); } catch (e) { /* ignore */ } }, 0);
-    }
-    function closePalette(opts) {
-      if (wrap.hidden) return;
-      wrap.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-      app.removeAttribute('inert');
-      app.removeAttribute('aria-hidden');
-      if (!opts || opts.restoreFocus !== false) {
-        var target = (lastFocus && lastFocus !== document.body && document.contains(lastFocus)) ? lastFocus : btn;
-        try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
-      }
-    }
-    function execute(cmd) {
-      if (!cmd) return;
-      closePalette({ restoreFocus: false });
-      try { cmd.run(); } catch (e) { /* ignore */ }
-    }
-
-    btn.addEventListener('click', openPalette);
-    closeBtn.addEventListener('click', function () { closePalette(); });
-    wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) closePalette(); });
-    input.addEventListener('input', function () { selected = 0; render(); });
-    wrap.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePalette(); return; }
-      if (e.key === 'ArrowDown') {
-        e.preventDefault(); e.stopPropagation();
-        if (visible.length) { selected = (selected + 1) % visible.length; paintSelection(); }
-        return;
-      }
-      if (e.key === 'ArrowUp') {
-        e.preventDefault(); e.stopPropagation();
-        if (visible.length) { selected = (selected - 1 + visible.length) % visible.length; paintSelection(); }
-        return;
-      }
-      if (e.key === 'Enter') {
-        if (document.activeElement === closeBtn) return;
-        e.preventDefault(); e.stopPropagation();
-        if (visible[selected]) execute(visible[selected]);
-        return;
-      }
-      if (e.key === 'Tab') {
-        e.preventDefault(); e.stopPropagation();
-        var active = document.activeElement;
-        if (active === input) closeBtn.focus();
-        else if (active === closeBtn) input.focus();
-        else input.focus();
-      }
-    });
-    window.addEventListener('keydown', function (e) {
-      var isK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey;
-      if (isK) {
-        var keyModal = byId('keyModal');
-        if (keyModal && !keyModal.hidden) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (wrap.hidden) openPalette(); else closePalette();
-        return;
-      }
-      if (e.key === 'Escape' && !wrap.hidden) { e.preventDefault(); e.stopPropagation(); closePalette(); }
-    }, true);
-    // 状态变化时若面板仍开着，刷新可用命令（不改变焦点）
-    if (window.MutationObserver) {
-      var mo = new MutationObserver(function () { if (!wrap.hidden) render(); });
-      var mainEl = byId('main');
-      if (mainEl) mo.observe(mainEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class'] });
-    }
-  }
-
+  var cloudHelpOpenHandler=null;function openCloudHelp(e){cloudHelpOpenHandler&&cloudHelpOpenHandler(e)}function initCloudHelp(){if(!byId("cloudHelp")){var e=byId("app"),t=byId("btnCloudCmd");if(e){var n=mk("div","hp-backdrop");n.id="cloudHelp",n.hidden=!0;var r=mk("div","hp-dialog hp-help-dialog");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","cloudHelpTitle"),r.setAttribute("aria-describedby","cloudHelpDesc");var a=mk("div","hp-head"),i=mk("span","hp-title","键盘快捷键");i.id="cloudHelpTitle";var o=mk("span","hp-desc","Esc 关闭并回到原控件");o.id="cloudHelpDesc";var u=mk("button","hp-close","×");u.type="button",u.id="cloudHelpClose",u.setAttribute("aria-label","关闭快捷键帮助"),append(a,i,o,u);var d=mk("div","hp-list hp-help-list");d.id="cloudHelpList",d.setAttribute("role","document"),d.setAttribute("aria-label","快捷键列表");var l=null;[{group:"全局",keys:["⌘K","Ctrl K"],desc:"命令面板"},{group:"全局",keys:["/"],desc:"空输入框唤起命令面板"},{group:"全局",keys:["Enter","Shift+Enter"],desc:"运行 / 换行"},{group:"全局",keys:["?"],desc:"快捷键帮助"},{group:"运行",keys:["Ctrl/⌘+Enter"],desc:"闸门确认主决定"},{group:"运行",keys:["Esc"],desc:"关闭浮层；运行中暂停展示"},{group:"运行",keys:["Tab","Shift+Tab"],desc:"焦点移动 / 浮层循环"},{group:"工作台",keys:["↑","↓","←","→","Home","End"],desc:"面板选择；页签/调宽"}].forEach(function(e){if(e.group!==l){var g=mk("div","hp-group",e.group);g.setAttribute("role","presentation"),d.appendChild(g),l=e.group}var row=mk("div","help-row"),ks=mk("span","help-keys");e.keys.forEach(function(k){ks.appendChild(mk("kbd",null,k))});append(row,ks,mk("span","help-desc",e.desc)),d.appendChild(row)});var c=mk("div","hp-foot"),s=mk("span");append(s,mk("kbd",null,"?")," 打开 · ",mk("kbd",null,"Esc")," 关闭"),append(c,mk("span",null,"Study Agent · 云端增强"),s),append(r,a,d,c),append(n,r),document.body.appendChild(n);var p=null,f=function(e){if(!e||!e.tagName)return!1;var t=e.tagName;return"INPUT"===t||"TEXTAREA"===t||"SELECT"===t||Boolean(e.isContentEditable)};cloudHelpOpenHandler=function(e){h(e||t)},u.addEventListener("click",function(){b()}),n.addEventListener("mousedown",function(e){e.target===n&&b()}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void b();"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),u.focus())}),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void b();if("Tab"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void u.focus();if("?"===e.key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!n.hidden)return;if(function(){for(var e=["cloudPalette","keyModal","exportConfirmModal","exportPreviewModal"],t=0;t<e.length;t+=1){var n=byId(e[t]);if(n&&!n.hidden)return!0}return!1}())return;if(f(e.target)||f(document.activeElement))return;e.preventDefault(),e.stopPropagation(),h(document.activeElement)}},!0)}}function h(r){if(n.hidden){var a=r||document.activeElement;p=a&&a!==document.body&&a!==document.documentElement&&document.contains(a)?a:t,n.hidden=!1,e.setAttribute("inert",""),e.setAttribute("aria-hidden","true"),setTimeout(function(){try{u.focus({preventScroll:!0})}catch(e){try{u.focus()}catch(e){}}},0)}}function b(r){if(!n.hidden&&(n.hidden=!0,e.removeAttribute("inert"),e.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=p&&p!==document.body&&document.documentElement!==p&&document.contains(p)?p:t;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}}function initCloudKeyboardShortcuts(){if(!window.__t991CloudKeys){window.__t991CloudKeys=!0;var e=byId("cloudQuestion");e&&e.addEventListener("keydown",function(e){if(!("Enter"!==e.key||e.shiftKey||e.isComposing||e.ctrlKey||e.metaKey||e.altKey)){e.preventDefault();var t=byId("btnCloudRun");t&&!t.disabled?t.click():state.sessionLoading?setText("composerHint","正在加载云端会话…"):state.keyConfigured||setText("composerHint","需要先配置模型 Key 后才能运行。")}}),window.addEventListener("keydown",function(e){if("Enter"===e.key&&(e.ctrlKey||e.metaKey)&&!e.altKey){var t=e.target;if(t&&t.closest&&t.closest("#gateSection")){var n=byId("decisionForm");if(n){var r=t.closest(".decision-item")||n.querySelector(".decision-item");if(r){var a=r.querySelector("[data-decision-confirm]")||r.querySelector('[data-gate-action="accept"]');if(a)if(a.disabled){e.preventDefault();var i=r.querySelector("textarea");if(i)try{i.focus()}catch(e){}}else e.preventDefault(),e.stopPropagation(),a.click()}}}}},!0),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!e.defaultPrevented){var t=byId("cloudHelp"),n=byId("cloudPalette");if((!t||t.hidden)&&(!n||n.hidden)){for(var r=["keyModal","exportConfirmModal","exportPreviewModal"],a=0;a<r.length;a+=1){var i=byId(r[a]);if(i&&!i.hidden)return}var o=byId("privacyDetails");if(!o||o.hidden){var u=byId("sidebar");if(!(u&&u.classList.contains("open")&&window.matchMedia&&window.matchMedia("(max-width:1023px)").matches)&&!state.wbOpen&&!state.wbDrawerOpen&&"workspace"===state.view&&state.snapshot&&state.snapshot.run&&["queued","running","waiting_human"].indexOf(state.snapshot.run.status)>=0&&!state.displayPaused){var d=byId("btnPauseDisplay");!d||d.disabled||d.hidden||(e.preventDefault(),d.click())}}}}},!0)}}function initCloudPalette(){if(!byId("cloudPalette")){var e=byId("btnCloudCmd"),t=byId("app");if(e&&t){var n=mk("div","hp-backdrop");n.id="cloudPalette",n.hidden=!0;var r=mk("div","hp-dialog");r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","cloudHpTitle"),r.setAttribute("aria-describedby","cloudHpDesc");var a=mk("div","hp-head"),i=mk("span","hp-title","云端命令");i.id="cloudHpTitle";var o=mk("span","hp-desc","Esc 关闭 · ↑↓ 选择 · Enter 执行");o.id="cloudHpDesc";var u=mk("button","hp-close","×");u.type="button",u.id="cloudHpClose",u.setAttribute("aria-label","关闭命令面板"),append(a,i,o,u);var d=mk("input","hp-input");d.id="cloudHpInput",d.type="text",d.setAttribute('role', 'combobox'),d.setAttribute("aria-expanded","true"),d.setAttribute("aria-controls","cloudHpList"),d.setAttribute("aria-autocomplete","list"),d.setAttribute("aria-label","搜索云端命令（支持 / 前缀）"),d.setAttribute("placeholder","搜索命令或输入 /"),d.setAttribute("autocomplete","off"),d.setAttribute("spellcheck","false");var l=mk("div","hp-list");l.id="cloudHpList",l.setAttribute('role', 'listbox'),l.setAttribute("aria-label","命令列表（含不可用原因）");var c=mk("div","hp-foot"),s=mk("span");append(s,mk("kbd",null,"⌘K")," / ",mk("kbd",null,"Ctrl K")," 打开 · ",mk("kbd",null,"/")," 唤起 · ",mk("kbd",null,"?")," 帮助 · ",mk("kbd",null,"Esc")," 关闭"),append(c,mk("span",null,"Study Agent · 云端增强"),s);var p=mk("div","sr-only");p.id="cloudHpStatus",p.setAttribute("role","status"),p.setAttribute("aria-live","polite"),append(r,a,d,l,c,p),append(n,r),document.body.appendChild(n);var f=byId("cloudHpInput"),h=byId("cloudHpList"),b=byId("cloudHpClose"),v=0,y=[],m=[],k=null,g=[{id:"start",group:"运行",label:"开始云端研究",hint:"开始研究",available:function(){return A("entry")&&x("#btnPrimaryAction")},reason:function(){return A("entry")?"入口未就绪":"仅入口页可用"},run:function(){I("#btnPrimaryAction")}},{id:"run",group:"运行",label:"运行",hint:"发起研究",shortcut:"Enter",available:function(){return A("workspace")&&x("#btnCloudRun")},reason:function(){if(!A("workspace"))return"需先进入工作区";if(state.sessionLoading)return"加载中";if(!state.keyConfigured)return"无 Key";var e=state.snapshot&&state.snapshot.run;return e&&"waiting_human"===e.status?"等待闸门":e&&["queued","running"].indexOf(e.status)>=0?"运行中":"额度/输入受限"},run:function(){I("#btnCloudRun")}},{id:"new",group:"运行",label:"新建研究",hint:"重新开始",available:function(){return x("#btnNewRun")},reason:function(){return"不可新建"},run:function(){I("#btnNewRun")}},{id:"pause",group:"运行",label:"暂停 / 继续展示",hint:"暂停展示",shortcut:"Esc",available:function(){return A("workspace")&&x("#btnPauseDisplay")},reason:function(){return A("workspace")?"不可暂停":"需工作区"},run:function(){I("#btnPauseDisplay")}},{id:"key",group:"配置与隐私",label:"配置模型 Key",hint:"Key 配置",available:function(){return A("entry")||!state.keyConfigured},reason:function(){return"仅入口/未配置"},run:function(){openKeyModal(e)}},{id:"privacy",group:"配置与隐私",label:"隐私与数据流向",hint:"查看隐私流向",available:function(){return Boolean(byId("privacyDetails"))},reason:function(){return"不可用"},run:function(){var t=byId("privacyDetails");if(t)if(t.hidden){togglePrivacy(e);var n=byId("btnPrivacyClose");if(n)try{n.scrollIntoView({block:"nearest"})}catch(e){}}else{var r=byId("btnPrivacyClose");if(r){try{r.focus()}catch(e){}try{r.scrollIntoView({block:"nearest"})}catch(e){}}}}},{id:"wb-evidence",group:"工作台",label:"打开工作台 · 证据与主张",hint:"证据与主张",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("evidence")}},{id:"wb-trace",group:"工作台",label:"打开工作台 · 运行轨迹",hint:"运行轨迹",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("trace")}},{id:"wb-artifacts",group:"工作台",label:"打开工作台 · 产物",hint:"产物",available:function(){return Boolean(byId("workbench"))},reason:function(){return"不可用"},run:function(){H("artifacts")}},{id:"gate",group:"工作台",label:"处理人工闸门",hint:"人工闸门",available:function(){if(!A("workspace"))return!1;var e=byId("gateSummary");return document.querySelectorAll("#decisionForm [data-decision-for]").length>0||Boolean(e&&!/^(待运行|等待运行)$/.test(e.textContent.trim()))},reason:function(){if(!A("workspace"))return"需先进入工作区";var e=state.snapshot&&state.snapshot.run;return e&&"done"===e.status?"已完成":e&&"waiting_human"!==e.status?"未到闸门":"无待处理"},run:function(){var e=byId("gateSection");if(e){var t=e.querySelector("#decisionForm [data-decision-for] button:not(:disabled)")||e.querySelector("#decisionForm [data-gate-action]:not(:disabled)")||e.querySelector("#gateTitle");if(t){t.hasAttribute("tabindex")||/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(t.tagName)||t.setAttribute("tabindex","-1");try{t.scrollIntoView({block:"center"})}catch(e){}try{t.focus({preventScroll:!0})}catch(e){try{t.focus()}catch(e){}}}}}},{id:"export",group:"工作台",label:"导出研究档案",hint:"导出档案",available:function(){return A("workspace")&&x("#btnCloudExport")},reason:function(){return A("workspace")?"需先运行":"需先进入工作区"},run:function(){I("#btnCloudExport")}},{id:"replay",group:"工作台",label:"查看回放记录",hint:"产物页回放",available:function(){return A("workspace")&&x("#btnOpenReplay")},reason:function(){return A("workspace")?"需先运行":"需先进入工作区"},run:function(){I("#btnOpenReplay")}},{id:"focus",group:"导航",label:"聚焦研究问题输入框",hint:"聚焦输入框",available:function(){return A("workspace")&&x("#cloudQuestion")},reason:function(){return A("workspace")?"不可用":"需工作区"},run:function(){var e=byId("cloudQuestion");if(e){try{e.focus()}catch(e){}try{e.scrollIntoView({block:"center"})}catch(e){}}}},{id:"help",group:"导航",label:"快捷键帮助",hint:"快捷键帮助",shortcut:"?",available:function(){return!0},reason:function(){return""},run:function(){openCloudHelp(byId("btnCloudCmd"))}}];e.addEventListener("click",function(){q()}),b.addEventListener("click",function(){M()}),n.addEventListener("mousedown",function(e){e.target===n&&M()}),f.addEventListener("input",function(){v=0,T(!0)}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void M();if("ArrowDown"===e.key)return e.preventDefault(),e.stopPropagation(),void O(1);if("ArrowUp"===e.key)return e.preventDefault(),e.stopPropagation(),void O(-1);if("Enter"===e.key){if(document.activeElement===b)return;return e.preventDefault(),e.stopPropagation(),void(y[v]&&R(y[v].cmd))}"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),document.activeElement===f?b.focus():f.focus())}),window.addEventListener("keydown",function(e){if(("k"===e.key||"K"===e.key)&&(e.metaKey||e.ctrlKey)&&!e.altKey){var t=byId("keyModal");if(t&&!t.hidden)return;var r=byId("cloudHelp");if(r&&!r.hidden)return;return e.preventDefault(),e.stopPropagation(),void(n.hidden?q():M())}"Escape"!==e.key||n.hidden||(e.preventDefault(),e.stopPropagation(),M())},!0);var w=byId("cloudQuestion");if(w&&w.addEventListener("keydown",function(e){if("/"===e.key&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&229!==e.keyCode&&""===w.value&&n.hidden){var t=byId("cloudHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),q({slash:!0})}}),window.MutationObserver){var C=new MutationObserver(function(){n.hidden||T(!1)}),E=byId("main");E&&C.observe(E,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["disabled","hidden","class"]})}}}function A(e){return state.view===e}function x(e){for(var t=document.querySelectorAll(e),n=0;n<t.length;n+=1){var r=t[n];if(r&&!r.hidden&&!r.disabled&&(!r.closest||!r.closest("[hidden]"))){var a=window.getComputedStyle(r);if("none"!==a.display&&"hidden"!==a.visibility){var i=r.getBoundingClientRect();if(0!==i.width||0!==i.height)return!0}}}return!1}function I(e){var t=document.querySelector(e);if(t&&!t.disabled)try{t.click()}catch(e){}}function H(e){openWorkbench(e,{opener:byId("btnCloudCmd")||byId("btnWbToggle")});var t=byId("wbPanel");t&&(t.scrollTop=0);var n=document.querySelector('[data-wb-tab="'+e+'"]');if(n)try{n.focus({preventScroll:!0})}catch(e){try{n.focus()}catch(e){}}}function S(e){try{return Boolean(e.available&&e.available())}catch(e){return!1}}function K(e){return String(e||"").trim().replace(/^\/+/,"").toLowerCase()}function L(e,t){return String(e.label||"").toLowerCase().indexOf(t)>=0?0:String(e.id||"").toLowerCase().indexOf(t)>=0?1:2}function P(e,t,n){var r=document.createElement("span");if(r.className=n||"hp-item-label",!t)return r.textContent=e,r;var a=e.toLowerCase(),i=t.toLowerCase(),o=0,u=a.indexOf(i,o);if(u<0)return r.textContent=e,r;for(;u>=0;){u>o&&r.appendChild(document.createTextNode(e.slice(o,u)));var d=document.createElement("mark");d.className="hp-hit",d.textContent=e.slice(u,u+t.length),r.appendChild(d),o=u+t.length,u=a.indexOf(i,o)}return o<e.length&&r.appendChild(document.createTextNode(e.slice(o))),r}function D(e){var t=byId("cloudHpStatus");t&&(t.textContent=e)}function O(e){if(y.length)for(var t=y.length,n=v,r=0;r<t;r+=1)if(S(y[n=(n+e+t)%t].cmd))return v=n,void N()}function T(e){var t=K(String(f.value||"").trim()),n=function(e){var t=K(e);if(!t)return g.slice();var n=[];return g.forEach(function(e,r){(e.label+" "+e.hint+" "+e.id).toLowerCase().indexOf(t)<0||n.push({cmd:e,rank:L(e,t),i:r})}),n.sort(function(e,t){return e.rank-t.rank||e.cmd.label.length-t.cmd.label.length||e.i-t.i}),n.map(function(e){return e.cmd})}(f.value),r=[],a=[];n.forEach(function(e){S(e)?r.push(e):a.push(e)});var i=[];!t&&m.length&&m.forEach(function(e){for(var t=null,r=0;r<g.length;r+=1)if(g[r].id===e){t=g[r];break}t&&n.indexOf(t)>=0&&i.push(t)});var o=r.filter(function(e){return i.indexOf(e)<0}),u=a.filter(function(e){return i.indexOf(e)<0}),d=[];if(i.length&&d.push({group:"最近使用",items:i}),o.length)if(t)d.push({group:null,items:o});else{var l=[],c={};o.forEach(function(e){c[e.group]||(c[e.group]=[],l.push(e.group)),c[e.group].push(e)}),l.forEach(function(e){d.push({group:e,items:c[e]})})}u.length&&d.push({group:t?null:"当前不可用",items:u});var s=!e&&v>=0&&y[v]?y[v].cmd.id:null;if(y=[],d.forEach(function(e){e.items.forEach(function(e){y.push({cmd:e,recent:i.indexOf(e)>=0})})}),s)for(var p=0;p<y.length;p+=1)if(y[p].cmd.id===s){v=p;break}if((e||v<0||v>=y.length||!S(y[v].cmd))&&(v=function(){for(var e=0;e<y.length;e+=1)if(S(y[e].cmd))return e;return-1}()),h.textContent="",0===y.length){var b=document.createElement("div");return b.className="hp-empty",b.textContent=0===n.length?"没有匹配的命令":"当前状态下没有可执行命令",h.appendChild(b),f.removeAttribute("aria-activedescendant"),void D(b.textContent)}D("可用命令 "+r.length+" 条");var k=0;d.forEach(function(e){if(e.group){var n=document.createElement("div");n.className="hp-group",n.setAttribute("role","presentation"),n.textContent=e.group,h.appendChild(n)}e.items.forEach(function(e){var n=k;k+=1;var r=S(e),a=document.createElement("button");a.type="button",a.className="hp-item"+(r?"":" is-disabled")+(i.indexOf(e)>=0?" is-recent":""),a.id="cloud-hp-opt-"+n,a.setAttribute("role","option"),a.setAttribute("aria-selected",n===v?"true":"false"),r||a.setAttribute("aria-disabled","true"),a.disabled=!r,a.tabIndex=-1,a.dataset.index=String(n),a.dataset.cmdId=e.id;var o=document.createElement("span");o.className="hp-item-main";var u=P(e.label,t),d=P(e.hint,t,"hp-item-hint");if(o.appendChild(u),o.appendChild(d),!r){var c=document.createElement("span");c.className="hp-reason",c.textContent="不可用："+function(e){try{return(e.reason?e.reason():"")||"当前状态不可用"}catch(e){return"当前状态不可用"}}(e),o.appendChild(c)}var s=document.createElement("span");s.className="hp-kbd",s.setAttribute("aria-hidden","true"),s.textContent=e.shortcut||"↵",a.appendChild(o),a.appendChild(s),r&&(a.addEventListener("mouseenter",function(){v=n,N()}),a.addEventListener("click",function(){R(e)})),h.appendChild(a)})}),v>=0?f.setAttribute("aria-activedescendant","cloud-hp-opt-"+v):f.removeAttribute("aria-activedescendant"),N()}function N(){Array.prototype.forEach.call(h.querySelectorAll(".hp-item"),function(e){var t=Number(e.dataset.index);if(e.setAttribute("aria-selected",t===v?"true":"false"),t===v&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(e){}}),v>=0&&y[v]?f.setAttribute("aria-activedescendant","cloud-hp-opt-"+v):f.removeAttribute("aria-activedescendant")}function q(r){if(n.hidden){var a=byId("keyModal");if(!a||a.hidden){var i=byId("cloudHelp");i&&!i.hidden||(k=document.activeElement,n.hidden=!1,e.setAttribute("aria-expanded","true"),t.setAttribute("inert",""),t.setAttribute("aria-hidden","true"),f.value=r&&r.slash?"/":"",v=0,T(!0),setTimeout(function(){try{f.focus()}catch(e){}},0))}}}function M(r){if(!n.hidden&&(n.hidden=!0,e.setAttribute("aria-expanded","false"),t.removeAttribute("inert"),t.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=k&&k!==document.body&&document.contains(k)?k:e;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}function R(e){if(e&&S(e)){m.indexOf(e.id)>=0&&m.splice(m.indexOf(e.id),1),m.unshift(e.id),m.length>5&&(m.length=5),M({restoreFocus:!1});try{e.run()}catch(e){}}}}
   // ---------------- 事件绑定 ----------------
   function onDecisionContainerClick(ev) {
     handleDecisionClick(ev);
@@ -4745,11 +4433,6 @@
       if (state.reconnectAttempt > 0 && !state.terminal) reconnectNow();
     });
 
-    initVisibleCopyObserver();
-    initWbResizer();
-    resetWorkspaceRender();
-    renderPrivacy(false);
-    initCloudPalette();
     applySessionLoadingUi(true);
     loadSession().then(function () {
       renderShell();
@@ -4761,6 +4444,11 @@
         }
       }
     });
+    initVisibleCopyObserver();
+    initWbResizer();
+    resetWorkspaceRender();
+    renderPrivacy(false);
+    setTimeout(function () { initCloudHelp(); initCloudKeyboardShortcuts(); initCloudPalette(); }, 0);
     state.timer = setInterval(tickTimers, 1000);
   }
 

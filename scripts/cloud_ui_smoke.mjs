@@ -438,7 +438,7 @@ async function main() {
         hidden: p.hidden, expanded: document.getElementById('btnCloudCmd').getAttribute('aria-expanded'), controls: document.getElementById('btnCloudCmd').getAttribute('aria-controls'),
         dialog: { role: dlg.getAttribute('role'), modal: dlg.getAttribute('aria-modal'), labelled: dlg.getAttribute('aria-labelledby'), described: dlg.getAttribute('aria-describedby') },
         input: { role: input.getAttribute('role'), expanded: input.getAttribute('aria-expanded'), controls: input.getAttribute('aria-controls'), autocomplete: input.getAttribute('aria-autocomplete'), label: input.getAttribute('aria-label') },
-        list: { role: list.getAttribute('role'), options: document.querySelectorAll('#cloudHpList .hp-item').length, allOptionRole: Array.from(document.querySelectorAll('#cloudHpList .hp-item')).every((b) => b.getAttribute('role') === 'option') },
+        list: { role: list.getAttribute('role'), options: document.querySelectorAll('#cloudHpList .hp-item').length, allOptionRole: Array.from(document.querySelectorAll('#cloudHpList .hp-item')).every((b) => b.getAttribute('role') === 'option'), disabled: document.querySelectorAll('#cloudHpList .hp-item.is-disabled').length, reasons: Array.from(document.querySelectorAll('#cloudHpList .hp-reason')).map((e) => e.textContent), kbds: Array.from(document.querySelectorAll('#cloudHpList .hp-kbd')).map((e) => e.textContent), ariaDisabled: document.querySelectorAll('#cloudHpList .hp-item[aria-disabled="true"]').length },
         inert: app.hasAttribute('inert'), ariaHidden: app.getAttribute('aria-hidden'), labels, groups: document.querySelectorAll('#cloudHpList .hp-group').length,
         opt0: opt0 ? opt0.id : '', activeDesc: input.getAttribute('aria-activedescendant'), statusText,
         afterTab, afterTabBack, downOpt: downOpt ? downOpt.id : '', upOpt: upOpt ? upOpt.id : '',
@@ -449,12 +449,11 @@ async function main() {
       !palEntry.hidden && palEntry.expanded === 'true' && palEntry.controls === 'cloudPalette' &&
       palEntry.dialog.role === 'dialog' && palEntry.dialog.modal === 'true' && palEntry.dialog.labelled === 'cloudHpTitle' && palEntry.dialog.described === 'cloudHpDesc' &&
       palEntry.input.role === 'combobox' && palEntry.input.expanded === 'true' && palEntry.input.controls === 'cloudHpList' && palEntry.input.autocomplete === 'list' && palEntry.input.label.includes('搜索') &&
-      palEntry.list.role === 'listbox' && palEntry.list.allOptionRole && palEntry.list.options === 7 && palEntry.groups >= 3 &&
+      palEntry.list.role === 'listbox' && palEntry.list.allOptionRole && palEntry.list.options === 14 && palEntry.groups >= 4 &&
+      palEntry.list.disabled >= 1 && palEntry.list.reasons.length >= 1 && palEntry.list.reasons.every((x) => x.startsWith('不可用：')) && palEntry.list.ariaDisabled === palEntry.list.disabled && palEntry.list.kbds.includes('Enter') && palEntry.list.kbds.includes('Esc') && palEntry.list.kbds.includes('?') &&
       palEntry.inert && palEntry.ariaHidden === 'true' && palEntry.active === 'cloudHpInput' &&
-      palEntry.labels.includes('开始云端研究') && palEntry.labels.includes('新建研究') && palEntry.labels.includes('配置模型 Key') && palEntry.labels.includes('隐私与数据流向') &&
-      ['打开工作台 · 证据与主张', '打开工作台 · 运行轨迹', '打开工作台 · 产物'].every((x) => palEntry.labels.includes(x)) &&
-      !palEntry.labels.includes('运行') && !palEntry.labels.includes('暂停 / 继续展示') && !palEntry.labels.includes('处理人工闸门') && !palEntry.labels.includes('聚焦研究问题输入框') &&
-      palEntry.opt0 === 'cloud-hp-opt-0' && palEntry.activeDesc === 'cloud-hp-opt-0' && palEntry.statusText.includes('7') &&
+      ['开始云端研究','新建研究','配置模型 Key','隐私与数据流向','打开工作台 · 证据与主张','打开工作台 · 运行轨迹','打开工作台 · 产物','导出研究档案','查看回放记录','快捷键帮助','运行','暂停 / 继续展示','处理人工闸门','聚焦研究问题输入框'].every((x) => palEntry.labels.includes(x)) &&
+      palEntry.opt0 === 'cloud-hp-opt-0' && palEntry.activeDesc === 'cloud-hp-opt-0' && palEntry.statusText.includes('8') &&
       palEntry.afterTab === 'cloudHpClose' && palEntry.afterTabBack === 'cloudHpInput' && palEntry.downOpt === 'cloud-hp-opt-1' && palEntry.upOpt === 'cloud-hp-opt-0' &&
       palEntry.storage[0] === 0 && palEntry.storage[1] === 0, palEntry);
     await setInput('#cloudHpInput', '隐私');
@@ -769,10 +768,10 @@ async function main() {
       return { labels, count: labels.length, wrapLabel: wrapOpt ? wrapOpt.querySelector('.hp-item-label').textContent : '', activeDesc: input.getAttribute('aria-activedescendant'), storage: [localStorage.length, sessionStorage.length] };
     })()`);
     check('cloud-palette-gate-commands-and-wrap',
-      palGate.labels.includes('处理人工闸门') && palGate.labels.includes('聚焦研究问题输入框') && palGate.labels.includes('暂停 / 继续展示') && palGate.labels.includes('新建研究') && palGate.labels.includes('隐私与数据流向') &&
-      ['打开工作台 · 证据与主张', '打开工作台 · 运行轨迹', '打开工作台 · 产物'].every((x) => palGate.labels.includes(x)) &&
-      !palGate.labels.includes('运行') && !palGate.labels.includes('配置模型 Key') &&
-      palGate.count === 8 && palGate.wrapLabel === '聚焦研究问题输入框' && palGate.activeDesc === 'cloud-hp-opt-7' && palGate.storage[0] === 0 && palGate.storage[1] === 0, palGate);
+      ['处理人工闸门','聚焦研究问题输入框','暂停 / 继续展示','新建研究','隐私与数据流向','打开工作台 · 证据与主张','打开工作台 · 运行轨迹','打开工作台 · 产物','导出研究档案','查看回放记录','快捷键帮助'].every((x) => palGate.labels.includes(x)) &&
+      palGate.count === 14 && palGate.wrapLabel === '快捷键帮助' && palGate.activeDesc === 'cloud-hp-opt-9' && palGate.storage[0] === 0 && palGate.storage[1] === 0, palGate);
+    await setInput('#cloudHpInput', '聚焦');
+    await sleep(70);
     await evaluate("document.getElementById('cloudHpInput').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); true");
     await waitFor("document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudQuestion'", 'palette focus question', 3000);
     check('cloud-palette-exec-focus-question', await evaluate("document.getElementById('cloudPalette').hidden && document.activeElement && document.activeElement.id === 'cloudQuestion' && !document.getElementById('app').hasAttribute('inert')"), await evaluate('document.activeElement && document.activeElement.id'));
@@ -1630,9 +1629,12 @@ async function main() {
       return { body: { fs, lhRatio: fs ? +(lh / fs).toFixed(2) : 0, ff: bs.fontFamily.slice(0, 90), fvn: bs.fontVariantNumeric }, title: title ? { fs: getComputedStyle(title).fontSize, fw: getComputedStyle(title).fontWeight } : null, card: card ? { h: Math.round(cr.height), pad: cst.padding, radius: cst.borderTopLeftRadius, shadow: cst.boxShadow } : null, primaryCount: entryPrim.length, prim: entryPrim.map((b) => { const r = b.getBoundingClientRect(); const s2 = getComputedStyle(b); return { h: Math.round(r.height), bg: s2.backgroundColor, color: s2.color, sh: s2.boxShadow, bgi: s2.backgroundImage }; }), gradientCount, shadowCount, radiusOver, emoji, small, smallCount: small.length, heavy, heavyCount: heavy.length, quota, btnHeights, overflow: document.documentElement.scrollWidth - innerWidth };
     }`;
     await setViewport(1440, 900);
+    await sendPageRef('Page.addScriptToEvaluateOnNewDocument', { source: "window.__t991Cls=0;try{new PerformanceObserver(function(l){for(const e of l.getEntries())if(!e.hadRecentInput)window.__t991Cls+=e.value;}).observe({type:'layout-shift',buffered:true});}catch(e){}" });
     await navigate(t96App.base);
     await waitFor("document.getElementById('keyStatusChip').textContent.includes('已配置')", 't98 entry configured', 6000);
-    await sleep(220);
+    await sleep(260);
+    const t98Cls = await evaluate('window.__t991Cls || 0');
+    check('cloud-t991-entry-cls', t98Cls <= 0.0001, { cls: t98Cls });
     const t98Entry1440 = await evaluate(`(${T98_VISUAL_FN})()`);
     check('cloud-t98-entry-visual-1440', Boolean(t98Entry1440.body.fs === 13 && t98Entry1440.body.lhRatio >= 1.4 && t98Entry1440.body.lhRatio <= 1.5 && t98Entry1440.body.ff.includes('system-ui') && !t98Entry1440.body.ff.includes('Times') && t98Entry1440.body.fvn === 'tabular-nums' && parseFloat(t98Entry1440.title.fs) >= 20 && parseFloat(t98Entry1440.title.fs) <= 24 && t98Entry1440.card && parseFloat(t98Entry1440.card.pad) <= 20 && parseFloat(t98Entry1440.card.radius) <= 10 && t98Entry1440.card.shadow === 'none' && t98Entry1440.primaryCount === 1 && t98Entry1440.prim[0].bg === 'rgb(24, 24, 27)' && t98Entry1440.prim[0].color === 'rgb(255, 255, 255)' && t98Entry1440.prim[0].sh === 'none' && t98Entry1440.prim[0].bgi === 'none' && t98Entry1440.prim[0].h === 36 && t98Entry1440.gradientCount === 0 && t98Entry1440.shadowCount === 0 && t98Entry1440.radiusOver === 0 && t98Entry1440.emoji.length === 0 && t98Entry1440.smallCount === 0 && t98Entry1440.btnHeights.every((b) => b.h === 32 || b.h === 36) && t98Entry1440.heavyCount === 0 && t98Entry1440.quota.runsInEntry && t98Entry1440.quota.tokensInEntry && t98Entry1440.quota.runs.vis && t98Entry1440.quota.tokens.vis && t98Entry1440.overflow <= 0), t98Entry1440);
     await captureShot('cloud-t98-entry-1440.png');
@@ -1655,6 +1657,85 @@ async function main() {
     check('cloud-t98-touch-1024', Boolean(t98Touch1024.count === 0 && t98Touch1024.overflow <= 0), t98Touch1024);
     await setViewport(1440, 900);
     await sleep(120);
+
+    // ================= T-99.1 键盘优先与命令面板深化 =================
+    const t991Help = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const btn = document.getElementById('btnNewRun'); btn.focus();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }));
+      await sleep(140);
+      const help = document.getElementById('cloudHelp');
+      const dlg = help.querySelector('.hp-dialog');
+      const rows = Array.from(help.querySelectorAll('.help-row')).map((r) => r.textContent.replace(/\s+/g, ' ').trim());
+      const open = !help.hidden;
+      const props = { role: dlg.getAttribute('role'), modal: dlg.getAttribute('aria-modal'), labelled: dlg.getAttribute('aria-labelledby'), described: dlg.getAttribute('aria-describedby'), focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), rows, text: help.textContent };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await sleep(90);
+      const closed = { hidden: help.hidden, focus: document.activeElement && document.activeElement.id, inert: document.getElementById('app').hasAttribute('inert'), ariaHidden: document.getElementById('app').getAttribute('aria-hidden'), storage: [localStorage.length, sessionStorage.length] };
+      const q = document.getElementById('cloudQuestion'); const oldVal = q.value; q.value = ''; q.focus();
+      q.dispatchEvent(new KeyboardEvent('keydown', { key: '?', shiftKey: true, bubbles: true, cancelable: true }));
+      await sleep(110);
+      const editableBlocked = help.hidden;
+      q.value = oldVal;
+      return { open, props, closed, editableBlocked };
+    })()`);
+    check('cloud-t991-help-overlay', Boolean(t991Help.open && t991Help.props.role === 'dialog' && t991Help.props.modal === 'true' && t991Help.props.labelled === 'cloudHelpTitle' && t991Help.props.described === 'cloudHelpDesc' && t991Help.props.focus === 'cloudHelpClose' && t991Help.props.inert && t991Help.props.ariaHidden === 'true' && t991Help.props.rows.length >= 7 && ['⌘K','Ctrl K','/','Enter','Shift+Enter','Ctrl/⌘+Enter','Esc','Tab','?','↑','↓','←','→','Home','End'].every((k) => t991Help.props.text.includes(k)) && t991Help.closed.hidden && t991Help.closed.focus === 'btnNewRun' && !t991Help.closed.inert && t991Help.closed.ariaHidden === null && t991Help.closed.storage[0] === 0 && t991Help.closed.storage[1] === 0 && t991Help.editableBlocked), t991Help);
+
+    const t991Slash = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const q = document.getElementById('cloudQuestion'); const pal = document.getElementById('cloudPalette'); const inp = document.getElementById('cloudHpInput');
+      const fire = (opts) => q.dispatchEvent(new KeyboardEvent('keydown', Object.assign({ key: '/', bubbles: true, cancelable: true }, opts)));
+      q.value = ''; q.focus(); const ev1 = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }); const notPrevented = q.dispatchEvent(ev1); await sleep(120);
+      const opened = !pal.hidden; const slashVal = inp.value; const labels = Array.from(document.querySelectorAll('#cloudHpList .hp-item-label')).map((e) => e.textContent);
+      const disabledCount = document.querySelectorAll('#cloudHpList .hp-item.is-disabled').length; const reasons = Array.from(document.querySelectorAll('#cloudHpList .hp-reason')).map((e) => e.textContent); const kbds = Array.from(document.querySelectorAll('#cloudHpList .hp-kbd')).map((e) => e.textContent);
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
+      q.value = 'abc'; q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true })); await sleep(70); const nonEmptyBlocked = pal.hidden;
+      q.value = ''; q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', shiftKey: true, bubbles: true, cancelable: true })); await sleep(70); const shiftBlocked = pal.hidden;
+      try { q.dispatchEvent(new KeyboardEvent('keydown', { key: '/', isComposing: true, bubbles: true, cancelable: true })); } catch (e) { /* ignore */ } await sleep(70); const compBlocked = pal.hidden;
+      q.value = '';
+      // 最近使用（内存）：执行帮助命令后重新打开
+      document.getElementById('btnCloudCmd').click(); await sleep(90);
+      inp.value = '/help'; inp.dispatchEvent(new Event('input', { bubbles: true })); await sleep(70);
+      const slashFilter = Array.from(document.querySelectorAll('#cloudHpList .hp-item-label')).map((e) => e.textContent);
+      inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(120);
+      const helpOpened = !document.getElementById('cloudHelp').hidden; const helpClose = document.querySelector('#cloudHelp .hp-close'); if (helpClose) helpClose.click(); await sleep(80);
+      document.getElementById('btnCloudCmd').click(); await sleep(100);
+      const groups = Array.from(document.querySelectorAll('#cloudHpList .hp-group')).map((e) => e.textContent); const firstLabel = (document.querySelector('#cloudHpList .hp-item-label') || {}).textContent || '';
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(70);
+      return { opened, slashVal, notPrevented, labels, disabledCount, reasons, kbds, nonEmptyBlocked, shiftBlocked, compBlocked, slashFilter, helpOpened, groups, firstLabel, storage: [localStorage.length, sessionStorage.length], focus: document.activeElement && document.activeElement.id };
+    })()`);
+    check('cloud-t991-slash-disabled-recent', Boolean(t991Slash.opened && t991Slash.slashVal === '/' && t991Slash.notPrevented === false && t991Slash.labels.length === 14 && t991Slash.disabledCount >= 1 && t991Slash.reasons.length === t991Slash.disabledCount && t991Slash.reasons.every((x) => x.startsWith('不可用：')) && t991Slash.kbds.includes('Enter') && t991Slash.kbds.includes('Esc') && t991Slash.kbds.includes('?') && t991Slash.nonEmptyBlocked && t991Slash.shiftBlocked && t991Slash.compBlocked && t991Slash.slashFilter.length === 1 && t991Slash.slashFilter[0].includes('快捷键帮助') && t991Slash.helpOpened && t991Slash.groups.includes('最近使用') && t991Slash.firstLabel.includes('快捷键帮助') && t991Slash.storage[0] === 0 && t991Slash.storage[1] === 0), t991Slash);
+
+    const t991Keys = await evaluate(`(async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const q = document.getElementById('cloudQuestion'); const runBtn = document.getElementById('btnCloudRun');
+      const oldDisabled = runBtn.disabled; let runClicks = 0; runBtn.disabled = false; runBtn.click = function () { runClicks += 1; };
+      q.value = ''; q.focus();
+      const shiftEv = new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }); const shiftDispatch = q.dispatchEvent(shiftEv);
+      const enterEv = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }); const enterDispatch = q.dispatchEvent(enterEv);
+      runBtn.disabled = oldDisabled; delete runBtn.click;
+      // 闸门 Ctrl/⌘+Enter：拦截确认按钮 click
+      const confirm = document.querySelector('#decisionForm [data-decision-confirm]');
+      let gateClicks = 0; let gatePrevented = false; let confirmText = '';
+      if (confirm) {
+        confirm.click = function () { gateClicks += 1; };
+        const ta = confirm.closest('.decision-item').querySelector('textarea') || confirm.closest('.decision-item');
+        const gev = new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true });
+        gatePrevented = !ta.dispatchEvent(gev);
+        confirmText = confirm.textContent;
+        delete confirm.click;
+      }
+      // Esc 运行中/等待人工：仅暂停展示，不中断、不改状态
+      const pauseBtn = document.getElementById('btnPauseDisplay'); const beforePaused = pauseBtn.getAttribute('aria-pressed'); const gateBefore = document.getElementById('gateSummary').textContent.trim();
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+      await sleep(80);
+      const afterEsc = { pressed: pauseBtn.getAttribute('aria-pressed'), note: document.getElementById('pauseNote').textContent, gate: document.getElementById('gateSummary').textContent.trim(), btnText: pauseBtn.textContent };
+      if (pauseBtn.getAttribute('aria-pressed') === 'true') pauseBtn.click();
+      await sleep(60);
+      const afterResume = { pressed: pauseBtn.getAttribute('aria-pressed'), note: document.getElementById('pauseNote').textContent };
+      return { runClicks, shiftPrevented: !shiftDispatch, enterPrevented: !enterDispatch, hasConfirm: Boolean(confirm), gateClicks, gatePrevented, confirmText, beforePaused, afterEsc, afterResume, gateBefore };
+    })()`);
+    check('cloud-t991-enter-gate-esc', Boolean(t991Keys.runClicks === 1 && !t991Keys.shiftPrevented && t991Keys.enterPrevented && t991Keys.hasConfirm && t991Keys.gateClicks === 1 && t991Keys.gatePrevented && t991Keys.beforePaused === 'false' && t991Keys.afterEsc.pressed === 'true' && t991Keys.afterEsc.note.includes('已暂停展示，服务端仍在运行') && t991Keys.afterEsc.gate === t991Keys.gateBefore && t991Keys.afterResume.pressed === 'false'), t991Keys);
 
     // ================= 6) 零外部请求/零错误（所有阶段） =================
     const allowedBases = [mainBase, noKey.base, emptyApp.base, budgetApp.base, upApp.base];
