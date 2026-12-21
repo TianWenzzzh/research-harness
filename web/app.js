@@ -1719,7 +1719,7 @@
     updateWbCounts();
   }
 
-  // ---------------- T-90 证据↔主张交叉定位 / 复制引用 / 搜索筛选 ----------------
+  // ---------------- T-90 证据与主张交叉定位 / 复制引用 / 搜索筛选 ----------------
   function safeDomId(value) { return String(value == null ? '' : value).replace(/[^a-zA-Z0-9_-]/g, '-'); }
   function normCitationText(value) { return String(value == null ? '' : value).replace(/\s+/g, ' ').trim(); }
   function trimTerminalPunct(value) { return normCitationText(value).replace(/[.。]\s*$/, ''); }
@@ -2256,7 +2256,7 @@
       var doiDd = mk('dd');
       if (card.doi) {
         append(doiDd, String(card.doi) + ' ');
-        var doiLink = extLink('https://doi.org/' + encodeURI(card.doi), '打开 DOI ↗', '在新窗口打开 DOI（外部链接）');
+        var doiLink = extLink('https://doi.org/' + encodeURI(card.doi), '打开 DOI', '在新窗口打开 DOI（外部链接）');
         if (doiLink) append(doiDd, doiLink); else append(doiDd, '（DOI 非有效链接）');
       } else append(doiDd, '未提供 DOI');
       append(dl, mk('dt', null, 'DOI'), doiDd);
