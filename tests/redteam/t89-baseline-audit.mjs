@@ -178,9 +178,9 @@ async function main() {
   // -------------------- 静态指纹与源码扫描 --------------------
   const EXPECT = {
     legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-    harness: { file: 'release/study-agent-harness.html', bytes: 816295, sha256: '48b9153d45907af205bf25e8a5e2a1f62d7e8a007b7f6acd794a1a8de5265baf' },
-    cloud: { file: 'release/study-agent-cloud.html', bytes: 226246, sha256: '831d7931c59c020661516d54e2b3275d2b4f55bab1802e9fb7e46dd7044a76a2' },
-    site: { file: 'site/index.html', bytes: 35924, sha256: 'd92611200e31aa577f0cfc71ca40933a9ad2d533dbaff640fba049af6782cf89' }
+    harness: { file: 'release/study-agent-harness.html', bytes: 954598, sha256: '2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2' },
+    cloud: { file: 'release/study-agent-cloud.html', bytes: 344573, sha256: 'a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06' },
+    site: { file: 'site/index.html', bytes: 42619, sha256: '74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c' }
   };
   const fp = {};
   for (const [k, v] of Object.entries(EXPECT)) { fp[k] = sha256File(join(root, v.file)); record(`fingerprint-${k}`, fp[k].bytes === v.bytes && fp[k].sha256 === v.sha256, fp[k]); }
@@ -346,7 +346,7 @@ async function main() {
       const welcomeShot = await shot(`offline-welcome-${vp.id}`);
       const welcome = await scanPage();
       await evaluate("document.getElementById('btnLoadDemo').click(); true");
-      await waitFor("document.getElementById('statusChip').textContent.includes('等你拍板')", 'offline gate', 30000);
+      await waitFor("document.getElementById('statusChip').textContent.includes('等待人工 · ') && /\\d+ 项待处理/.test(document.getElementById('statusChip').textContent)", 'offline gate', 30000);
       await sleep(380);
       const gateShot = await shot(`offline-gate-${vp.id}`);
       const gate = await scanPage();
@@ -519,7 +519,7 @@ async function main() {
       await key('Escape'); await sleep(120);
       // 侧栏抽屉（移动端导航）
       await evaluate("document.getElementById('btnWbToggle').click(); true"); await sleep(240); // 确保工作台关
-      const sideClosedTabbables = await evaluate(`(() => { const s = document.getElementById('sidebar'); const list = Array.from(s.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')).filter((el) => !el.disabled && el.getAttribute('tabindex') !== '-1'); return { count: list.length, sample: list.slice(0, 5).map((el) => el.id || el.tagName) }; })()`);
+      const sideClosedTabbables = await evaluate(`(() => { const s = document.getElementById('sidebar'); const list = Array.from(s.querySelectorAll('a[href], button, input, select, textarea, summary, [tabindex]')).filter((el) => !el.disabled && el.getAttribute('tabindex') !== '-1' && !el.closest('[inert]')); return { count: list.length, sample: list.slice(0, 5).map((el) => el.id || el.tagName) }; })()`);
       await evaluate("document.getElementById('btnMobileAgents').focus(); document.getElementById('btnMobileAgents').click(); true"); await sleep(300);
       const sideOpen = await evaluate(`(() => { const s = document.getElementById('sidebar'); const a = document.activeElement; return { open: s.classList.contains('open'), activeId: a && a.id, activeInSidebar: s.contains(a), bgInert: document.getElementById('center').hasAttribute('inert'), expanded: document.getElementById('btnMobileAgents').getAttribute('aria-expanded') }; })()`);
       const sideTabSeq = await tabSeq(6);
@@ -557,7 +557,7 @@ async function main() {
     await waitFor("!document.getElementById('workspaceView').hidden", 'workspace view', 6000);
     await evaluate(`(() => { const q = document.getElementById('cloudQuestion'); q.value = '学习时间与数学成绩存在哪些关联？'; q.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
     await evaluate("document.getElementById('btnCloudRun').click(); true");
-    await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && document.getElementById('gateSummary').textContent.includes('阻断项待处理')", 'cloud gate waiting', 30000);
+    await waitFor("document.querySelectorAll('#decisionForm [data-decision-for]').length >= 1 && /\\d+ 项阻断待处理/.test(document.getElementById('gateSummary').textContent)", 'cloud gate waiting', 30000);
     await sleep(350);
     const cloudGate = {};
     await evaluate("(document.body).focus(); true");
@@ -623,6 +623,8 @@ async function main() {
     await sleep(250);
     const doneShot = await shot('cloud-done-1440x900');
     await evaluate("document.getElementById('btnCloudExport').click(); true");
+    await waitFor("!document.getElementById('exportConfirmModal').hidden", 'cloud export confirm', 8000);
+    await evaluate("document.getElementById('btnExportConfirmOk').click(); true");
     await waitFor("document.querySelectorAll('#exportFiles .export-file').length === 3", 'cloud export files', 20000);
     await sleep(400);
     await Promise.all(net.pending);
