@@ -965,6 +965,7 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     NO_LLM_KEY: '未配置模型 Key', LLM_NOT_CONFIGURED: '模型未配置完整', LLM_BUDGET_EXCEEDED: '模型每日预算已耗尽',
     LLM_TIMEOUT: '模型调用超时', LLM_ERROR: '模型调用失败'
   };
+  var REPLAY_STATUS_LABEL = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' };
   function actorLabel(actor) {
     var s = String(actor == null ? '' : actor);
     if (!s) return '—';
@@ -2536,9 +2537,9 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
     var run = snapshot.run;
     var replay = snapshot.replay;
     if (replay) {
-      chip.textContent = replay.status === 'consistent' ? '回放一致' : (replay.status === 'inconsistent' ? '回放不一致' : replay.status);
+      chip.textContent = replay.status === 'consistent' ? '回放一致' : (replay.status === 'inconsistent' ? '回放不一致' : (REPLAY_STATUS_LABEL[replay.status] || replay.status));
       chip.className = 'chip ' + (replay.status === 'consistent' ? 'ok' : 'warn');
-      summary.textContent = '回放状态：' + replay.status + '；对比产物 ' + (replay.comparedArtifacts || 0) + '、事件 ' + (replay.comparedEvents || 0) + '、主张 ' + (replay.comparedClaims || 0) + '、发现 ' + (replay.comparedFindings || 0) + '、决定 ' + (replay.comparedDecisions || 0) + '、checkpoint ' + (replay.checkpointsChecked || 0) + '。' + (replay.note || '');
+      summary.textContent = '回放状态：' + (REPLAY_STATUS_LABEL[replay.status] || replay.status) + '；对比产物 ' + (replay.comparedArtifacts || 0) + '、事件 ' + (replay.comparedEvents || 0) + '、主张 ' + (replay.comparedClaims || 0) + '、发现 ' + (replay.comparedFindings || 0) + '、决定 ' + (replay.comparedDecisions || 0) + '、检查点 ' + (replay.checkpointsChecked || 0) + '。' + (replay.note || '');
     } else {
       chip.textContent = '未校验';
       chip.className = 'chip';
@@ -2615,14 +2616,14 @@ input[readonly] { background: rgba(255, 255, 255, 0.035); color: var(--text2); b
       var box = byId('exportFiles');
       clear(box);
       var gapCount = clientUnresolvedGaps(state.snapshot).length;
-      msg.textContent = '导出完成：' + res.json.exportedAt + '（未解决缺口 ' + gapCount + ' 项，来源/降级见补充文件' + (res.json.degraded ? '，本次为降级运行' : '') + '）';
+      msg.textContent = '导出完成：' + fmtTime(res.json.exportedAt) + '（未解决缺口 ' + gapCount + ' 项，来源/降级见补充文件' + (res.json.degraded ? '，本次为降级运行' : '') + '）';
       pushEventLog(-1, '导出完成：3 个文件', 'evt');
       append(box, mk('p', 'meta', '已通过导出前独立复核；文件已落盘并登记哈希。未解决缺口与模型建议标注随导出披露。'));
       Object.keys(res.json.files || {}).forEach(function (name) {
         var info = (res.json.hashes && res.json.hashes[name]) || {};
         var card = mk('div', 'export-file');
         var row = mk('div', 'ef-row');
-        append(row, mk('span', 'ef-name', name), mk('span', 'ef-meta', (info.bytes || 0) + ' B · sha256 ' + shortHash(info.sha256, 16)));
+        append(row, mk('span', 'ef-name', name), mk('span', 'ef-meta', (Number(info.bytes) || 0).toLocaleString('en-US') + ' B · sha256 ' + shortHash(info.sha256, 16)));
         append(card, row);
         var dl = mk('button', 'btn small', '下载 ' + name);
         dl.type = 'button';

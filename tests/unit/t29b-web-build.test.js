@@ -95,6 +95,12 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   assert.equal(/状态：' \+ llm\.status/.test(html), false, '模型状态行不得直接输出 cache_hit 等原始枚举');
   assert.equal(/c\.purpose \+ ' · ' \+ c\.status/.test(html), false, '模型调用留痕不得直接输出 advisory / cache_hit');
   assert.equal(/' · actor ' \+ d\.actor/.test(html), false, '人工决定记录不得输出 actor human:anonymous');
+  // T-82：云端回放摘要与导出消息中文化（回放状态枚举 / 检查点 / 导出时间格式 / 字节千分位）
+  assert.ok(html.includes("REPLAY_STATUS_LABEL = { consistent: '一致', inconsistent: '不一致', failed: '失败', not_checked: '未检查' }"), '云端应含回放状态中文化映射');
+  assert.equal(/'、checkpoint ' \+/.test(html), false, '回放摘要不得直接输出 checkpoint');
+  assert.equal(/'导出完成：' \+ res\.json\.exportedAt/.test(html), false, '导出消息不得直接输出原始 ISO 时间');
+  assert.ok(html.includes('fmtTime(res.json.exportedAt)'), '导出消息应使用 fmtTime 格式化时间');
+  assert.ok(html.includes("(Number(info.bytes) || 0).toLocaleString('en-US')"), '导出文件字节数应带千分位');
   // 禁止成功/绝对化口径
   for (const forbidden of ['全部通过', '成功保证', '首创', '世界顶尖', '全面领先']) {
     assert.equal(html.includes(forbidden), false, `云端前端不得包含：${forbidden}`);
