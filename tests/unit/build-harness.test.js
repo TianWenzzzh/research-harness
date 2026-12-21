@@ -48,9 +48,9 @@ test('T-31 Harness 构建：确定性、单文件零外链、暗色主题与功�
   assert.equal(/\bnode:/.test(html), false, '浏览器脚本不得含 node: 模块');
   assert.equal(/(?<![A-Za-z0-9_$])require\(\s*['"]/.test(html), false, '浏览器脚本不得 require()');
 
-  // 暗色 Harness 主题与功能钩子保留
-  assert.ok(html.includes('color-scheme" content="dark"'), '应声明 dark color-scheme');
-  assert.ok(html.includes('--bg:#090D13') || html.includes('--bg: #090D13'), '应包含 Harness 暗色变量');
+  // 白色极简 Harness 主题与功能钩子保留
+  assert.ok(html.includes('color-scheme" content="light"'), '应声明 light color-scheme');
+  assert.ok(html.includes('--bg:#FFFFFF') || html.includes('--bg: #FFFFFF'), '应包含 Harness 白色主题变量');
   assert.ok(html.includes('harness-env'), '应包含 Harness 环境徽标');
   assert.ok(html.includes('side-section-label'), '应包含工作区标签');
   for (const id of ['btnLoadDemo', 'btnQuickProfile', 'welcomeCard', 'gateCard', 'workbench', 'wbTabs', 'exportModal', 'questionInput', 'btnRun', 'btnWbToggle', 'statusChip', 'btnHarnessCmd']) {

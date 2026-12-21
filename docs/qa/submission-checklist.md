@@ -94,4 +94,28 @@ $ node scripts/build.mjs / build_cloud.mjs
 
 **最终结论：不存在阻断合并的发现**（P0=0、P1=0；仅 1 项非阻断 P2：`site/index.html` 含 1 个 `data:` favicon `<link>`，不产生外部请求；若要求字面 `link=0` 可移除该标签）。发布前仍需负责人完成 §B 的 P-01–P-14（尤其无痕+手机网络验收、视频/截图/Session 原件、人工隐私复核、官方细则复核）。
 
+## F. T-86 白色极简主题复验记录（2026-12-21）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 816,295 B / 48b9153d45907af205bf25e8a5e2a1f62d7e8a007b7f6acd794a1a8de5265baf（白色极简 Harness；线上 /harness 与 /study-agent.html 同一文件）
+  云端 184,285 B / 12a997da579441251d6c0c9a0fa06b20d6de556bb1030b0b63cee1517abdb5fb（白色极简云端增强）
+  落地页 35,924 B / acbc809a00e134ae8b1d5c4b8fe2cb9599160dbbab3bc13a57c285a59540b7c2（白色极简 G3 落地页）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ CHROME_BIN=... node tests/redteam/harness-ui-selftest.mjs → 145/145
+$ node scripts/cloud_ui_smoke.mjs → 42/42
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → openP0=0 openP1=0
+$ node --test "tests/unit/*.test.js" "tests/redteam/*.test.js" → 292/292
+$ node scripts/check.mjs → ok；node scripts/privacy_scan.mjs → 0 命中
+links（curl 2026-12-21）：
+  https://study.47.114.38.125.sslip.io/                 200 text/html 35,924 B sha256 acbc809a…b7c2（白色极简 G3 落地页）
+  https://study.47.114.38.125.sslip.io/harness          200 text/html 816,295 B sha256 48b9153d…5baf（白色极简 Harness）
+  https://study.47.114.38.125.sslip.io/study-agent.html 200 text/html 816,295 B sha256 48b9153d…5baf（与 /harness 同一文件）
+  https://study.47.114.38.125.sslip.io/cloud            200 text/html 184,285 B sha256 12a997da…b5fb（白色极简云端增强）
+```
+
+- 口径不变：内部自动化，非真人；G1 Gate 未签核；结构化 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收」。
+
 - 口径：内部自动化，非真人；G1 Gate 尚未签核；结构化 5 秒/60 秒/T0–T1 保持 0/0；不写「通用准确率/已通过 L3-L4/无障碍合规/读屏器验收/全自动科研」。
