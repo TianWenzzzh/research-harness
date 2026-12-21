@@ -357,3 +357,13 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 指纹（最终，未部署）：Harness **954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`**（短 `2958492b…40c2`，gzip9 219,160）；云端 **344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`**（短 `a7202c77…3f06`，gzip9 79,217）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）；落地页 **42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`**（短 `74bedeaa…a67c`，gzip9 11,879）。
 - 证据：设计走查脚本复跑于 `private/t-96-impl/scripts/manifests/`（154 张重拍截图未入库；云端/离线 320/768 `lt40=0`、对比度 0 违规、浅底 0 个 >8%；`src/ui/styles.css` 未改）；`docs/qa/g3-landing-deploy.md` 历史 T-94/T-95 指纹不回改。
 - 遗留风险：AC-39 重复/覆盖与 `!important` 严格目标未全部达到；A-16 44px 推荐触控值未统一；未做读屏器人工走查、真机触屏、跨浏览器；`cloud_ui_smoke` 计数增加至 110；未部署（SSH 仍阻塞）。
+
+## 22. T-97 发布审计（收尾波，2026-12-21）
+
+- 基线 main `9457c56`；新增 `docs/qa/t-97-release-audit.md` 与只读/可复跑 `scripts/deploy_release.mjs`（默认 dry-run；`--execute` 才触碰服务器；不改 Caddy/密钥）；未改产品代码/release/site/legacy。
+- 门禁：`harness-ui-selftest` **205/205**；`cloud_ui_smoke` **110/110**；Node **302/302**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（`openP0=0/openP1=0/openP2=1` 已知 `site-link-count-zero`）；`check`/`privacy` 0 命中；`t30b-site-chrome` **2/2**；`perf_budget` ok true；`t90-crosslink` **98/0/2**；`t92-export-replay` **115/115**。
+- 构建确定性：cloud/harness/legacy 各两次临时构建 sha 一致且与 `release/` 逐字节一致；legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 四份当前指纹（未部署，与 T-96 最终一致）：Harness **954,598 B / `2958492b…40c2`**；云端 **344,573 B / `a7202c77…3f06`**；legacy **699,675 B / `39c4d3fc…13ba`**；落地页 **42,619 B / `74bedeaa…a67c`**。
+- 截图归档：本地 `private/t-97/archive/` 50 张真实 PNG（T-90～T-96；含 `index.json`/`INDEX.md` 来源索引；T-89 本环境/共享盘无 PNG，如实记 0 张未伪造；未入库）。
+- 部署尝试：`ssh -o BatchMode=yes -o ConnectTimeout=8 root@47.114.38.125` → **`ssh: connect to host 47.114.38.125 port 22: Connection timed out`（exit 255）**；`node scripts/deploy_release.mjs --execute` → SSH 前置失败 exit 2；未执行备份/上传/重启/线上校验，未改 Caddy/密钥。只读线上探测仍为 T-88（`/` 35,924 `d9261120…cf89`；`/harness` 与 `/study-agent.html` 816,295 `48b9153d…5baf`；`/cloud` 226,246 `831d7931…76a2`）。
+- 连续无新增 P0/P1：T-92（115/115）、T-93（178/178 + 101/101）、T-95（180/180 + 103/103）、T-96（205/205 + 110/110）、T-97（本轮）均 P0/P1=0；T-89 基线 2 项 P1 已在 T-89/T-90 关闭。遗留 P2 记录于 `docs/qa/t-97-release-audit.md` §7；部署仍阻塞，线上仍为旧版。
