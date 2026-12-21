@@ -554,3 +554,27 @@ $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 - 首屏实测（T-99 同口径，3 次中位）：离线首屏 213.1→**94.9ms**（≤150）；云端 CTA 就绪差 14.2→**0.0ms**（≤10；首屏 93.6→88.0ms）；首屏执行 JS gzip 云端 57,110→13,233（-76.8%）、离线 193,166→1,347（-99.3%）。
 - 当前指纹（T-100，未部署）：Harness 952,365 B / `e20dbe522caf522058c6a82751192e3bfa7fb755e2dbf6c43a59c9ff5ba24e4d`（gzip9 224,516）；云端 294,600 B / `ae377d507cd36a1f92250707ceeedb7fcfbff6536fb9f1d9313f88cca8db2567`（gzip9 76,366）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,886 B / `2295fb4f722f5dfd926eb25126af5b466f2659667c4bee072ec42c4e4d45a290`（gzip9 10,082）。
 - 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §30`。
+
+
+## T-101 性能回归修复 + 最终交互/视觉审计复跑（2026-12-22，当前指纹）
+
+```text
+$ node tests/redteam/harness-ui-selftest.mjs → 228/228（新增 t101-offline-cls-stable；10 视口 CLS 0）
+$ node scripts/cloud_ui_smoke.mjs → 133/133（新增 t101-cloud-lazy-once-after-flow）
+$ npm test → 320/320（新增 tests/unit/t101-cls-final-audit.test.js 3 项）
+$ node scripts/t101_audit.mjs → 20/20（320/1024/1440 双端首交互/监听单次/模块功能）
+$ node scripts/g3_material_check.mjs --strict → 25/25
+$ node tests/redteam/t30a-materials.mjs --strict --no-network → 20/21（openP0=0/openP1=0/openP2=1 已知 site-link-count-zero）
+$ node tests/redteam/t30b-site-chrome.mjs → 4/4 视口
+$ node scripts/perf_budget.mjs → ok true（Harness gzip9 220,044 / 224,933，余量 4,889 B ≥1.5KB；cloud gzip9 76,453 / 79,449，余量 2,996 B）
+$ node tests/redteam/t90-crosslink.mjs → 98 通过 / 0 失败 / 2 信息
+$ node tests/redteam/t92-export-replay.mjs → 115/115
+$ node tests/redteam/t89-baseline-audit.mjs → 60/60
+$ node tests/redteam/t97-final-audit.mjs → ok true（P0/P1/P2 失败 0）
+$ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
+```
+
+- 首屏/CLS（T-99 同口径，3 次中位）：离线首屏 **96.4ms**（90.1/96.4/99.0；≤150）、CLS **0.0000**（T-100 0.0243）；云端首屏 89.0ms、CTA 就绪差 0.0ms（≤10）、CLS 0.0000。
+- 截图：`private/t-101/screenshots/{offline,cloud,site}-{1440,1024,320}.png`（不入库）。
+- 当前指纹（T-101，未部署）：Harness 937,490 B / `8b87a50ded5002cb0ab5d99a83d5ee1777609c3076ad22b9bcc81a74bab1de52`（gzip9 220,044）；云端 294,770 B / `461e6fde1faa78f3de1525fd0cda414ee339db7b5e6a799fd7f261f6925a2405`（gzip9 76,453）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,961 B / `349e7770b19295b8903f009871d95cb8b3e501aa7f2570b134652a447a5e6c58`（gzip9 10,124）。
+- 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §31`。

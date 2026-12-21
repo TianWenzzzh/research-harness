@@ -44,6 +44,131 @@ function compactInlineScript(text) {
   return out.join('\n');
 }
 
+// T-101 离线脚本瘦身：token 级去除注释与多余空白（保留字符串/正则/换行以防 ASI 变化），
+// 不改写标识符与字符串；仅用于 harness 惰性块，降低总 gzip 并为硬上限留出 ≥1.5KB 余量。
+function needsTokenSpace(prev, next) {
+  if (!prev || !next) return false;
+  const isWord = (c) => /[A-Za-z0-9_$]/.test(c);
+  const last = prev.raw[prev.raw.length - 1];
+  const first = next.raw[0];
+  if (isWord(last) && isWord(first)) return true;
+  if (prev.type === 'word' && next.type === 'regex') return true;
+  if (prev.type === 'regex' && isWord(first)) return true;
+  if ((last === '+' && first === '+') || (last === '-' && first === '-')) return true;
+  if (last === '/' && (first === '/' || first === '*')) return true;
+  if (/[0-9]/.test(last) && first === '.') return true;
+  return false;
+}
+
+function minifyJsWhitespace(src) {
+  const tokens = [];
+  let prevSig = null;
+  const len = src.length;
+  const regexAllowed = () => {
+    if (!prevSig) return true;
+    if (prevSig.type === 'word') return /^(return|throw|case|delete|void|typeof|instanceof|in|of|new|do|else|yield|await)$/.test(prevSig.raw);
+    if (prevSig.type === 'punct') return /^[({[;,:=!?&|+\-*%^~<>]$/.test(prevSig.raw) || prevSig.raw === '=>';
+    return false;
+  };
+  let i = 0;
+  while (i < len) {
+    const ch = src[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r') { i += 1; continue; }
+    if (ch === '\n') {
+      if (tokens.length && tokens[tokens.length - 1].type !== 'nl') tokens.push({ type: 'nl', raw: '\n' });
+      i += 1;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '/') {
+      i += 2;
+      while (i < len && src[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '*') {
+      i += 2;
+      let hadNl = false;
+      while (i < len && !(src[i] === '*' && src[i + 1] === '/')) { if (src[i] === '\n') hadNl = true; i += 1; }
+      i += 2;
+      if (hadNl && tokens.length && tokens[tokens.length - 1].type !== 'nl') tokens.push({ type: 'nl', raw: '\n' });
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      let j = i + 1;
+      while (j < len) {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === ch) { j += 1; break; }
+        j += 1;
+      }
+      tokens.push({ type: 'string', raw: src.slice(i, j) });
+      prevSig = tokens[tokens.length - 1];
+      i = j;
+      continue;
+    }
+    if (ch === '`') {
+      let j = i + 1;
+      while (j < len) {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === '`') { j += 1; break; }
+        j += 1;
+      }
+      tokens.push({ type: 'template', raw: src.slice(i, j) });
+      prevSig = tokens[tokens.length - 1];
+      i = j;
+      continue;
+    }
+    if (ch === '/' && regexAllowed()) {
+      let j = i + 1;
+      let inClass = false;
+      while (j < len) {
+        const c = src[j];
+        if (c === '\\') { j += 2; continue; }
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) { j += 1; break; }
+        else if (c === '\n') break;
+        j += 1;
+      }
+      while (j < len && /[a-z]/i.test(src[j])) j += 1;
+      tokens.push({ type: 'regex', raw: src.slice(i, j) });
+      prevSig = tokens[tokens.length - 1];
+      i = j;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      let j = i + 1;
+      while (j < len && /[A-Za-z0-9_$]/.test(src[j])) j += 1;
+      tokens.push({ type: 'word', raw: src.slice(i, j) });
+      prevSig = tokens[tokens.length - 1];
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      let j = i + 1;
+      while (j < len && /[0-9A-Za-z_.]/.test(src[j])) j += 1;
+      tokens.push({ type: 'num', raw: src.slice(i, j) });
+      prevSig = tokens[tokens.length - 1];
+      i = j;
+      continue;
+    }
+    tokens.push({ type: 'punct', raw: ch });
+    prevSig = tokens[tokens.length - 1];
+    i += 1;
+  }
+  let out = '';
+  let prev = null;
+  for (const tk of tokens) {
+    if (tk.type === 'nl') {
+      if (!out.endsWith('\n')) out += '\n';
+      prev = null;
+      continue;
+    }
+    if (prev && needsTokenSpace(prev, tk)) out += ' ';
+    out += tk.raw;
+    prev = tk;
+  }
+  return out.replace(/^\n+|\n+$/g, '');
+}
+
 function resolveImport(fromId, spec) {
   if (spec.startsWith('node:')) {
     throw new Error(`浏览器单文件不得依赖 Node 内置模块：${fromId} -> ${spec}`);
@@ -250,7 +375,7 @@ function main() {
 
   const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
   // 惰性块内容保持为未执行文本（type=text/plain），由首屏引导器在空闲/首次交互时注入执行。
-  const harnessJs = compactInlineScript(normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8'))).replace(/<\/script/gi, '<\\/script');
+  const harnessJs = minifyJsWhitespace(compactInlineScript(normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8')))).replace(/<\/script/gi, '<\\/script');
   // 首屏仅保留轻量引导器 + 静态入口壳；离线 app/runtime/data 与 harness 增强层均在惰性块内（零外链）。
   let html = template
     .replace('/*__STYLES__*/', () => css)
