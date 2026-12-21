@@ -34,7 +34,10 @@
       <span class="c">6 个角色</span>
     </div>
     <ul class="agent-list" id="cloudAgentList" aria-label="6 个科研 Agent 及其当前状态"></ul>
-    <div class="side-foot">云端增强 · 需联网与模型 Key<br>模型建议不是证据 · 匿名会话限额</div>
+    <div class="side-foot">
+      <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
+      <div class="side-foot-lines">云端增强 · 需联网与模型 Key<br>模型建议不是证据</div>
+    </div>
   </aside>
 
   <div class="center" id="center">
@@ -45,13 +48,12 @@
         <p class="task-meta" id="runMeta">尚未创建运行</p>
       </div>
       <div class="topbar-right" aria-label="匿名会话与限额">
-        <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS</span>
-        <span class="cloud-badge" id="cloudBadge">云端增强（P1）</span>
+        <span class="harness-env" title="云端增强 · 真实检索与模型建议"><i aria-hidden="true"></i>CLOUD · HARNESS <span class="env-sep">·</span> <span id="cloudBadge">云端增强（P1）</span></span>
         <span class="chip" id="cloudStatus" role="status" aria-live="polite">空闲</span>
-        <span class="chip ghost" id="anonChip" title="匿名会话，临时；关闭标签页后失效" aria-label="匿名会话，临时；关闭标签页后失效">匿名会话 · 临时</span>
         <span class="quota-line"><span id="quotaRuns" class="quota-strong">剩余 --/3 次</span> · <span id="quotaTokens">模型预算 -- / 20k tokens</span></span>
         <div class="token-progress" id="tokenProgress" role="progressbar" aria-label="模型预算剩余" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="模型预算加载中"><span id="tokenProgressFill"></span></div>
         <button type="button" class="link-btn top-privacy" id="btnPrivacyTop" aria-expanded="false" aria-controls="privacyDetails">隐私与数据流向</button>
+        <button type="button" class="wb-toggle" id="btnWbToggle" aria-expanded="false" aria-controls="workbench" title="工作台：证据 / 轨迹 / 产物"><span class="wt-ico" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM10 3.5v9"/></svg></span><span>工作台</span><span class="wb-badge" id="wbBadge" hidden></span></button>
       </div>
     </header>
 
@@ -117,7 +119,7 @@
               <h2 id="progressTitle">进度与轨迹</h2>
               <div class="stream-tools">
                 <button type="button" class="btn small" id="btnPauseDisplay" aria-pressed="false">暂停展示</button>
-                <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
+                <button type="button" class="btn small" data-open-wb="trace">查看轨迹</button>
               </div>
             </div>
             <div id="reconnectBanner" class="reconnect-banner" role="status" aria-live="polite" hidden>
@@ -128,23 +130,18 @@
             </div>
             <div class="stream-head">
               <p id="latestEvent" class="latest-event" role="status" aria-live="polite" aria-atomic="true">尚未开始运行。</p>
+              <span id="pauseNote" class="meta">仅暂停前端滚动与播报，不停止服务端</span>
             </div>
             <p id="waitNotice" class="wait-notice" role="status" hidden></p>
             <div id="streamDegrade" class="degrade-list" aria-live="off"></div>
-            <details class="stream-details" id="streamDetails" open>
-              <summary>运行轨迹（按 seq）</summary>
-              <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
-            </details>
-            <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
           </section>
 
           <section class="card" id="sourcesSection" aria-labelledby="sourcesTitle">
             <div class="section-head">
               <h2 id="sourcesTitle">真实来源与证据卡</h2>
-              <span class="chip" id="sourcesSummary">0 张</span>
+              <div class="chip-row"><span class="chip" id="sourcesSummary">0 张</span><button type="button" class="btn small" data-open-wb="evidence">打开证据</button></div>
             </div>
-            <p id="sourcesNote" class="meta">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
-            <div id="sourcesList" class="sources"></div>
+            <p class="meta">证据卡收进右侧工作台「证据」，逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别与相关度；缺失字段写「未提供…」，不编造。</p>
           </section>
 
           <section class="card" id="llmSection" aria-labelledby="llmTitle">
@@ -188,9 +185,9 @@
             <section id="exportGaps" class="gaps-block gaps-inline" aria-label="未解决缺口（导出）"></section>
             <div class="actions">
               <button type="button" class="btn primary" id="btnCloudExport" disabled>导出研究档案 / RunBundle / 云端补充</button>
+              <button type="button" class="btn" data-open-wb="artifacts">查看产物</button>
               <span id="exportMessage" class="meta" role="status" aria-live="polite"></span>
             </div>
-            <div id="exportFiles" class="export-files"></div>
           </section>
         </div>
       </div>
@@ -221,6 +218,38 @@
       </div>
     </footer>
   </div>
+
+  <aside class="workbench" id="workbench" aria-label="工作台抽屉">
+    <div class="wb-head">
+      <div class="wb-title-row">
+        <h2>工作台</h2>
+        <span class="wb-sub" id="wbSub">产物与依据</span>
+        <button type="button" class="wb-close" id="btnWbClose" aria-label="收起工作台" title="收起工作台"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
+      </div>
+      <div class="wb-tabs" id="wbTabs" role="tablist" aria-label="工作台视图">
+        <button type="button" class="wb-tab" role="tab" id="wbTabEvidence" aria-selected="true" aria-controls="wbPanel" tabindex="0" data-wb-tab="evidence">证据<span class="cnt" id="wbEvidenceCount">0</span></button>
+        <button type="button" class="wb-tab" role="tab" id="wbTabTrace" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="trace">轨迹<span class="cnt" id="wbTraceCount">0</span></button>
+        <button type="button" class="wb-tab" role="tab" id="wbTabArtifacts" aria-selected="false" aria-controls="wbPanel" tabindex="-1" data-wb-tab="artifacts">产物<span class="cnt" id="wbArtifactsCount">0</span></button>
+      </div>
+    </div>
+    <div class="wb-panel" id="wbPanel" role="tabpanel" aria-labelledby="wbTabEvidence">
+      <section class="wb-pane" id="wbPaneEvidence" data-wb-pane="evidence" aria-labelledby="wbTabEvidence">
+        <p id="sourcesNote" class="meta wb-note">证据卡逐字段展示标题、作者、年份、发表来源、DOI、URL、摘要、局限、类别、相关度；缺失字段写「未提供…」，不编造。外链仅 http(s) 并带 rel/aria。</p>
+        <div id="sourcesList" class="sources"></div>
+      </section>
+      <section class="wb-pane" id="wbPaneTrace" data-wb-pane="trace" aria-labelledby="wbTabTrace" hidden>
+        <div class="wb-pane-head"><h3>运行轨迹（按 seq）</h3><span class="meta">事件按服务端 seq 追加</span></div>
+        <p class="empty-hint" id="traceEmptyHint">运行开始后，服务端事件会按 seq 追加显示在这里。</p>
+        <div id="streamLog" class="stream-log" role="log" aria-live="off" aria-relevant="additions"></div>
+        <section id="unresolvedGaps" class="gaps-block" aria-label="未解决缺口"></section>
+      </section>
+      <section class="wb-pane" id="wbPaneArtifacts" data-wb-pane="artifacts" aria-labelledby="wbTabArtifacts" hidden>
+        <div class="wb-pane-head"><h3>导出文件</h3><span class="meta">导出前复核 · 哈希登记</span></div>
+        <p class="empty-hint" id="artifactsEmptyHint">尚未导出。完成人工闸门后，在「导出与回放」中导出 research-dossier.md / run-bundle.json / cloud-supplement.json。</p>
+        <div id="exportFiles" class="export-files"></div>
+      </section>
+    </div>
+  </aside>
 </div>
 
 <div class="scrim" id="scrim"></div>

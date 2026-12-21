@@ -104,7 +104,11 @@
     toastTimer: null,
     privacyTrigger: null,
     timer: null,
-    tickCount: 0
+    tickCount: 0,
+    wbOpen: false,
+    mobileWbOpen: false,
+    sidebarOpen: false,
+    wbTab: 'evidence'
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -791,15 +795,96 @@
       else title.textContent = '云端研究工作区';
     }
     renderCloudAgents();
+    renderWorkbench();
+  }
+  function isMobileViewport() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function syncOverlays() {
+    var mobile = isMobileViewport();
+    var sb = byId('sidebar');
+    var wb = byId('workbench');
+    var scrim = byId('scrim');
+    var btnM = byId('btnMobileAgents');
+    if (!mobile) { state.mobileWbOpen = false; state.sidebarOpen = false; }
+    if (sb) sb.classList.toggle('open', mobile && state.sidebarOpen);
+    if (wb) wb.classList.toggle('open', mobile && state.mobileWbOpen);
+    if (scrim) scrim.classList.toggle('show', mobile && (state.sidebarOpen || state.mobileWbOpen));
+    if (btnM) btnM.setAttribute('aria-expanded', mobile && state.sidebarOpen ? 'true' : 'false');
   }
   function setSidebarOpen(open) {
-    var sb = byId('sidebar');
-    if (!sb) return;
-    sb.classList.toggle('open', !!open);
-    var scrim = byId('scrim');
-    if (scrim) scrim.classList.toggle('show', !!open);
-    var btn = byId('btnMobileAgents');
-    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    state.sidebarOpen = !!open;
+    if (open) state.mobileWbOpen = false;
+    syncOverlays();
+  }
+  function updateWbCounts() {
+    var ev = document.querySelectorAll('#sourcesList .evidence-card').length;
+    var tr = document.querySelectorAll('#streamLog .line').length;
+    var ar = document.querySelectorAll('#exportFiles .export-file').length;
+    setText('wbEvidenceCount', String(ev));
+    setText('wbTraceCount', String(tr));
+    setText('wbArtifactsCount', String(ar));
+    var traceHint = byId('traceEmptyHint');
+    if (traceHint) traceHint.hidden = tr > 0;
+    var artHint = byId('artifactsEmptyHint');
+    var box = byId('exportFiles');
+    if (artHint) artHint.hidden = Boolean(box && box.children.length > 0);
+  }
+  function renderWorkbench() {
+    var mobile = isMobileViewport();
+    var app = byId('app');
+    var wb = byId('workbench');
+    if (!app || !wb) return;
+    if (!mobile) state.mobileWbOpen = false;
+    app.classList.toggle('wb-open', !mobile && state.wbOpen);
+    wb.classList.toggle('open', mobile && state.mobileWbOpen);
+    var active = mobile ? state.mobileWbOpen : state.wbOpen;
+    var toggle = byId('btnWbToggle');
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', active ? 'true' : 'false');
+      toggle.classList.toggle('active', active);
+    }
+    var findings = state.snapshot && Array.isArray(state.snapshot.findings) ? state.snapshot.findings : [];
+    var pending = findings.filter(function (f) { return f.severity === 'blocker' && f.status === 'open'; }).length;
+    var runStatus = state.snapshot && state.snapshot.run ? state.snapshot.run.status : '';
+    var badge = byId('wbBadge');
+    if (badge) {
+      badge.hidden = pending <= 0;
+      badge.textContent = pending > 0 ? String(pending) : '';
+    }
+    if (toggle) {
+      if (pending > 0) toggle.setAttribute('aria-label', '工作台，' + pending + ' 项待处理');
+      else toggle.setAttribute('aria-label', '工作台：证据 / 轨迹 / 产物');
+    }
+    var sub = byId('wbSub');
+    if (sub) sub.textContent = (runStatus === 'waiting_human' && pending > 0) ? '审稿阻断待处理' : (runStatus === 'done' ? '档案已生成' : '产物与依据');
+    var tabs = document.querySelectorAll('[data-wb-tab]');
+    Array.prototype.forEach.call(tabs, function (tab) {
+      var on = tab.getAttribute('data-wb-tab') === state.wbTab;
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      tab.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    var panes = document.querySelectorAll('[data-wb-pane]');
+    Array.prototype.forEach.call(panes, function (pane) {
+      pane.hidden = pane.getAttribute('data-wb-pane') !== state.wbTab;
+    });
+    var panel = byId('wbPanel');
+    if (panel) panel.setAttribute('aria-labelledby', 'wbTab' + state.wbTab.charAt(0).toUpperCase() + state.wbTab.slice(1));
+    updateWbCounts();
+    syncOverlays();
+  }
+  function openWorkbench(tab) {
+    if (tab) state.wbTab = tab;
+    if (isMobileViewport()) {
+      state.mobileWbOpen = true;
+      state.sidebarOpen = false;
+    } else {
+      state.wbOpen = true;
+    }
+    renderWorkbench();
+  }
+  function closeWorkbench() {
+    if (isMobileViewport()) state.mobileWbOpen = false;
+    else state.wbOpen = false;
+    renderWorkbench();
   }
 
   // ---------------- 工作区/进度 ----------------
@@ -1029,6 +1114,7 @@
     state.eventLog.push({ seq: seq, text: text, kind: kind || '' });
     if (state.eventLog.length > 400) state.eventLog.shift();
     if (!state.displayPaused) renderLogLine(state.eventLog[state.eventLog.length - 1], true);
+    updateWbCounts();
   }
 
   // ---------------- 来源 / 缺口 / 模型建议 ----------------
@@ -1114,6 +1200,7 @@
       append(article, tech);
       list.appendChild(article);
     });
+    updateWbCounts();
   }
 
   // 可见文案不暴露内部枚举：把服务端/客户端缺口里的 [blocker/overreach] 映射为 [阻断 · 过度推断]，
@@ -1818,6 +1905,8 @@
         append(card, dl);
         append(box, card);
       });
+      updateWbCounts();
+      openWorkbench('artifacts');
       refreshRun();
       btn.disabled = false;
     }).catch(function () {
@@ -2414,8 +2503,7 @@
     }
     if (action === 'export-existing') { exportExistingEvidence(); return; }
     if (action === 'scroll-evidence') {
-      var target = byId('sourcesSection');
-      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      openWorkbench('evidence');
       return;
     }
   }
@@ -2442,22 +2530,58 @@
     });
     var openKey = byId('btnOpenKeyFromStatus');
     if (openKey) openKey.addEventListener('click', function () { openKeyModal(openKey); });
-    // 移动端侧栏抽屉
+    // 移动端侧栏 / 工作台抽屉
     var mobileAgents = byId('btnMobileAgents');
     if (mobileAgents) mobileAgents.addEventListener('click', function () {
-      var sb = byId('sidebar');
-      setSidebarOpen(!(sb && sb.classList.contains('open')));
+      setSidebarOpen(!state.sidebarOpen);
     });
     var sideClose = byId('btnSideClose');
     if (sideClose) sideClose.addEventListener('click', function () { setSidebarOpen(false); });
     var scrim = byId('scrim');
-    if (scrim) scrim.addEventListener('click', function () { setSidebarOpen(false); });
+    if (scrim) scrim.addEventListener('click', function () {
+      state.sidebarOpen = false;
+      state.mobileWbOpen = false;
+      syncOverlays();
+      renderWorkbench();
+    });
+    var wbToggle = byId('btnWbToggle');
+    if (wbToggle) wbToggle.addEventListener('click', function () {
+      var open = isMobileViewport() ? state.mobileWbOpen : state.wbOpen;
+      if (open) closeWorkbench(); else openWorkbench();
+    });
+    var wbClose = byId('btnWbClose');
+    if (wbClose) wbClose.addEventListener('click', function () { closeWorkbench(); });
+    var wbTabs = document.querySelectorAll('[data-wb-tab]');
+    Array.prototype.forEach.call(wbTabs, function (tab) {
+      tab.addEventListener('click', function () {
+        state.wbTab = tab.getAttribute('data-wb-tab') || 'evidence';
+        renderWorkbench();
+      });
+      tab.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        ev.preventDefault();
+        var order = ['evidence', 'trace', 'artifacts'];
+        var idx = order.indexOf(state.wbTab);
+        var next = order[(idx + (ev.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+        state.wbTab = next;
+        renderWorkbench();
+        var focusTab = document.querySelector('[data-wb-tab="' + next + '"]');
+        if (focusTab) focusTab.focus();
+      });
+    });
+    document.addEventListener('click', function (ev) {
+      var opener = ev.target && ev.target.closest ? ev.target.closest('[data-open-wb]') : null;
+      if (!opener) return;
+      openWorkbench(opener.getAttribute('data-open-wb'));
+    });
     document.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Escape') return;
-      var sb = byId('sidebar');
-      if (sb && sb.classList.contains('open')) {
+      if (state.sidebarOpen) {
         setSidebarOpen(false);
         if (mobileAgents) mobileAgents.focus();
+      } else if (state.mobileWbOpen) {
+        closeWorkbench();
+        if (wbToggle) wbToggle.focus();
       }
     });
     // Key 弹窗
@@ -2536,6 +2660,7 @@
     window.addEventListener('resize', function () {
       syncGateFolds();
       renderQuota();
+      renderWorkbench();
     });
     window.addEventListener('online', function () {
       if (state.reconnectAttempt > 0 && !state.terminal) reconnectNow();
