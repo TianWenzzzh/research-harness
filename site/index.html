@@ -315,7 +315,7 @@
             <div class="rp-row"><dt>首次 LLM 调用</dt><dd><b>13,055ms</b> · DeepSeek deepseek-flash</dd></div>
             <div class="rp-row"><dt>Token</dt><dd><b>1,486 + 1,497</b></dd></div>
             <div class="rp-row"><dt>导出</dt><dd><b>47,344</b> 字符 · 含「模型建议（非证据）」</dd></div>
-            <div class="rp-row"><dt>构建体积</dt><dd>离线 <b>817,164 B</b> · 云端 <b>292,476 B</b></dd></div>
+            <div class="rp-row"><dt>构建体积</dt><dd>离线 <b>817,164 B</b> · 云端 <b>298,846 B</b></dd></div>
           </dl>
           <div class="rp-foot">
             <span class="pill ok">L0–L2 已做</span>
@@ -347,7 +347,7 @@
           <div class="feat-top"><span class="num">03</span><span class="feat-tag">DUAL TRACK</span></div>
           <h3>离线可复现 + 云端增强双轨</h3>
           <p>离线单文件 817,164 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-          <p class="meta">离线 817,164 B（0 外部请求）；云端前端 292,476 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
+          <p class="meta">离线 817,164 B（0 外部请求）；云端前端 298,846 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
         </article>
       </div>
     </section>
@@ -358,7 +358,7 @@
       <p class="lead">以下为真实环境实测记录（非 fixture）；延迟为首次真实 LLM 调用，非性能承诺；只说明本次运行结果，不代表所有问题都能得到相同结果。</p>
       <div class="snapshot">
         <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 817,164 B · 云端 292,476 B</p>
+        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 unknown · 3 blocker · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 817,164 B · 云端 298,846 B</p>
       </div>
       <div class="grid2">
         <article class="card data-card">
@@ -381,9 +381,9 @@
         </article>
         <article class="card data-card">
           <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-          <p class="val"><span class="metric">离线 817,164 B</span> · <span class="metric">云端 292,476 B</span></p>
-          <p>离线 release/study-agent-harness.html 817,164 B（0 外部请求；线上 /harness 与 /study-agent.html 同文件）；兼容附件 legacy release/study-agent.html 699,675 B（39c4d3fc…13ba）仅用于回归测试与兼容，不作为对外主入口；云端 release/study-agent-cloud.html 292,476 B。</p>
-          <p class="src">来源：本地 wc -c + sha256sum，2026-12-21；离线 6379f16e…ff12、云端 90ec097c…af6e</p>
+          <p class="val"><span class="metric">离线 817,164 B</span> · <span class="metric">云端 298,846 B</span></p>
+          <p>离线 release/study-agent-harness.html 817,164 B（0 外部请求；线上 /harness 与 /study-agent.html 同文件）；兼容附件 legacy release/study-agent.html 699,675 B（39c4d3fc…13ba）仅用于回归测试与兼容，不作为对外主入口；云端 release/study-agent-cloud.html 298,846 B。</p>
+          <p class="src">来源：本地 wc -c + sha256sum，2026-12-21；离线 6379f16e…ff12、云端 1506a473…1cff</p>
         </article>
       </div>
       <p class="fine">实测记录仅说明本次真实运行与自动化验收结果；真实反馈仅 1 位用户自由反馈（非结构化），结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0；G1 Gate 未签核。</p>

@@ -29,6 +29,12 @@
     real_public: '真实公开来源', demo_corpus: '演示语料', synthetic: '合成反例', user_provided: '用户提供', model_generated: '模型生成'
   };
   var RELEVANCE_LABEL = { high: '高相关', medium: '中相关', background: '背景', weak: '弱相关' };
+  // T-91 工作台宽度（仅内存；默认 348，范围 300–560；键盘步进 16 / Shift 48）
+  var WB_WIDTH_MIN = 300;
+  var WB_WIDTH_MAX = 560;
+  var WB_WIDTH_DEFAULT = 348;
+  var WB_KEY_STEP = 16;
+  var WB_KEY_SHIFT_STEP = 48;
   var VERIFY_LABEL = {
     supported: '已确认', weak: '证据较弱', needs_evidence: '需补证据', unsupported: '不支持', contradicted: '矛盾', not_checked: '未核验'
   };
@@ -114,7 +120,8 @@
     evidenceRelevance: 'all',
     crosslink: null,
     wbReturnFocus: null,
-    copyTimers: {}
+    copyTimers: {},
+    wbWidth: WB_WIDTH_DEFAULT
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -1006,6 +1013,84 @@
     state.wbReturnFocus = null;
   }
 
+  // ---------------- T-91 工作台宽度（桌面 ≥1200 可调；只内存，不写 storage） ----------------
+  function isWbResizable() { return window.matchMedia && window.matchMedia('(min-width:1200px)').matches; }
+  function clampWbWidth(w) {
+    var n = Math.round(Number(w));
+    if (!Number.isFinite(n)) return WB_WIDTH_DEFAULT;
+    return Math.max(WB_WIDTH_MIN, Math.min(WB_WIDTH_MAX, n));
+  }
+  function applyWbWidth() {
+    var app = byId('app');
+    if (app) app.style.setProperty('--wb-width', state.wbWidth + 'px');
+    var resizer = byId('wbResizer');
+    if (resizer) {
+      resizer.setAttribute('aria-valuemin', String(WB_WIDTH_MIN));
+      resizer.setAttribute('aria-valuemax', String(WB_WIDTH_MAX));
+      resizer.setAttribute('aria-valuenow', String(state.wbWidth));
+      resizer.setAttribute('aria-valuetext', state.wbWidth + ' 像素');
+    }
+  }
+  function setWbWidth(w) {
+    var next = clampWbWidth(w);
+    if (next === state.wbWidth) { applyWbWidth(); return; }
+    state.wbWidth = next;
+    applyWbWidth();
+  }
+  function resetWbWidth() { setWbWidth(WB_WIDTH_DEFAULT); }
+  function initWbResizer() {
+    var resizer = byId('wbResizer');
+    if (!resizer) return;
+    var drag = null;
+    resizer.addEventListener('pointerdown', function (e) {
+      if (!isWbResizable()) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      drag = { pointerId: e.pointerId, startX: e.clientX, startWidth: state.wbWidth };
+      try { resizer.setPointerCapture(e.pointerId); } catch (e2) { /* ignore */ }
+      resizer.classList.add('dragging');
+      document.body.classList.add('wb-resizing');
+      var app = byId('app');
+      if (app) app.classList.add('resizing');
+    });
+    resizer.addEventListener('pointermove', function (e) {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      var next = clampWbWidth(drag.startWidth - (e.clientX - drag.startX));
+      if (next !== state.wbWidth) { state.wbWidth = next; applyWbWidth(); }
+    });
+    function endDrag(e) {
+      if (!drag) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+      try { resizer.releasePointerCapture(drag.pointerId); } catch (e2) { /* ignore */ }
+      drag = null;
+      resizer.classList.remove('dragging');
+      document.body.classList.remove('wb-resizing');
+      var app = byId('app');
+      if (app) app.classList.remove('resizing');
+    }
+    resizer.addEventListener('pointerup', endDrag);
+    resizer.addEventListener('pointercancel', endDrag);
+    resizer.addEventListener('lostpointercapture', endDrag);
+    resizer.addEventListener('dblclick', function (e) {
+      e.preventDefault();
+      if (!isWbResizable()) return;
+      resetWbWidth();
+    });
+    resizer.addEventListener('keydown', function (e) {
+      if (!isWbResizable()) return;
+      var step = e.shiftKey ? WB_KEY_SHIFT_STEP : WB_KEY_STEP;
+      var next = null;
+      if (e.key === 'ArrowLeft') next = state.wbWidth - step;
+      else if (e.key === 'ArrowRight') next = state.wbWidth + step;
+      else if (e.key === 'Home') next = WB_WIDTH_MIN;
+      else if (e.key === 'End') next = WB_WIDTH_MAX;
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') next = WB_WIDTH_DEFAULT;
+      else return;
+      e.preventDefault();
+      setWbWidth(next);
+    });
+    applyWbWidth();
+  }
+
   // ---------------- 工作区/进度 ----------------
   function enterWorkspace() {
     if (!state.keyConfigured) { openKeyModal(byId('btnPrimaryAction')); return; }
@@ -1412,6 +1497,8 @@
   }
   function resetCrosslinkAndEvidenceState() {
     clearCopyTimers();
+    state.wbWidth = WB_WIDTH_DEFAULT;
+    applyWbWidth();
     state.evidenceQuery = '';
     state.evidenceCategory = 'all';
     state.evidenceRelevance = 'all';
@@ -3556,11 +3643,15 @@
         renderWorkbench();
       });
       tab.addEventListener('keydown', function (ev) {
-        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+        if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'Home' && ev.key !== 'End') return;
         ev.preventDefault();
         var order = ['evidence', 'trace', 'artifacts'];
         var idx = order.indexOf(state.wbTab);
-        var next = order[(idx + (ev.key === 'ArrowRight' ? 1 : order.length - 1)) % order.length];
+        var next;
+        if (ev.key === 'Home') next = order[0];
+        else if (ev.key === 'End') next = order[order.length - 1];
+        else if (ev.key === 'ArrowRight') next = order[(idx + 1) % order.length];
+        else next = order[(idx - 1 + order.length) % order.length];
         state.wbTab = next;
         renderWorkbench();
         var focusTab = document.querySelector('[data-wb-tab="' + next + '"]');
@@ -3726,6 +3817,7 @@
       if (state.reconnectAttempt > 0 && !state.terminal) reconnectNow();
     });
 
+    initWbResizer();
     resetWorkspaceRender();
     renderPrivacy(false);
     initCloudPalette();
