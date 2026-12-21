@@ -621,8 +621,8 @@ function runStaticChecks() {
   }
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-38', name: 'legacy 逐字节不变' }, fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-98.1 视觉复核修复更新，指纹同步' }, fp.harness.bytes === 952365 && fp.harness.sha256 === 'e20dbe522caf522058c6a82751192e3bfa7fb755e2dbf6c43a59c9ff5ba24e4d', fp.harness);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-98.1 视觉复核修复更新（指纹与计数同步），指纹同步' }, fp.site.bytes === 33886 && fp.site.sha256 === '2295fb4f722f5dfd926eb25126af5b466f2659667c4bee072ec42c4e4d45a290', fp.site);
+  record('static-harness-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: '§5', name: '离线 Harness 单文件已按 T-98.1 视觉复核修复更新，指纹同步' }, fp.harness.bytes === 937490 && fp.harness.sha256 === '8b87a50ded5002cb0ab5d99a83d5ee1777609c3076ad22b9bcc81a74bab1de52', fp.harness);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-38', name: '落地页 site/index.html 已按 T-98.1 视觉复核修复更新（指纹与计数同步），指纹同步' }, fp.site.bytes === 33961 && fp.site.sha256 === '349e7770b19295b8903f009871d95cb8b3e501aa7f2570b134652a447a5e6c58', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};

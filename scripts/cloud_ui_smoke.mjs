@@ -1673,6 +1673,10 @@ async function main() {
       afterNewRun.open && afterNewRun.width === 348 && afterNewRun.now === '348' && afterNewRun.evSel === 'true' && afterNewRun.trSel === 'false' && afterNewRun.evPane && afterNewRun.evTi === '0',
       { beforeNewRun, afterNewRunEntry, afterNewRun });
 
+    // T-101：主流程多模块交互后惰性初始化仍只发生一次，无重复面板/帮助节点，不写 storage
+    const lazyAfterMain = await evaluate(`(() => ({ ready: window.__cloudLazyReady === true, loads: window.__cloudLazyLoads, paletteCount: document.querySelectorAll('#cloudPalette').length, helpCount: document.querySelectorAll('#cloudHelp').length, storage: [localStorage.length, sessionStorage.length] }))()`);
+    check('t101-cloud-lazy-once-after-flow', lazyAfterMain.ready && lazyAfterMain.loads === 1 && lazyAfterMain.paletteCount === 1 && lazyAfterMain.helpCount === 1 && lazyAfterMain.storage[0] === 0 && lazyAfterMain.storage[1] === 0, lazyAfterMain);
+
     // ================= 2) 降级卡 1：无 Key / 校验失败 =================
     const noKey = await startApp({ env: { LLM_KEY: '' }, fetchImpl: makeFetch({}) });
     appsToClose.push(noKey);

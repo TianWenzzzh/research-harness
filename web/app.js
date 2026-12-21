@@ -3803,15 +3803,21 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (!(state.wbBackStack || []).length) wbPush('replay', 'replay');
     if (a === 'trace' || a === 'evidence') {
       wbPush(a, a);
-      state.wbTab = a;
-      renderWorkbench();
+      var b = isWbOverlayViewport();
+      var c = b ? state.wbDrawerOpen : state.wbOpen;
+      if (!c) {
+        openWorkbench(a, { opener: byId('btnWbToggle'), keepReturnFocus: true, skipDrawerFocus: true });
+      } else {
+        state.wbTab = a;
+        renderWorkbench();
+      }
       var panel = byId('wbPanel');
       if (panel) panel.scrollTop = 0;
       var hl = a === 'trace' ? document.querySelector('#streamLog .line') : document.querySelector('#sourcesList .evidence-card');
       if (hl) { clearCrosslinkHighlight(); state.crosslink = null; markCrosslinkTarget(hl, a === 'evidence' ? 'card' : 'el'); }
       setBackBar(null);
-      var b = byId(a === 'trace' ? 'wbTabTrace' : 'wbTabEvidence');
-      if (b) { try { b.focus({ preventScroll: true }); } catch (e) { try { b.focus(); } catch (e2) {} } }
+      var d = byId(a === 'trace' ? 'wbTabTrace' : 'wbTabEvidence');
+      if (d) { try { d.focus({ preventScroll: true }); } catch (e) { try { d.focus(); } catch (e2) {} } }
       if (a === 'trace') announce('已定位到运行轨迹');
       else announce('已定位到证据卡（' + (((state.snapshot && state.snapshot.evidenceCards) || []).length) + ' 张）');
       return;
@@ -3819,19 +3825,19 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     if (a === 'claims') {
       wbPush('claim', 'claims');
       if (isWbOverlayViewport()) closeWorkbench({ restoreFocus: false });
-      var c = byId('gateClaims');
-      var d = document.querySelector('[data-gate-fold="claim"]');
-      if (d) d.open = true;
-      var f = byId('main');
-      if (c && f) {
-        var g = c.getBoundingClientRect().top - f.getBoundingClientRect().top;
-        f.scrollTop += g - 8;
+      var f = byId('gateClaims');
+      var g = document.querySelector('[data-gate-fold="claim"]');
+      if (g) g.open = true;
+      var h = byId('main');
+      if (f && h) {
+        var i = f.getBoundingClientRect().top - h.getBoundingClientRect().top;
+        h.scrollTop += i - 8;
       }
-      var h = document.querySelector('#claimsList .claim-item');
-      if (h) {
-        h.classList.add('is-crosslink-target');
-        if (!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
-        try { h.focus({ preventScroll: true }); } catch (e) { try { h.focus(); } catch (e2) {} }
+      var j = document.querySelector('#claimsList .claim-item');
+      if (j) {
+        j.classList.add('is-crosslink-target');
+        if (!j.hasAttribute('tabindex')) j.setAttribute('tabindex', '-1');
+        try { j.focus({ preventScroll: true }); } catch (e) { try { j.focus(); } catch (e2) {} }
       }
       var m = state.snapshot && state.snapshot.claims ? state.snapshot.claims.length : 0;
       announce('已定位到主张列表（' + m + ' 条）');

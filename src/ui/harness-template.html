@@ -44,7 +44,7 @@
       <button type="button" class="icon-btn" id="btnMobileAgents" aria-label="打开 Agent 列表与导航" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg></button>
       <div class="title-wrap">
         <h1 id="taskTitle">Study Agent</h1>
-        <p class="task-meta" id="taskMeta"></p>
+        <p class="task-meta" id="taskMeta"><span>等待开始</span><span class="sep">·</span><span>离线 · 0 模型调用</span></p>
       </div>
       <div class="topbar-right">
         <button type="button" class="harness-cmd-btn" id="btnHarnessCmd" aria-haspopup="dialog" aria-controls="harnessPalette" aria-expanded="false" title="命令面板（Ctrl/⌘ K）"><span class="kbd">⌘K</span><span class="hcmd-label">命令</span></button>
@@ -57,13 +57,13 @@
     <div class="progress-wrap">
       <div class="progress-head">
         <span class="pt">研究流程 · 7 阶段</span>
-        <span class="stage-now" id="stageNow" aria-hidden="true"></span>
+        <span class="stage-now" id="stageNow" aria-hidden="true"><i class="sn-dot idle" aria-hidden="true"></i><span class="sn-text">阶段 0/7 · 待运行</span></span>
         <span class="ps" id="progressText" aria-live="polite" aria-atomic="true">0 / 7 完成</span>
       </div>
       <div class="progress-scroll">
-        <ol class="stages" id="stages" aria-label="7 阶段进度"></ol>
+        <ol class="stages" id="stages" aria-label="7 阶段进度"><li class="stage " data-stage="1" data-phase="FRAME" title="01 界定问题 · 界定问题 · Conductor · 待运行" aria-label="01 界定问题：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">01</span><span class="stage-name">界定问题</span></span></li><li class="stage " data-stage="2" data-phase="SCOUT" title="02 证据侦察 · 证据侦察 · Scout · 待运行" aria-label="02 证据侦察：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">02</span><span class="stage-name">证据侦察</span></span></li><li class="stage " data-stage="3" data-phase="DESIGN" title="03 研究设计 · 研究设计 · Methodologist · 待运行" aria-label="03 研究设计：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">03</span><span class="stage-name">研究设计</span></span></li><li class="stage " data-stage="4" data-phase="ANALYZE" title="04 数据分析 · 数据分析 · Analyst · 待运行" aria-label="04 数据分析：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">04</span><span class="stage-name">数据分析</span></span></li><li class="stage " data-stage="5" data-phase="DRAFT" title="05 证据链草稿 · 证据链草稿 · Synthesizer · 待运行" aria-label="05 证据链草稿：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">05</span><span class="stage-name">证据链草稿</span></span></li><li class="stage " data-stage="6" data-phase="REVIEW" title="06 审稿 · 审稿 · Reviewer · 待运行" aria-label="06 审稿：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">06</span><span class="stage-name">审稿</span></span></li><li class="stage " data-stage="7" data-phase="FINALIZE" title="07 定稿与导出 · 定稿与导出 · Conductor · 待运行" aria-label="07 定稿与导出：待运行"><span class="stage-bar"></span><span class="stage-top"><span class="stage-dot">07</span><span class="stage-name">定稿与导出</span></span></li></ol>
       </div>
-      <div class="gate-rail" id="gateRail" aria-describedby="gateTechDesc"></div>
+      <div class="gate-rail" id="gateRail" aria-describedby="gateTechDesc"><i class="gr-dot" aria-hidden="true"></i><span class="gr-text">人工闸门（审稿 → 定稿之间）：未到达</span></div>
       <span class="sr-only" id="gateTechDesc">人工闸门技术说明：位于审稿与定稿之间；有阻断项时需人工拍板，处理前不能定稿，人工覆盖，不算系统通过。</span>
     </div>
 
