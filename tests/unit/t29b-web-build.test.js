@@ -142,6 +142,17 @@ test('T-29B 云端构建：确定性、CSP connect-src self、零外链、设计
   for (const shared of ['role="separator"', 'aria-orientation="vertical"', 'aria-label="调整工作台宽度"', 'aria-controls="workbench"', 'aria-valuemin="300"', 'aria-valuemax="560"', 'aria-valuenow="348"']) {
     assert.ok(offlineTpl.includes(shared) && html.includes(shared), `离线/云端工作台调宽 aria 应同名：${shared}`);
   }
+  // T-91 规格对齐（W-01…W-16 / AC-01…AC-28）
+  assert.ok(html.indexOf('id="gateClaims"') < html.indexOf('id="gateReview"') && html.indexOf('id="gateReview"') < html.indexOf('id="gateDecision"'), '闸门 DOM/焦点顺序应为 主张 → 审稿 → 决定（W-06）');
+  for (const text of ['尚无证据卡', '运行并完成检索后，证据卡会逐字段显示在这里；缺失字段写「未提供」，不编造。', '尚无运行事件', '运行开始后，事件会按 seq 追加显示在这里。', '尚未导出文件', '完成人工闸门并导出后，research-dossier.md / run-bundle.json / cloud-supplement.json 会显示在这里。']) {
+    assert.ok(html.includes(text), `工作台空态文案缺少（AC-21）：${text}`);
+  }
+  assert.equal(html.includes('title="工作台：证据 / 轨迹 / 产物"'), false, '工作台按钮 title 应与离线一致移除（AC-26）');
+  for (const needle of ['effectiveWbMax', 'setWorkbenchTabOrder', "toggle.removeAttribute('aria-label')", "runStatus === 'waiting_human' ? '审稿阻断待处理'", "panel.scrollTop = 0", "state.wbTab = 'evidence'", "ev.key === 'End'", 'prefers-reduced-motion']) {
+    assert.ok(html.includes(needle), `T-91 规格对齐实现缺少：${needle}`);
+  }
+  assert.ok(paletteCss.includes('background: #D4D4D8') && /wb-resizer:focus-visible \.wb-resizer-line.*width: 2px; background: #18181B/.test(paletteCss), 'T-91 调宽线默认 #D4D4D8 1px，focus-visible 2px #18181B（AC-01）');
+  assert.ok(paletteCss.includes('.wb-empty-title'), 'T-91 空态标题样式缺少（AC-21）');
   for (const needle of [
     '云端增强（P1）', '需要联网与模型 Key', '模型输出仅作建议，不是证据', '不进入证据链',
     '云端模式需要联网与模型 Key',

@@ -249,3 +249,21 @@ $ node tests/redteam/t30b-site-chrome.mjs → exit 0
 - 桌面工作台调宽 300–560（默认 348）、键盘 ←/→/Home/End/Enter/Space、双击复位、指针拖拽；`role=separator` + aria 同步；只内存，不写 storage，刷新复位，关闭重开保持；1024–1199 覆盖式与 ≤1023 抽屉隐藏调宽。
 - 截图：`private/t91/shots/t91-*.png`（真实 Chrome/CDP + fixture；未提交公开仓库）。
 - 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88（落地页 35,924 B / `d9261120…cf89`、Harness 816,295 B / `48b9153d…5baf`、云端 226,246 B / `831d7931…76a2`）。
+
+## M. T-91 规格对齐（W-01～W-16 / AC-01～AC-28）本地构建记录（2026-12-21，待部署）
+
+```text
+$ node scripts/build_harness.mjs / build_cloud.mjs
+  Harness 817,164 B / 6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12（未变）
+  云端 303,509 B / a7ff40806cef2c2b6fc1cc6c17a5e9f4d2d5e274379cf69e44fa5382be0a13dc（规格对齐）
+  落地页 35,924 B / 628abee69a02def795264b458951b76733030f049b68e046a5598f826504941b（仅同步云端体积/哈希文案）
+  legacy 兼容 699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba（逐字节不变）
+
+$ node scripts/cloud_ui_smoke.mjs → 91/91（新增 7 项 T-91 规格断言）
+$ tests/unit/t29b-web-build.test.js → 1/1；Node 294/294；harness 145/145
+$ tests/redteam/t90-crosslink.mjs → 100 项：98 通过 / 0 失败 / 2 信息项
+$ g3_material_check --strict → 25/25；t30a openP0/P1=0；t30b exit 0；check/privacy 0 命中
+```
+
+- 云端对齐；离线 W-02/W-03/W-05/W-06 等差距并入 T-93（本轮不强改离线）。
+- 部署阻塞：SSH 22 端口仍超时，未部署；线上仍为 T-88。

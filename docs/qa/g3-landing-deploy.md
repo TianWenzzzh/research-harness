@@ -292,3 +292,11 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 本地构建指纹（待部署）：落地页 `site/index.html` **35,924 B / `c80105d982430370290110594dc23ef5a1ac1405faff7fb502c9fa5703eb6189`**（短 `c80105d9…6189`，仅同步云端体积/哈希文案）；Harness **817,164 B / `6379f16ec0c278e412a621855da4f67091c35e9839a9cf05553ec6d1f4c0ff12`**（未变）；云端 **298,846 B / `1506a473ba340606f9659703cfff796527bbc765be43e52c604007548dd61cff`**（短 `1506a473…1cff`）；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 截图：`private/t91/shots/t91-resizer-max-1440x900.png`、`t91-narrow-gate-single-col-1440x900.png`、`t91-tabs-trace-1440x900.png`、`t91-resizer-hidden-1024x768.png`、`t91-resizer-hidden-320x640.png`（真实 Chrome/CDP + fixture；未提交仓库）。
 - 部署状态：SSH 22 端口仍超时阻塞，未执行备份/上传/重启/线上 curl；线上仍为 T-88。
+
+## 16. T-91 规格对齐（W-01…W-16 / AC-01…AC-28）待部署记录（2026-12-21，阻塞）
+
+- 设计规格 `design/t-91-workbench-tools.md` 随设计 PR #156 合并（main `46dd31f`）；分支 `fix/t-91-spec-align` 修正云端差异：调宽线/焦点视觉、1200 有效最大 536 与 ARIA 同步、关闭态全部控件 `tabindex=-1`、页签切换滚动归零/点击聚焦、新运行复位页签与宽度并关闭工作台、三工作台空态标题/说明、徽标仅等待人工且有 blocker 时显示、副标题映射、toggle 可访问名/移除 title、opener 记录与可见性回焦、桌面 Esc 不关闭、闸门 DOM 顺序 主张→审稿→决定、reduced-motion `transition:none`。离线 Harness 未改，差距并入 T-93。
+- 测试：`cloud_ui_smoke` **91/91**；`tests/unit/t29b-web-build.test.js` 1/1；`harness-ui-selftest` 145/145；`t90-crosslink.mjs` 98 通过/0 失败/2 信息项；Node 294/294；g3 25/25；t30a openP0/P1=0；t30b exit 0。
+- 新指纹（待部署）：云端 **303,509 B / `a7ff40806cef2c2b6fc1cc6c17a5e9f4d2d5e274379cf69e44fa5382be0a13dc`**（短 `a7ff4080…13dc`）；落地页 **35,924 B / `628abee69a02def795264b458951b76733030f049b68e046a5598f826504941b`**（短 `628abee6…941b`，仅同步云端体积/哈希文案）；Harness 817,164 B / `6379f16e…ff12` 与 legacy 699,675 B / `39c4d3fc…13ba` 不变。
+- 截图沿用 `private/t91/shots/`（T-91 调宽/窄中心/页签/响应式隐藏）；未新增截图二进制到仓库。
+- 部署状态：SSH 22 端口仍超时阻塞，未部署；线上仍为 T-88。
