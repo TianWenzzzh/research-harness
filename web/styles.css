@@ -1272,3 +1272,92 @@ body { overflow: hidden; }
   .topbar-right { gap: 6px; }
   .wb-pane .sources { gap: 8px; }
 }
+
+/* ==========================================================================
+   T-89 wave-45 · Cloud command palette（云端 ⌘K 命令面板）
+   与离线 Harness 命令面板同一组件语汇：顶栏 ⌘K 入口 + 居中对话框（搜索 / 分组 /
+   ↑↓ 选择 / Enter 执行 / Esc 关闭 / 焦点陷阱与返回）；白底细边、无渐变无光晕。
+   ========================================================================== */
+.harness-cmd-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid var(--border); background: #FFFFFF; color: #3F3F46;
+  font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.harness-cmd-btn:hover { background: #F4F4F5; border-color: #D4D4D8; color: #18181B; }
+.harness-cmd-btn:active { background: #F4F4F5; }
+.harness-cmd-btn .kbd {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em;
+  color: #18181B; background: #F4F4F5; border: 1px solid #D4D4D8; border-radius: 5px;
+  padding: 1px 5px; line-height: 1.4;
+}
+.hp-backdrop {
+  position: fixed; inset: 0; z-index: 260; display: flex; align-items: flex-start; justify-content: center;
+  padding: 9vh 16px 16px; background: rgba(24,24,27,0.28);
+}
+.hp-backdrop[hidden] { display: none !important; }
+.hp-dialog {
+  width: min(620px, 100%); max-height: min(84vh, 740px); display: flex; flex-direction: column; overflow: hidden;
+  background: #FFFFFF; border: 1px solid #D4D4D8; border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(24,24,27,0.16), 0 2px 6px rgba(24,24,27,0.05);
+  animation: hpIn 0.14s ease-out;
+}
+@keyframes hpIn { from { opacity: 0; transform: translateY(-6px) scale(0.985); } to { opacity: 1; transform: none; } }
+.hp-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 10px; border-bottom: 1px solid var(--border); }
+.hp-title { font-size: 12.5px; font-weight: 700; color: #18181B; letter-spacing: 0.01em; }
+.hp-desc { flex: 1; min-width: 0; font-family: var(--mono); font-size: 10px; color: #5F5F6A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-close {
+  width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: #FFFFFF;
+  color: #3F3F46; font-size: 16px; line-height: 1; display: inline-flex; align-items: center; justify-content: center;
+  flex: none; margin-left: auto; cursor: pointer;
+}
+.hp-close:hover { background: #F4F4F5; color: #18181B; }
+.hp-input {
+  margin: 10px 12px 6px; padding: 10px 12px; border-radius: 10px; border: 1px solid #D4D4D8;
+  background: #FAFAFA; color: #18181B; font-size: 13px; outline: none;
+}
+.hp-input::placeholder { color: #6B6B76; }
+.hp-input:focus { border-color: #18181B; box-shadow: 0 0 0 3px rgba(24,24,27,0.08); background: #FFFFFF; }
+.hp-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; display: flex; flex-direction: column; gap: 2px; }
+.hp-item {
+  display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; min-height: 40px;
+  padding: 7px 10px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: #18181B; cursor: pointer;
+}
+.hp-item:hover { background: #F4F4F5; }
+.hp-item[aria-selected="true"] { background: #F4F4F5; border-color: #D4D4D8; }
+.hp-item-main { display: flex; flex-direction: column; gap: 0; min-width: 0; flex: 1; }
+.hp-item-label { font-size: 12.5px; font-weight: 600; color: #18181B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-item-hint { font-size: 11px; line-height: 1.45; color: #5F5F6A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-kbd { font-family: var(--mono); font-size: 10px; color: #5F5F6A; border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; flex: none; }
+.hp-empty { padding: 18px 12px; text-align: center; color: #5F5F6A; font-size: 12px; }
+.hp-group { padding: 5px 8px 2px; font-size: 10px; font-weight: 700; letter-spacing: 0.10em; color: #5F5F6A; line-height: 1.3; }
+.hp-group:first-child { padding-top: 4px; }
+.hp-hit { background: rgba(24,24,27,0.12); color: #18181B; border-radius: 3px; padding: 0 1px; }
+.hp-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 14px;
+  border-top: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: #5F5F6A;
+}
+.hp-foot kbd { font-family: var(--mono); font-size: 9.5px; color: #52525B; border: 1px solid var(--border); border-radius: 4px; padding: 1px 4px; background: #F4F4F5; }
+
+@media (max-width: 1023px) {
+  .harness-cmd-btn { min-height: 40px; }
+}
+@media (max-width: 720px) {
+  .topbar-right { flex-wrap: wrap; }
+  .harness-cmd-btn { padding: 4px 8px; }
+  .harness-cmd-btn .hcmd-label { display: none; }
+  .hp-backdrop { padding: 8vh 12px 12px; }
+  .hp-desc { display: none; }
+  .hp-close { width: 40px; height: 40px; }
+  .hp-item { min-height: 44px; }
+  .hp-foot { justify-content: flex-start; }
+  .hp-foot > span:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-dialog { animation: none; }
+  .harness-cmd-btn { transition: none; }
+}
+@container (max-width: 980px) {
+  .topbar .quota-line { display: none; }
+}

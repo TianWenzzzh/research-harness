@@ -104,11 +104,11 @@
 
 ### 3.2 配置模型 Key（弹窗，复用离线弹窗样式与焦点陷阱）
 
-- 标题：`配置模型 Key`；说明：`Key 仅提交到云端服务端会话，不写入前端源码、不写入公开仓库；页面不会回显完整 Key。`
-- 字段：`模型提供方`（只读文本，如服务端配置的兼容接口，不暴露内部地址）、`API Key`（`type="password"`、`autocomplete="off"`、`aria-describedby="keyHelp"`）、`保存到本次匿名会话`（固定说明，不做持久化勾选）。
-- 按钮：`保存并验证`（主）/ `取消`（次）。保存后仅显示 `已配置 · 末 4 位 ••••1234` 或 `已配置 · 服务端会话`（不显示完整 Key）。
-- 失败：`Key 无效或已过期，请重新配置后重试。`（`role="alert"`，焦点留在 Key 输入框，`aria-invalid="true"`）。
-- 关闭/Esc：焦点返回触发按钮；不写 `localStorage`；Key 不出现在 URL、DOM 属性、console 或导出中。
+- 标题：`配置模型 Key`；说明：`本弹窗只检查服务端是否已配置模型 Key；你输入的内容不会被发送到服务端，也不会保存到浏览器或服务端。`（T-89 与契约对齐：不发送不保存输入）
+- 字段：`模型提供方`（只读文本，如服务端配置的兼容接口，不暴露内部地址）、`API Key`（`type="password"`、`autocomplete="off"`、`aria-describedby="keyHelp keyStoreNote keyError"`，placeholder 说明输入不会提交；输入在请求前清空）。
+- 按钮：`检查配置状态`（主，只读取服务端 `features.llmConfigured`，不发送也不保存输入）/ `取消`（次）。成功后仅显示 `已配置 · 服务端会话`（不显示完整 Key）。
+- 失败：`服务端尚未配置可用的模型 Key；请由服务端设置后重试。`（`role="alert"`，焦点留在 Key 输入框，`aria-invalid="true"`）。
+- 关闭/Esc：焦点返回触发按钮；不写 `localStorage`；输入不出现在请求体、URL、DOM 属性、console 或导出中。
 
 ### 3.3 验收判据
 

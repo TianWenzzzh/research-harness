@@ -28,9 +28,9 @@ const EXPECTED = {
     short: '39c4d3fc…13ba'
   },
   cloud: {
-    bytes: 226246,
-    sha256: '831d7931c59c020661516d54e2b3275d2b4f55bab1802e9fb7e46dd7044a76a2',
-    short: '831d7931…76a2'
+    bytes: 253013,
+    sha256: '282e160588a5703c4232489a9faa112b34509fe1c32f6a51411f50f557b5224b',
+    short: '282e1605…224b'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -50,8 +50,8 @@ const RAW_FACTS = [
   '47,344 字符导出',
   '320 1,170px',
   '1024 两栏',
-  '离线 816,295 B',
-  '云端 226,246 B'
+  '离线 817,164 B',
+  '云端 253,013 B'
 ];
 
 function stripTags(html) {
@@ -214,8 +214,8 @@ function main() {
   ];
   const missingRequired = requiredText.filter((s) => !text.includes(s));
   add('required-copy-and-boundaries', missingRequired.length === 0, missingRequired);
-  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 816,295 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
-  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('blocker 未处理不得定稿') && text.includes('离线单文件 816,295 B'));
+  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 817,164 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
+  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('blocker 未处理不得定稿') && text.includes('离线单文件 817,164 B'));
   add('boundaries-and-validation', text.includes('未做 L3/L4') && text.includes('G1 Gate 未签核') && text.includes('0/0') && text.includes('1 位用户自由反馈') && text.includes('L0–L2：确定性校验 + 同环境回放（已做）'));
 
   // 8) 真实数据与 QA 记录 / release 指纹一致（防写死/防漂移）
@@ -225,7 +225,7 @@ function main() {
   const t28 = existsSync(t28Path) ? readFileSync(t28Path, 'utf8') : '';
   const docTokensAcceptance = [
     '6 张证据卡', 'suggestedClaims=6', 'reviewNotes=6', 'rejected=0', 'citations.unknown=0', '3 条 blocker',
-    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '226,246 B', '831d7931', '39c4d3fc',
+    '13,055ms', 'prompt 1,486 / completion 1,497', '47,344 字符', '699,675 B', '253,013 B', '282e1605', '39c4d3fc',
     'How does sleep duration relate to academic performance in university students?'
   ];
   const missingAcceptance = docTokensAcceptance.filter((t) => !acceptance.includes(t));

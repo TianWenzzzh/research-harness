@@ -672,7 +672,7 @@ CREATE TABLE IF NOT EXISTS files (
 | UX 要求 | 实现落点（不改既有 API 语义） |
 |---|---|
 | 入口徽标/副标/联网提示/主次操作 | `web/template.html`：`云端增强（P1）`、`需要联网与模型 Key`、提示条「云端模式需要联网与模型 Key；模型输出仅作建议，不是证据；离线演示无需联网与 Key 仍可独立使用。」；主操作 `配置模型 Key`（未配置）/`开始云端研究`（已配置）；次操作 `打开离线演示（无需联网/Key）` → 同源 `/study-agent.html`（Node 只读返回离线单文件，不改字节/CSP）；离线单文件不新增云端链接。 |
-| Key 弹窗 | `role="dialog" aria-modal="true"`、`#keyInput type="password" autocomplete="off"`、焦点陷阱/Esc 关闭/焦点返回触发按钮；不回显、不写 localStorage/sessionStorage/URL/console/导出。**硬约束保持**：真实模型 Key 只读服务端环境变量/会话；弹窗的「保存并验证」只向服务端检查 `features.llmConfigured`（不把 Key 发给后端/不保存输入），失败显示 `Key 无效或已过期，请重新配置后重试。` 与 `role="alert"`，成功显示 `已配置 · 服务端会话`。 |
+| Key 弹窗 | `role="dialog" aria-modal="true"`、`#keyInput type="password" autocomplete="off"`、焦点陷阱/Esc 关闭/焦点返回触发按钮；不回显、不写 localStorage/sessionStorage/URL/console/导出。**硬约束保持**：真实模型 Key 只读服务端环境变量/会话；弹窗主按钮为「检查配置状态」（不使用「保存并验证」等表述），只向服务端读取 `features.llmConfigured`（不发送、不保存、不回显输入内容，输入框在请求前清空），失败显示 `服务端尚未配置可用的模型 Key；请由服务端设置后重试。` 与 `role="alert"`，成功显示 `已配置 · 服务端会话`。 |
 | 匿名配额/预算常驻 | `/api/session` 与 `POST /api/runs` 的 `quota` 增加 `tokens:{limit,used,remaining,windowSeconds,resetAt}`（默认 3 次/24h、20k tokens/24h，数字读服务端）；顶栏常驻 `剩余 x/3 次`、`模型预算 x / 20k tokens` 与 `role="progressbar"`（真实剩余比例，无假动画）；低额度/耗尽样式与禁用说明、`aria-describedby="quotaExhaustedNote"`；`POST /api/runs` 保持既有 429 语义。 |
 | 隐私说明三处 | 入口/Composer 常驻同一句「提交内容会发送到云端服务端、检索源与模型提供方；不会写入公开仓库。」+ 顶栏/入口/Composer 均可展开同一 `#privacyDetails`（`aria-expanded/aria-controls`，5 条说明含发送范围、不写入公开仓库、匿名与留存、敏感提醒、Key 安全）。匿名令牌沿用 HttpOnly Cookie（不改后端归属语义）；不写 localStorage。 |
 | 流式（仅 seq 事件驱动） | 前端手动读取 SSE：阶段状态只由 `session` 事件（带严格递增 `seq`）与 `/api/runs/:id` 快照驱动；无百分比进度条、无时间自动推进；`latestEvent` 与轨迹显示真实 `seq/类型/时间`，`aria-live` 更新节流 ≥500ms；`暂停展示` 仅暂停前端滚动/播报，显示 `已暂停展示，服务端仍在运行`。 |

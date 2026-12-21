@@ -369,14 +369,15 @@
     state.modalTrigger = null;
     if (trigger && typeof trigger.focus === 'function') trigger.focus();
   }
-  function saveKey() {
+  // P2：只读取服务端 features.llmConfigured；不发送、不保存、不回显输入内容。
+  function checkKeyStatus() {
     if (state.keyBusy) return;
     var input = byId('keyInput');
     var err = byId('keyError');
-    if (!input || !err) return;
-    var typed = input.value;
-    input.value = '';
+    if (!err) return;
+    if (input) input.value = '';
     state.keyBusy = true;
+    var notConfiguredMsg = '服务端尚未配置可用的模型 Key；请由服务端设置后重试。';
     api('/api/session').then(function (res) {
       state.keyBusy = false;
       if (res.ok && res.json && res.json.features && res.json.features.llmConfigured) {
@@ -387,29 +388,28 @@
         state.entryKeyError = false;
         err.hidden = true;
         err.textContent = '';
-        input.removeAttribute('aria-invalid');
+        if (input) input.removeAttribute('aria-invalid');
         renderQuota();
         closeKeyModal();
         updateEntryButtons();
         toast('已配置 · 服务端会话');
-        announce('模型 Key 已配置（服务端会话）');
+        announce('服务端已配置模型 Key');
       } else {
         state.keyConfigured = false;
         state.entryKeyError = true;
         err.hidden = false;
-        err.textContent = 'Key 无效或已过期，请重新配置后重试。';
-        input.setAttribute('aria-invalid', 'true');
-        input.focus();
+        err.textContent = notConfiguredMsg;
+        if (input) input.setAttribute('aria-invalid', 'true');
+        if (input) input.focus();
         updateEntryButtons();
-        announce('Key 无效或已过期，请重新配置后重试。');
+        announce(notConfiguredMsg);
       }
-      if (typed && /^\s*$/.test(typed)) { /* never store or echo */ }
     }).catch(function () {
       state.keyBusy = false;
       err.hidden = false;
-      err.textContent = 'Key 无效或已过期，请重新配置后重试。';
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+      err.textContent = notConfiguredMsg;
+      if (input) input.setAttribute('aria-invalid', 'true');
+      if (input) input.focus();
     });
   }
   function trapModalKeydown(ev) {
@@ -798,22 +798,97 @@
     renderWorkbench();
   }
   function isMobileViewport() { return window.matchMedia && window.matchMedia('(max-width:1023px)').matches; }
+  function setDrawerInert(el, inert) {
+    if (!el) return;
+    if (inert) {
+      el.setAttribute('inert', '');
+      el.setAttribute('aria-hidden', 'true');
+    } else {
+      el.removeAttribute('inert');
+      el.removeAttribute('aria-hidden');
+    }
+  }
+  function drawerFocusables(container) {
+    if (!container) return [];
+    var nodes = container.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]');
+    return Array.prototype.slice.call(nodes).filter(function (el) {
+      if (el.disabled || el.getAttribute('tabindex') === '-1') return false;
+      if (el.hidden || (el.closest && el.closest('[hidden], [inert]'))) return false;
+      var st = window.getComputedStyle(el);
+      if (st.display === 'none' || st.visibility === 'hidden') return false;
+      return el.getClientRects().length > 0;
+    });
+  }
+  function focusInsideDrawer(container, preferred) {
+    if (!container) return;
+    var target = preferred && !(preferred.closest && preferred.closest('[inert]')) ? preferred : null;
+    if (!target) target = drawerFocusables(container)[0] || null;
+    if (target) {
+      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+    }
+  }
+  function trapFocusIn(container, ev) {
+    if (!container) return;
+    var list = drawerFocusables(container);
+    if (list.length === 0) { ev.preventDefault(); return; }
+    var first = list[0];
+    var last = list[list.length - 1];
+    var active = document.activeElement;
+    var idx = list.indexOf(active);
+    var next;
+    if (idx === -1) next = ev.shiftKey ? last : first;
+    else if (ev.shiftKey) next = idx === 0 ? last : list[idx - 1];
+    else next = idx === list.length - 1 ? first : list[idx + 1];
+    ev.preventDefault();
+    try { next.focus({ preventScroll: true }); } catch (e) { try { next.focus(); } catch (e2) { /* ignore */ } }
+  }
+  function syncDrawerAccessibility() {
+    var mobile = isMobileViewport();
+    var sb = byId('sidebar');
+    var wb = byId('workbench');
+    var center = byId('center');
+    var sidebarOpen = mobile && state.sidebarOpen;
+    var wbOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    setDrawerInert(sb, mobile && !sidebarOpen);
+    setDrawerInert(wb, !wbOpen);
+    setDrawerInert(center, mobile && (state.sidebarOpen || state.mobileWbOpen));
+  }
   function syncOverlays() {
     var mobile = isMobileViewport();
     var sb = byId('sidebar');
     var wb = byId('workbench');
     var scrim = byId('scrim');
     var btnM = byId('btnMobileAgents');
+    var toggle = byId('btnWbToggle');
     if (!mobile) { state.mobileWbOpen = false; state.sidebarOpen = false; }
     if (sb) sb.classList.toggle('open', mobile && state.sidebarOpen);
     if (wb) wb.classList.toggle('open', mobile && state.mobileWbOpen);
     if (scrim) scrim.classList.toggle('show', mobile && (state.sidebarOpen || state.mobileWbOpen));
-    if (btnM) btnM.setAttribute('aria-expanded', mobile && state.sidebarOpen ? 'true' : 'false');
+    if (btnM) {
+      var agentsOpen = mobile && state.sidebarOpen;
+      btnM.setAttribute('aria-expanded', agentsOpen ? 'true' : 'false');
+      btnM.setAttribute('aria-label', agentsOpen ? '关闭 Agent 列表与导航' : '打开 Agent 列表与导航');
+    }
+    if (toggle) {
+      var wbActive = mobile ? state.mobileWbOpen : state.wbOpen;
+      toggle.setAttribute('aria-expanded', wbActive ? 'true' : 'false');
+      toggle.classList.toggle('active', wbActive);
+    }
+    syncDrawerAccessibility();
   }
-  function setSidebarOpen(open) {
-    state.sidebarOpen = !!open;
-    if (open) state.mobileWbOpen = false;
+  function setSidebarOpen(open, opts) {
+    var mobile = isMobileViewport();
+    var next = Boolean(open) && mobile;
+    var wasOpen = state.sidebarOpen;
+    state.sidebarOpen = next;
+    if (next) state.mobileWbOpen = false;
     syncOverlays();
+    if (next && !wasOpen) {
+      focusInsideDrawer(byId('sidebar'), byId('btnSideClose'));
+    } else if (!next && wasOpen && (!opts || opts.restoreFocus !== false)) {
+      var trigger = byId('btnMobileAgents');
+      if (trigger) { try { trigger.focus({ preventScroll: true }); } catch (e) { try { trigger.focus(); } catch (e2) { /* ignore */ } } }
+    }
   }
   function updateWbCounts() {
     var ev = document.querySelectorAll('#sourcesList .evidence-card').length;
@@ -873,18 +948,27 @@
   }
   function openWorkbench(tab) {
     if (tab) state.wbTab = tab;
-    if (isMobileViewport()) {
+    var mobile = isMobileViewport();
+    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (mobile) {
       state.mobileWbOpen = true;
       state.sidebarOpen = false;
     } else {
       state.wbOpen = true;
     }
     renderWorkbench();
+    if (mobile && !wasOpen) focusInsideDrawer(byId('workbench'), byId('btnWbClose'));
   }
-  function closeWorkbench() {
-    if (isMobileViewport()) state.mobileWbOpen = false;
+  function closeWorkbench(opts) {
+    var mobile = isMobileViewport();
+    var wasOpen = mobile ? state.mobileWbOpen : state.wbOpen;
+    if (mobile) state.mobileWbOpen = false;
     else state.wbOpen = false;
     renderWorkbench();
+    if (wasOpen && (!opts || opts.restoreFocus !== false)) {
+      var toggle = byId('btnWbToggle');
+      if (toggle) { try { toggle.focus({ preventScroll: true }); } catch (e) { try { toggle.focus(); } catch (e2) { /* ignore */ } } }
+    }
   }
 
   // ---------------- 工作区/进度 ----------------
@@ -896,7 +980,7 @@
     renderQuota();
     renderSteps();
     renderProgress();
-    setSidebarOpen(false);
+    setSidebarOpen(false, { restoreFocus: false });
     var q = byId('cloudQuestion');
     if (q) { q.focus(); }
   }
@@ -924,7 +1008,7 @@
     var cEl = byId('cloudContext');
     if (cEl) cEl.value = '';
     resetWorkspaceRender();
-    setSidebarOpen(false);
+    setSidebarOpen(false, { restoreFocus: false });
     updateEntryButtons();
     renderQuota();
     var btn = byId('btnPrimaryAction');
@@ -2508,6 +2592,322 @@
     }
   }
 
+  // ---------------- T-89 云端命令面板（⌘K / Ctrl K） ----------------
+  // 与离线 Harness 命令面板同组件语汇（.harness-cmd-btn / .hp-*），只执行页面既有动作；
+  // 不写浏览器持久化存储，不把 Key 或问题写入任何持久化位置。
+  function initCloudPalette() {
+    if (byId('cloudPalette')) return;
+    var btn = byId('btnCloudCmd');
+    var app = byId('app');
+    if (!btn || !app) return;
+
+    var wrap = mk('div', 'hp-backdrop');
+    wrap.id = 'cloudPalette';
+    wrap.hidden = true;
+    var dialog = mk('div', 'hp-dialog');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'cloudHpTitle');
+    dialog.setAttribute('aria-describedby', 'cloudHpDesc');
+    var head = mk('div', 'hp-head');
+    var titleEl = mk('span', 'hp-title', '云端命令');
+    titleEl.id = 'cloudHpTitle';
+    var descEl = mk('span', 'hp-desc', 'Esc 关闭 · ↑↓ 选择 · Enter 执行');
+    descEl.id = 'cloudHpDesc';
+    var closeEl = mk('button', 'hp-close', '×');
+    closeEl.type = 'button';
+    closeEl.id = 'cloudHpClose';
+    closeEl.setAttribute('aria-label', '关闭命令面板');
+    append(head, titleEl, descEl, closeEl);
+    var inputEl = mk('input', 'hp-input');
+    inputEl.id = 'cloudHpInput';
+    inputEl.type = 'text';
+    inputEl.setAttribute('role', 'combobox');
+    inputEl.setAttribute('aria-expanded', 'true');
+    inputEl.setAttribute('aria-controls', 'cloudHpList');
+    inputEl.setAttribute('aria-autocomplete', 'list');
+    inputEl.setAttribute('aria-label', '搜索云端命令');
+    inputEl.setAttribute('placeholder', '搜索命令：运行、工作台、闸门、隐私、Key…');
+    inputEl.setAttribute('autocomplete', 'off');
+    inputEl.setAttribute('spellcheck', 'false');
+    var listEl = mk('div', 'hp-list');
+    listEl.id = 'cloudHpList';
+    listEl.setAttribute('role', 'listbox');
+    listEl.setAttribute('aria-label', '可用命令');
+    var foot = mk('div', 'hp-foot');
+    var footRight = mk('span');
+    append(footRight, mk('kbd', null, '⌘K'), ' / ', mk('kbd', null, 'Ctrl K'), ' 打开 · ', mk('kbd', null, 'Esc'), ' 关闭');
+    append(foot, mk('span', null, 'Study Agent · 云端增强'), footRight);
+    var statusEl = mk('div', 'sr-only');
+    statusEl.id = 'cloudHpStatus';
+    statusEl.setAttribute('role', 'status');
+    statusEl.setAttribute('aria-live', 'polite');
+    append(dialog, head, inputEl, listEl, foot, statusEl);
+    append(wrap, dialog);
+    document.body.appendChild(wrap);
+
+    var input = byId('cloudHpInput');
+    var list = byId('cloudHpList');
+    var closeBtn = byId('cloudHpClose');
+    var selected = 0;
+    var visible = [];
+    var lastFocus = null;
+
+    function viewIs(name) { return state.view === name; }
+    function targetReady(sel) {
+      var nodes = document.querySelectorAll(sel);
+      for (var i = 0; i < nodes.length; i += 1) {
+        var n = nodes[i];
+        if (!n || n.hidden || n.disabled) continue;
+        if (n.closest && n.closest('[hidden]')) continue;
+        var st = window.getComputedStyle(n);
+        if (st.display === 'none' || st.visibility === 'hidden') continue;
+        var r = n.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0) continue;
+        return true;
+      }
+      return false;
+    }
+    function hasGateContent() {
+      if (!viewIs('workspace')) return false;
+      var gs = byId('gateSummary');
+      var hasDecision = document.querySelectorAll('#decisionForm [data-decision-for]').length > 0;
+      return hasDecision || Boolean(gs && gs.textContent.trim() !== '等待运行');
+    }
+    function clickSelector(sel) {
+      var el = document.querySelector(sel);
+      if (el && !el.disabled) { try { el.click(); } catch (e) { /* ignore */ } }
+    }
+    function openPrivacy() {
+      var panel = byId('privacyDetails');
+      if (!panel) return;
+      if (panel.hidden) {
+        togglePrivacy(btn);
+        var close = byId('btnPrivacyClose');
+        if (close) { try { close.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ } }
+      } else {
+        var c = byId('btnPrivacyClose');
+        if (c) { try { c.focus(); } catch (e) { /* ignore */ } try { c.scrollIntoView({ block: 'nearest' }); } catch (e2) { /* ignore */ } }
+      }
+    }
+    function openWbTab(tabName) {
+      openWorkbench(tabName);
+      var tabBtn = document.querySelector('[data-wb-tab="' + tabName + '"]');
+      if (tabBtn) { try { tabBtn.focus({ preventScroll: true }); } catch (e) { try { tabBtn.focus(); } catch (e2) { /* ignore */ } } }
+    }
+    function jumpToGate() {
+      var gate = byId('gateSection');
+      if (!gate) return;
+      var target = gate.querySelector('#decisionForm [data-decision-for] button:not(:disabled)') ||
+        gate.querySelector('#decisionForm [data-gate-action]:not(:disabled)') ||
+        gate.querySelector('#gateTitle');
+      if (!target) return;
+      if (!target.hasAttribute('tabindex') && !/^(BUTTON|A|INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) target.setAttribute('tabindex', '-1');
+      try { target.scrollIntoView({ block: 'center' }); } catch (e) { /* ignore */ }
+      try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+    }
+
+    var COMMANDS = [
+      { id: 'run', group: '运行', label: '运行', hint: '在当前工作区发起云端研究（真实检索 + 模型建议）', keys: '运行 继续 run 开始', available: function () { return viewIs('workspace') && targetReady('#btnCloudRun'); }, run: function () { clickSelector('#btnCloudRun'); } },
+      { id: 'start', group: '运行', label: '开始云端研究', hint: '进入工作区；未配置 Key 时先配置模型 Key', keys: '开始 进入 工作区 start 研究 云端', available: function () { return viewIs('entry') && targetReady('#btnPrimaryAction'); }, run: function () { clickSelector('#btnPrimaryAction'); } },
+      { id: 'new', group: '运行', label: '新建研究', hint: '返回入口，开始新的云端研究（当前运行不会继续）', keys: '新建 new 重置 返回 研究', available: function () { return targetReady('#btnNewRun'); }, run: function () { clickSelector('#btnNewRun'); } },
+      { id: 'pause', group: '运行', label: '暂停 / 继续展示', hint: '仅暂停前端滚动与播报，不停止服务端', keys: '暂停 继续 展示 pause 播报', available: function () { return viewIs('workspace') && targetReady('#btnPauseDisplay'); }, run: function () { clickSelector('#btnPauseDisplay'); } },
+      { id: 'key', group: '配置与隐私', label: '配置模型 Key', hint: '打开 Key 配置弹窗；仅提交到服务端会话，前端不回显', keys: 'key 密钥 模型 配置 api 令牌', available: function () { return viewIs('entry') || !state.keyConfigured; }, run: function () { openKeyModal(btn); } },
+      { id: 'privacy', group: '配置与隐私', label: '隐私与数据流向', hint: '查看发送范围、匿名留存与 Key 安全说明', keys: '隐私 数据 流向 安全 privacy 留存', available: function () { return Boolean(byId('privacyDetails')); }, run: openPrivacy },
+      { id: 'wb-evidence', group: '工作台', label: '打开工作台 · 证据', hint: '真实来源与证据卡（标题 / 作者 / 年份 / DOI / 局限）', keys: '工作台 证据 来源 证据卡 evidence 面板', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('evidence'); } },
+      { id: 'wb-trace', group: '工作台', label: '打开工作台 · 轨迹', hint: '按服务端 seq 追加的运行事件与未解决缺口', keys: '工作台 轨迹 日志 事件 缺口 trace seq', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('trace'); } },
+      { id: 'wb-artifacts', group: '工作台', label: '打开工作台 · 产物', hint: '导出文件与下载（dossier / run-bundle / cloud-supplement）', keys: '工作台 产物 导出 文件 artifacts export', available: function () { return Boolean(byId('workbench')); }, run: function () { openWbTab('artifacts'); } },
+      { id: 'gate', group: '工作台', label: '跳转人工闸门', hint: '滚动到人工闸门与你的决定（等待拍板时可用）', keys: '闸门 人工 阻断 审稿 决定 gate 拍板', available: hasGateContent, run: jumpToGate },
+      { id: 'focus', group: '导航', label: '聚焦研究问题输入框', hint: '回到输入区继续提问', keys: '输入 问题 聚焦 提问 focus 输入框', available: function () { return viewIs('workspace') && targetReady('#cloudQuestion'); }, run: function () { var q = byId('cloudQuestion'); if (q) { try { q.focus(); } catch (e) { /* ignore */ } try { q.scrollIntoView({ block: 'center' }); } catch (e2) { /* ignore */ } } } }
+    ];
+
+    function isAvailable(cmd) {
+      try { return Boolean(cmd.available && cmd.available()); } catch (e) { return false; }
+    }
+    function rankOf(cmd, q) {
+      if (String(cmd.label || '').toLowerCase().indexOf(q) >= 0) return 0;
+      if (String(cmd.keys || '').toLowerCase().indexOf(q) >= 0) return 1;
+      return 2;
+    }
+    function filtered(query) {
+      var q = String(query || '').trim().toLowerCase();
+      if (!q) return COMMANDS.slice();
+      var scored = [];
+      COMMANDS.forEach(function (cmd, i) {
+        if ((cmd.label + ' ' + cmd.hint + ' ' + cmd.keys).toLowerCase().indexOf(q) < 0) return;
+        scored.push({ cmd: cmd, rank: rankOf(cmd, q), i: i });
+      });
+      scored.sort(function (a, b) { return a.rank - b.rank || a.i - b.i; });
+      return scored.map(function (x) { return x.cmd; });
+    }
+    function makeLabel(text, q, cls) {
+      var lab = document.createElement('span');
+      lab.className = cls || 'hp-item-label';
+      if (!q) { lab.textContent = text; return lab; }
+      var lower = text.toLowerCase();
+      var ql = q.toLowerCase();
+      var from = 0;
+      var idx = lower.indexOf(ql, from);
+      if (idx < 0) { lab.textContent = text; return lab; }
+      while (idx >= 0) {
+        if (idx > from) lab.appendChild(document.createTextNode(text.slice(from, idx)));
+        var mkEl = document.createElement('mark');
+        mkEl.className = 'hp-hit';
+        mkEl.textContent = text.slice(idx, idx + q.length);
+        lab.appendChild(mkEl);
+        from = idx + q.length;
+        idx = lower.indexOf(ql, from);
+      }
+      if (from < text.length) lab.appendChild(document.createTextNode(text.slice(from)));
+      return lab;
+    }
+    function setStatus(text) {
+      var el = byId('cloudHpStatus');
+      if (el) el.textContent = text;
+    }
+    function render() {
+      var rawQ = String(input.value || '').trim();
+      var all = filtered(input.value);
+      visible = all.filter(isAvailable);
+      if (selected >= visible.length) selected = Math.max(0, visible.length - 1);
+      if (selected < 0) selected = 0;
+      list.textContent = '';
+      if (visible.length === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'hp-empty';
+        empty.textContent = all.length === 0 ? '没有匹配的命令' : '当前状态下没有可执行命令';
+        list.appendChild(empty);
+        input.removeAttribute('aria-activedescendant');
+        setStatus(empty.textContent);
+        return;
+      }
+      setStatus('可用命令 ' + visible.length + ' 条');
+      var lastGroup = null;
+      visible.forEach(function (cmd, idx) {
+        if (!rawQ && cmd.group && cmd.group !== lastGroup) {
+          var gh = document.createElement('div');
+          gh.className = 'hp-group';
+          gh.setAttribute('role', 'presentation');
+          gh.textContent = cmd.group;
+          list.appendChild(gh);
+          lastGroup = cmd.group;
+        }
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'hp-item';
+        b.id = 'cloud-hp-opt-' + idx;
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', idx === selected ? 'true' : 'false');
+        b.tabIndex = -1;
+        b.dataset.index = String(idx);
+        var left = document.createElement('span');
+        left.className = 'hp-item-main';
+        var lab = makeLabel(cmd.label, rawQ);
+        var hint = makeLabel(cmd.hint, rawQ, 'hp-item-hint');
+        left.appendChild(lab); left.appendChild(hint);
+        var kbd = document.createElement('span');
+        kbd.className = 'hp-kbd';
+        kbd.setAttribute('aria-hidden', 'true');
+        kbd.textContent = '↵';
+        b.appendChild(left); b.appendChild(kbd);
+        b.addEventListener('mouseenter', function () { selected = idx; paintSelection(); });
+        b.addEventListener('click', function () { execute(cmd); });
+        list.appendChild(b);
+      });
+      input.setAttribute('aria-activedescendant', 'cloud-hp-opt-' + selected);
+      paintSelection();
+    }
+    function paintSelection() {
+      Array.prototype.forEach.call(list.querySelectorAll('.hp-item'), function (el) {
+        var idx = Number(el.dataset.index);
+        el.setAttribute('aria-selected', idx === selected ? 'true' : 'false');
+        if (idx === selected && el.scrollIntoView) {
+          try { el.scrollIntoView({ block: 'nearest' }); } catch (e) { /* ignore */ }
+        }
+      });
+      if (visible.length > 0) input.setAttribute('aria-activedescendant', 'cloud-hp-opt-' + selected);
+    }
+    function openPalette() {
+      if (!wrap.hidden) return;
+      var keyModal = byId('keyModal');
+      if (keyModal && !keyModal.hidden) return;
+      lastFocus = document.activeElement;
+      wrap.hidden = false;
+      btn.setAttribute('aria-expanded', 'true');
+      app.setAttribute('inert', '');
+      app.setAttribute('aria-hidden', 'true');
+      input.value = '';
+      selected = 0;
+      render();
+      setTimeout(function () { try { input.focus(); } catch (e) { /* ignore */ } }, 0);
+    }
+    function closePalette(opts) {
+      if (wrap.hidden) return;
+      wrap.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      app.removeAttribute('inert');
+      app.removeAttribute('aria-hidden');
+      if (!opts || opts.restoreFocus !== false) {
+        var target = (lastFocus && lastFocus !== document.body && document.contains(lastFocus)) ? lastFocus : btn;
+        try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) { /* ignore */ } }
+      }
+    }
+    function execute(cmd) {
+      if (!cmd) return;
+      closePalette({ restoreFocus: false });
+      try { cmd.run(); } catch (e) { /* ignore */ }
+    }
+
+    btn.addEventListener('click', openPalette);
+    closeBtn.addEventListener('click', function () { closePalette(); });
+    wrap.addEventListener('mousedown', function (e) { if (e.target === wrap) closePalette(); });
+    input.addEventListener('input', function () { selected = 0; render(); });
+    wrap.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closePalette(); return; }
+      if (e.key === 'ArrowDown') {
+        e.preventDefault(); e.stopPropagation();
+        if (visible.length) { selected = (selected + 1) % visible.length; paintSelection(); }
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault(); e.stopPropagation();
+        if (visible.length) { selected = (selected - 1 + visible.length) % visible.length; paintSelection(); }
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (document.activeElement === closeBtn) return;
+        e.preventDefault(); e.stopPropagation();
+        if (visible[selected]) execute(visible[selected]);
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault(); e.stopPropagation();
+        var active = document.activeElement;
+        if (active === input) closeBtn.focus();
+        else if (active === closeBtn) input.focus();
+        else input.focus();
+      }
+    });
+    window.addEventListener('keydown', function (e) {
+      var isK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey) && !e.altKey;
+      if (isK) {
+        var keyModal = byId('keyModal');
+        if (keyModal && !keyModal.hidden) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (wrap.hidden) openPalette(); else closePalette();
+        return;
+      }
+      if (e.key === 'Escape' && !wrap.hidden) { e.preventDefault(); e.stopPropagation(); closePalette(); }
+    }, true);
+    // 状态变化时若面板仍开着，刷新可用命令（不改变焦点）
+    if (window.MutationObserver) {
+      var mo = new MutationObserver(function () { if (!wrap.hidden) render(); });
+      var mainEl = byId('main');
+      if (mainEl) mo.observe(mainEl, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'hidden', 'class'] });
+    }
+  }
+
   // ---------------- 事件绑定 ----------------
   function onDecisionContainerClick(ev) {
     handleDecisionClick(ev);
@@ -2539,10 +2939,9 @@
     if (sideClose) sideClose.addEventListener('click', function () { setSidebarOpen(false); });
     var scrim = byId('scrim');
     if (scrim) scrim.addEventListener('click', function () {
-      state.sidebarOpen = false;
-      state.mobileWbOpen = false;
-      syncOverlays();
-      renderWorkbench();
+      if (state.sidebarOpen) setSidebarOpen(false);
+      else if (state.mobileWbOpen) closeWorkbench();
+      else { syncOverlays(); renderWorkbench(); }
     });
     var wbToggle = byId('btnWbToggle');
     if (wbToggle) wbToggle.addEventListener('click', function () {
@@ -2575,13 +2974,16 @@
       openWorkbench(opener.getAttribute('data-open-wb'));
     });
     document.addEventListener('keydown', function (ev) {
+      var palette = byId('cloudPalette');
+      if (ev.key === 'Tab' && (!palette || palette.hidden) && isMobileViewport()) {
+        if (state.mobileWbOpen) { trapFocusIn(byId('workbench'), ev); return; }
+        if (state.sidebarOpen) { trapFocusIn(byId('sidebar'), ev); return; }
+      }
       if (ev.key !== 'Escape') return;
       if (state.sidebarOpen) {
         setSidebarOpen(false);
-        if (mobileAgents) mobileAgents.focus();
       } else if (state.mobileWbOpen) {
         closeWorkbench();
-        if (wbToggle) wbToggle.focus();
       }
     });
     // Key 弹窗
@@ -2594,9 +2996,9 @@
       if (b) b.addEventListener('click', closeKeyModal);
     });
     var keySave = byId('btnKeySave');
-    if (keySave) keySave.addEventListener('click', saveKey);
+    if (keySave) keySave.addEventListener('click', checkKeyStatus);
     var keyInput = byId('keyInput');
-    if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); saveKey(); } });
+    if (keyInput) keyInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); checkKeyStatus(); } });
     document.addEventListener('keydown', trapModalKeydown, true);
     // 隐私展开
     ['btnPrivacyTop', 'btnPrivacyEntry', 'btnPrivacyComposer'].forEach(function (id) {
@@ -2668,6 +3070,7 @@
 
     resetWorkspaceRender();
     renderPrivacy(false);
+    initCloudPalette();
     loadSession().then(function () {
       renderShell();
       // 首焦点主按钮（仅入口状态；不抢弹窗焦点）
