@@ -78,6 +78,26 @@ async function runViewport(cdp, base, viewport, opts = {}) {
   }))()`);
   metrics.externalRequests = external.length; metrics.requestCount = requests.length;
   metrics.chrome = await evalVal(`(() => { const r = (sel) => { const el = document.querySelector(sel); if (!el) return 0; return Math.round(el.getBoundingClientRect().height); }; const ta = document.getElementById('questionInput'); const cl = document.querySelector('.control-left'); return { topbar: r('.topbar'), progress: r('.progress-wrap'), stream: r('#stream'), composer: r('.composer'), gateRail: r('#gateRail'), taH: ta ? Math.round(ta.getBoundingClientRect().height) : 0, inlineControls: Boolean(ta && cl && Math.abs(ta.getBoundingClientRect().top - cl.getBoundingClientRect().top) < 12) }; })()`);
+  metrics.paletteAlign = await evalVal(`(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const btn = document.getElementById('btnHarnessCmd');
+    if (!btn) return { has: false };
+    btn.click(); await sleep(120);
+    const p = document.getElementById('harnessPalette');
+    const dlg = p ? p.querySelector('.hp-dialog') : null;
+    const close = document.getElementById('hpClose');
+    const desc = p ? p.querySelector('.hp-desc') : null;
+    const out = { has: Boolean(p && !p.hidden && dlg && close), descShown: desc ? getComputedStyle(desc).display !== 'none' : false };
+    if (out.has) {
+      const db = dlg.getBoundingClientRect(); const cb = close.getBoundingClientRect();
+      out.rightGap = Math.round(db.right - cb.right);
+      out.closeInRightHalf = cb.left >= db.left + db.width * 0.5;
+    }
+    const input = document.getElementById('hpInput');
+    if (input) input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    await sleep(80);
+    return out;
+  })()`);
   if (opts.wbAtIdle) {
     await evalVal("document.getElementById('btnWbToggle').click(); true"); await sleep(340);
     metrics.idleWb = await evalVal(`(() => { const e = document.querySelector('.welcome-entries'); const btns = Array.from(document.querySelectorAll('.welcome-entry-btn')).map((b) => Math.round(b.getBoundingClientRect().height)); return { cols: e ? getComputedStyle(e).gridTemplateColumns.split(' ').filter(Boolean).length : 0, btnHeights: btns, maxBtnH: btns.length ? Math.max(...btns) : 0, overflowDoc: document.documentElement.scrollWidth - innerWidth }; })()`);
@@ -348,6 +368,7 @@ async function main() {
       check(`stage-readout-not-clipped:${r.id}`, r.metrics.stageNowClipped === false, { clipped: r.metrics.stageNowClipped, stageNow: r.metrics.stageNow });
       if (r.metrics.gate) check(`gate-contrast:${r.id}`, r.metrics.gate.contrast.violationCount === 0, { violations: r.metrics.gate.contrast.violations, minRatio: r.metrics.gate.contrast.minRatio });
       check(`no-old-name:${r.id}`, !r.metrics.oldName, r.metrics.oldName);
+      check(`palette-close-align:${r.id}`, Boolean(r.metrics.paletteAlign?.has && r.metrics.paletteAlign.rightGap <= 24 && r.metrics.paletteAlign.closeInRightHalf), r.metrics.paletteAlign);
     }
     const metricsById = (id) => results.find((r) => r.id === id).metrics;
     const v1440 = metricsById('1440x900'); const v1920 = metricsById('1920x1080'); const v844 = metricsById('844x390'); const v320s = metricsById('320x568'); const v1280 = metricsById('1280x800'); const v1366 = metricsById('1366x768');
