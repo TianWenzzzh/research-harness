@@ -31,6 +31,10 @@ const EXPECTED = {
     bytes: 337320,
     sha256: '86658198156343dd3be1701591ef532002aaf4e01b0dda5e162356ff556d94b5',
     short: '86658198…94b5'
+  },
+  site: {
+    bytes: 43836,
+    sha256: 'f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -245,7 +249,12 @@ function main() {
     info.inPage = html.includes(expected.short) && html.includes(String(expected.bytes).replace(/\B(?=(\d{3})+(?!\d))/g, ','));
     releaseChecks[name] = info;
   }
-  add('release-fingerprints-unchanged-and-in-page', Object.values(releaseChecks).every((r) => r.exists && r.expectedOk && r.inPage), releaseChecks);
+  const siteAbs = join(root, 'site/index.html');
+  const siteBuf = existsSync(siteAbs) ? readFileSync(siteAbs) : null;
+  const siteCheck = siteBuf
+    ? { exists: true, bytes: siteBuf.length, sha256: sha256(siteBuf), expectedOk: siteBuf.length === EXPECTED.site.bytes && sha256(siteBuf) === EXPECTED.site.sha256 }
+    : { exists: false, expectedOk: false };
+  add('release-fingerprints-unchanged-and-in-page', Object.values(releaseChecks).every((r) => r.exists && r.expectedOk && r.inPage) && siteCheck.expectedOk, { ...releaseChecks, site: siteCheck });
 
   // 9) 响应式静态结构与可访问性
   const cssOk = /@media\s*\(max-width:\s*1023px\)/.test(styleBlocks) && /@media\s*\(max-width:\s*767px\)/.test(styleBlocks) && /@media\s*\(max-width:\s*420px\)/.test(styleBlocks) && /overflow-wrap:\s*anywhere/.test(styleBlocks) && /min-width:\s*0/.test(styleBlocks) && /focus-visible/.test(styleBlocks);

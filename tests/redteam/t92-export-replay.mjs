@@ -291,8 +291,8 @@ function runStaticChecks() {
   record('static-fingerprints', { area: 'static', surface: 'repo', severity: 'P2', name: 'release/site 指纹记录' }, true, fp);
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
-  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 仅同步离线/云端体积与哈希文案（T-93 + T-92 P1 收口）' },
-    fp.site.bytes === 35925 && fp.site.sha256 === '7e59f29a060eaf33409a198d88fed62422395b155a7c1ac3d3268c1d2c9002e7', fp.site);
+  record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-94 更新（产品缩影/双 CTA/真实数据），指纹同步' },
+    fp.site.bytes === 43836 && fp.site.sha256 === 'f583e7e9ac8d1da706efe5fc8d7e235d6aa64f5e79d76168b2abf784c4ae4212', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};
