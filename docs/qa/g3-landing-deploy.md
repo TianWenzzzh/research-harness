@@ -107,7 +107,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
 - `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-105 落地页重设计；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 37,752 B / `77ac3644…3550`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104 指纹见对应章节，不回改。
+- 当前候选指纹（T-106 Qoder 风格落地页升级；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 42,756 B / `27fe5d1d…0206`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,7 +117,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-105，2026-12-22）：37,752 B（37752）与 77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550；CSP meta/安全头存在；无外链资源
+# 当前候选（T-106，2026-12-22）：42,756 B（42756）与 27fe5d1d95d35f87f59e48e1054214ddd860fadf3debf87fc8326e6b03360206；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
@@ -641,4 +641,21 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 验证：`t30b-site-chrome` 3/3（更新计算样式契约：标题 40/28px、副标题 16px、h2 28px、hero 单列居中、按钮 40px）；`t98-visual-language` 通过（更新落地页字号/布局契约）；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 37,752 B / gzip9 10,783，硬上限 43,600 / 12,200）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
 - 截图：`d:/AIC智能体互联/输出/harness-preview/site-fix-1440x900.png`、`site-fix-1280x800.png`、`site-fix-1024x768.png`、`site-fix-768x1024.png`、`site-fix-320x640.png`。
 - 新指纹：落地页 **37,752 B / `77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550`**（短 `77ac3644…3550`，gzip9 10,783）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。
+
+## 40. T-106 Qoder 风格落地页展示升级（2026-12-22）
+
+- 背景：用户上传 Qoder CN 官网录屏（61s）并要求「学习借鉴 Qoder 官网的展示方式和界面布局优点」；抽帧确认其优点为居中大标题 + 大应用窗口、滚动多视图、bento 特性卡（含深色强调卡）、大数字统计条、大留白、多列 footer。
+- 改动（仅 `site/index.html`，文案口径/CSP/真实数据/指纹数字不变）：
+  - **Hero 放大**：`#hero-title` 48px/600（≤420 30px）、副标题 17px、eyebrow 间距 18px、hero 上下留白 72/64、hero-grid 间距 44；保留居中单列与双 CTA。
+  - **产品画布更像应用窗口**：`.mc-body` 三列（44px 图标 rail + 220px 侧栏 + 主区），rail 4 个内联 SVG 图标（首个 `.on` 黑底白描边，容器 ≤1000px 隐藏）；底部新增 `.mc-composer`（输入提示 `.mc-input` + `.mc-run` 黑底运行按钮，非 `.btn`）；8 阶段在 1440 实测 93.75px 列宽无截断。
+  - **亮点改 bento**：`.bento` 左大卡（`b-a` 跨两行，内含 `.mini-box` 两行芯片流 + `.mini-card` 证据卡示意）+ 右上深色强调卡（`.card.b-b` 黑底白字，显式提高优先级覆盖 `.card`/`.feature`）+ 右下白卡；三卡文案与真实数据口径原样保留。
+  - **真实数据加统计条**：`.stats` 4 格（6 证据卡 / 3 条阻断项 / 13,055ms / 1,486+1,497 tokens），位于 `.snapshot` 之前。
+  - **章节改分栏**：`#boundary`、`#privacy` 使用 `.split`（左 300px 标题+说明+标签，右面板），≤1023 单列。
+  - **多列 footer**：`.foot-grid`（品牌列 + 产品/页面/资料三列）+ `.foot-base` 底栏；日期、免责声明、GitHub 外链 `rel/target/aria-label` 保留。
+  - **HTML 缩进压缩**：为满足 site 硬预算（硬上限 43,600 / 12,200），`</style>` 之后的 HTML 去除行首缩进（保留换行与文本语义），`<style>` 保持可读。
+  - 保持：无渐变/阴影/`backdrop-filter`/圆角 >10/字重 ≥700/字号 <12px/emoji；`.btn` 仅 2 个；≤1024 触控目标 ≥40px；四视口无横向溢出。
+- 验证：`t30b-site-chrome` 3/3（更新计算样式契约：标题 48/30px、副标题 17px、h2 36/26px）；`t98-visual-language` 通过（新增 T-106 rail/composer/bento/深色卡/统计条/分栏/footer 断言）；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 42,756 B / gzip9 12,042，硬上限 43,600 / 12,200 未上调）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/t106-1440-{hero,highlights,realdata,boundary,privacy,submission,footer}.png` 与 `site-fix-{1440x900,1280x800,1024x768,768x1024,320x640}.png`。
+- 新指纹：落地页 **42,756 B / `27fe5d1d95d35f87f59e48e1054214ddd860fadf3debf87fc8326e6b03360206`**（短 `27fe5d1d…0206`，gzip9 12,042）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。

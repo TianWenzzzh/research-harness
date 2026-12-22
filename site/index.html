@@ -28,13 +28,13 @@ a{color:inherit}
 .nav-link,.ext{font-size:12px;color:var(--text-2);text-decoration:none;padding:6px 10px;min-height:36px;display:inline-flex;align-items:center;border-radius:6px}
 .nav-link:hover,.ext:hover{background:#f4f4f5;color:#18181b}
 #main{padding:0}
-.hero{padding:64px 0 56px;scroll-margin-top:64px}
-.hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:40px;align-items:center;justify-items:center}
-.hero-copy{max-width:800px;text-align:center;min-width:0}
-.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;font-size:12px;line-height:1.5;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.hero{padding:72px 0 64px;scroll-margin-top:64px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:44px;align-items:center;justify-items:center}
+.hero-copy{max-width:840px;text-align:center;min-width:0}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;font-size:12px;line-height:1.5;color:var(--muted);font-weight:500;letter-spacing:.02em}
 .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:#0b5e58}
-#hero-title{margin:0 0 14px;font-size:40px;line-height:1.18;font-weight:600;letter-spacing:-.03em;color:#18181b}
-.sub{margin:0 auto 24px;font-size:16px;line-height:1.6;color:var(--text-2);max-width:640px}
+#hero-title{margin:0 0 16px;font-size:48px;line-height:1.12;font-weight:600;letter-spacing:-.035em;color:#18181b}
+.sub{margin:0 auto 26px;font-size:17px;line-height:1.6;color:var(--text-2);max-width:660px}
 .cta{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;margin:0 0 18px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 18px;border-radius:8px;border:1px solid var(--border-strong);background:#fff;color:#18181b;font-family:inherit;font-size:13px;font-weight:500;line-height:1.2;text-decoration:none;cursor:pointer;box-shadow:none;transition:background .12s,border-color .12s}
 .btn:hover{background:#f4f4f5}
@@ -61,7 +61,11 @@ small{font-size:12px}
 .mc-head-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mc-static{font-size:12px;color:var(--muted)}
 .mc-now{font-family:var(--sans);font-size:12px;font-weight:500;color:#18181b;background:#fff;border:1px solid var(--border);border-radius:6px;padding:1px 8px;line-height:1.5}
-.mc-body{display:grid;grid-template-columns:220px minmax(0,1fr);gap:0;margin:0}
+.mc-rail{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0;border-right:1px solid var(--border);background:var(--surface-2)}
+.mc-ic{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;color:var(--muted)}
+.mc-ic svg{width:16px;height:16px;display:block;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.mc-ic.on{background:#18181b;color:#fff}
+.mc-body{display:grid;grid-template-columns:44px 220px minmax(0,1fr);gap:0;margin:0}
 .mc-side{border-right:1px solid var(--border);padding:12px 12px 14px;background:#fff;min-width:0}
 .mc-k{font-size:12px;font-weight:600;margin:0 0 6px;color:#18181b;display:flex;gap:6px;justify-content:space-between;align-items:baseline}
 .mc-k span{font-weight:400;color:var(--muted);font-size:12px}
@@ -90,19 +94,49 @@ small{font-size:12px}
 .mc-tabs{font-family:var(--sans);font-size:12px;color:var(--muted)}
 .mc-line{font-size:12px;line-height:1.5;margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;color:var(--text-2)}
 .mc-muted{color:var(--muted)}
+.mc-composer{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--border);background:#fff}
+.mc-input{flex:1 1 auto;min-width:0;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:7px 10px;background:#fff;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-run{flex:0 0 auto;font-size:12px;font-weight:500;color:#fff;background:#18181b;border-radius:8px;padding:7px 14px;line-height:1.4}
 .mc-foot{font-size:12px;line-height:1.5;color:var(--muted);margin:0;padding:10px 16px;border-top:1px solid var(--border);background:#fff}
-@container (max-width:1000px){.mc-stages{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container (max-width:1000px){.mc-stages{grid-template-columns:repeat(4,minmax(0,1fr))}.mc-rail{display:none}.mc-body{grid-template-columns:220px minmax(0,1fr)}}
 @container (max-width:760px){.mc-body{grid-template-columns:minmax(0,1fr)}.mc-side{border-right:0;border-bottom:1px solid var(--border);display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.mc-side .mc-k{margin:0}.mc-agents{grid-template-columns:repeat(3,minmax(0,1fr))}.mc-stages{grid-template-columns:repeat(4,minmax(0,1fr))}.mc-gate{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-decision{grid-column:1/-1}}
 @container (max-width:460px){.mc-gate{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-decision{grid-column:1/-1}.mc-agents{grid-template-columns:repeat(2,minmax(0,1fr))}.mc-en{display:none}.mc-side{grid-template-columns:minmax(0,1fr);gap:6px}}
 @container (max-width:300px){.mc-gate{grid-template-columns:minmax(0,1fr)}.mc-decision{grid-column:auto}.mc-stages{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.section{padding:72px 0;border-top:1px solid var(--border);scroll-margin-top:64px}
+.section{padding:88px 0;border-top:1px solid var(--border);scroll-margin-top:64px}
 .band{background:var(--surface-2)}
-.kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.kicker{display:inline-flex;align-items:center;gap:8px;margin:0 0 12px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .kicker::before{content:"";width:18px;height:1px;background:#18181b}
-.section h2{margin:0 0 10px;font-size:28px;line-height:1.25;font-weight:600;letter-spacing:-.02em;color:#18181b}
-.lead{margin:0 0 28px;font-size:15px;line-height:1.65;color:var(--text-2);max-width:780px}
+.section h2{margin:0 0 12px;font-size:36px;line-height:1.18;font-weight:600;letter-spacing:-.03em;color:#18181b}
+.lead{margin:0 0 32px;font-size:16px;line-height:1.65;color:var(--text-2);max-width:780px}
+.bento{display:grid;grid-template-columns:1.15fr .85fr;grid-template-areas:"a b" "a c";gap:16px}
+.b-a{grid-area:a}.b-c{grid-area:c}
+.card.b-b{grid-area:b;background:#18181b;border-color:#18181b;color:#fff}
+.card.b-b h3{color:#fff}
+.card.b-b p{color:rgba(255,255,255,.8)}
+.card.b-b .meta{color:rgba(255,255,255,.68);border-top-color:rgba(255,255,255,.16)}
+.b-b .feat-tag{color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.24);background:transparent}
+.b-b .num{color:rgba(255,255,255,.6)}
+.mini{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+.mini-box{border:1px solid var(--border);border-radius:8px;padding:12px;background:var(--surface-2);display:grid;gap:8px;margin:0 0 14px}
+.mini-box .mini-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.mini-card{background:#fff;border:1px solid var(--border);border-radius:6px;padding:8px 10px}
+.mini-box .mini-k{font-size:12px;font-weight:600;color:#18181b;margin:0 0 2px;line-height:1.4}
+.mini-box .mini-t{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.mini-chip{font-size:12px;line-height:1.4;border:1px solid var(--border);border-radius:6px;padding:2px 7px;background:var(--surface-2);color:var(--text-2)}
+.mini-chip.ok{color:#0b5e58;border-color:rgba(15,118,110,.22);background:rgba(15,118,110,.06)}
+.mini-chip.warn{color:#92400e;border-color:rgba(180,83,9,.22);background:rgba(180,83,9,.06)}
+.b-b .mini-chip{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.2);color:#fff}
+.mini-arrow{font-size:12px;color:var(--muted)}
+.b-b .mini-arrow{color:rgba(255,255,255,.5)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 20px}
+.stat{border:1px solid var(--border);border-radius:10px;padding:16px;background:#fff;min-width:0}
+.stat-v{font-family:var(--mono);font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 4px;color:#18181b;line-height:1.2}
+.stat-k{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.split{display:grid;grid-template-columns:300px minmax(0,1fr);gap:44px;align-items:start}
+.split-head{min-width:0}
+.split-head .lead{margin-bottom:0}
+.split-body{min-width:0}
 .update-note{font-size:12px;line-height:1.65;color:var(--muted);margin:0 0 18px;max-width:900px}
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{background:#fff;border:1px solid var(--border);border-radius:10px;padding:22px;min-width:0}
 .feature{display:flex;flex-direction:column}
@@ -147,287 +181,310 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 .links a{font-size:14px;color:#18181b;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:2px;min-height:32px;display:inline-flex;align-items:center;overflow-wrap:anywhere}
 .links a:hover{text-decoration-color:#18181b}
 .links .v{font-size:12px;color:var(--muted);flex:1 1 100%;line-height:1.6}
-.foot{border-top:1px solid var(--border);margin-top:0;padding:28px 0 36px;font-size:12px;color:var(--muted)}
-.foot-in{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center}
-.foot-links{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
-.foot a{color:var(--text-2);text-decoration:none;min-height:32px;display:inline-flex;align-items:center}
-.foot a:hover{color:#18181b;text-decoration:underline}
-@media (max-width:1023px){.grid3{grid-template-columns:minmax(0,1fr)}.grid2{grid-template-columns:minmax(0,1fr)}.test-counts{grid-template-columns:minmax(0,1fr)}}
+.foot{border-top:1px solid var(--border);margin-top:0;padding:48px 0 40px;font-size:12px;color:var(--muted)}
+.foot-grid{display:grid;grid-template-columns:1.4fr repeat(3,minmax(0,1fr));gap:28px;margin-bottom:28px}
+.foot-brand p{font-size:12px;color:var(--muted);margin:10px 0 0;line-height:1.65;max-width:280px}
+.foot-brand .foot-name{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#18181b;margin:0;max-width:none}
+.foot-brand .mark{width:18px;height:18px;flex:0 0 auto}
+.foot-col h3{font-size:12px;font-weight:600;color:#18181b;margin:0 0 6px}
+.foot-col a,.foot-col span{display:flex;align-items:center;font-size:12px;color:var(--muted);text-decoration:none;min-height:28px;line-height:1.5}
+.foot-col a:hover{color:#18181b;text-decoration:underline}
+.foot-base{border-top:1px solid var(--border);padding-top:18px;display:flex;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;align-items:center}
+.foot-base small{line-height:1.6}
+@media (max-width:1023px){.grid2{grid-template-columns:minmax(0,1fr)}.test-counts{grid-template-columns:minmax(0,1fr)}.bento{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"}.split{grid-template-columns:minmax(0,1fr);gap:20px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1024px){.skip{display:inline-flex;align-items:center;min-height:40px;min-width:40px}.btn,.nav-link,.ext,.brand,.links a,.foot a{min-height:40px;display:inline-flex;align-items:center}.btn{padding-left:16px;padding-right:16px}.def-row,.pr-row{grid-template-columns:140px minmax(0,1fr)}}
-@media (max-width:767px){.hero{padding:40px 0 36px}.hero-grid{gap:28px}.section{padding:52px 0}.top-links .nav-link{display:none}.def-row,.pr-row{grid-template-columns:minmax(0,1fr);gap:4px}.panel{padding:4px 18px}.links-panel{padding:6px 18px}}
-@media (max-width:420px){#hero-title{font-size:28px}.wrap{padding:0 16px}.hero-points{flex-direction:column;align-items:center;gap:2px}.card{padding:18px}.video-slot{padding:20px}.mc-head{padding:10px 12px}.mc-main{padding:10px}.mc-foot{padding:10px 12px}}
+@media (max-width:767px){.hero{padding:44px 0 40px}.hero-grid{gap:28px}.section{padding:56px 0}.top-links .nav-link{display:none}.def-row,.pr-row{grid-template-columns:minmax(0,1fr);gap:4px}.panel{padding:4px 18px}.links-panel{padding:6px 18px}.stats{grid-template-columns:minmax(0,1fr)}.foot-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media (max-width:420px){#hero-title{font-size:30px}.section h2{font-size:26px}.wrap{padding:0 16px}.hero-points{flex-direction:column;align-items:center;gap:2px}.card{padding:18px}.video-slot{padding:20px}.mc-head{padding:10px 12px}.mc-main{padding:10px}.mc-foot{padding:10px 12px}.mc-composer{padding:10px 12px}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">跳到主要内容</a>
 <header class="top">
-  <div class="wrap top-in">
-    <a class="brand" href="#top">
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>Study Agent</span>
-      <span class="brand-badge">HARNESS</span>
-    </a>
-    <nav class="top-links" aria-label="页头链接">
-      <a class="nav-link" href="#highlights">亮点</a>
-      <a class="nav-link" href="#real-data">真实数据</a>
-      <a class="nav-link" href="#boundary">边界</a>
-      <a class="nav-link" href="#privacy">隐私</a>
-      <a class="ext" href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a>
-    </nav>
-  </div>
+<div class="wrap top-in">
+<a class="brand" href="#top">
+<svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<span>Study Agent</span>
+<span class="brand-badge">HARNESS</span>
+</a>
+<nav class="top-links" aria-label="页头链接">
+<a class="nav-link" href="#highlights">亮点</a>
+<a class="nav-link" href="#real-data">真实数据</a>
+<a class="nav-link" href="#boundary">边界</a>
+<a class="nav-link" href="#privacy">隐私</a>
+<a class="ext" href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a>
+</nav>
+</div>
 </header>
 <main id="main">
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="wrap">
-      <div class="hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">科研协作 Harness · 离线 + 云端双轨</p>
-          <h1 id="hero-title">Study Agent · 科研协作 Harness</h1>
-          <p class="sub">可核验、可复算、人工拍板的科研协作工作台</p>
-          <div class="cta">
-            <a class="btn primary" href="/study-agent.html">打开离线演示（无需联网/Key）</a>
-            <a class="btn ghost" href="/cloud">打开云端增强（真实检索+模型建议）</a>
-          </div>
-          <ul class="hero-points" aria-label="核心机制">
-            <li><span class="hp-k">证据门控</span><span>引用必须命中真实证据卡</span></li>
-            <li><span class="hp-k">人工闸门</span><span>阻断未处理不得定稿</span></li>
-            <li><span class="hp-k">可复算</span><span>离线与云端同一套 Harness</span></li>
-          </ul>
-        </div>
-        <aside class="microcosm" aria-labelledby="microcosm-title">
-          <div class="mc-head">
-            <div class="mc-brand">
-              <span class="mc-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m8.5 12 2.4 2.4 4.6-5" stroke-linecap="round"/></svg></span>
-              <p id="microcosm-title" class="mc-title">Harness 产品缩影</p>
-              <span class="mc-badge">HARNESS</span>
-              <span class="mc-chrome-meta">LOCAL · 离线</span>
-            </div>
-            <div class="mc-head-right">
-              <span class="mc-static">静态示意 · 非本次运行状态</span>
-              <span class="mc-now">等待人工</span>
-            </div>
-          </div>
-          <div class="mc-body">
-            <div class="mc-side" role="group" aria-label="侧栏：6 个科研 Agent">
-              <p class="mc-k">科研 Agent <span>6 个角色</span></p>
-              <ul class="mc-agents">
-                <li><b>编</b> <span>协调编排</span> <span class="mc-en">Conductor</span></li>
-                <li><b>侦</b> <span>证据侦察</span> <span class="mc-en">Scout</span></li>
-                <li><b>设</b> <span>研究设计</span> <span class="mc-en">Methodologist</span></li>
-                <li><b>析</b> <span>数据分析</span> <span class="mc-en">Analyst</span></li>
-                <li><b>稿</b> <span>证据链草稿</span> <span class="mc-en">Synthesizer</span></li>
-                <li><b>审</b> <span>审稿</span> <span class="mc-en">Reviewer</span></li>
-              </ul>
-            </div>
-            <div class="mc-main">
-              <ol class="mc-stages" aria-label="7 阶段进度" role="group">
-                <li>01 界定问题</li>
-                <li>02 证据侦察</li>
-                <li>03 研究设计</li>
-                <li>04 数据分析</li>
-                <li>05 证据链草稿</li>
-                <li>06 审稿</li>
-                <li class="mc-gate-mark">人工闸门</li>
-                <li>07 定稿与导出</li>
-              </ol>
-              <div class="mc-gate" role="group" aria-label="人工闸门三栏：主张与证据、Reviewer 审稿发现、你的决定">
-                <section class="mc-col mc-claim">
-                  <p class="mc-k">01 主张与证据</p>
-                  <h3 class="mc-col-title">主张与证据</h3>
-                  <p class="mc-col-p">引用必须命中证据卡</p>
-                  <span class="mc-tag ok">可核验</span>
-                </section>
-                <section class="mc-col mc-review">
-                  <p class="mc-k">02 审稿发现</p>
-                  <h3 class="mc-col-title">Reviewer 审稿发现</h3>
-                  <p class="mc-col-p">3 条阻断项 · 等待人工</p>
-                </section>
-                <section class="mc-col mc-decision">
-                  <p class="mc-k">03 你的决定</p>
-                  <h3 class="mc-col-title">你的决定</h3>
-                  <p class="mc-col-p mc-gate-summary">3 项阻断待你决定</p>
-                  <p class="mc-col-p">接受修改 · 手动改写 · 写理由覆盖</p>
-                  <p class="mc-note">人工覆盖，不算系统通过</p>
-                  <span class="mc-tag warn">人工拍板</span>
-                </section>
-              </div>
-              <div class="mc-wb" role="group" aria-label="工作台：产物、证据与主张、审稿闸门、运行轨迹">
-                <p class="mc-k">工作台 <span class="mc-tabs">产物 / 证据与主张 / 审稿闸门 / 运行轨迹</span></p>
-                <p class="mc-line"><span class="mc-tag ok">可核验</span> <span>证据卡 6 张 · OpenAlex / Crossref</span> <span class="mc-muted">模型建议，非证据</span></p>
-                <p class="mc-line"><span class="mc-tag ok">可复算</span> <span>产物 research-dossier.md · run-bundle.json · trace.jsonl</span> <span class="mc-muted">回放一致 · hash 校验</span></p>
-              </div>
-            </div>
-          </div>
-          <p class="mc-foot">产品缩影为静态示意（结构取自离线 Harness）；数值与来源见下方「真实数据」。</p>
-        </aside>
-        <div class="hero-fine">
-          <p class="fine">离线版 928,312 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
-        </div>
-      </div>
-    </div>
-  </section>
+<section class="hero" id="top" aria-labelledby="hero-title">
+<div class="wrap">
+<div class="hero-grid">
+<div class="hero-copy">
+<p class="eyebrow">科研协作 Harness · 离线 + 云端双轨</p>
+<h1 id="hero-title">Study Agent · 科研协作 Harness</h1>
+<p class="sub">可核验、可复算、人工拍板的科研协作工作台</p>
+<div class="cta">
+<a class="btn primary" href="/study-agent.html">打开离线演示（无需联网/Key）</a>
+<a class="btn ghost" href="/cloud">打开云端增强（真实检索+模型建议）</a>
+</div>
+<ul class="hero-points" aria-label="核心机制">
+<li><span class="hp-k">证据门控</span><span>引用必须命中真实证据卡</span></li>
+<li><span class="hp-k">人工闸门</span><span>阻断未处理不得定稿</span></li>
+<li><span class="hp-k">可复算</span><span>离线与云端同一套 Harness</span></li>
+</ul>
+</div>
+<aside class="microcosm" aria-labelledby="microcosm-title">
+<div class="mc-head">
+<div class="mc-brand">
+<span class="mc-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m8.5 12 2.4 2.4 4.6-5" stroke-linecap="round"/></svg></span>
+<p id="microcosm-title" class="mc-title">Harness 产品缩影</p>
+<span class="mc-badge">HARNESS</span>
+<span class="mc-chrome-meta">LOCAL · 离线</span>
+</div>
+<div class="mc-head-right">
+<span class="mc-static">静态示意 · 非本次运行状态</span>
+<span class="mc-now">等待人工</span>
+</div>
+</div>
+<div class="mc-body">
+<div class="mc-rail" aria-hidden="true"><span class="mc-ic on"><svg viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></span><span class="mc-ic"><svg viewBox="0 0 16 16"><path d="M3 2h6l4 4v8H3zM9 2v4h4M5 9h6M5 12h4"/></svg></span><span class="mc-ic"><svg viewBox="0 0 16 16"><path d="M8 2 3 4v3.5c0 3 2.1 5.2 5 6.5 2.9-1.3 5-3.5 5-6.5V4L8 2ZM5.8 8l1.6 1.6 2.8-3.2"/></svg></span><span class="mc-ic"><svg viewBox="0 0 16 16"><path d="M8 2v8M4.8 7.2 8 10.4l3.2-3.2M3 13.5h10"/></svg></span></div>
+<div class="mc-side" role="group" aria-label="侧栏：6 个科研 Agent">
+<p class="mc-k">科研 Agent <span>6 个角色</span></p>
+<ul class="mc-agents">
+<li><b>编</b> <span>协调编排</span> <span class="mc-en">Conductor</span></li>
+<li><b>侦</b> <span>证据侦察</span> <span class="mc-en">Scout</span></li>
+<li><b>设</b> <span>研究设计</span> <span class="mc-en">Methodologist</span></li>
+<li><b>析</b> <span>数据分析</span> <span class="mc-en">Analyst</span></li>
+<li><b>稿</b> <span>证据链草稿</span> <span class="mc-en">Synthesizer</span></li>
+<li><b>审</b> <span>审稿</span> <span class="mc-en">Reviewer</span></li>
+</ul>
+</div>
+<div class="mc-main">
+<ol class="mc-stages" aria-label="7 阶段进度" role="group">
+<li>01 界定问题</li>
+<li>02 证据侦察</li>
+<li>03 研究设计</li>
+<li>04 数据分析</li>
+<li>05 证据链草稿</li>
+<li>06 审稿</li>
+<li class="mc-gate-mark">人工闸门</li>
+<li>07 定稿与导出</li>
+</ol>
+<div class="mc-gate" role="group" aria-label="人工闸门三栏：主张与证据、Reviewer 审稿发现、你的决定">
+<section class="mc-col mc-claim">
+<p class="mc-k">01 主张与证据</p>
+<h3 class="mc-col-title">主张与证据</h3>
+<p class="mc-col-p">引用必须命中证据卡</p>
+<span class="mc-tag ok">可核验</span>
+</section>
+<section class="mc-col mc-review">
+<p class="mc-k">02 审稿发现</p>
+<h3 class="mc-col-title">Reviewer 审稿发现</h3>
+<p class="mc-col-p">3 条阻断项 · 等待人工</p>
+</section>
+<section class="mc-col mc-decision">
+<p class="mc-k">03 你的决定</p>
+<h3 class="mc-col-title">你的决定</h3>
+<p class="mc-col-p mc-gate-summary">3 项阻断待你决定</p>
+<p class="mc-col-p">接受修改 · 手动改写 · 写理由覆盖</p>
+<p class="mc-note">人工覆盖，不算系统通过</p>
+<span class="mc-tag warn">人工拍板</span>
+</section>
+</div>
+<div class="mc-wb" role="group" aria-label="工作台：产物、证据与主张、审稿闸门、运行轨迹">
+<p class="mc-k">工作台 <span class="mc-tabs">产物 / 证据与主张 / 审稿闸门 / 运行轨迹</span></p>
+<p class="mc-line"><span class="mc-tag ok">可核验</span> <span>证据卡 6 张 · OpenAlex / Crossref</span> <span class="mc-muted">模型建议，非证据</span></p>
+<p class="mc-line"><span class="mc-tag ok">可复算</span> <span>产物 research-dossier.md · run-bundle.json · trace.jsonl</span> <span class="mc-muted">回放一致 · hash 校验</span></p>
+</div>
+</div>
+</div>
+<div class="mc-composer" aria-hidden="true"><span class="mc-input">输入研究问题，提交后先判断能否离线运行…</span><span class="mc-run">运行</span></div>
+<p class="mc-foot">产品缩影为静态示意（结构取自离线 Harness）；数值与来源见下方「真实数据」。</p>
+</aside>
+<div class="hero-fine">
+<p class="fine">离线版 928,312 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
+</div>
+</div>
+</div>
+</section>
 
-  <section class="section band" id="highlights" aria-labelledby="highlights-title">
-    <div class="wrap">
-      <p class="kicker">01 · 亮点</p>
-      <h2 id="highlights-title">三个亮点</h2>
-      <p class="lead">把「证据从哪来、谁做决定、在哪里复现」讲清楚；模型只给建议，不替你做判断。</p>
-      <div class="grid3">
-        <article class="card feature">
-          <div class="feat-top"><span class="num">01</span><span class="feat-tag">证据与引用</span></div>
-          <h3>证据门控</h3>
-          <p>引用必须命中真实检索到的证据卡；模型输出只作建议，标注「模型建议，非证据」，不进入证据链，也不改变审稿阻断。</p>
-          <p class="meta">真实运行：6 张证据卡（OpenAlex / Crossref）；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条（2026-12-20）</p>
-        </article>
-        <article class="card feature">
-          <div class="feat-top"><span class="num">02</span><span class="feat-tag">人工闸门</span></div>
-          <h3>审稿对抗 + 人工闸门</h3>
-          <p>阻断项未处理不得定稿；每条阻断项由你选择「接受修改 / 手动改写 / 写理由覆盖」；覆盖会写明「人工覆盖，不算系统通过」并留痕，不伪装成系统通过。</p>
-          <p class="meta">真实运行：3 条阻断项经「接受修改」后进入定稿与导出；覆盖理由与决定写入运行记录与导出（2026-12-20）</p>
-        </article>
-        <article class="card feature">
-          <div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
-          <h3>离线可复现 + 云端增强双轨</h3>
-          <p>离线单文件 928,312 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-          <p class="meta">离线 928,312 B（0 外部请求）；云端前端 294,813 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
-        </article>
-      </div>
-    </div>
-  </section>
+<section class="section band" id="highlights" aria-labelledby="highlights-title">
+<div class="wrap">
+<p class="kicker">01 · 亮点</p>
+<h2 id="highlights-title">三个亮点</h2>
+<p class="lead">把「证据从哪来、谁做决定、在哪里复现」讲清楚；模型只给建议，不替你做判断。</p>
+<div class="bento">
+<article class="card feature b-a">
+<div class="feat-top"><span class="num">01</span><span class="feat-tag">证据与引用</span></div>
+<h3>证据门控</h3>
+<div class="mini-box" aria-hidden="true"><p class="mini-row"><span class="mini-chip">主张 clm-003</span><span class="mini-arrow">→</span><span class="mini-chip">证据卡 #3</span><span class="mini-arrow">→</span><span class="mini-chip ok">可核验</span></p><p class="mini-row"><span class="mini-chip warn">未知引用</span><span class="mini-arrow">→</span><span class="mini-chip">标记缺口</span><span class="mini-arrow">→</span><span class="mini-chip">不进入证据链</span></p><div class="mini-card"><p class="mini-k">证据卡 · OpenAlex / Crossref</p><p class="mini-t">含真实 DOI / 摘要 / URL；引用命中后可核验，未命中标记缺口。</p></div></div>
+<p>引用必须命中真实检索到的证据卡；模型输出只作建议，标注「模型建议，非证据」，不进入证据链，也不改变审稿阻断。</p>
+<p class="meta">真实运行：6 张证据卡（OpenAlex / Crossref）；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条（2026-12-20）</p>
+</article>
+<article class="card feature b-b">
+<div class="feat-top"><span class="num">02</span><span class="feat-tag">人工闸门</span></div>
+<h3>审稿对抗 + 人工闸门</h3>
+<div class="mini" aria-hidden="true"><span class="mini-chip">接受修改</span><span class="mini-chip">手动改写</span><span class="mini-chip">写理由覆盖</span></div>
+<p>阻断项未处理不得定稿；每条阻断项由你选择「接受修改 / 手动改写 / 写理由覆盖」；覆盖会写明「人工覆盖，不算系统通过」并留痕，不伪装成系统通过。</p>
+<p class="meta">真实运行：3 条阻断项经「接受修改」后进入定稿与导出；覆盖理由与决定写入运行记录与导出（2026-12-20）</p>
+</article>
+<article class="card feature b-c">
+<div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
+<h3>离线可复现 + 云端增强双轨</h3>
+<div class="mini" aria-hidden="true"><span class="mini-chip">离线 928,312 B</span><span class="mini-chip">云端 294,813 B</span><span class="mini-chip ok">同一套 Harness</span></div>
+<p>离线单文件 928,312 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
+<p class="meta">离线 928,312 B（0 外部请求）；云端前端 294,813 B；导出 47,344 字符含「模型建议（非证据）」（2026-12-20）</p>
+</article>
+</div>
+</div>
+</section>
 
-  <section class="section" id="real-data" aria-labelledby="real-data-title">
-    <div class="wrap">
-      <p class="kicker">02 · 实测</p>
-      <h2 id="real-data-title">真实运行与实测数据（2026-12-20）</h2>
-      <p class="lead">以下为真实环境实测记录（非 fixture）；延迟为首次真实 LLM 调用，非性能承诺；只说明本次运行结果，不代表所有问题都能得到相同结果。</p>
-      <p class="update-note">构建指纹与自动化测试计数更新于 2026-12-22（T-103E 合入红队 R2 并修 2 项轻量 P2：空闲 Leader 摘要保留「证据卡 —」「人工决定 —」标签、Harness 可见文案「无依据」统一为「需补证据」；保留 T-103/T-103B/T-103D；来源：docs/qa/g3-landing-deploy.md §36；本地 wc -c + sha256sum）。</p>
-      <div class="snapshot">
-        <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-        <p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 333/333</p>
-      </div>
-      <div class="grid2">
-        <article class="card data-card">
-          <div class="dc-head"><h3>真实检索</h3><span class="dc-tag">RETRIEVAL</span></div>
-          <p class="val"><span class="metric">6</span> 张证据卡（OpenAlex / Crossref）</p>
-          <p>真实外网检索（无 LLM Key）：问题「How does sleep duration relate to academic performance in university students?」→ 6 张证据卡（OpenAlex / Crossref，含真实 DOI / 摘要 / URL）；3 条阻断项经「接受修改」人工决定后进入定稿与导出；导出 research-dossier.md 47,105 字符（含云端章节）。</p>
-          <p class="src">来源：docs/qa/cloud-p1-acceptance.md §9 部署后真实环境记录，2026-12-20；负责人授权部署（阿里云 ECS，临时域名 study.47.114.38.125.sslip.io）</p>
-        </article>
-        <article class="card data-card">
-          <div class="dc-head"><h3>真实 LLM（DeepSeek）</h3><span class="dc-tag">LLM</span></div>
-          <p class="val"><span class="metric">13,055ms</span> · <span class="metric">1,486 + 1,497</span> tokens</p>
-          <p>DeepSeek deepseek-flash：首次调用 13,055ms；prompt 1,486 tokens + completion 1,497 tokens；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条；3 条阻断项经「接受修改」后进入定稿与导出；导出 research-dossier.md 47,344 字符，含「模型建议（非证据）」标记；同问题二次运行命中 LLM 缓存（0ms）。</p>
-          <p class="src">来源：docs/qa/cloud-p1-acceptance.md §9，2026-12-20（无 fixture；Key 仅服务端）</p>
-        </article>
-        <article class="card data-card">
-          <div class="dc-head"><h3>前端体验实测</h3><span class="dc-tag">RESPONSIVE</span></div>
-          <p class="val"><span class="metric">320</span> 首动作 <span class="metric">1,170px</span> · <span class="metric">1024</span> 两栏 + 决定整行</p>
-          <p>320×720 / 320×640 首动作 1,170px（≤1,200px）；1024×768 两栏 + 决定区整行置顶（决定 698 / 主张 343 / 审稿 343px，首动作 229.56px）。</p>
-          <p class="src">来源：docs/qa/t28-highlights.md，2026-12-20（真实 Chrome 157 / CDP；内部自动化，非真人测试）</p>
-        </article>
-        <article class="card data-card">
-          <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-          <p class="val"><span class="metric">离线 928,312 B</span> · <span class="metric">云端 294,813 B</span></p>
-          <p>Harness：release/study-agent-harness.html 928,312 B（0aff23c5…bbc0；gzip9 222,698 B；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 294,813 B（2e74c782…ab09；gzip9 76,471 B）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
-          <p class="src">来源：本地 wc -c + sha256sum，2026-12-22；docs/qa/g3-landing-deploy.md §36（T-103E 红队 R2 收尾 + 2 项轻量 P2；待部署记录）</p>
-        </article>
-        <article class="card data-card wide">
-          <div class="dc-head"><h3>自动化测试计数</h3><span class="dc-tag">TESTS</span></div>
-          <div class="test-counts">
-            <div class="tc">
-              <p class="tc-name">harness-ui-selftest</p>
-              <p class="tc-val">228/228</p>
-              <p class="tc-note">离线 Harness 自检（真实 Chrome/CDP：调宽/页签/抽屉/闸门/证据/回放/320）</p>
-            </div>
-            <div class="tc">
-              <p class="tc-name">cloud_ui_smoke</p>
-              <p class="tc-val">133/133</p>
-              <p class="tc-note">云端 UI 冒烟（真实 Chrome/CDP + fixture 注入；未访问真实外网/模型）</p>
-            </div>
-            <div class="tc">
-              <p class="tc-name">Node</p>
-              <p class="tc-val">333/333</p>
-              <p class="tc-note">Node 单测与契约测试（node --test，fail 0）</p>
-            </div>
-          </div>
-          <p class="src">来源：docs/qa/g3-landing-deploy.md §35，2026-12-22；T-103D 复跑计数 228/228、133/133、333/333。内部自动化；非真人测试、非读屏器人工走查、非合规认证；不代表用户可用。</p>
-        </article>
-      </div>
-      <p class="fine">实测记录仅说明本次真实运行与自动化验收结果；真实反馈仅 1 位用户自由反馈（非结构化），结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0；G1 Gate 未签核。</p>
-    </div>
-  </section>
+<section class="section" id="real-data" aria-labelledby="real-data-title">
+<div class="wrap">
+<p class="kicker">02 · 实测</p>
+<h2 id="real-data-title">真实运行与实测数据（2026-12-20）</h2>
+<p class="lead">以下为真实环境实测记录（非 fixture）；延迟为首次真实 LLM 调用，非性能承诺；只说明本次运行结果，不代表所有问题都能得到相同结果。</p>
+<p class="update-note">构建指纹与自动化测试计数更新于 2026-12-22（T-103E 合入红队 R2 并修 2 项轻量 P2：空闲 Leader 摘要保留「证据卡 —」「人工决定 —」标签、Harness 可见文案「无依据」统一为「需补证据」；保留 T-103/T-103B/T-103D；来源：docs/qa/g3-landing-deploy.md §36；本地 wc -c + sha256sum）。</p>
+<div class="stats"><div class="stat"><p class="stat-v">6</p><p class="stat-k">证据卡（OpenAlex / Crossref）</p></div><div class="stat"><p class="stat-v">3</p><p class="stat-k">条阻断项经人工决定后定稿</p></div><div class="stat"><p class="stat-v">13,055ms</p><p class="stat-k">首次真实 LLM 调用</p></div><div class="stat"><p class="stat-v">1,486+1,497</p><p class="stat-k">prompt / completion tokens</p></div></div>
+<div class="snapshot">
+<p class="raw-kicker">数据快照（原始口径，便于核对）</p>
+<p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 333/333</p>
+</div>
+<div class="grid2">
+<article class="card data-card">
+<div class="dc-head"><h3>真实检索</h3><span class="dc-tag">RETRIEVAL</span></div>
+<p class="val"><span class="metric">6</span> 张证据卡（OpenAlex / Crossref）</p>
+<p>真实外网检索（无 LLM Key）：问题「How does sleep duration relate to academic performance in university students?」→ 6 张证据卡（OpenAlex / Crossref，含真实 DOI / 摘要 / URL）；3 条阻断项经「接受修改」人工决定后进入定稿与导出；导出 research-dossier.md 47,105 字符（含云端章节）。</p>
+<p class="src">来源：docs/qa/cloud-p1-acceptance.md §9 部署后真实环境记录，2026-12-20；负责人授权部署（阿里云 ECS，临时域名 study.47.114.38.125.sslip.io）</p>
+</article>
+<article class="card data-card">
+<div class="dc-head"><h3>真实 LLM（DeepSeek）</h3><span class="dc-tag">LLM</span></div>
+<p class="val"><span class="metric">13,055ms</span> · <span class="metric">1,486 + 1,497</span> tokens</p>
+<p>DeepSeek deepseek-flash：首次调用 13,055ms；prompt 1,486 tokens + completion 1,497 tokens；模型建议 6 条、审稿建议 6 条、拒绝 0 条、未知引用 0 条；3 条阻断项经「接受修改」后进入定稿与导出；导出 research-dossier.md 47,344 字符，含「模型建议（非证据）」标记；同问题二次运行命中 LLM 缓存（0ms）。</p>
+<p class="src">来源：docs/qa/cloud-p1-acceptance.md §9，2026-12-20（无 fixture；Key 仅服务端）</p>
+</article>
+<article class="card data-card">
+<div class="dc-head"><h3>前端体验实测</h3><span class="dc-tag">RESPONSIVE</span></div>
+<p class="val"><span class="metric">320</span> 首动作 <span class="metric">1,170px</span> · <span class="metric">1024</span> 两栏 + 决定整行</p>
+<p>320×720 / 320×640 首动作 1,170px（≤1,200px）；1024×768 两栏 + 决定区整行置顶（决定 698 / 主张 343 / 审稿 343px，首动作 229.56px）。</p>
+<p class="src">来源：docs/qa/t28-highlights.md，2026-12-20（真实 Chrome 157 / CDP；内部自动化，非真人测试）</p>
+</article>
+<article class="card data-card">
+<div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
+<p class="val"><span class="metric">离线 928,312 B</span> · <span class="metric">云端 294,813 B</span></p>
+<p>Harness：release/study-agent-harness.html 928,312 B（0aff23c5…bbc0；gzip9 222,698 B；0 外部请求；线上 /study-agent.html 与 /harness 同文件）。云端：release/study-agent-cloud.html 294,813 B（2e74c782…ab09；gzip9 76,471 B）。legacy：release/study-agent.html 699,675 B（39c4d3fc…13ba；仅回归测试与兼容附件，不作为对外主入口）。</p>
+<p class="src">来源：本地 wc -c + sha256sum，2026-12-22；docs/qa/g3-landing-deploy.md §36（T-103E 红队 R2 收尾 + 2 项轻量 P2；待部署记录）</p>
+</article>
+<article class="card data-card wide">
+<div class="dc-head"><h3>自动化测试计数</h3><span class="dc-tag">TESTS</span></div>
+<div class="test-counts">
+<div class="tc">
+<p class="tc-name">harness-ui-selftest</p>
+<p class="tc-val">228/228</p>
+<p class="tc-note">离线 Harness 自检（真实 Chrome/CDP：调宽/页签/抽屉/闸门/证据/回放/320）</p>
+</div>
+<div class="tc">
+<p class="tc-name">cloud_ui_smoke</p>
+<p class="tc-val">133/133</p>
+<p class="tc-note">云端 UI 冒烟（真实 Chrome/CDP + fixture 注入；未访问真实外网/模型）</p>
+</div>
+<div class="tc">
+<p class="tc-name">Node</p>
+<p class="tc-val">333/333</p>
+<p class="tc-note">Node 单测与契约测试（node --test，fail 0）</p>
+</div>
+</div>
+<p class="src">来源：docs/qa/g3-landing-deploy.md §35，2026-12-22；T-103D 复跑计数 228/228、133/133、333/333。内部自动化；非真人测试、非读屏器人工走查、非合规认证；不代表用户可用。</p>
+</article>
+</div>
+<p class="fine">实测记录仅说明本次真实运行与自动化验收结果；真实反馈仅 1 位用户自由反馈（非结构化），结构化 5 秒 / 60 秒 / T0–T1 仍为 0/0；G1 Gate 未签核。</p>
+</div>
+</section>
 
-  <section class="section band" id="boundary" aria-labelledby="boundary-title">
-    <div class="wrap">
-      <p class="kicker">03 · 边界</p>
-      <h2 id="boundary-title">边界与验证分级</h2>
-      <p class="lead">只写做过什么、没做什么；不把测试通过当作可用性或合规证明。</p>
-      <p class="tag-row" aria-label="验证状态标签"><span class="tag ok">L0–L2 已做</span><span class="tag warn">未做 L3/L4</span><span class="tag">真实反馈 1 位</span><span class="tag">结构化 0/0</span><span class="tag">G1 Gate 未签核</span></p>
-      <div class="panel">
-        <dl class="defs">
-          <div class="def-row"><dt>验证级别</dt><dd>L0–L2：确定性校验 + 同环境回放（已做）。</dd></div>
-          <div class="def-row"><dt>真实环境</dt><dd>真实检索与真实 LLM 已实测（2026-12-20，无 fixture；DeepSeek deepseek-flash）；真实外网检索 6 张证据卡（OpenAlex / Crossref）。</dd></div>
-          <div class="def-row"><dt>未做级别</dt><dd>未做 L3 独立实现重跑；未做 L4 外部专家复核。</dd></div>
-          <div class="def-row"><dt>用户验证</dt><dd>真实反馈：1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 为 0/0。</dd></div>
-          <div class="def-row"><dt>Gate 与人工验收</dt><dd>G1 Gate 未签核；未做真人测试；未做读屏器人工走查；不宣称已通过无障碍或读屏验收。</dd></div>
-          <div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索来源为公开元数据（OpenAlex / Crossref 等）；离线版只支持内置演示与本地 CSV 快速画像；云端增强依赖联网与模型 Key，匿名会话限额（3 次/24h、20k tokens/24h，来自服务端）。</dd></div>
-          <div class="def-row"><dt>部署边界</dt><dd>云端部署在阿里云 ECS（2 vCPU / 4 GiB），当前使用临时域名 sslip.io；未做 2C4G 多并发压测、手机网络人工验收、自有域名 HTTPS 绑定。</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
+<section class="section band" id="boundary" aria-labelledby="boundary-title">
+<div class="wrap split">
+<div class="split-head">
+<p class="kicker">03 · 边界</p>
+<h2 id="boundary-title">边界与验证分级</h2>
+<p class="lead">只写做过什么、没做什么；不把测试通过当作可用性或合规证明。</p>
+<p class="tag-row" aria-label="验证状态标签"><span class="tag ok">L0–L2 已做</span><span class="tag warn">未做 L3/L4</span><span class="tag">真实反馈 1 位</span><span class="tag">结构化 0/0</span><span class="tag">G1 Gate 未签核</span></p>
+</div>
+<div class="split-body">
+<div class="panel">
+<dl class="defs">
+<div class="def-row"><dt>验证级别</dt><dd>L0–L2：确定性校验 + 同环境回放（已做）。</dd></div>
+<div class="def-row"><dt>真实环境</dt><dd>真实检索与真实 LLM 已实测（2026-12-20，无 fixture；DeepSeek deepseek-flash）；真实外网检索 6 张证据卡（OpenAlex / Crossref）。</dd></div>
+<div class="def-row"><dt>未做级别</dt><dd>未做 L3 独立实现重跑；未做 L4 外部专家复核。</dd></div>
+<div class="def-row"><dt>用户验证</dt><dd>真实反馈：1 位用户自由反馈（非结构化，未按 5 秒/60 秒脚本计时）；结构化 5 秒 / 60 秒 / T0–T1 为 0/0。</dd></div>
+<div class="def-row"><dt>Gate 与人工验收</dt><dd>G1 Gate 未签核；未做真人测试；未做读屏器人工走查；不宣称已通过无障碍或读屏验收。</dd></div>
+<div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索来源为公开元数据（OpenAlex / Crossref 等）；离线版只支持内置演示与本地 CSV 快速画像；云端增强依赖联网与模型 Key，匿名会话限额（3 次/24h、20k tokens/24h，来自服务端）。</dd></div>
+<div class="def-row"><dt>部署边界</dt><dd>云端部署在阿里云 ECS（2 vCPU / 4 GiB），当前使用临时域名 sslip.io；未做 2C4G 多并发压测、手机网络人工验收、自有域名 HTTPS 绑定。</dd></div>
+</dl>
+</div>
+</div>
+</div>
+</section>
 
-  <section class="section" id="privacy" aria-labelledby="privacy-title">
-    <div class="wrap">
-      <p class="kicker">04 · 隐私</p>
-      <h2 id="privacy-title">隐私与数据去向</h2>
-      <p class="lead">本落地页为静态页面，不设置 Cookie、不加载外部字体/图片/统计脚本；匿名 Cookie 仅在进入 /cloud 后由服务端设置。</p>
-      <div class="panel">
-        <dl class="privacy-list">
-          <div class="pr-row"><dt>匿名会话</dt><dd>云端使用匿名 HttpOnly Cookie（sa_anon；HttpOnly、SameSite=Lax、Path=/），不要求登录，不采集姓名/手机号/学号。</dd></div>
-          <div class="pr-row"><dt>数据去向</dt><dd>你在云端提交的内容（研究问题、粘贴文本/CSV）会发送到云端服务端、检索源（如 OpenAlex / Crossref）与模型提供方（DeepSeek），用于本次运行；不会写入公开仓库。</dd></div>
-          <div class="pr-row"><dt>模型 Key</dt><dd>模型 Key 仅保存在服务端（/etc/study-agent/cloud.env，权限 600）；不写入公开仓库、日志、导出或前端，页面不回显完整 Key。</dd></div>
-          <div class="pr-row"><dt>离线版</dt><dd>离线主站不联网、0 外部请求、不需要 Key；数据只在本地浏览器内存中处理。</dd></div>
-          <div class="pr-row"><dt>导出与留痕</dt><dd>云端导出（research-dossier.md / run-bundle.json / cloud-supplement.json）包含运行说明、模型建议标注与未解决缺口；不含 Key 或会话令牌全文。</dd></div>
-          <div class="pr-row"><dt>敏感内容提醒</dt><dd>请勿提交未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</dd></div>
-        </dl>
-      </div>
-    </div>
-  </section>
+<section class="section" id="privacy" aria-labelledby="privacy-title">
+<div class="wrap split">
+<div class="split-head">
+<p class="kicker">04 · 隐私</p>
+<h2 id="privacy-title">隐私与数据去向</h2>
+<p class="lead">本落地页为静态页面，不设置 Cookie、不加载外部字体/图片/统计脚本；匿名 Cookie 仅在进入 /cloud 后由服务端设置。</p>
+</div>
+<div class="split-body">
+<div class="panel">
+<dl class="privacy-list">
+<div class="pr-row"><dt>匿名会话</dt><dd>云端使用匿名 HttpOnly Cookie（sa_anon；HttpOnly、SameSite=Lax、Path=/），不要求登录，不采集姓名/手机号/学号。</dd></div>
+<div class="pr-row"><dt>数据去向</dt><dd>你在云端提交的内容（研究问题、粘贴文本/CSV）会发送到云端服务端、检索源（如 OpenAlex / Crossref）与模型提供方（DeepSeek），用于本次运行；不会写入公开仓库。</dd></div>
+<div class="pr-row"><dt>模型 Key</dt><dd>模型 Key 仅保存在服务端（/etc/study-agent/cloud.env，权限 600）；不写入公开仓库、日志、导出或前端，页面不回显完整 Key。</dd></div>
+<div class="pr-row"><dt>离线版</dt><dd>离线主站不联网、0 外部请求、不需要 Key；数据只在本地浏览器内存中处理。</dd></div>
+<div class="pr-row"><dt>导出与留痕</dt><dd>云端导出（research-dossier.md / run-bundle.json / cloud-supplement.json）包含运行说明、模型建议标注与未解决缺口；不含 Key 或会话令牌全文。</dd></div>
+<div class="pr-row"><dt>敏感内容提醒</dt><dd>请勿提交未公开的敏感数据、他人隐私或受限文献全文；模型输出仅作建议，不是证据。</dd></div>
+</dl>
+</div>
+</div>
+</div>
+</section>
 
-  <section class="section band" id="submission" aria-labelledby="submission-title">
-    <div class="wrap">
-      <p class="kicker">05 · 材料</p>
-      <h2 id="submission-title">视频与提交材料</h2>
-      <p class="lead">视频与完整 Session ID 由负责人本人提供；落地页不自动播放、不公开 Session ID、不嵌入截图。</p>
-      <div class="grid2">
-        <div class="video-slot" role="img" aria-label="演示视频占位（待负责人提供）">
-          <span class="ph-icon" aria-hidden="true"></span>
-          <p class="ph-title">3 分钟演示视频（占位：待负责人录制/上传）</p>
-          <p class="ph-sub">分镜与旁白见 design/g3-demo-script.md；视频由负责人本人录制与上传，不在落地页自动播放或嵌入外链。</p>
-        </div>
-        <div class="panel links-panel">
-          <ul class="links">
-            <li><span class="k">演示脚本</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-demo-script.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开演示脚本（外部链接，新窗口）">演示脚本与分镜（3 分钟）</a></li>
-            <li><span class="k">提交帖文</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-post-draft.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开提交帖文草稿（外部链接，新窗口）">提交帖文草稿</a></li>
-            <li><span class="k">截图清单</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-screenshot-list.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开截图清单（外部链接，新窗口）">真实截图清单（8 张已有 + ≥3 张开发过程，负责人提供）</a></li>
-            <li><span class="k">离线工作台</span><a href="/study-agent.html">打开离线演示（无需联网/Key）</a></li>
-            <li><span class="k">Session ID</span><span class="v">完整 Session ID（≥3）：待负责人提供（由负责人本人在提交材料中填写；落地页不公开 Session ID）。</span></li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </section>
+<section class="section band" id="submission" aria-labelledby="submission-title">
+<div class="wrap">
+<p class="kicker">05 · 材料</p>
+<h2 id="submission-title">视频与提交材料</h2>
+<p class="lead">视频与完整 Session ID 由负责人本人提供；落地页不自动播放、不公开 Session ID、不嵌入截图。</p>
+<div class="grid2">
+<div class="video-slot" role="img" aria-label="演示视频占位（待负责人提供）">
+<span class="ph-icon" aria-hidden="true"></span>
+<p class="ph-title">3 分钟演示视频（占位：待负责人录制/上传）</p>
+<p class="ph-sub">分镜与旁白见 design/g3-demo-script.md；视频由负责人本人录制与上传，不在落地页自动播放或嵌入外链。</p>
+</div>
+<div class="panel links-panel">
+<ul class="links">
+<li><span class="k">演示脚本</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-demo-script.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开演示脚本（外部链接，新窗口）">演示脚本与分镜（3 分钟）</a></li>
+<li><span class="k">提交帖文</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-post-draft.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开提交帖文草稿（外部链接，新窗口）">提交帖文草稿</a></li>
+<li><span class="k">截图清单</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-screenshot-list.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开截图清单（外部链接，新窗口）">真实截图清单（8 张已有 + ≥3 张开发过程，负责人提供）</a></li>
+<li><span class="k">离线工作台</span><a href="/study-agent.html">打开离线演示（无需联网/Key）</a></li>
+<li><span class="k">Session ID</span><span class="v">完整 Session ID（≥3）：待负责人提供（由负责人本人在提交材料中填写；落地页不公开 Session ID）。</span></li>
+</ul>
+</div>
+</div>
+</div>
+</section>
 </main>
 <footer class="foot">
-  <div class="wrap foot-in">
-    <div class="foot-links">
-      <a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a>
-      <a href="#privacy">隐私</a>
-      <span>日期：2026-12-20</span>
-    </div>
-    <small>G1 Gate 未签核 · 非真人测试 · 结构化 5 秒/60 秒/T0–T1 = 0/0 · 真实反馈 1 位（自由反馈）</small>
-  </div>
+<div class="wrap">
+<div class="foot-grid">
+<div class="foot-brand">
+<p class="foot-name"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9"/><path d="M19 12a7 7 0 0 1-12 4.9"/><circle cx="17" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>Study Agent · 科研协作 Harness</p>
+<p class="foot-desc">可核验、可复算、人工拍板的科研协作工作台；离线单文件可复现，云端增强走真实检索与模型建议。</p>
+</div>
+<div class="foot-col"><h3>产品</h3><a href="/study-agent.html">离线工作台（无需联网/Key）</a><a href="/cloud">云端增强（真实检索+模型建议）</a><a href="#top">返回顶部</a></div>
+<div class="foot-col"><h3>页面</h3><a href="#highlights">亮点</a><a href="#real-data">真实数据</a><a href="#boundary">边界与验证分级</a><a href="#privacy">隐私与数据去向</a><a href="#submission">视频与提交材料</a></div>
+<div class="foot-col"><h3>资料</h3><a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a><span>日期：2026-12-20</span></div>
+</div>
+<div class="foot-base"><small>G1 Gate 未签核 · 非真人测试 · 结构化 5 秒/60 秒/T0–T1 = 0/0 · 真实反馈 1 位（自由反馈）</small><small>静态页面 · 0 外部请求 · 无 Cookie / 统计脚本</small></div>
+</div>
 </footer>
 </body>
 </html>
