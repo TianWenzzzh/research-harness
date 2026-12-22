@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>T-103A · Agent 详情与 Leader–Partner 协作面板 · 静态线框</title>
+<style>
+  /* T-103A 静态线框：纯 HTML/CSS、无 JS、无外链；仅作设计示意，不是已实现产品界面。 */
+  :root {
+    --bg: #FFFFFF;
+    --surface-2: #FAFAFA;
+    --surface-3: #F4F4F5;
+    --border: #E4E4E7;
+    --border-strong: #D4D4D8;
+    --text: #18181B;
+    --text-2: #3F3F46;
+    --muted: #71717A;
+    --ok: #0F766E;
+    --ok-bg: rgba(15,118,110,.06);
+    --warn: #92400E;
+    --warn-bg: rgba(146,64,14,.06);
+    --danger: #B91C1C;
+    --danger-bg: rgba(185,28,28,.06);
+    --font: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--surface-2); }
+  body { margin: 0; color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+  h1, h2, h3, h4 { margin: 0; line-height: 1.3; font-weight: 600; }
+  p { margin: 0; }
+  ul, ol { margin: 0; padding: 0; list-style: none; }
+  button { font: inherit; }
+  code, .mono { font-family: var(--mono); font-size: 12px; }
+  .page { max-width: 1240px; margin: 0 auto; padding: 24px 16px 64px; }
+  .doc-head { border: 1px solid var(--border); background: var(--bg); border-radius: 10px; padding: 16px; margin-bottom: 24px; }
+  .doc-kicker { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .doc-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .doc-lead { font-size: 13px; color: var(--text-2); max-width: 900px; }
+  .doc-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .doc-note { margin-top: 12px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-size: 12px; color: var(--text-2); }
+  .section { margin-top: 32px; }
+  .sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 12px; }
+  .sec-num { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .sec-title { font-size: 15px; font-weight: 600; }
+  .sec-desc { width: 100%; font-size: 12px; color: var(--muted); }
+  .frame-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); }
+  .frame-label { padding: 8px 12px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); background: var(--surface-2); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+  .frame-label b { color: var(--text-2); font-weight: 500; }
+  .frame-body { padding: 16px; background: #F8F8F9; min-width: 980px; }
+  .frame-body.narrow { min-width: 0; }
+  .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .row2, .row3 { grid-template-columns: 1fr; } }
+
+  /* ---------- 通用组件（线框内模拟产品，样式按 v3 token） ---------- */
+  .chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
+  .chip.ok { border-color: rgba(15,118,110,.28); background: var(--ok-bg); color: var(--ok); }
+  .chip.warn { border-color: rgba(146,64,14,.28); background: var(--warn-bg); color: var(--warn); }
+  .chip.danger { border-color: rgba(185,28,28,.28); background: var(--danger-bg); color: var(--danger); }
+  .chip.ghost { border-color: var(--border); background: transparent; color: var(--muted); }
+  .dot6 { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #A1A1AA; flex: none; }
+  .dot6.ok { background: var(--ok); }
+  .dot6.run { background: var(--text); }
+  .dot6.warn { background: var(--warn); }
+  .dot6.bad { background: var(--danger); }
+  .btn-wf { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--text); font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .btn-wf.sm { height: 28px; padding: 0 10px; font-size: 12px; }
+  .btn-wf.primary { background: var(--text); border-color: var(--text); color: #fff; }
+  .btn-wf.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn-wf.touch { height: 40px; padding: 0 12px; }
+  .btn-wf.ghost { border-color: transparent; background: transparent; color: var(--text-2); }
+  .btn-wf[aria-disabled="true"] { background: var(--surface-3); border-color: var(--border); color: var(--muted); }
+  .link-wf { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--text-2); font-size: 12px; font-weight: 500; text-decoration: underline; text-decoration-color: #A1A1AA; text-underline-offset: 2px; }
+  .ico { width: 16px; height: 16px; flex: none; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .mono-tag { font-family: var(--mono); font-size: 12px; color: var(--text-2); background: var(--surface-3); border-radius: 6px; padding: 0 4px; white-space: nowrap; }
+  .pill-note { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- 模拟 1440 应用壳 ---------- */
+  .app-mock { display: grid; grid-template-columns: 244px 380px minmax(0, 1fr); width: 1120px; height: 900px; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .app-mock.only-detail { grid-template-columns: 244px 380px minmax(0, 1fr); }
+  .mock-side { border-right: 1px solid var(--border); background: var(--surface-2); padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+  .mock-brand { display: flex; align-items: center; gap: 8px; padding: 2px 4px 8px; }
+  .brand-mark { width: 22px; height: 22px; border: 1px solid var(--text); border-radius: 6px; display: grid; place-items: center; font-size: 11px; font-weight: 600; }
+  .brand-name { font-size: 13px; font-weight: 600; }
+  .brand-badge { font-family: var(--mono); font-size: 10px; font-weight: 600; border: 1px solid var(--border); border-radius: 4px; padding: 0 3px; color: var(--muted); }
+  .brand-sub { font-size: 12px; color: var(--muted); }
+  .side-label { font-size: 12px; color: var(--muted); padding: 8px 4px 0; }
+  .new-btn { display: flex; align-items: center; gap: 8px; width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 8px 10px; text-align: left; }
+  .new-plus { width: 20px; height: 20px; border-radius: 6px; background: var(--surface-3); display: grid; place-items: center; font-size: 13px; color: var(--text-2); }
+  .new-main { display: block; font-size: 13px; font-weight: 500; }
+  .new-sub { display: block; font-size: 12px; color: var(--muted); }
+  .side-head-wf { display: flex; align-items: center; gap: 8px; padding: 10px 4px 4px; }
+  .side-head-wf .t { font-size: 12px; font-weight: 500; color: var(--muted); }
+  .side-head-wf .c { font-size: 12px; color: var(--muted); }
+  .collab-btn-wf { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 500; color: var(--text); }
+  .agent-list-wf { display: flex; flex-direction: column; gap: 2px; }
+  .agent-row-wf { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-height: 48px; padding: 6px 8px; border: 1px solid transparent; border-radius: 10px; background: transparent; text-align: left; cursor: pointer; }
+  .agent-row-wf:hover { background: var(--surface-3); border-color: var(--border); }
+  .agent-row-wf:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .agent-row-wf.is-open { background: var(--surface-3); border-color: var(--border-strong); }
+  .agent-row-wf.is-waiting { background: var(--warn-bg); border-color: rgba(146,64,14,.18); }
+  .avatar { width: 24px; height: 24px; flex: none; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-3); color: var(--text-2); display: grid; place-items: center; font-size: 12px; font-weight: 500; }
+  .agent-name { display: block; font-size: 13px; font-weight: 600; color: var(--text); }
+  .agent-name em { font-style: normal; font-weight: 400; font-size: 12px; color: #5F5F6A; }
+  .agent-state { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5F5F6A; }
+  .side-foot-wf { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+
+  /* 详情停靠面板 */
+  .detail-rail { border-right: 1px solid var(--border); background: #fff; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+  .detail-head { position: sticky; top: 0; z-index: 2; background: #fff; border-bottom: 1px solid var(--border); padding: 12px 16px; display: flex; align-items: flex-start; gap: 8px; }
+  .detail-title-wrap { flex: 1; min-width: 0; }
+  .detail-title { font-size: 15px; font-weight: 600; }
+  .detail-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .icon-btn-wf { width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 6px; background: #fff; display: grid; place-items: center; color: var(--text-2); flex: none; }
+  .detail-body { padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .detail-sec { border-top: 1px solid var(--surface-3); padding-top: 12px; }
+  .detail-sec:first-child { border-top: 0; padding-top: 0; }
+  .detail-sec h4 { font-size: 13px; font-weight: 600; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .detail-sec h4 .hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+  .detail-p { font-size: 13px; color: var(--text-2); }
+  .detail-p + .detail-p { margin-top: 4px; }
+  .kv-row { display: flex; gap: 8px; font-size: 12px; color: var(--text-2); padding: 4px 0; border-bottom: 1px solid var(--surface-3); align-items: baseline; }
+  .kv-row:last-child { border-bottom: 0; }
+  .kv-row .k { color: var(--muted); width: 76px; flex: none; }
+  .kv-row .v { min-width: 0; word-break: break-word; }
+  .out-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; display: flex; flex-direction: column; gap: 4px; }
+  .out-item + .out-item { margin-top: 6px; }
+  .out-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .out-title { font-size: 13px; font-weight: 500; }
+  .out-desc { font-size: 12px; color: var(--muted); }
+  .finding-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); padding: 4px 0; border-bottom: 1px solid var(--surface-3); }
+  .finding-line:last-child { border-bottom: 0; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .empty-box { border: 1px dashed var(--border-strong); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); }
+  .empty-box b { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .empty-box span { font-size: 12px; color: var(--muted); }
+
+  /* 模拟中间消息流（灰化背景） */
+  .mock-center { background: #fff; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: hidden; }
+  .mock-topbar { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); }
+  .mock-topbar .grow { flex: 1; }
+  .faux-card { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #fff; }
+  .faux-line { height: 8px; border-radius: 4px; background: var(--surface-3); margin: 6px 0; }
+  .faux-line.w60 { width: 60%; }
+  .faux-line.w80 { width: 80%; }
+  .faux-line.w40 { width: 40%; }
+  .faux-dim { opacity: .55; }
+
+  /* 模态/抽屉 */
+  .modal-stage { position: relative; width: 100%; min-height: 0; border: 1px solid var(--border); border-radius: 10px; background: #F1F1F3; overflow: hidden; }
+  .modal-scrim { position: relative; background: rgba(24,24,27,.32); display: flex; align-items: flex-start; justify-content: center; padding: 16px; }
+  .modal-dialog { width: min(920px, 100%); max-height: none; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(24,24,27,.10); display: flex; flex-direction: column; overflow: hidden; }
+  .modal-dialog.narrow { width: min(400px, 100%); max-height: 520px; }
+  .dialog-head { padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: flex-start; gap: 8px; }
+  .dialog-title { font-size: 15px; font-weight: 600; }
+  .dialog-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .dialog-body { padding: 12px 16px; overflow-y: visible; display: flex; flex-direction: column; gap: 12px; }
+  .dialog-foot { padding: 8px 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* 手机上覆盖层：1024 与 320 */
+  .overlay-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; }
+  @media (max-width: 900px) { .overlay-grid { grid-template-columns: 1fr; } }
+  .k1024 { position: relative; height: 520px; background: #F1F1F3; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .k1024-scrim { position: absolute; inset: 0; background: rgba(24,24,27,.32); }
+  .k1024-panel { position: absolute; left: 0; top: 0; bottom: 0; width: 300px; background: #fff; border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+  .k1024 .phone-note { position: absolute; right: 12px; bottom: 12px; left: 312px; color: #fff; font-size: 12px; line-height: 1.6; }
+  .phone { width: 100%; max-width: 320px; height: 560px; margin: 0 auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+  .phone-head { height: 56px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; padding: 0 12px; flex: none; }
+  .phone-body { padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+  .phone-note { font-size: 12px; color: var(--muted); padding: 8px 4px 0; }
+
+  /* 协作面板 */
+  .leader-summary { border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .leader-summary-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .leader-summary .lname { font-size: 13px; font-weight: 600; }
+  .leader-tag { font-size: 12px; font-weight: 500; color: var(--text-2); background: var(--surface-3); border-radius: 6px; padding: 0 6px; line-height: 20px; }
+  .summary-counts { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--text-2); }
+  .summary-counts b { font-weight: 600; }
+  .summary-state { font-size: 12px; color: var(--warn); }
+  .graph { display: flex; flex-direction: column; gap: 8px; }
+  .node-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
+  .node-wrap { display: flex; align-items: stretch; gap: 4px; min-width: 0; }
+  .node-card { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 4px; text-align: left; }
+  .node-card.is-waiting { border-color: rgba(146,64,14,.28); background: var(--warn-bg); }
+  .node-card.is-done { border-color: var(--border); }
+  .node-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .node-top .avatar { width: 20px; height: 20px; border-radius: 6px; font-size: 11px; }
+  .node-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node-en { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node-state { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; }
+  .node-task { font-size: 12px; color: var(--text-2); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .node-out { font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .node-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: auto; padding-top: 4px; }
+  .node-detail-btn { height: 26px; padding: 0 8px; border: 1px solid var(--border); border-radius: 6px; background: #fff; font-size: 12px; font-weight: 500; color: var(--text); }
+  .node-art-btn { height: 22px; padding: 0 4px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-2); font-family: var(--mono); font-size: 11px; color: var(--text-2); }
+  .arrow-h { width: 18px; flex: none; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+  .arrow-h svg { width: 16px; height: 16px; }
+  .arrow-h.pending { color: var(--border-strong); }
+  .handoff-note { display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px; color: var(--muted); align-items: center; }
+  .handoff-label { font-family: var(--mono); font-size: 11px; color: var(--text-2); background: var(--surface-3); border-radius: 4px; padding: 0 4px; }
+
+  .gate-row { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); gap: 8px; align-items: stretch; }
+  .gate-node { border: 1px solid var(--border); border-left: 2px solid var(--warn); border-radius: 8px; background: #fff; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+  .gate-node.done { border-left-color: var(--ok); }
+  .gate-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .gate-title { font-size: 13px; font-weight: 600; }
+  .gate-sub { font-size: 12px; color: var(--muted); }
+  .gate-meta { font-size: 12px; color: var(--text-2); }
+  .gate-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .return-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+
+  .timeline { border-top: 1px solid var(--surface-3); padding-top: 12px; }
+  .tl-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-bottom: 6px; }
+  .tl-title { font-size: 13px; font-weight: 600; }
+  .tl-list { display: flex; flex-direction: column; }
+  .tl-item { display: grid; grid-template-columns: 44px 88px minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--surface-3); font-size: 12px; }
+  .tl-item:last-child { border-bottom: 0; }
+  .tl-seq { font-family: var(--mono); color: var(--muted); }
+  .tl-stage { color: var(--text-2); font-weight: 500; }
+  .tl-main { color: var(--text-2); min-width: 0; word-break: break-word; }
+  .tl-main .tl-sub { display: block; color: var(--muted); margin-top: 2px; }
+  .tl-state { display: flex; flex-wrap: wrap; gap: 4px; justify-content: flex-end; }
+  .tl-event { display: grid; grid-template-columns: 40px 96px minmax(0, 1fr); gap: 8px; align-items: start; padding: 4px 0; font-size: 12px; color: var(--text-2); }
+  .tl-event .ev-type { color: var(--text); }
+  .tl-event .ev-actor { font-family: var(--mono); color: var(--muted); }
+  .trace-cache-note { border: 1px solid var(--border); background: var(--surface-2); border-radius: 8px; padding: 8px 10px; font-size: 12px; color: var(--text-2); display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .sub-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 12px; color: var(--muted); }
+  .sub-head b { color: var(--text-2); font-weight: 500; }
+
+  /* 方案对比小卡 */
+  .plan-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .plan-grid { grid-template-columns: 1fr; } }
+  .plan-box { border: 1px solid var(--border); border-radius: 10px; background: #fff; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .plan-box.recommend { border-color: var(--text); }
+  .plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .plan-title { font-size: 13px; font-weight: 600; }
+  .plan-tag { font-size: 12px; font-weight: 500; border: 1px solid var(--border); border-radius: 6px; padding: 0 6px; height: 22px; display: inline-flex; align-items: center; color: var(--text-2); background: var(--surface-2); }
+  .plan-tag.rec { background: var(--text); color: #fff; border-color: var(--text); }
+  .plan-txt { font-size: 12px; color: var(--text-2); }
+  .mini-wb { display: grid; grid-template-columns: 1fr; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
+  .mini-tabs { display: flex; gap: 2px; padding: 4px 6px 0; border-bottom: 1px solid var(--border); font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+  .mini-tab { padding: 4px 6px; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .mini-tab.on { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+  .mini-body { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .mini-node { border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 12px; display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .mini-node span:last-child { color: var(--muted); font-size: 12px; }
+  .mini-arrow { text-align: center; color: var(--muted); font-size: 12px; line-height: 1; }
+
+  /* 禁止项 */
+  .no-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  @media (max-width: 700px) { .no-list { grid-template-columns: 1fr; } }
+  .no-item { border: 1px solid var(--border); border-left: 2px solid var(--danger); border-radius: 8px; padding: 8px 10px; background: #fff; font-size: 12px; color: var(--text-2); }
+  .no-item b { display: block; color: var(--text); font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+  .wf-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+  @media (max-width: 640px) {
+    .page { padding: 16px 10px 48px; }
+    .doc-title { font-size: 18px; }
+    .frame-body { min-width: 0; padding: 10px; }
+    .app-mock { width: 100%; height: auto; grid-template-columns: 1fr; }
+    .mock-center { display: none; }
+    .node-row { grid-template-columns: 1fr; }
+    .node-wrap { flex-direction: column; }
+    .arrow-h { transform: rotate(90deg); margin: 0 auto; }
+    .gate-row { grid-template-columns: 1fr; }
+    .tl-item { grid-template-columns: 40px minmax(0, 1fr); }
+    .tl-state { grid-column: 1 / -1; justify-content: flex-start; }
+    .tl-event { grid-template-columns: 36px minmax(0, 1fr); }
+    .tl-event .ev-actor { grid-column: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition-duration: .001ms !important; animation-duration: .001ms !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="doc-head">
+    <p class="doc-kicker">T-103A · 静态线框 · 2026-12-22 · 基线 e0ef7c2</p>
+    <h1 class="doc-title">Agent 详情 + Leader–Partner 协作面板（静态线框）</h1>
+    <p class="doc-lead">本页是设计示意，不是已实现界面；纯 HTML/CSS、无 JS、无外链。示例数值来自内置演示在基线的一次真实运行（等待人工闸门 / 已完成），并标注「由运行记录映射」；静态职责与边界属于角色定义。</p>
+    <div class="doc-meta">
+      <span>视口：1440 侧栏停靠 / 1024 覆盖式 / 320 全宽抽屉</span>
+      <span>推荐布局：方案 B 独立协作面板</span>
+      <span>规范：design/t-103-agent-collaboration.md</span>
+    </div>
+    <p class="doc-note"><b>口径：</b>7 阶段（人工闸门位于 06 与 07 之间，不是第 8 阶段）· 6 个 Agent（协调编排为 Leader，其余 5 个为 Partner）· 人工闸门由你拍板，写理由覆盖唯一文案「人工覆盖，不算系统通过」· 不出现假聊天气泡、假消息、假进度、假时间戳。</p>
+  </header>
+
+  <!-- ===================== 1. 1440：侧栏 + Agent 详情（等待人工） ===================== -->
+  <section class="section" aria-labelledby="s1-title">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2 class="sec-title" id="s1-title">1440 · 侧栏 + Agent 详情（停靠 380px，等待人工闸门）</h2>
+      <p class="sec-desc">点击侧栏 6 行任意 Agent 打开；<code>↑↓ Home End</code> 移动、<code>Enter</code> 打开、<code>Esc</code> 关闭回焦。1440 为非模态侧栏停靠（不改中心流宽度、不设 <code>inert</code>）。</p>
+    </div>
+    <div class="frame-scroll">
+      <div class="frame-label"><span><b>线框 1</b> 审稿 Reviewer · 等待人工</span><span>真实值：产物 art-review-v1 · 发现 5（阻断 3 待处理 · 重要 2）· 事件总数 41（见工作台页签计数）</span></div>
+      <div class="frame-body">
+        <div class="app-mock" role="img" aria-label="1440 侧栏与 Agent 详情线框示意">
+          <!-- 侧栏 -->
+          <aside class="mock-side">
+            <div class="mock-brand">
+              <span class="brand-mark" aria-hidden="true">S</span>
+              <span>
+                <span class="brand-name">study agent</span> <span class="brand-badge">HARNESS</span>
+                <span class="brand-sub">科研协作 Harness</span>
+              </span>
+            </div>
+            <div class="side-label">工作区</div>
+            <div class="new-btn" aria-hidden="true">
+              <span class="new-plus">＋</span>
+              <span><span class="new-main">新建研究</span><span class="new-sub">本地数据画像</span></span>
+            </div>
+            <div class="side-head-wf">
+              <span class="t">科研 Agent</span>
+              <span class="c">6 个角色</span>
+              <span class="collab-btn-wf" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="4" cy="8" r="1.8"/><circle cx="12" cy="4" r="1.8"/><circle cx="12" cy="12" r="1.8"/><path d="M5.6 7.2 10.4 4.9M5.6 8.8l4.8 2.3"/></svg>
+                协作
+              </span>
+            </div>
+            <ul class="agent-list-wf">
+              <li><button type="button" class="agent-row-wf" aria-expanded="false">
+                <span class="avatar" aria-hidden="true">编</span>
+                <span><span class="agent-name">协调编排 <em>Conductor</em></span><span class="agent-state"><i class="dot6 warn"></i>等待人工 · 等待人工闸门</span></span>
+              </button></li>
+              <li><button type="button" class="agent-row-wf" aria-expanded="false">
+                <span class="avatar" aria-hidden="true">侦</span>
+                <span><span class="agent-name">证据侦察 <em>Scout</em></span><span class="agent-state"><i class="dot6 ok"></i>已完成</span></span>
+              </button></li>
+              <li><button type="button" class="agent-row-wf" aria-expanded="false">
+                <span class="avatar" aria-hidden="true">设</span>
+                <span><span class="agent-name">研究设计 <em>Methodologist</em></span><span class="agent-state"><i class="dot6 ok"></i>已完成</span></span>
+              </button></li>
+              <li><button type="button" class="agent-row-wf" aria-expanded="false">
+                <span class="avatar" aria-hidden="true">析</span>
+                <span><span class="agent-name">数据分析 <em>Analyst</em></span><span class="agent-state"><i class="dot6 ok"></i>已完成</span></span>
+              </button></li>
+              <li><button type="button" class="agent-row-wf" aria-expanded="false">
+                <span class="avatar" aria-hidden="true">稿</span>
+                <span><span class="agent-name">证据链草稿 <em>Synthesizer</em></span><span class="agent-state"><i class="dot6 ok"></i>已完成</span></span>
+              </button></li>
+              <li><button type="button" class="agent-row-wf is-waiting is-open" aria-expanded="true" aria-current="true">
+                <span class="avatar" aria-hidden="true">审</span>
+                <span><span class="agent-name">审稿 <em>Reviewer</em></span><span class="agent-state"><i class="dot6 warn"></i>等待人工 · 3 项待处理</span></span>
+              </button></li>
+            </ul>
+            <div class="side-foot-wf">离线运行 · 0 模型调用<br>已知限制见 README</div>
+          </aside>
+
+          <!-- 详情停靠面板 -->
+          <section class="detail-rail" aria-label="Agent 详情：审稿 Reviewer">
+            <div class="detail-head">
+              <span class="avatar" aria-hidden="true">审</span>
+              <div class="detail-title-wrap">
+                <h3 class="detail-title">审稿 Reviewer</h3>
+                <p class="detail-sub"><span class="mono">role=reviewer</span> · 阶段 06 审稿 · 由本次运行记录映射 · 不是 Agent 对话</p>
+              </div>
+              <span class="icon-btn-wf" aria-hidden="true">
+                <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+              </span>
+            </div>
+            <div class="detail-body">
+              <div class="detail-sec">
+                <h4>状态 <span class="hint">由运行记录映射</span></h4>
+                <p class="detail-p"><span class="chip warn"><i class="dot6 warn"></i>等待人工</span> <span class="chip ghost">阶段 6/7 · 审稿 · 等待人工</span></p>
+                <p class="detail-p" style="margin-top:6px">当前任务：等待人工 · 3 项待处理（审稿意见已产出，处理前不能定稿）。</p>
+              </div>
+              <div class="detail-sec">
+                <h4>职责与边界 <span class="hint">角色定义</span></h4>
+                <p class="detail-p">职责：阶段 06 校验主张与证据/数字引用，输出审稿发现；有阻断时阻塞人工闸门；决定后复核并更新状态。</p>
+                <p class="detail-p">边界：不修改原始产物/主张/草稿；open blocker 未清不得定稿；人工覆盖只记 <span class="mono">overridden</span>（人工覆盖，不算系统通过）。</p>
+              </div>
+              <div class="detail-sec">
+                <h4>真实产出 <span class="hint">由运行记录映射</span></h4>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">产物</span><span class="chip ok">已生成</span></div>
+                  <div class="out-desc"><button type="button" class="node-art-btn">art-review-v1</button> 审稿意见 · 策略 deterministic_review_rules_v1 · 5 条发现</div>
+                </div>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">审稿发现</span><span class="chip danger">5 条 · 阻断 3 待处理</span><span class="chip ghost">重要 2</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-003</span><span class="muted">过度推断 · clm-011</span><span class="muted">待处理</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-004</span><span class="muted">过度推断 · clm-012</span><span class="muted">待处理</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-005</span><span class="muted">无依据 · clm-012</span><span class="muted">待处理</span></div>
+                  <div class="finding-line"><span class="chip">重要</span><span class="mono">fnd-001</span><span class="muted">无依据 · clm-001</span><span class="muted">保持公开披露</span></div>
+                  <div class="finding-line"><span class="chip">重要</span><span class="mono">fnd-002</span><span class="muted">无依据 · clm-002</span><span class="muted">保持公开披露</span></div>
+                </div>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">人工决定</span><span class="chip ghost">尚未处理</span></div>
+                  <div class="out-desc">等待人工闸门：接受修改 / 手动改写 / 写理由覆盖，由你拍板。</div>
+                </div>
+              </div>
+              <div class="detail-sec">
+                <h4>上下游交接 <span class="hint">由运行记录映射</span></h4>
+                <div class="kv-row"><span class="k">上游</span><span class="v">阶段 05 证据链草稿 <span class="mono-tag">art-draft-v1</span> <span class="chip ok">已交接</span></span></div>
+                <div class="kv-row"><span class="k">下游</span><span class="v">人工闸门（审稿 → 定稿之间）→ 阶段 07 定稿与导出 <span class="chip warn">待交接 · 3 项阻断</span></span></div>
+                <div class="kv-row"><span class="k">运行事件</span><span class="v">当前运行记录共 41 条 · <button type="button" class="link-wf">查看事件</button></span></div>
+              </div>
+              <div class="detail-sec">
+                <h4>动作</h4>
+                <div class="actions">
+                  <button type="button" class="btn-wf danger">去处理（3）</button>
+                  <button type="button" class="btn-wf">查看审稿发现</button>
+                  <button type="button" class="btn-wf">查看产物</button>
+                  <button type="button" class="btn-wf">查看事件</button>
+                  <button type="button" class="btn-wf ghost">查看协作面板</button>
+                </div>
+                <p class="wf-note">动作只在真实目标存在时出现；「去处理（3）」复用既有闸门定位与聚焦，不新建决定逻辑。</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 中间流（弱化示意） -->
+          <div class="mock-center" aria-hidden="true">
+            <div class="mock-topbar"><span>阶段 6/7 · 审稿 · 等待人工</span><span class="grow"></span><span class="chip warn">等待人工 · 3 项待处理</span></div>
+            <div class="faux-dim">
+              <div class="faux-card"><div class="faux-line w40"></div><div class="faux-line w80"></div><div class="faux-line w60"></div></div>
+              <div class="faux-card" style="margin-top:8px"><div class="faux-line w60"></div><div class="faux-line w80"></div><div class="faux-line w40"></div><div class="faux-line w80"></div></div>
+              <div class="faux-card" style="margin-top:8px"><div class="faux-line w40"></div><div class="faux-line w60"></div></div>
+            </div>
+            <p class="small muted">（中间消息流与顶部进度条保持原样；详情为固定停靠面板，不改变其宽度与位置。）</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 2. 详情两个关键态 ===================== -->
+  <section class="section" aria-labelledby="s2-title">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2 class="sec-title" id="s2-title">详情关键态：未轮到空态（Methodologist）· 已完成修订（Synthesizer）</h2>
+      <p class="sec-desc">空态回答「什么时候会有数据」；完成态展示真实版本变化（v1→v2）与人工决定，不显示假进度。</p>
+    </div>
+    <div class="frame-scroll">
+      <div class="frame-body">
+        <div class="row2">
+          <!-- 未轮到 -->
+          <section class="detail-rail" style="border:1px solid var(--border); border-radius:10px; height:470px;" aria-label="Agent 详情：研究设计 · 未轮到空态">
+            <div class="detail-head">
+              <span class="avatar" aria-hidden="true">设</span>
+              <div class="detail-title-wrap">
+                <h3 class="detail-title">研究设计 Methodologist</h3>
+                <p class="detail-sub"><span class="mono">role=methodologist</span> · 阶段 03 研究设计</p>
+              </div>
+              <span class="icon-btn-wf" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+            </div>
+            <div class="detail-body">
+              <div class="detail-sec">
+                <h4>状态 <span class="hint">由运行记录映射</span></h4>
+                <p class="detail-p"><span class="chip ghost"><i class="dot6"></i>待命 · 尚未轮到</span></p>
+                <div class="empty-box" style="margin-top:8px">
+                  <b>尚未轮到：将在阶段 03 研究设计开始</b>
+                  <span>触发：阶段 02 证据侦察完成并交接 <span class="mono">art-evidence-set-v1</span> 后自动开始。当前还没有真实产物。</span>
+                </div>
+              </div>
+              <div class="detail-sec">
+                <h4>职责与边界 <span class="hint">角色定义</span></h4>
+                <p class="detail-p">职责：阶段 03 产出研究设计（设计类型、目标变量、候选变量、分析计划、缺失策略、局限）。</p>
+                <p class="detail-p">边界：不运行统计；不改写证据卡/主张；不编造变量。</p>
+              </div>
+              <div class="detail-sec">
+                <h4>真实产出 <span class="hint">由运行记录映射</span></h4>
+                <div class="empty-box">
+                  <b>尚无产物</b>
+                  <span>轮到本阶段并完成后，这里会出现真实产物、上下游交接与可跳转动作；不会预填示例数据。</span>
+                </div>
+              </div>
+              <div class="detail-sec">
+                <h4>动作</h4>
+                <div class="actions">
+                  <button type="button" class="btn-wf">回到当前阶段</button>
+                  <button type="button" class="btn-wf ghost">查看协作面板</button>
+                </div>
+                <p class="wf-note">动作只在目标真实存在时渲染；未轮到时不显示「查看产物」等假禁用按钮。</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- 已完成修订 -->
+          <section class="detail-rail" style="border:1px solid var(--border); border-radius:10px; height:470px;" aria-label="Agent 详情：证据链草稿 · 已完成">
+            <div class="detail-head">
+              <span class="avatar" aria-hidden="true">稿</span>
+              <div class="detail-title-wrap">
+                <h3 class="detail-title">证据链草稿 Synthesizer</h3>
+                <p class="detail-sub"><span class="mono">role=synthesizer</span> · 阶段 05 证据链草稿 · 由本次运行记录映射</p>
+              </div>
+              <span class="icon-btn-wf" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+            </div>
+            <div class="detail-body">
+              <div class="detail-sec">
+                <h4>状态 <span class="hint">由运行记录映射</span></h4>
+                <p class="detail-p"><span class="chip ok"><i class="dot6 ok"></i>已完成</span> <span class="chip ghost">阶段 7/7 · 定稿与导出 · 已完成</span></p>
+                <p class="detail-p" style="margin-top:6px">当前任务：已完成 · 阶段 05 证据链草稿（闸门后按决定修订，第 2 版仍由 Synthesizer 写入）。</p>
+              </div>
+              <div class="detail-sec">
+                <h4>真实产出 <span class="hint">由运行记录映射</span></h4>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">产物</span><span class="chip ok">已生成 · 2 个</span></div>
+                  <div class="out-desc"><button type="button" class="node-art-btn">art-claim-ledger-v2</button> 主张台账（supersedes v1）· <button type="button" class="node-art-btn">art-draft-v2</button> 草稿（supersedes v1）</div>
+                </div>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">主张</span><span class="chip">12 条</span><span class="chip ghost">草稿：当前 12 条主张（第 2 版）</span></div>
+                  <div class="out-desc">前 3 条可见（核验状态词沿用现有口径）：</div>
+                  <div class="finding-line"><span class="mono">clm-003</span><span class="muted">已确认 · 证据卡 1</span></div>
+                  <div class="finding-line"><span class="mono">clm-006</span><span class="muted">已确认 · 分析产物 1 · n = 395</span></div>
+                  <div class="finding-line"><span class="mono">clm-011</span><span class="muted">已确认 · 观察性关联（r = 0.098，n = 395），不代表因果</span></div>
+                </div>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">人工决定</span><span class="chip ok">3 条 · 接受修改 3</span></div>
+                  <div class="out-desc">已接受修改 · 理由：采纳 Reviewer 建议改写（工作台人工闸门）（3 条真实记录）</div>
+                </div>
+              </div>
+              <div class="detail-sec">
+                <h4>上下游交接 <span class="hint">由运行记录映射</span></h4>
+                <div class="kv-row"><span class="k">上游</span><span class="v">阶段 04 数据分析 <span class="mono-tag">art-analysis-v1</span> <span class="chip ok">已交接</span></span></div>
+                <div class="kv-row"><span class="k">人工闸门</span><span class="v">3 条决定 → 修订 v2 <span class="chip ok">已回流</span></span></div>
+                <div class="kv-row"><span class="k">下游</span><span class="v">阶段 06 审稿 复核 <span class="mono-tag">art-review-v2</span> <span class="chip ok">已交接</span></span></div>
+              </div>
+              <div class="detail-sec">
+                <h4>动作</h4>
+                <div class="actions">
+                  <button type="button" class="btn-wf primary">查看主张</button>
+                  <button type="button" class="btn-wf">查看产物</button>
+                  <button type="button" class="btn-wf">查看事件</button>
+                  <button type="button" class="btn-wf ghost">查看协作面板</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+        <p class="wf-note">说明：Methodologist 在 `#stream` 中没有独立消息卡（审计实测 7 张卡：plan/evidence/analysis/draft/review/gate/finalize），其真实输出来自工作台产物行 <code>art-protocol-v1 · methodologist</code> 与运行轨迹；不为其伪造消息卡。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. 1024 覆盖式 + 320 抽屉 ===================== -->
+  <section class="section" aria-labelledby="s3-title">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2 class="sec-title" id="s3-title">1024 覆盖式对话框 · 320 全宽抽屉</h2>
+      <p class="sec-desc">768–1199：左侧覆盖式 <code>role=dialog aria-modal=true</code> + 遮罩 + 焦点陷阱；≤767：全宽抽屉，关闭后侧栏抽屉保持打开并回焦原行。</p>
+    </div>
+    <div class="overlay-grid">
+      <div>
+        <div class="k1024">
+          <div class="k1024-scrim" aria-hidden="true"></div>
+          <section class="k1024-panel" aria-label="1024 覆盖式 Agent 详情线框">
+            <div class="detail-head">
+              <span class="avatar" aria-hidden="true">审</span>
+              <div class="detail-title-wrap">
+                <h3 class="detail-title">审稿 Reviewer</h3>
+                <p class="detail-sub"><span class="mono">role=reviewer</span> · 阶段 06 审稿</p>
+              </div>
+              <span class="icon-btn-wf" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+            </div>
+            <div class="detail-body">
+              <div class="detail-sec">
+                <h4>状态</h4>
+                <p class="detail-p"><span class="chip warn"><i class="dot6 warn"></i>等待人工</span></p>
+                <p class="detail-p" style="margin-top:4px">等待人工 · 3 项待处理；由本次运行记录映射。</p>
+              </div>
+              <div class="detail-sec">
+                <h4>真实产出</h4>
+                <div class="out-item">
+                  <div class="out-top"><span class="out-title">审稿发现</span><span class="chip danger">5 条 · 阻断 3 待处理</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-003</span><span class="muted">过度推断</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-004</span><span class="muted">过度推断</span></div>
+                  <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-005</span><span class="muted">无依据</span></div>
+                </div>
+              </div>
+              <div class="detail-sec">
+                <h4>动作</h4>
+                <div class="actions">
+                  <button type="button" class="btn-wf touch danger">去处理（3）</button>
+                  <button type="button" class="btn-wf touch">查看审稿发现</button>
+                  <button type="button" class="btn-wf touch ghost">关闭</button>
+                </div>
+                <p class="wf-note">宽 min(400px, 100vw−24px)；背景 <code>#app</code> inert；Tab 在面板内循环；Esc 关闭并回焦原行。</p>
+              </div>
+            </div>
+          </section>
+          <p class="phone-note">1024 覆盖式：遮罩 rgba(24,24,27,.32)（无模糊）；面板无圆角、右边 1px；关闭后解除 inert 并回焦侧栏对应 Agent 行。触控按钮 ≥40px。</p>
+        </div>
+      </div>
+      <div>
+        <div class="phone" role="img" aria-label="320 全宽抽屉 Agent 详情线框">
+          <div class="phone-head">
+            <span class="avatar" aria-hidden="true">审</span>
+            <span style="flex:1;min-width:0">
+              <span class="detail-title" style="display:block">审稿 Reviewer</span>
+              <span class="small muted">阶段 06 · 等待人工</span>
+            </span>
+            <span class="icon-btn-wf" style="width:40px;height:40px" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+          </div>
+          <div class="phone-body">
+            <div class="detail-sec">
+              <h4>状态 <span class="hint">由运行记录映射</span></h4>
+              <p class="detail-p"><span class="chip warn"><i class="dot6 warn"></i>等待人工</span></p>
+              <p class="detail-p" style="margin-top:4px">等待人工 · 3 项待处理。</p>
+            </div>
+            <div class="detail-sec">
+              <h4>真实产出</h4>
+              <div class="out-item">
+                <div class="out-top"><span class="out-title">审稿发现</span><span class="chip danger">5 条 · 阻断 3</span></div>
+                <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-003</span></div>
+                <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-004</span></div>
+                <div class="finding-line"><span class="chip danger">阻断</span><span class="mono">fnd-005</span></div>
+                <div class="finding-line"><span class="chip">重要</span><span class="mono">fnd-001</span></div>
+                <div class="finding-line"><span class="chip">重要</span><span class="mono">fnd-002</span></div>
+              </div>
+            </div>
+            <div class="detail-sec">
+              <h4>动作</h4>
+              <div class="actions">
+                <button type="button" class="btn-wf touch danger">去处理（3）</button>
+                <button type="button" class="btn-wf touch">查看事件</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="phone-note">320：全宽抽屉（100vw，无圆角）；关闭/返回 40×40；关闭后回到侧栏抽屉并聚焦原行。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 4. Leader–Partner 协作面板（方案 B，推荐） ===================== -->
+  <section class="section" aria-labelledby="s4-title">
+    <div class="sec-head">
+      <span class="sec-num">04</span>
+      <h2 class="sec-title" id="s4-title">Leader–Partner 协作面板（推荐方案 B · 独立对话框 · 等待人工闸门）</h2>
+      <p class="sec-desc">≥1200 居中宽 ≤920；Leader 摘要 + 5 Partner 横向接力 + 人工闸门回流 + 真实运行记录时间线。全部标注「由运行记录映射 · 不是实时对话」。</p>
+    </div>
+    <div class="modal-stage" role="img" aria-label="协作面板线框：Leader 摘要、6 个节点与人工闸门、时间线">
+      <div class="modal-scrim">
+        <section class="modal-dialog" aria-label="协作面板">
+          <div class="dialog-head">
+            <div style="flex:1;min-width:0">
+              <h3 class="dialog-title">协作面板 · Leader–Partner</h3>
+              <p class="dialog-sub">由本次运行记录映射 · 不是实时对话 · 不调用模型、不写存储</p>
+            </div>
+            <span class="icon-btn-wf" aria-hidden="true"><svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></span>
+          </div>
+          <div class="dialog-body">
+            <!-- Leader 摘要 -->
+            <div class="leader-summary">
+              <div class="leader-summary-top">
+                <span class="avatar" aria-hidden="true">编</span>
+                <span class="lname">协调编排 Conductor</span>
+                <span class="leader-tag">Leader</span>
+                <span class="chip warn"><i class="dot6 warn"></i>等待人工闸门</span>
+                <span class="chip ghost">阶段 6/7 · 审稿 · 等待人工</span>
+              </div>
+              <div class="summary-counts">
+                <span>产物 <b>6/7</b></span>
+                <span>主张 <b>12</b></span>
+                <span>待处理阻断 <b>3</b></span>
+                <span>人工决定 <b>0</b></span>
+                <span>运行事件 <b>41 条</b></span>
+              </div>
+              <p class="summary-state">审稿拦下 3 处内容，处理前不能定稿。</p>
+              <details>
+                <summary class="small" style="cursor:pointer;color:var(--text-2)">协作说明：6 个角色如何接力、人工闸门在哪里</summary>
+                <ol class="small" style="margin-top:6px;display:flex;flex-direction:column;gap:2px;color:var(--text-2)">
+                  <li>1. 7 阶段固定接力：界定问题 → 证据侦察 → 研究设计 → 数据分析 → 证据链草稿 → 审稿 → 定稿与导出。</li>
+                  <li>2. 协调编排是 Leader（阶段 01 与 07）；证据侦察、研究设计、数据分析、证据链草稿、审稿是 5 个 Partner。</li>
+                  <li>3. 审稿在 06 之后、07 之前设置人工闸门：open blocker 未处理不能定稿；写理由覆盖记为「人工覆盖，不算系统通过」。</li>
+                </ol>
+              </details>
+            </div>
+
+            <!-- 协作图 -->
+            <div class="graph" role="group" aria-label="角色接力与交接">
+              <div class="node-row">
+                <div class="node-wrap">
+                  <div class="node-card">
+                    <div class="node-top"><span class="avatar" aria-hidden="true">侦</span><span style="min-width:0"><span class="node-name">证据侦察</span> <span class="node-en">Scout</span></span></div>
+                    <div class="node-state" style="color:var(--ok)"><i class="dot6 ok"></i>已完成</div>
+                    <div class="node-task">阶段 02 已完成 · 证据卡 5 张（3 真实公开 · 2 演示语料）</div>
+                    <div class="node-out">产物 art-evidence-set-v1</div>
+                    <div class="node-foot"><button type="button" class="node-detail-btn">查看详情</button><button type="button" class="node-art-btn">art-evidence-set-v1</button></div>
+                  </div>
+                  <div class="arrow-h" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg></div>
+                </div>
+                <div class="node-wrap">
+                  <div class="node-card">
+                    <div class="node-top"><span class="avatar" aria-hidden="true">设</span><span style="min-width:0"><span class="node-name">研究设计</span> <span class="node-en">Methodologist</span></span></div>
+                    <div class="node-state" style="color:var(--ok)"><i class="dot6 ok"></i>已完成</div>
+                    <div class="node-task">阶段 03 已完成 · 目标 G3 · 计划 4 项</div>
+                    <div class="node-out">产物 art-protocol-v1</div>
+                    <div class="node-foot"><button type="button" class="node-detail-btn">查看详情</button><button type="button" class="node-art-btn">art-protocol-v1</button></div>
+                  </div>
+                  <div class="arrow-h" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg></div>
+                </div>
+                <div class="node-wrap">
+                  <div class="node-card">
+                    <div class="node-top"><span class="avatar" aria-hidden="true">析</span><span style="min-width:0"><span class="node-name">数据分析</span> <span class="node-en">Analyst</span></span></div>
+                    <div class="node-state" style="color:var(--ok)"><i class="dot6 ok"></i>已完成</div>
+                    <div class="node-task">阶段 04 已完成 · n = 395 · 相关只作关联描述</div>
+                    <div class="node-out">产物 art-dataset-profile-v1 + art-analysis-v1</div>
+                    <div class="node-foot"><button type="button" class="node-detail-btn">查看详情</button><button type="button" class="node-art-btn">art-analysis-v1</button></div>
+                  </div>
+                  <div class="arrow-h" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg></div>
+                </div>
+                <div class="node-wrap">
+                  <div class="node-card">
+                    <div class="node-top"><span class="avatar" aria-hidden="true">稿</span><span style="min-width:0"><span class="node-name">证据链草稿</span> <span class="node-en">Synthesizer</span></span></div>
+                    <div class="node-state" style="color:var(--ok)"><i class="dot6 ok"></i>已完成</div>
+                    <div class="node-task">阶段 05 已完成 · 主张 12 条 · 第 1 版</div>
+                    <div class="node-out">产物 art-claim-ledger-v1 + art-draft-v1</div>
+                    <div class="node-foot"><button type="button" class="node-detail-btn">查看详情</button><button type="button" class="node-art-btn">art-draft-v1</button></div>
+                  </div>
+                  <div class="arrow-h" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8h10M9 4.5 12.5 8 9 11.5"/></svg></div>
+                </div>
+                <div class="node-wrap">
+                  <div class="node-card is-waiting">
+                    <div class="node-top"><span class="avatar" aria-hidden="true">审</span><span style="min-width:0"><span class="node-name">审稿</span> <span class="node-en">Reviewer</span></span></div>
+                    <div class="node-state" style="color:var(--warn)"><i class="dot6 warn"></i>等待人工</div>
+                    <div class="node-task">阶段 06 阻断 3 条 · 发现 5（阻断 3 · 重要 2）</div>
+                    <div class="node-out">产物 art-review-v1</div>
+                    <div class="node-foot"><button type="button" class="node-detail-btn">查看详情</button><button type="button" class="node-art-btn">art-review-v1</button></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="handoff-note" aria-label="交接产物标签">
+                <span>交接：</span>
+                <span class="handoff-label">art-mission-brief-v1</span><span>→</span>
+                <span class="handoff-label">art-evidence-set-v1</span><span>→</span>
+                <span class="handoff-label">art-protocol-v1</span><span>→</span>
+                <span class="handoff-label">art-analysis-v1</span><span>→</span>
+                <span class="handoff-label">art-draft-v1</span><span>→</span>
+                <span>审稿发现 5</span>
+              </div>
+
+              <!-- 人工闸门节点 + 回流 -->
+              <div class="gate-row">
+                <div class="gate-node">
+                  <div class="gate-head">
+                    <span class="avatar" aria-hidden="true" style="border-radius:50%">你</span>
+                    <span class="gate-title">人工闸门</span>
+                    <span class="gate-sub">审稿 → 定稿之间</span>
+                    <span class="chip warn"><i class="dot6 warn"></i>等待人工 · 3 项待处理</span>
+                  </div>
+                  <div class="gate-meta">审稿发现 5 · 阻断 3 待处理（fnd-003 / fnd-004 / fnd-005）· 重要 2 保持公开披露</div>
+                  <div class="gate-actions">
+                    <button type="button" class="btn-wf danger touch">去处理（3）</button>
+                    <span class="small muted">点击后关闭面板 → 定位到首个未处理发现并聚焦第一个动作按钮</span>
+                  </div>
+                </div>
+                <div class="arrow-h" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.5v10M4.5 9 8 12.5 11.5 9"/></svg></div>
+                <div class="gate-node" style="border-left-color:var(--border-strong)">
+                  <div class="gate-head">
+                    <span class="avatar" aria-hidden="true">编</span>
+                    <span class="gate-title">定稿与导出</span>
+                    <span class="gate-sub">阶段 07 · 等待人工闸门完成</span>
+                    <span class="chip ghost"><i class="dot6"></i>未到达</span>
+                  </div>
+                  <div class="gate-meta">闸门处理完成后：Synthesizer 修订 → Reviewer 复核 → 协调编排出研究档案。</div>
+                  <div class="return-line">
+                    <svg class="ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.5 8h-9M7 4.5 3.5 8 7 11.5"/></svg>
+                    回流箭头（人工决定 N 条 / art-review-v2 / art-dossier-v1）仅在真实存在时显示
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 时间线 -->
+            <div class="timeline">
+              <div class="tl-head">
+                <span class="tl-title">运行记录时间线</span>
+                <span class="small muted">按阶段与真实产物整理 · 无时间戳（运行轨迹不渲染时间）</span>
+              </div>
+              <div class="tl-list">
+                <div class="tl-item">
+                  <span class="tl-seq">02</span>
+                  <span class="tl-stage">证据侦察</span>
+                  <span class="tl-main">证据集已生成：<span class="mono">art-evidence-set-v1</span> · 5 张证据卡（3 真实公开 · 2 演示语料）
+                    <span class="tl-sub">交接 → 阶段 03 研究设计</span>
+                  </span>
+                  <span class="tl-state"><span class="chip ok">已完成</span><button type="button" class="link-wf">查看产物</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">03</span>
+                  <span class="tl-stage">研究设计</span>
+                  <span class="tl-main">研究设计已生成：<span class="mono">art-protocol-v1</span> · 设计 observational_secondary_analysis · 目标 G3
+                    <span class="tl-sub">交接 → 阶段 04 数据分析</span>
+                  </span>
+                  <span class="tl-state"><span class="chip ok">已完成</span><button type="button" class="link-wf">查看产物</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">04</span>
+                  <span class="tl-stage">数据分析</span>
+                  <span class="tl-main">数据画像 + 分析结果已生成：<span class="mono">art-dataset-profile-v1</span> · <span class="mono">art-analysis-v1</span>（n = 395，缺失 0）
+                    <span class="tl-sub">交接 → 阶段 05 证据链草稿</span>
+                  </span>
+                  <span class="tl-state"><span class="chip ok">已完成</span><button type="button" class="link-wf">查看产物</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">05</span>
+                  <span class="tl-stage">证据链草稿</span>
+                  <span class="tl-main">主张台账 + 草稿 v1：<span class="mono">art-claim-ledger-v1</span> · <span class="mono">art-draft-v1</span> · 12 条主张
+                    <span class="tl-sub">交接 → 阶段 06 审稿</span>
+                  </span>
+                  <span class="tl-state"><span class="chip ok">已完成</span><button type="button" class="link-wf">查看产物</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">06</span>
+                  <span class="tl-stage">审稿</span>
+                  <span class="tl-main">审稿意见 <span class="mono">art-review-v1</span> · 5 条发现（<b>阻断 3 待处理</b> · 重要 2）
+                    <span class="tl-sub">阻断：fnd-003 / fnd-004 / fnd-005 · 交接 → 人工闸门</span>
+                  </span>
+                  <span class="tl-state"><span class="chip warn">等待人工</span><button type="button" class="link-wf">查看发现</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">闸</span>
+                  <span class="tl-stage">人工闸门</span>
+                  <span class="tl-main">等待你处理 3 项阻断；处理前不能定稿。
+                    <span class="tl-sub">接受修改 / 手动改写 / 写理由覆盖（人工覆盖，不算系统通过）</span>
+                  </span>
+                  <span class="tl-state"><span class="chip warn">待处理</span><button type="button" class="link-wf">去处理（3）</button></span>
+                </div>
+                <div class="tl-item">
+                  <span class="tl-seq">07</span>
+                  <span class="tl-stage">定稿与导出</span>
+                  <span class="tl-main">尚未到达：人工闸门完成并经 Reviewer 复核后开始。
+                    <span class="tl-sub">未到达阶段不显示假产物或假决定</span>
+                  </span>
+                  <span class="tl-state"><span class="chip ghost"><i class="dot6"></i>待运行</span></span>
+                </div>
+              </div>
+
+              <div class="sub-head"><b>事件明细（仅当工作台「运行轨迹」已读取过，缓存于内存）</b> · 当前示例为真实序号与真实中文事件类型</div>
+              <div class="tl-event"><span class="tl-seq">#2</span><span class="ev-type">阶段开始</span><span><span class="ev-actor">conductor · frame</span> · step=frame · ready → running</span></div>
+              <div class="tl-event"><span class="tl-seq">#41</span><span class="ev-type">等待人工决定</span><span><span class="ev-actor">conductor · human_gate</span> · gate=gate-01 · 3 项待处理</span></div>
+              <div class="tl-event"><span class="tl-seq">#35</span><span class="ev-type">审稿发现</span><span><span class="ev-actor">reviewer</span> · fnd-001 · major · clm-001</span></div>
+              <div class="trace-cache-note" style="margin-top:8px">
+                <span>若尚未读取过运行轨迹：显示「尚未读取到逐条事件明细（当前运行记录共 41 条）」+ 真实动作，不渲染占位事件。</span>
+                <button type="button" class="btn-wf sm">打开运行轨迹</button>
+              </div>
+            </div>
+          </div>
+          <div class="dialog-foot"><span>数据来自本次运行的真实页面记录（不重算、不编造）。</span><span>Esc 关闭并回焦「协作」按钮 · Tab 焦点在面板内循环 · 不写浏览器存储。</span></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 5. 协作面板：完成态 + 空态 ===================== -->
+  <section class="section" aria-labelledby="s5-title">
+    <div class="sec-head">
+      <span class="sec-num">05</span>
+      <h2 class="sec-title" id="s5-title">协作面板：完成态（真实回流）· 未运行空态</h2>
+      <p class="sec-desc">完成态展示人工闸门「3 条决定」与 v1→v2 修订；空态不预填任何示例事件/产物。</p>
+    </div>
+    <div class="frame-scroll">
+      <div class="frame-body">
+        <div class="row2">
+          <div class="plan-box">
+            <div class="plan-head"><span class="plan-title">完成态（已完成）</span><span class="plan-tag">真实计数：7/7 · 12 · 0 · 3 · 58</span></div>
+            <div class="leader-summary">
+              <div class="leader-summary-top">
+                <span class="avatar" aria-hidden="true">编</span><span class="lname">协调编排 Conductor</span><span class="leader-tag">Leader</span>
+                <span class="chip ok"><i class="dot6 ok"></i>已完成</span><span class="chip ghost">阶段 7/7 · 定稿与导出 · 已完成</span>
+              </div>
+              <div class="summary-counts">
+                <span>产物 <b>7/7</b></span><span>主张 <b>12</b></span><span>待处理阻断 <b>0</b></span><span>人工决定 <b>3</b></span><span>运行事件 <b>58 条</b></span>
+              </div>
+              <p class="summary-state" style="color:var(--ok)">人工闸门已完成：接受修改 3 条；提示项保持公开披露 2 条（不阻断定稿）。</p>
+            </div>
+            <ul style="display:flex;flex-direction:column;gap:4px">
+              <li class="mini-node"><span>证据链草稿 · 修订</span><span>art-claim-ledger-v2 · art-draft-v2</span></li>
+              <li class="mini-node"><span>审稿 · 复核</span><span>art-review-v2 · 0 待处理阻断</span></li>
+              <li class="mini-node"><span>人工闸门</span><span>已完成 · 3 条决定（接受修改 3）</span></li>
+              <li class="mini-node"><span>定稿与导出</span><span>art-dossier-v1 · 3 个导出文件</span></li>
+            </ul>
+            <p class="plan-txt muted">时间线：阶段 07 完成 · 回放记录（只读）对比产物 11 · 事件 54（回放比较至定稿前，不等于总事件数 58）。</p>
+          </div>
+          <div class="plan-box">
+            <div class="plan-head"><span class="plan-title">未运行空态（待运行）</span><span class="plan-tag">无假内容</span></div>
+            <div class="leader-summary">
+              <div class="leader-summary-top">
+                <span class="avatar" aria-hidden="true">编</span><span class="lname">协调编排 Conductor</span><span class="leader-tag">Leader</span>
+                <span class="chip ghost"><i class="dot6"></i>待命</span><span class="chip ghost">阶段 0/7 · 待运行</span>
+              </div>
+              <div class="summary-counts"><span>产物 <b>—</b></span><span>主张 <b>—</b></span><span>待处理阻断 <b>—</b></span><span>人工决定 <b>—</b></span><span>运行事件 <b>—</b></span></div>
+            </div>
+            <ul style="display:flex;flex-direction:column;gap:4px">
+              <li class="mini-node"><span>证据侦察 · Scout</span><span>待命</span></li>
+              <li class="mini-node"><span>研究设计 · Methodologist</span><span>待命</span></li>
+              <li class="mini-node"><span>数据分析 · Analyst</span><span>待命</span></li>
+              <li class="mini-node"><span>证据链草稿 · Synthesizer</span><span>待命</span></li>
+              <li class="mini-node"><span>审稿 · Reviewer</span><span>待命</span></li>
+              <li class="mini-node"><span>人工闸门</span><span>未到达</span></li>
+            </ul>
+            <div class="empty-box">
+              <b>尚未运行</b>
+              <span>运行后这里会按真实记录显示 7 阶段、6 个角色与人工闸门的交接；不预置示例事件或产物。</span>
+            </div>
+            <div class="actions">
+              <button type="button" class="btn-wf primary">载入内置演示</button>
+              <button type="button" class="btn-wf ghost">关闭</button>
+            </div>
+          </div>
+        </div>
+        <p class="wf-note">失败态：Leader 显示「运行失败」，失败阶段及之后节点显示「未运行/运行失败」，人工闸门「未到达」，摘要区只显示真实错误摘要；不显示假成功与假导出入口。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 6. 两个布局方案对比 ===================== -->
+  <section class="section" aria-labelledby="s6-title">
+    <div class="sec-head">
+      <span class="sec-num">06</span>
+      <h2 class="sec-title" id="s6-title">两个布局方案：方案 A 工作台第 5 页签「协作」 vs 方案 B 独立面板（推荐）</h2>
+      <p class="sec-desc">方案 A 需拦截工作台页签渲染与 4 页签契约（现有测试锁定）；方案 B 不改工作台，画布更宽，演示路径最短。</p>
+    </div>
+    <div class="plan-grid">
+      <div class="plan-box">
+        <div class="plan-head"><span class="plan-title">方案 A · 工作台第 5 页签「协作」</span><span class="plan-tag">成本中高 · 不推荐本轮</span></div>
+        <div class="mini-wb" aria-hidden="true">
+          <div class="mini-tabs">
+            <span class="mini-tab">产物 6/7</span><span class="mini-tab">证据与主张 12</span><span class="mini-tab">审稿闸门 3</span><span class="mini-tab">运行轨迹 41</span><span class="mini-tab on">协作</span>
+          </div>
+          <div class="mini-body">
+            <div class="mini-node"><span>编 Leader · 协调编排</span><span>等待人工</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>侦 证据侦察</span><span>已完成</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>设 研究设计</span><span>已完成</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>析 数据分析</span><span>已完成</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>稿 证据链草稿</span><span>已完成</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>审 审稿</span><span>等待人工 · 3</span></div>
+            <div class="mini-arrow">↓</div>
+            <div class="mini-node"><span>你 人工闸门</span><span>去处理（3）</span></div>
+          </div>
+        </div>
+        <p class="plan-txt">优：都在工作台里，与证据/闸门同屏。劣：宽仅 300–560，协作图只能单列；要拦截 <code>app.js</code> 页签渲染与 roving（现有测试锁定 4 页签与键盘序列）；与证据页签争注意力。</p>
+      </div>
+      <div class="plan-box recommend">
+        <div class="plan-head"><span class="plan-title">方案 B · 独立「协作面板」（对话框）</span><span class="plan-tag rec">推荐本轮</span></div>
+        <div class="mini-wb" aria-hidden="true">
+          <div class="mini-body">
+            <div class="mini-node"><span>编 Leader 摘要：6/7 · 12 · 阻断 3 · 事件 41</span><span>等待人工</span></div>
+            <div class="mini-node"><span>侦 → 设 → 析 → 稿 → 审（5 个 Partner 横向接力 + 交接产物标签）</span><span>4 完成 · 1 等待</span></div>
+            <div class="mini-node"><span>你 人工闸门（审稿 → 定稿之间）</span><span>去处理（3）</span></div>
+            <div class="mini-node"><span>时间线：阶段 01–07 + 真实发现/决定/事件</span><span>无时间戳</span></div>
+          </div>
+        </div>
+        <p class="plan-txt">优：≥1200 居中宽 ≤920，能画清 Leader + 5 Partner + 人工闸门回流；不改工作台 4 页签与 <code>app.js</code>；侧栏一键打开，演示路径最短；复用现有弹层焦点模式。劣：需处理与其它弹层的互斥与回焦。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 7. 明确禁止 ===================== -->
+  <section class="section" aria-labelledby="s7-title">
+    <div class="sec-head">
+      <span class="sec-num">07</span>
+      <h2 class="sec-title" id="s7-title">明确禁止（实现与走查都按此判）</h2>
+    </div>
+    <div class="no-list">
+      <div class="no-item"><b>假聊天气泡 / 假消息 / 假对话</b>不得出现「@Scout 请检索…」式气泡、打字机、头像对话流；节点只显示状态与真实产物摘要。</div>
+      <div class="no-item"><b>假任务 / 假进度</b>不得出现百分比进度条、ETA、排队位次、「正在思考…」旋转或脉冲；运行中只来自真实状态与 active 阶段。</div>
+      <div class="no-item"><b>假产物 / 假计数 / 假时间戳</b>不写死 12/5/58/3；未运行不显示示例证据/事件；运行轨迹 DOM 无时间就不显示时间。</div>
+      <div class="no-item"><b>把 AI 说成自动通过闸门</b>人工闸门必须写「审稿 → 定稿之间」；写理由覆盖只显示「人工覆盖，不算系统通过」；不写「AI 已批准」。</div>
+      <div class="no-item"><b>模型生成文本冒充 Agent 输出</b>离线 0 模型调用；不新增网络请求；角色定义与真实数据在视觉上分开标注。</div>
+      <div class="no-item"><b>禁用视觉</b>无渐变、无装饰阴影、无毛玻璃、无 ≥12px 大圆角、无 999px 胶囊、无 emoji/字符图标、无渐变发光点；箭头只用内联 SVG。</div>
+    </div>
+    <p class="wf-note">本线框页不加载任何外部字体、图片、脚本或统计；不写浏览器存储；所有示例数值可在基线真实审计记录（private/t-103/audit.json、stream-probe.json、cards-probe.json）中复核。</p>
+  </section>
+
+</div>
+</body>
+</html>

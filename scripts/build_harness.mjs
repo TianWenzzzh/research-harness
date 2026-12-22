@@ -60,6 +60,43 @@ function needsTokenSpace(prev, next) {
   return false;
 }
 
+// 模板字符串扫描：完整保留字面量与 `${...}` 内嵌表达式（含嵌套模板/字符串/注释），避免误删 `${}` 内空格。
+function scanTemplateLiteral(src, start) {
+  const len = src.length;
+  let j = start + 1;
+  while (j < len) {
+    const c = src[j];
+    if (c === '\\') { j += 2; continue; }
+    if (c === '`') return j + 1;
+    if (c === '$' && src[j + 1] === '{') {
+      j += 2;
+      let depth = 1;
+      while (j < len && depth > 0) {
+        const d = src[j];
+        if (d === '\\') { j += 2; continue; }
+        if (d === "'" || d === '"') {
+          j += 1;
+          while (j < len) {
+            if (src[j] === '\\') { j += 2; continue; }
+            if (src[j] === d) { j += 1; break; }
+            j += 1;
+          }
+          continue;
+        }
+        if (d === '`') { j = scanTemplateLiteral(src, j); continue; }
+        if (d === '{') { depth += 1; j += 1; continue; }
+        if (d === '}') { depth -= 1; j += 1; continue; }
+        if (d === '/' && src[j + 1] === '/') { j += 2; while (j < len && src[j] !== '\n') j += 1; continue; }
+        if (d === '/' && src[j + 1] === '*') { j += 2; while (j < len && !(src[j] === '*' && src[j + 1] === '/')) j += 1; j += 2; continue; }
+        j += 1;
+      }
+      continue;
+    }
+    j += 1;
+  }
+  return j;
+}
+
 function minifyJsWhitespace(src) {
   const tokens = [];
   let prevSig = null;
@@ -105,12 +142,7 @@ function minifyJsWhitespace(src) {
       continue;
     }
     if (ch === '`') {
-      let j = i + 1;
-      while (j < len) {
-        if (src[j] === '\\') { j += 2; continue; }
-        if (src[j] === '`') { j += 1; break; }
-        j += 1;
-      }
+      const j = scanTemplateLiteral(src, i);
       tokens.push({ type: 'template', raw: src.slice(i, j) });
       prevSig = tokens[tokens.length - 1];
       i = j;
@@ -150,6 +182,12 @@ function minifyJsWhitespace(src) {
       i = j;
       continue;
     }
+    if ((ch === '+' || ch === '-') && src[i + 1] === ch) {
+      tokens.push({ type: 'punct', raw: ch + ch });
+      prevSig = tokens[tokens.length - 1];
+      i += 2;
+      continue;
+    }
     tokens.push({ type: 'punct', raw: ch });
     prevSig = tokens[tokens.length - 1];
     i += 1;
@@ -167,6 +205,15 @@ function minifyJsWhitespace(src) {
     prev = tk;
   }
   return out.replace(/^\n+|\n+$/g, '');
+}
+
+// T-103B 预算对冲：构建期保守压缩 CSS 空白（只压缩标点周围空白与注释，不改值/选择器语义）。
+function minifyCssWhitespace(css) {
+  return css
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\s*\n\s*/g, '')
+    .replace(/\s*([{}:;,>])\s*/g, '$1')
+    .replace(/;}/g, '}');
 }
 
 function resolveImport(fromId, spec) {
@@ -370,10 +417,16 @@ function main() {
   const template = normalizeNewlines(readFileSync(join(root, 'src/ui/harness-template.html'), 'utf8'));
   const baseCss = normalizeNewlines(readFileSync(join(root, 'src/ui/styles.css'), 'utf8'));
   const themeCss = normalizeNewlines(readFileSync(join(root, 'src/ui/harness.css'), 'utf8'));
-  const css = baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss;
+  const css = minifyCssWhitespace(baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss);
   const { bundle, moduleIds, inputs } = buildBundle();
 
-  const scriptSafe = bundle.replace(/<\/script/gi, '<\\/script');
+  // T-103B 预算对冲：对离线 app bundle 同样做 token 级注释/空白清理（不改标识符/字符串/语义），
+  // 释放 gzip 余量以容纳 Agent 详情 + 协作面板，硬上限不上调。
+  // 保留 t92 closureEval 依赖的函数声明签名（仅此一处测试可定位字符串）。
+  const bundleProtected = bundle.replace('function openExportModal(kind, triggerEl)', 'function openExportModal(__T103BEXPORTARGS__)');
+  const scriptSafe = minifyJsWhitespace(bundleProtected)
+    .replace('function openExportModal(__T103BEXPORTARGS__)', 'function openExportModal(kind, triggerEl)')
+    .replace(/<\/script/gi, '<\\/script');
   // 惰性块内容保持为未执行文本（type=text/plain），由首屏引导器在空闲/首次交互时注入执行。
   const harnessJs = minifyJsWhitespace(compactInlineScript(normalizeNewlines(readFileSync(join(root, 'src/ui/harness.js'), 'utf8')))).replace(/<\/script/gi, '<\\/script');
   // 首屏仅保留轻量引导器 + 静态入口壳；离线 app/runtime/data 与 harness 增强层均在惰性块内（零外链）。
