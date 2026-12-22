@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,216 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-103D，未部署）：Harness 928,216 B / `a778376f…92c9`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 34,006 B / `18aa3c76…007a`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-103E，未部署）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 34,054 B / `2d4dc3cc…4e5d`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-103D，2026-12-22，未部署）：34,006 B（34006）与 18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a；CSP meta/安全头存在；无外链资源
+# 当前候选（T-103E，2026-12-22，未部署）：34,054 B（34054）与 2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-103D，2026-12-22，未部署）：928,216 B（928216）与 a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9（/harness 同文件同指纹）
+# 当前候选（T-103E，2026-12-22，未部署）：928,312 B（928312）与 0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -587,3 +587,13 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - **门禁（本机 2026-12-22 复跑）**：`npm test` **332/332**（selftest **228/228**、cloud **133/133**、Node **332/332**、g3 **25/25**、check/privacy 0）；`t103c-agent-collab.mjs --sections static,ui` **335/337**（P0=0/P1=0/P2=1 上述矛盾项）；`t30a` 20/21（openP0=0/openP1=0/openP2=1 既有 `site-link-count-zero`）；`t30b` **4/4**；`perf_budget` ok（Harness gzip9 222,671/224,933，余量 **2,262 B** ≥1.5KB；云端 76,471/79,449）；`t103_audit` **34/34**；`t103b_audit` **83/83**；`t102-final --sections visual,release,perf` 视觉 **96/96**、failedBlocking 0；`t90`/`t92`/`t89`/`t97` 见全量复跑记录（t97 ok true）。
 - **体量与指纹**：Harness **928,216 B / gzip9 222,671**（硬上限 224,933，余量 2,262 B，硬上限未上调）；云端 294,813 B / gzip9 76,471 未改；legacy 699,675 B / gzip9 162,244 逐字节不变；落地页 **34,006 B / gzip9 10,179**。四份指纹：Harness **928,216 B / `a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9`**（短 `a778376f…92c9`）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**；落地页 **34,006 B / `18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a`**（短 `18aa3c76…007a`）。
 - **范围/隐私**：共享 `src/ui/app.js`/`styles.css`/`template.html` 哈希不变；`src/harness/*`、`src/data/*`、`web/*`、cloud 未改；未提交 `private/` 证据；SSH 仍超时未部署。
+
+## 36. T-103E 收尾：合入红队 R2 + 2 项轻量 P2（待部署记录，2026-12-22）
+
+- 基线 main `e80f8c5`；分支 `feat/t103e-redteam-r2`。先原样应用红队 R2 patch（`t-103c-agent-collab.patch` sha `43dc5390…969e`）：更新 `docs/qa/t-103c-agent-collab.md`（sha `97ab77fc…7187`）、`tests/redteam/t103c-agent-collab.mjs`（sha `296cb132…269c`，349 项不增不减；按 `DEC-103C-01` 修订 `detail-events-visible-enum-1440` 断言口径：副标题保留 `role=reviewer` 正向断言，正文/事件禁原始枚举）。
+- **P2-A 空闲 Leader 摘要保留标签**：`summaryHTML()` 空闲态保留「证据卡 —」「人工决定 —」（此前 `evLabel`/`decLabel` 直接替换成孤立「—」，只剩无来源语义的破折号）；实测四视口空闲协作摘要：`产物 —` / `证据卡 —` / `待处理阻断 —` / `人工决定 —` / `事件 —`；强化 `t103c` 既有 `idle-collab-summary-dash-${'${tag}'}` 断言为五项精确匹配（总数仍 349，不放宽）。
+- **P2-B 审稿发现类别词表统一**：不修改共享 `src/ui/app.js`（仍保留 `no_evidence: '无依据'` 供云端/既有逻辑）；在 Harness 层实施两处收口：① `T95_TEXT_MAP` 新增 `[/无依据/g, '需补证据']`，由 `t95Apply(root, scoped)` 作用于 `document.body` 的可见文本/可访问属性，**排除范围**：`#agentDetail`、`#collabPanel`（新面板）、`.agent-open` 属性（侧栏按钮 aria-label，避免重复映射）、`#exportPreview`（导出原文/只读预览保持原始）；② 因 `#agentDetail` 被排除，`readFindings()` 读取 `.f-title` 类别时同步 `.replace(/无依据/g,'需补证据')`，面板内审稿发现也显示「需补证据」；`zhTrace` 的 `no_evidence` 同样映射「需补证据」（遵循统一词表）。共享 app.js 哈希不变，云端不受影响。强化断言：`static-visible-enum-overridden` 增加 T-95 映射存在断言；`waiting-detail-visible-enum-*`（Reviewer 详情）增加无「无依据」且有「需补证据」；`reg-workbench-4-tabs-1440` 增加 `#stream/#gateCard/#wbPanel/#wbTabs/#blockerSummary/#alertSlot` 文本 `oldCat=0 && newCat>0`；`scripts/t103b_audit.mjs` 既有 `t103b-waiting-sidebar-rerender` 扩展 `oldCat=0/newCat>0`（保持 83 项）；`harness-ui-selftest.mjs` 既有 `t95-1440-state-copy-consistent-and-enum-free` 扩展 `oldCat=0/newCat>0`（保持 228 项）；新增 `tests/unit/t103d-redteam-fixes.test.js` T-103E 用例（Node 332→**333**）。
+- **红队全量**：`CHROME_BIN=/opt/google/chrome/chrome node tests/redteam/t103c-agent-collab.mjs --out private/t103e/t103c` → **349/349**（P0=0 / P1=0 / P2=0）；`static,ui` 337/337，gates 12/12。
+- **门禁**：`npm test` **333/333**（selftest **228/228**、cloud **133/133**、Node **333/333**、g3 **25/25**、check/privacy 0）；`t102-final --sections visual,release,perf` exit 0，failedBlocking 0，视觉 **96/96**；`t30a` 20/21（openP0=0/openP1=0/openP2=1 既有 `site-link-count-zero`）；`t30b` **4/4**；`perf_budget` ok（Harness gzip9 222,698 / 224,933，余量 **2,235 B** ≥1.5KB，硬上限未上调）；`t103_audit` **34/34**；`t103b_audit` **83/83**；`t97-final-audit` exit 0（t90 98 通过/0 失败/2 信息、t92 115/115、t89 60/60、t101 20/20）。
+- **四份当前指纹（未部署，2026-12-22 实测）**：Harness **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`，gzip9 222,698，余量 2,235 B）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（gzip9 76,471，未改）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（gzip9 162,244，逐字节不变）；落地页 **34,054 B / `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d`**（短 `2d4dc3cc…4e5d`，gzip9 10,183）。
+- **范围/隐私**：共享 `src/ui/app.js`/`styles.css`/`template.html` 及 `src/harness/*`、`src/data/*`、`web/*`、cloud 未改；`private/` 证据未入库；SSH 仍超时未部署。

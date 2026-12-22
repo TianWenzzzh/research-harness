@@ -69,3 +69,16 @@ test('T-103D P2-13/P2-14：构建白名单收口与侧栏 Tab 顺序；CSS 垂�
   assert.ok(css.includes('#agentList{min-height:312px}'), 'Agent 列表应预留高度避免入口 CLS');
   assert.ok(css.includes('T-103B Agent 详情') && css.includes('prefers-reduced-motion:reduce'), 'CSS 应保留标记与 reduced-motion');
 });
+
+test('T-103E R2：空闲 Leader 摘要保留标签；Harness 可见「无依据」经 T-95 统一为「需补证据」（不改共享 app.js）', () => {
+  const js = read('src/ui/harness.js');
+  assert.ok(js.includes("var evLabel = idle ? '证据卡 —' :"), '空闲 evidence 计数应保留「证据卡 —」标签');
+  assert.ok(js.includes("var decLabel = idle ? '人工决定 —' :"), '空闲 decisions 计数应保留「人工决定 —」标签');
+  assert.ok(js.includes("[/无依据/g, '需补证据']"), 'T-95 应把可见「无依据」映射为「需补证据」');
+  assert.ok(js.includes("cat: (titleEl ? txt(titleEl) : '').replace(/无依据/g, '需补证据')"), '排除 T-95 的详情面板读取类别时也统一词表');
+  assert.ok(js.includes("[/\\bneeds_evidence\\b/g, '需补证据']") && js.includes(".replace(/\\bno_evidence\\b/g, '需补证据')"), '事件枚举 no_evidence/needs_evidence 统一为需补证据');
+  const app = read('src/ui/app.js');
+  assert.ok(app.includes("no_evidence: '无依据'"), '共享 app.js 保持未改（不得修改共享层）');
+  const rt = read('tests/redteam/t103c-agent-collab.mjs');
+  assert.ok(rt.includes("ci.counts.evidence === '证据卡 —'") && rt.includes("ci.counts.decisions === '人工决定 —'") && rt.includes('catCopy.oldCat === 0 && catCopy.newCat > 0'), '红队 R2 断言已加强（不放宽）');
+});
