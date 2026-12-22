@@ -51,7 +51,7 @@ test('T-103D P2-05/P2-09/P2-10/P2-11/P2-12：角色主操作、空闲 —、中�
   assert.ok(js.includes('var CLOSE_SVG =') && js.includes('width="16" height="16" aria-hidden="true"'), '关闭按钮应使用 16px 线性 SVG');
 });
 
-test('T-103D P2-13/P2-14：构建白名单收口与侧栏 Tab 顺序；CSS 垂直协作图防挤压', () => {
+test('T-103D P2-13/P2-14：构建白名单收口与侧栏 Tab 顺序；T-111 画布蛇形/窄屏单列可读布局', () => {
   const bh = read('scripts/build_harness.mjs');
   assert.equal(/minifyCssWhitespace\(/.test(bh), false, '构建脚本不再新增 CSS 压缩函数（CSS 源文件已紧凑）');
   assert.equal(/minifyJsWhitespace\(bundleProtected\)/.test(bh), false, '构建脚本不保留旧 T-103B 压缩补丁标记');
@@ -63,9 +63,13 @@ test('T-103D P2-13/P2-14：构建白名单收口与侧栏 Tab 顺序；CSS 垂�
   const iFoot = tpl.indexOf('id="sideFoot"');
   assert.ok(iNew > 0 && iNew < iList && iList < iCollab && iCollab < iFoot, '侧栏 DOM/Tab 顺序应为 #btnNew → #agentList → #btnCollabPanel → #sideFoot');
   const css = read('src/ui/harness.css');
-  assert.ok(css.includes('.t103b-chain{display:flex;flex-direction:column;align-items:stretch'), '协作接力图应纵向布局避免 1024/768 挤压');
-  assert.ok(css.includes('.t103b-arrow{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;flex:none;width:100%'), '交接箭头应整行展示完整产物 ID');
-  assert.ok(css.includes('.t103b-node{flex:none;width:100%'), '节点应占满整行');
+  assert.ok(css.includes('.t103b-chain{display:contents}') && css.includes('.t103b-leader-row{display:contents}'), 'T-111 节点容器应以 display:contents 参与画布网格');
+  assert.ok(css.includes('.t103b-canvas{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))'), 'T-111 画布应为 2 列网格');
+  assert.ok(css.includes('.t103-collab[data-t103b-size="narrow"] .t103b-canvas{grid-template-columns:minmax(0,1fr);column-gap:0;row-gap:46px;padding:10px 8px}'), 'T-111 窄屏画布应为单列垂直流程');
+  assert.ok(css.includes('.t103b-gatebox{grid-column:1/-1;margin-top:0'), '人工闸门在宽/中屏跨两列');
+  assert.ok(css.includes('.t103b-arrow{position:absolute;z-index:2;display:inline-flex') && css.includes('max-width:128px'), '交接标签应为绝对定位画布边标签且不超宽');
+  assert.ok(css.includes('.t103b-arrow-label{display:block;max-width:100%;font-family:var(--mono,monospace);font-size:12px;line-height:1.25;color:#3F3F46;white-space:normal;overflow-wrap:anywhere;text-align:center}'), '产物 ID 标签应完整换行、不省略不溢出');
+  assert.ok(css.includes('.t103b-node{position:relative;z-index:1;flex:none;width:100%'), '节点应位于连线上方并占满格宽');
   assert.ok(css.includes('#agentList{min-height:312px}'), 'Agent 列表应预留高度避免入口 CLS');
   assert.ok(css.includes('T-103B Agent 详情') && css.includes('prefers-reduced-motion:reduce'), 'CSS 应保留标记与 reduced-motion');
 });
