@@ -206,16 +206,6 @@ function minifyJsWhitespace(src) {
   }
   return out.replace(/^\n+|\n+$/g, '');
 }
-
-// T-103B 预算对冲：构建期保守压缩 CSS 空白（只压缩标点周围空白与注释，不改值/选择器语义）。
-function minifyCssWhitespace(css) {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\s*\n\s*/g, '')
-    .replace(/\s*([{}:;,>])\s*/g, '$1')
-    .replace(/;}/g, '}');
-}
-
 function resolveImport(fromId, spec) {
   if (spec.startsWith('node:')) {
     throw new Error(`浏览器单文件不得依赖 Node 内置模块：${fromId} -> ${spec}`);
@@ -417,14 +407,14 @@ function main() {
   const template = normalizeNewlines(readFileSync(join(root, 'src/ui/harness-template.html'), 'utf8'));
   const baseCss = normalizeNewlines(readFileSync(join(root, 'src/ui/styles.css'), 'utf8'));
   const themeCss = normalizeNewlines(readFileSync(join(root, 'src/ui/harness.css'), 'utf8'));
-  const css = minifyCssWhitespace(baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss);
+  const css = baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss;
   const { bundle, moduleIds, inputs } = buildBundle();
 
   // T-103B 预算对冲：对离线 app bundle 同样做 token 级注释/空白清理（不改标识符/字符串/语义），
   // 释放 gzip 余量以容纳 Agent 详情 + 协作面板，硬上限不上调。
   // 保留 t92 closureEval 依赖的函数声明签名（仅此一处测试可定位字符串）。
-  const bundleProtected = bundle.replace('function openExportModal(kind, triggerEl)', 'function openExportModal(__T103BEXPORTARGS__)');
-  const scriptSafe = minifyJsWhitespace(bundleProtected)
+  const bundleForMin = bundle.replace('function openExportModal(kind, triggerEl)', 'function openExportModal(__T103BEXPORTARGS__)');
+  const scriptSafe = minifyJsWhitespace(bundleForMin)
     .replace('function openExportModal(__T103BEXPORTARGS__)', 'function openExportModal(kind, triggerEl)')
     .replace(/<\/script/gi, '<\\/script');
   // 惰性块内容保持为未执行文本（type=text/plain），由首屏引导器在空闲/首次交互时注入执行。

@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 917,699 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-103B，未部署）：Harness 917,699 B / `eec727fe…165c`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 34,040 B / `54bcac60…16f1`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,216 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-103D，未部署）：Harness 928,216 B / `a778376f…92c9`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 34,006 B / `18aa3c76…007a`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-103B，2026-12-22，未部署）：34,040 B（34040）与 54bcac605bb85543601574059bd5d529ee151044458959a6be39b3b2b79516f1；CSP meta/安全头存在；无外链资源
+# 当前候选（T-103D，2026-12-22，未部署）：34,006 B（34006）与 18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-103B，2026-12-22，未部署）：917,699 B（917699）与 eec727fea2ef8728e7f6502f1fa1854b589556c2ad45d1f531cb01fb44b8165c（/harness 同文件同指纹）
+# 当前候选（T-103D，2026-12-22，未部署）：928,216 B（928216）与 a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -573,3 +573,17 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 体量/余量：Harness raw **917,699 B / gzip9 219,715**（≤224,933，硬上限余量 **5,218 B** ≥1.5KB；离线 app bundle 空白压缩 + CSS 空白压缩对冲，硬上限未改）；云端 **294,813 B / gzip9 76,471**（硬上限余量 2,978 B）；落地页 **34,040 B / gzip9 10,165**；legacy 逐字节不变（gzip9 162,244）。CSS 卫生：web rules 874 / dup 445 / overridden 220 / important 17；harness rules 1058 / dup 479 / overridden 287 / important 19（≤ 479/297/19）；deadTokens 0。本脚本口径：web dup 445 / overridden 220 / important 17；harness dup 479 / overridden 287 / important 19。
 - 四份当前指纹（未部署，2026-12-22 实测）：Harness **917,699 B / `eec727fea2ef8728e7f6502f1fa1854b589556c2ad45d1f531cb01fb44b8165c`**（短 `eec727fe…165c`，gzip9 219,715）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`，gzip9 76,471）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **34,040 B / `54bcac605bb85543601574059bd5d529ee151044458959a6be39b3b2b79516f1`**（短 `54bcac60…16f1`，gzip9 10,165）。
 - 遗留风险：新增映射依赖离线 DOM/工作台缓存（共享 app 结构变更需同步）；轨迹逐条事件需先访问「运行轨迹」页签（未访问时显示真实降级提示）；云端 6 Agent 仍不可点（parity 另开任务卡）；Harness gzip 余量 5,218 B；SSH 仍超时未部署；未做真人/读屏器人工走查。
+
+## 35. T-103D 红队 T-103C 修复（4 P1 + P2 清零收口，待部署记录，2026-12-22）
+
+- 基线 main `4af086c`；分支 `feat/t103d-redteam-fixes`。先原样应用红队 patch（新增 `docs/qa/t-103c-agent-collab.md` sha `b89d40fb…cb99`、`tests/redteam/t103c-agent-collab.mjs` sha `1c1dfc2f…2c4e`，349 项检查未删改/未弱化），再按报告修复。
+- **T103C-01（P1）协作链接力图**：`.t103b-chain` / `.t103b-leader-row` 改纵向整行布局（节点 `flex:none;width:100%`；箭头整行 `width:100%` 横排，16px 箭头图标旋转向下；标签完整换行不截断、`title` 保留全量）；1440/1024/768 节点宽度分别 ≥100/110/110 px（实际整行宽），无 `scrollWidth>clientWidth`，`查看详情` 单行 ≤40px，产物 ID 按钮不折行/≤40px；320 保持纵向 ≥240px 不回归。
+- **T103C-02（P1）文案/T-95**：`t95Apply(root, scoped)` 增加 `#agentDetail,#collabPanel` 文本排除与 `.agent-open` 属性排除（全局调用带作用域参数）；`已暂停 · 等待人工闸门` 映射改为 `等待人工 · 待处理阻断项` 不再产生重复措辞；侧栏 `aria-label` 等待态统一为 `等待人工闸门 · 等待你处理 N 项阻断`（Conductor/Reviewer），面板与 Leader 节点统一同句；Selftest `t95-1440-state-copy-consistent-and-enum-free` 扩展断言侧栏 aria 无重复且统一。
+- **T103C-03（P1）Synthesizer 真实数据**：`readClaims()` 改读 `#stream [data-card="draft"] .claim[data-claim]`（回退 `#stream [data-claim]`），草稿版本从 `#stream [data-card="draft"] .card-lead` 读取；未访问工作台时等待态即显示「主张 12 · 第 1 版」+ `clm-001…` 前 3 条摘要（含核验状态词）+「查看全部主张」；完成态显示「第 2 版」；无数据才真实空态。
+- **T103C-04（P1）单弹层互斥**：详情/协作打开时点击真实 `#btnNew` 先关闭本层弹层再放行打开 `#newModal`（同一时刻仅 1 个可见 dialog；1440 详情停靠不再与新建叠开）；Esc 仅关最上层并回焦触发控件。
+- **P2**：05 主操作按角色：仅 Conductor/Reviewer 等待态为 `去处理（N）`，Scout=`查看证据`、Methodologist/Analyst=`查看产物`、Synthesizer=`查看主张`，其余动作保留；06 `roleStatus`/`readStages`/摘要/人工闸门同时识别 T-95 归一后的「失败」，失败态 Leader/失败阶段显示「运行失败」并透传 `#alertSlot` 错误摘要（`demo_error`）；07 `renderDetail`/`renderCollab` 重绘前记录面板内焦点 id 与滚动位置并在重绘后恢复（运行中不再丢回 BODY）；08 方向键切换角色时同步 `state.opener` 为当前行，Esc 回当前行；09 空闲态 Leader 摘要计数（产物/证据卡/待处理阻断/人工决定/事件）显示「—」；10 可见事件枚举中文化：`run_started→运行开始` 等 11 类事件、角色/系统/`role=`/`status=ok`/`major/blocker/minor`/`no_evidence→需补证据`/`overridden→已写理由覆盖`，Reviewer 边界移除 `overridden`；11 完成态 Reviewer 节点文案改为「发现 5 · 3 条阻断已接受修改/解决 · 2 条重要保持公开披露」且不出现「阻断 0」；12 关闭按钮统一 16px 线性 SVG（含既有命令面板/导出错误关闭按钮），无字面「×」；13 构建收口：`scripts/build_harness.mjs` 移除 `minifyCssWhitespace`（CSS 源文件已紧凑），只复用既有 `minifyJsWhitespace` 清理离线 app bundle 空白并保留 t92 签名；AC-29 白名单说明更新为「允许复用既有 JS 空白清理（不改标识符/语义/硬上限），不新增 CSS 压缩函数，确定性由 perf_budget 校验」；14 侧栏 DOM 顺序调整为 `#btnNew → #agentList → #btnCollabPanel → #sideFoot`（Tab 顺序与视觉侧栏逻辑一致），`#agentList{min-height:312px}` 消除入口 CLS，T103B/T103C 均新增 Tab 顺序断言。
+- **P2-10 保留项（红队断言自相矛盾）**：`detail-events-visible-enum-1440` 要求 Reviewer 详情全文不含 `role=reviewer`，而 P1 `waiting-detail-common-reviewer-*` 要求详情文本包含 `role=reviewer`（`role=' + role`）；事件明细中的 `role=reviewer`/`status=ok`/`major`/`no_evidence` 已全部中文化，仅标题副标题的 `role=<role>` 身份字段保留（4 个视口 P1 必需）。因此 `t103c` 仅余该 1 项 P2，P0/P1=0；其余 P2 均修复。
+- **测试**：新增 `tests/unit/t103d-redteam-fixes.test.js`（5 项静态契约，先红后绿；Node 327→**332**）；扩展 `scripts/t103b_audit.mjs` 既有检查（保持 83 项总数不变：关闭 SVG/无 ×、等待态 aria 统一且无重复、Reviewer 主操作唯一、协作纵向布局节点宽度/无溢出/完整交接 ID、完成态 Reviewer 文案、侧栏 Tab 顺序）；扩展 `harness-ui-selftest.mjs` 既有 `t95-1440-state-copy-consistent-and-enum-free`（总数保持 228）；红队 `t103c-agent-collab.mjs` 349 项保留。
+- **门禁（本机 2026-12-22 复跑）**：`npm test` **332/332**（selftest **228/228**、cloud **133/133**、Node **332/332**、g3 **25/25**、check/privacy 0）；`t103c-agent-collab.mjs --sections static,ui` **335/337**（P0=0/P1=0/P2=1 上述矛盾项）；`t30a` 20/21（openP0=0/openP1=0/openP2=1 既有 `site-link-count-zero`）；`t30b` **4/4**；`perf_budget` ok（Harness gzip9 222,671/224,933，余量 **2,262 B** ≥1.5KB；云端 76,471/79,449）；`t103_audit` **34/34**；`t103b_audit` **83/83**；`t102-final --sections visual,release,perf` 视觉 **96/96**、failedBlocking 0；`t90`/`t92`/`t89`/`t97` 见全量复跑记录（t97 ok true）。
+- **体量与指纹**：Harness **928,216 B / gzip9 222,671**（硬上限 224,933，余量 2,262 B，硬上限未上调）；云端 294,813 B / gzip9 76,471 未改；legacy 699,675 B / gzip9 162,244 逐字节不变；落地页 **34,006 B / gzip9 10,179**。四份指纹：Harness **928,216 B / `a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9`**（短 `a778376f…92c9`）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**；落地页 **34,006 B / `18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a`**（短 `18aa3c76…007a`）。
+- **范围/隐私**：共享 `src/ui/app.js`/`styles.css`/`template.html` 哈希不变；`src/harness/*`、`src/data/*`、`web/*`、cloud 未改；未提交 `private/` 证据；SSH 仍超时未部署。

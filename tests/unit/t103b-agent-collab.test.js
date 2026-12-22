@@ -65,7 +65,7 @@ test('T-103B 范围与预算：legacy/共享源不变，硬上限不上调，构
   const perf = read('scripts/perf_budget.mjs');
   assert.ok(perf.includes('harness: 224933') && perf.includes('harness: 962086'), 'perf_budget 硬上限不得上调');
   const bh = read('scripts/build_harness.mjs');
-  assert.ok(/minifyJsWhitespace\(bundle/.test(bh) && bh.includes('minifyCssWhitespace'), 'build_harness 应对离线 app bundle 与 CSS 做空白/注释压缩以对冲预算');
+  assert.ok(/minifyJsWhitespace\(bundle/.test(bh) && !bh.includes('minifyCssWhitespace'), 'build_harness 仅复用既有 minifyJsWhitespace 压缩离线 app bundle；CSS 空白清理在源文件完成（T-103D 收口白名单）');
   const rel = read('release/study-agent-harness.html');
   for (const needle of ['id="btnCollabPanel"', 'data-agent-open', 'initT103AgentCollab', 'agentDetail', 'collabPanel']) {
     assert.ok(rel.includes(needle), `release harness 缺少 T-103B 构建产物要素：${needle}`);
