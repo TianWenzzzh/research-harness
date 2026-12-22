@@ -3688,6 +3688,300 @@
     }, true);
   }
 
+  /* ---------------- T-103 离线演示渐进披露（仅 Harness 层 DOM 后处理） ----------------
+     入口：主 CTA「开始内置演示」+ 次级入口「查看示例与验证边界」，其余示例/机制/边界/快速画像折叠；
+     运行：按阶段逐步展开，当前阶段/闸门/定稿卡展开，已完成阶段折叠为单行摘要（可用户展开）；
+     分组入场动画 140ms（≤160ms），prefers-reduced-motion 关闭；不改共享 app.js / 数据 / 功能。 */
+  function initT103Progressive() {
+    if (window.__studyAgentT103) return;
+    window.__studyAgentT103 = true;
+    var userOpen = {};
+    var lastGroupKey = '';
+    var STAGE_META = {
+      plan: { n: '01', title: '界定问题', desc: '研究简报已生成' },
+      evidence: { n: '02', title: '证据侦察', desc: '证据卡已就绪' },
+      analysis: { n: '04', title: '数据分析', desc: '描述统计与分析产物已生成' },
+      draft: { n: '05', title: '证据链草稿', desc: '主张已挂接证据' },
+      review: { n: '06', title: '审稿', desc: '审稿发现已生成' },
+      gate: { n: '06', title: '人工闸门', desc: '等待你拍板' },
+      finalize: { n: '07', title: '定稿与导出', desc: '研究档案与导出清单' }
+    };
+
+    function directChildByClass(el, cls) {
+      if (!el) return null;
+      for (var i = 0; i < el.children.length; i += 1) {
+        if (el.children[i].classList && el.children[i].classList.contains(cls)) return el.children[i];
+      }
+      return null;
+    }
+
+    function ensureWelcome() {
+      var card = byId('welcomeCard');
+      if (!card) return;
+      var entries = byId('welcomeEntries') || card.querySelector('.welcome-entries');
+      var demo = byId('btnLoadDemo');
+      if (!entries || !demo) return;
+      if (demo.getAttribute('data-t103-primary') !== '1') {
+        demo.setAttribute('data-t103-primary', '1');
+        demo.classList.add('welcome-entry-primary');
+        var dl = demo.querySelector('.we-label');
+        if (dl) dl.textContent = '开始内置演示';
+        var dh = demo.querySelector('.we-hint');
+        if (dh) dh.textContent = '运行 UCI 数学成绩 7 阶段证据链 · 离线 · 0 模型调用';
+        demo.setAttribute('aria-label', '开始内置演示：运行内置 UCI 数学成绩影响因素 7 阶段演示');
+      }
+      var quick = byId('btnQuickProfile');
+      var details = byId('welcomeDetails');
+      if (!details) {
+        details = document.createElement('div');
+        details.id = 'welcomeDetails';
+        details.className = 'welcome-details';
+        details.hidden = true;
+        var ex = byId('welcomeExample');
+        if (ex) details.appendChild(ex);
+        var mh = byId('welcomeMechHeading');
+        if (mh) details.appendChild(mh);
+        var mechs = card.querySelector('.welcome-mechs');
+        if (mechs) details.appendChild(mechs);
+        var bd = byId('welcomeBoundary');
+        if (bd) details.appendChild(bd);
+        card.appendChild(details);
+      }
+      if (quick) {
+        var other = details.querySelector('.welcome-other');
+        if (!other) {
+          other = document.createElement('div');
+          other.className = 'welcome-other';
+          var lab = document.createElement('p');
+          lab.className = 'welcome-other-label';
+          lab.textContent = '其他本地能力';
+          other.appendChild(lab);
+          details.appendChild(other);
+        }
+        if (quick.parentNode !== other) {
+          quick.classList.remove('welcome-entry-btn');
+          quick.classList.add('entry-quick-link');
+          other.appendChild(quick);
+        }
+      }
+      var sec = byId('btnWelcomeDetails');
+      if (!sec) {
+        sec = document.createElement('button');
+        sec.type = 'button';
+        sec.id = 'btnWelcomeDetails';
+        sec.className = 'welcome-entry-btn welcome-entry-secondary';
+        sec.setAttribute('aria-controls', 'welcomeDetails');
+        sec.innerHTML = '<span class="we-label">查看示例与验证边界</span><span class="we-hint">示例 · 机制 · 边界 · 快速画像</span>';
+        entries.appendChild(sec);
+      }
+      if (demo.parentNode === entries && entries.firstChild !== demo) entries.insertBefore(demo, entries.firstChild);
+      if (sec.parentNode !== entries) entries.appendChild(sec);
+      else if (demo.parentNode === entries && demo.nextSibling !== sec) entries.insertBefore(sec, demo.nextSibling);
+      if (sec.getAttribute('data-t103-bound') !== '1') {
+        sec.setAttribute('data-t103-bound', '1');
+        sec.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var d = byId('welcomeDetails');
+          if (!d) return;
+          var opening = d.hidden;
+          d.hidden = !opening;
+          sec.setAttribute('aria-expanded', opening ? 'true' : 'false');
+          if (opening) {
+            d.classList.remove('t103-enter');
+            void d.offsetWidth;
+            d.classList.add('t103-enter');
+          } else {
+            d.classList.remove('t103-enter');
+          }
+        });
+      }
+      sec.setAttribute('aria-expanded', details.hidden ? 'false' : 'true');
+    }
+
+    function directCards() {
+      var inner = byId('streamInner');
+      if (!inner) return [];
+      var out = [];
+      for (var i = 0; i < inner.children.length; i += 1) {
+        var el = inner.children[i];
+        if (el.nodeType === 1 && el.classList && el.classList.contains('msg')) out.push(el);
+      }
+      return out;
+    }
+
+    function keyOf(el) {
+      if (!el) return '';
+      if (el.id === 'planCard') return 'plan';
+      if (el.id === 'reviewCard') return 'review';
+      if (el.id === 'gateCard') return 'gate';
+      if (el.id === 'finalizeCard') return 'finalize';
+      var c = el.getAttribute('data-card') || '';
+      if (c === 'evidence' || c === 'analysis' || c === 'draft' || c === 'plan' || c === 'review' || c === 'gate' || c === 'finalize') return c;
+      return '';
+    }
+
+    function metaFor(el, key) {
+      var m = STAGE_META[key] || { n: '', title: '阶段', desc: '' };
+      var desc = m.desc;
+      if (key === 'evidence') {
+        var n = el.querySelectorAll('.ev-mini').length;
+        if (n) desc = n + ' 张证据卡已就绪';
+      } else if (key === 'draft') {
+        var c = el.querySelectorAll('.claims .claim').length;
+        if (c) desc = c + ' 条主张已挂接证据';
+      } else if (key === 'review') {
+        var r = el.querySelectorAll('.review-row').length;
+        if (r) desc = r + ' 条审稿发现';
+      } else if (key === 'gate') {
+        var open = el.querySelectorAll('[data-decision-status="open"][data-decision-severity="blocker"]').length;
+        desc = open > 0 ? ('待处理 ' + open + ' 项阻断') : '人工决定已记录';
+      } else if (key === 'finalize') {
+        var st = statusText();
+        desc = /已完成/.test(st) ? '已完成 · 研究档案可导出' : '待导出 · 研究档案已生成';
+      }
+      return { n: m.n, title: m.title, desc: desc };
+    }
+
+    function statusText() {
+      var el = byId('statusChip');
+      return el ? String(el.textContent || '').trim() : '';
+    }
+
+    function ensureSummary(el, key) {
+      var main = directChildByClass(el, 'msg-main');
+      if (!main) return null;
+      var summary = directChildByClass(main, 't103-summary');
+      if (!summary) {
+        summary = document.createElement('button');
+        summary.type = 'button';
+        summary.className = 't103-summary';
+        summary.setAttribute('data-t103-summary', key);
+        summary.setAttribute('aria-expanded', 'false');
+        main.insertBefore(summary, main.firstChild);
+      }
+      summary.setAttribute('data-t103-summary', key);
+      var meta = metaFor(el, key);
+      var sig = key + '|' + meta.n + '|' + meta.title + '|' + meta.desc;
+      if (summary.getAttribute('data-t103-sig') !== sig) {
+        summary.setAttribute('data-t103-sig', sig);
+        summary.textContent = '';
+        var idx = document.createElement('span');
+        idx.className = 't103-summary-idx';
+        idx.textContent = meta.n;
+        var title = document.createElement('span');
+        title.className = 't103-summary-title';
+        title.textContent = meta.title;
+        var desc = document.createElement('span');
+        desc.className = 't103-summary-desc';
+        desc.textContent = meta.desc;
+        var toggle = document.createElement('span');
+        toggle.className = 't103-summary-toggle';
+        toggle.textContent = '展开';
+        summary.appendChild(idx);
+        summary.appendChild(title);
+        summary.appendChild(desc);
+        summary.appendChild(toggle);
+      }
+      return summary;
+    }
+
+    function applyStream() {
+      ensureWelcome();
+      var inner = byId('streamInner');
+      if (!inner) return;
+      var cards = directCards();
+      if (byId('welcomeCard')) {
+        userOpen = {};
+        lastGroupKey = '';
+        return;
+      }
+      var managed = [];
+      var gateEl = null;
+      var finalEl = null;
+      var runEl = null;
+      for (var i = 0; i < cards.length; i += 1) {
+        if (cards[i].getAttribute('data-card') === 'running') runEl = cards[i];
+        var k = keyOf(cards[i]);
+        if (k && k !== 'running') {
+          managed.push({ el: cards[i], key: k });
+          if (k === 'gate') gateEl = cards[i];
+          if (k === 'finalize') finalEl = cards[i];
+        }
+      }
+      if (!managed.length) return;
+      var activeKeys = [];
+      if (finalEl) activeKeys = ['finalize'];
+      else if (gateEl) activeKeys = ['review', 'gate'];
+      else if (runEl) activeKeys = ['running'];
+      else activeKeys = [managed[managed.length - 1].key];
+      var active = activeKeys[0];
+      var stageNum = '';
+      var sn = document.querySelector('#stageNow .sn-text');
+      if (sn && sn.textContent) {
+        var mm = String(sn.textContent).match(/阶段\s*(\d+)\s*\/\s*7/);
+        if (mm) stageNum = mm[1];
+      }
+      var groupKey = activeKeys.join('+') + '|' + stageNum + (runEl && active === 'running' ? '|' + (runEl.getAttribute('data-stage') || '') : '');
+      if (groupKey !== lastGroupKey) {
+        lastGroupKey = groupKey;
+        var targets = [];
+        if (active === 'running' && runEl) targets.push(runEl);
+        else if (active === 'gate') {
+          var reviewEl = null;
+          for (var ri = 0; ri < managed.length; ri += 1) if (managed[ri].key === 'review') reviewEl = managed[ri].el;
+          if (reviewEl) targets.push(reviewEl);
+          if (gateEl) targets.push(gateEl);
+        } else if (active === 'finalize' && finalEl) targets.push(finalEl);
+        targets.forEach(function (el) {
+          el.classList.remove('t103-enter');
+          void el.offsetWidth;
+          el.classList.add('t103-enter');
+          setTimeout(function () { el.classList.remove('t103-enter'); }, 200);
+        });
+      }
+      for (var x = 0; x < managed.length; x += 1) {
+        var item = managed[x];
+        var el = item.el;
+        var key = item.key;
+        var summary = ensureSummary(el, key);
+        if (!summary) continue;
+        var isActive = activeKeys.indexOf(key) >= 0;
+        var isOpen = Boolean(userOpen[key]);
+        var showDetail = isActive || isOpen;
+        if (isActive) el.classList.remove('t103-user-open');
+        el.classList.toggle('t103-collapsed', !showDetail);
+        el.classList.toggle('t103-user-open', !isActive && isOpen);
+        summary.setAttribute('aria-expanded', String(showDetail));
+        var meta = metaFor(el, key);
+        var toggle = summary.querySelector('.t103-summary-toggle');
+        if (toggle) toggle.textContent = showDetail ? '收起' : '展开';
+        summary.setAttribute('aria-label', showDetail ? ('收起 ' + meta.n + ' ' + meta.title + ' 详情') : ('展开查看：' + meta.n + ' ' + meta.title + ' · ' + meta.desc));
+      }
+    }
+
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-t103-summary]') : null;
+      if (!b) return;
+      var card = b.closest ? b.closest('.msg') : null;
+      var key = keyOf(card);
+      if (!key) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (userOpen[key]) delete userOpen[key];
+      else userOpen[key] = true;
+      applyStream();
+    }, true);
+
+    var innerEl = byId('streamInner');
+    if (innerEl && window.MutationObserver) {
+      new MutationObserver(function () { applyStream(); }).observe(innerEl, { childList: true });
+    }
+    applyStream();
+    var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+    raf(function () { applyStream(); });
+  }
+
   function boot() {
     init();
     initEnhancements();
@@ -3698,6 +3992,7 @@
     initT93OfflineHarness();
     initT95StateCopy();
     t994Boot();
+    initT103Progressive();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
