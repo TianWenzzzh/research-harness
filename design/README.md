@@ -12,6 +12,8 @@
 
 | 文件 | 状态 | 说明 |
 |---|---|---|
+| [t-103-agent-collaboration.md](t-103-agent-collaboration.md) | **T-103A 规格（最新 · 未实现）** | 子 Agent 可用化 + Leader–Partner 协作面板：侧栏 6 Agent 审计（DOM/可访问性/点击行为）、真实数据映射（DOM 源 / 缺失字段 / 推导规则，标注「由运行记录映射」）、Agent 详情（点击/键盘/焦点陷阱与回返、职责与边界、真实产物/证据/主张/发现/计数、上下游交接、空态与响应式 1440/1024/320）、协作面板（Leader+5 Partner+人工闸门、真实时间线、两个布局方案与推荐 B、空态/降级/失败、禁止假聊天/假进度）、与 7 阶段/6 Agent/证据门控/三动作/override/v3 token 一致性、云端边界、5 项高 ROI 建议、AC-01…AC-30、实现落点（仅 `src/ui/harness.js`/`harness.css`/`harness-template.html`）与测试同步清单；基线 `e0ef7c2`；只写 `design/` |
+| [t-103-wireframe.html](t-103-wireframe.html) | **T-103A 静态线框（设计示意）** | 纯 HTML/CSS、无 JS、无外链：1440 侧栏停靠详情（等待人工/未轮到/完成）、1024 覆盖式、320 全宽抽屉、Leader–Partner 协作面板（推荐方案 B：Leader 摘要/6 节点/交接箭头/人工闸门/时间线/空态）、方案 A 工作台第 5 页签对比、明确禁止项；数值来自基线内置演示真实运行并标注「由运行记录映射」；不是已实现界面 |
 | [c2-spec.md](c2-spec.md) | **当前设计规格 v1.7.0（P0）** | 品牌规范、布局尺寸、色彩/字阶/间距/组件、7 个关键状态（空态/运行中/暂停/待人工/审稿阻断/已解决/完成 + 导出弹窗）、右侧工作台抽屉交互（默认收起 + 待处理数字徽标）、响应式断点、动效、无障碍对比度、C2 稿需删除/降级的占位与非 P0 元素、工程验收清单；**§14 为 T-13 UI 精修规格**；**§15 为 T-15B 任务路由/首屏双入口/证据前台化规格（权威增量）**；**§15.3.2（v1.5）为 320 双入口紧凑例外、§15.10（v1.5）为 T-25A 术语/状态口径、首条 finding 口径、≤420px 闸门按钮 40px 与保留不修项（权威增量）** |
 | [tokens.json](tokens.json) | **机器可读 tokens 1.7.0** | 品牌、色彩、字阶（7 级 + 品牌例外）、间距、圆角、阴影、布局（欢迎块双入口/Composer 范围提示）、断点、动效、组件、状态（含 T-15B 路由结果态）、对比度（含 T-15B 新组合公式计算）、T-12B 映射、T-13 精修节点（`t13`）、T-15B 节点（`t15b`）、**T-25A 节点（`t25`：术语/320 双入口例外/首条 finding 口径/闸门按钮高度/保留不修项/变更映射）**；`deprecated` 记录 A/B/C1 与待删除项 |
 | [t-26-review.md](t-26-review.md) | **T-26A 设计走查报告**（5 视口：1440×900 / 1024×768 / 768×1024 / 320×720 / 320×640） | 首屏、快速画像（错误态/真实 UCI/宽表/长问题）、审稿三栏、工作台四标签、导出弹窗；P0=0 / P1=4 / P2=7；4 项观察方案与模拟数据、微交互清单、期望 vs 实际、修/不修 |
@@ -82,6 +84,14 @@
 - T-15B 运行前研究任务路由/范围守卫、首屏双入口、证据前台化 → §15；变更映射、工程清单、红队验收与负责人确认项 → [t-15b-routing-evidence-notes.md](t-15b-routing-evidence-notes.md)。
 
 ## 4. 本地验证记录（历史 T-02R / T-07A + 本轮 T-13A）
+
+### 4.0 本轮 T-103A（子 Agent 可用化 + Leader–Partner 协作面板设计；仅 `design/`）
+
+- 基线 `origin/main` = `e0ef7c2`（任务卡一致）；新增 `design/t-103-agent-collaboration.md`、`design/t-103-wireframe.html`（静态线框，纯 HTML/CSS、无 JS/无外链），更新本索引；未改产品代码 / 测试 / `release/` / `site/` / `scripts/` / `server/` / `web/`。
+- 审计：真实 Chrome/CDP 三视口（1440/1024/320）× 空闲/闸门/完成，12 张截图、0 console error / 0 外链；实测侧栏 6 个 Agent 行是不可聚焦、无点击处理的 `<li>`（`audit.json`）；真实 DOM 数据源 9 类、缺失字段 6 类；内置演示真值：闸门 41 事件 / 完成 58 事件、12 产物版本、5 证据卡、12 主张、5 发现（3 阻断 + 2 重要）、3 决定。
+- 规格：Agent 详情（button 列表 + roving tabindex、Enter/Esc、焦点陷阱与回焦、角色职责与边界、真实产物/证据/主张/发现/决定/事件、上下游交接、空态、1440 停靠 / 1024 覆盖 / 320 抽屉、不写 storage）；Leader–Partner 协作面板（Leader 摘要 + 5 Partner + 人工闸门节点「去处理」+ 真实时间线 + 空态/降级/失败 + 禁止假聊天/假消息/假进度/假时间戳）；两布局方案对比（A 工作台第 5 页签 vs B 独立面板，**推荐 B**）；AC-01…AC-30；实现落点仅 `src/ui/harness.js`/`harness.css`/`harness-template.html`，不改共享 `app.js/styles.css/template.html`；云端 parity 建议另开任务卡。
+- 验证：`npm test` 321/321 通过；`check.mjs` ok（写入后 326 文件，0 隐私命中）；`privacy_scan.mjs` ok（写入后 326 文件，0 findings）；`perf_budget.mjs` ok（harness 937,648 B / gzip9 220,079；legacy 699,675 B / `39c4d3fc…13ba` 不变）；线框 Chrome 实测 1440/320 横向溢出 0、0 脚本/0 外链。
+- 口径：设计规格与静态线框，不代表工程已实现；各 AC 未运行；无 GitHub 凭据，patch/bundle/sha256 导出到共享目录；真人测试 0/0。
 
 ### 4.0 本轮 T-30A（G3/G4 材料设计：落地页/分镜/帖文/截图清单；仅 `design/`）
 

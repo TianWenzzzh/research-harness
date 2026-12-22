@@ -292,7 +292,7 @@ function runStaticChecks() {
   record('static-legacy-unchanged', { area: 'static', surface: 'repo', severity: 'P0', ac: 'AC-31', name: 'legacy release/study-agent.html 逐字节不变（699,675 B / 39c4d3fc…13ba）' },
     fp.legacy.bytes === 699675 && fp.legacy.sha256 === '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba', fp.legacy);
   record('static-site-unchanged', { area: 'static', surface: 'repo', severity: 'P1', ac: 'AC-31', name: '落地页 site/index.html 已按 T-98.1 视觉复核修复更新（指纹与计数同步），指纹同步' },
-    fp.site.bytes === 33933 && fp.site.sha256 === '764450da793791d85afa03d23110f44cb2793eaf6c0c0af0b8683c3ddff6a902', fp.site);
+    fp.site.bytes === 34040 && fp.site.sha256 === '54bcac605bb85543601574059bd5d529ee151044458959a6be39b3b2b79516f1', fp.site);
 
   let buildMatch = false;
   const buildDetail = {};

@@ -627,3 +627,16 @@ $ node scripts/check.mjs && node scripts/privacy_scan.mjs → 0 命中
 - 改前/改后截图：`private/t-103/before/` 与 `private/t-103/after/` 下 `offline-{1440,1024,768,320}-{entry,start-frame,running-2s,waiting-human,done}.png`（不入库）。
 - 当前指纹（T-103，未部署）：Harness 950,278 B / `ce3d08123f63508b426f6af2ebbdc674a61ed5c74c5a09b452e5e6f25e0dbdc0`（gzip9 223,300）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 33,933 B / `764450da793791d85afa03d23110f44cb2793eaf6c0c0af0b8683c3ddff6a902`（gzip9 10,107）。
 - 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §33`。
+
+### T-103B Agent 详情 + Leader–Partner 协作面板（2026-12-22，未部署）
+
+```bash
+$ npm test → 327/327（新增 tests/unit/t103b-agent-collab.test.js 4 项；含 selftest 228/228、cloud 133/133、Node 327/327、g3 25/25）
+$ CHROME_BIN=/opt/google/chrome/chrome node scripts/t103b_audit.mjs → 83/83
+$ CHROME_BIN=/opt/google/chrome/chrome node scripts/t103_audit.mjs → 34/34
+$ node scripts/perf_budget.mjs → ok true（Harness gzip9 219,715 / 224,933，余量 5,218 B；cloud gzip9 76,471 / 79,449）
+```
+
+- 改前/改后截图：`private/t-103b/before/before-{1440,1024,768,320}-{entry,waiting,waiting-click-agent,ready}.png` 与 `private/t-103b/after/after-{1440,1024,768,320}-{entry,idle-detail,waiting,waiting-detail,waiting-collab,ready,ready-detail,ready-collab}.png`（不入库）。
+- 当前指纹（T-103B，未部署）：Harness 917,699 B / `eec727fea2ef8728e7f6502f1fa1854b589556c2ad45d1f531cb01fb44b8165c`（gzip9 219,715）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 34,040 B / `54bcac605bb85543601574059bd5d529ee151044458959a6be39b3b2b79516f1`（gzip9 10,165）。
+- 线上/部署：SSH 仍超时，未部署；证据见 `docs/qa/g3-landing-deploy.md §34`。
