@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { createServer } from 'node:http';
 import { gzipSync } from 'node:zlib';
 import { createCloudApp } from '../../server/app.js';
 import { loadConfig } from '../../server/config.js';
@@ -81,9 +82,9 @@ const failed = (sev) => checks.filter((c) => c.severity === sev && c.ok === fals
 // 当前候选（T-101，main 2781f3c）锁定指纹
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 928312, sha256: '0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 929403, sha256: '0e91efc49e91c98e7f8fe579aeeb5ee0bb6f52fad63bc733a515824c4d104d98' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 42518, sha256: '95318d2487c6bb65d25e199280f17257bfb9a5833aacd70be7401f0b29f0e8f9' }
+  site: { file: 'site/index.html', bytes: 32112, sha256: '9adffd3df1612ec2dede696f239b7e49e7c3d50bb72556fb552a2448c09558c8' }
 };
 // 线上仍为 T-97 部署的 T-96 候选（只读核对用）
 const ONLINE_T96 = {
@@ -273,17 +274,28 @@ async function runVisualAudit(cloudBase) {
   const navigate = async (url, readyExpr, desc, timeout = 20000) => { await send('Network.clearBrowserCookies'); await send('Page.navigate', { url }); await waitFor(readyExpr, desc, timeout); await sleep(260); };
   const newPage = async (url) => { await send('Page.navigate', { url: 'about:blank' }); await sleep(80); };
 
+  let siteServer = null;
   try {
     await setViewport(1440, 900);
     const VIEWPORTS = [[1440, 900], [1024, 768], [768, 1024], [320, 640]];
     const summary = { landing: {}, offline: {}, cloud: {} };
+    const siteHtmlBuf = readFileSync(join(root, 'site/index.html'));
+    const harnessHtmlBuf = readFileSync(join(root, 'release/study-agent-harness.html'));
+    siteServer = createServer((req, res) => {
+      const u = new URL(req.url, 'http://127.0.0.1');
+      const send = (buf) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(buf); };
+      if (u.pathname === '/harness' || u.pathname === '/study-agent-harness.html') return send(harnessHtmlBuf);
+      return send(siteHtmlBuf);
+    });
+    await new Promise((r) => siteServer.listen(0, '127.0.0.1', r));
+    const landingBase = `http://127.0.0.1:${siteServer.address().port}`;
 
     // ================= 落地页 =================
     for (const [w, h] of VIEWPORTS) {
       const tag = `${w}x${h}`;
       await setViewport(w, h);
       resetCapture();
-      await navigate(pathToFileURL(join(root, 'site/index.html')).href, "document.readyState === 'complete' && document.getElementById('hero-title')", 'landing ready');
+      await navigate(landingBase + '/', "document.readyState === 'complete' && document.getElementById('hero-title')", 'landing ready');
       await shot(`landing-${tag}-entry.png`);
       const v = await scan();
       const cta = await ev(`(() => { const a = document.querySelector('.cta .btn.primary'); const b = document.querySelector('.cta .btn.ghost'); const info = (el) => el ? (() => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return { text: el.textContent.trim(), href: el.getAttribute('href'), w: Math.round(r.width), h: Math.round(r.height), vis: s.display !== 'none' && s.visibility !== 'hidden' && r.width > 1 && r.height > 1 && r.top >= 0 && r.bottom <= innerHeight }; })() : null; return { primary: info(a), cloud: info(b) }; })()`);
@@ -712,6 +724,7 @@ async function runVisualAudit(cloudBase) {
 
     return { results, summary, shots: shotFiles };
   } finally {
+    try { if (siteServer) siteServer.close(); } catch { /* ignore */ }
     await cleanup();
   }
 }
@@ -1022,18 +1035,18 @@ async function main() {
 
       const g3Doc = readText('docs/qa/g3-landing-deploy.md');
       const docChecks = {
-        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('928,312'),
+        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('929,403'),
         cloudFull: g3Doc.includes(actual.cloud.sha256) && g3Doc.includes('294,813'),
         legacyFull: g3Doc.includes(actual.legacy.sha256) && g3Doc.includes('699,675'),
-        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('42,518'),
+        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('32,112'),
         section31: /## 31\. T-101/.test(g3Doc)
       };
       record('release-doc-consistency', 'release', 'P1', Object.values(docChecks).every(Boolean), { file: 'docs/qa/g3-landing-deploy.md', checks: docChecks, section: '§31' });
 
       const siteText = readText('site/index.html');
       const siteChecks = {
-        harnessBytes: siteText.includes('928,312'),
-        harnessShort: siteText.includes('0aff23c5…bbc0'),
+        harnessBytes: siteText.includes('929,403'),
+        harnessShort: siteText.includes('0e91efc4…4d98'),
         cloudBytes: siteText.includes('294,813'),
         cloudShort: siteText.includes('2e74c782…ab09'),
         legacyBytes: siteText.includes('699,675'),
@@ -1047,8 +1060,8 @@ async function main() {
       const g3Checks = {
         offline: g3Src.includes('699675') && g3Src.includes(actual.legacy.sha256),
         cloud: g3Src.includes('294813') && g3Src.includes(actual.cloud.sha256),
-        site: g3Src.includes('42518') && g3Src.includes(actual.site.sha256),
-        harnessRawFacts: g3Src.includes('离线 928,312 B') && g3Src.includes('云端 294,813 B'),
+        site: g3Src.includes('32112') && g3Src.includes(actual.site.sha256),
+        harnessRawFacts: g3Src.includes('离线 929,403 B') && g3Src.includes('云端 294,813 B'),
         note: 'g3_material_check 的 EXPECTED 锁定 offline/cloud/site 完整 sha；harness 以 RAW_FACTS 字节数 + 落地页短指纹校验，未在 EXPECTED 锁完整 sha（历史口径）'
       };
       record('release-g3-material-check-consistency', 'release', 'P1', g3Checks.offline && g3Checks.cloud && g3Checks.site && g3Checks.harnessRawFacts, { file: 'scripts/g3_material_check.mjs', checks: g3Checks });

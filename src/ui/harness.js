@@ -5138,6 +5138,47 @@
     initRaf(function () { wrapAgents(); syncViewport(); });
   }
 
+  // T-108 同源内嵌实机演示（?embed=1）：落地页 iframe 内自动按真实 7 阶段单步运行至人工闸门，
+  // 保留全部真实交互（暂停/继续/单步/重置/闸门决定/导出）；非 embed 模式零行为变化。
+  function initT108Embed() {
+    if (!/[?&]embed=1(?:&|$)/.test(location.search)) return;
+    document.documentElement.classList.add('embed');
+    var timers = [];
+    var autoClicking = false;
+    function clearTimers() {
+      for (var i = 0; i < timers.length; i += 1) { clearTimeout(timers[i]); clearInterval(timers[i]); }
+      timers = [];
+    }
+    function clickAuto(el) {
+      if (!el || el.disabled) return false;
+      autoClicking = true;
+      try { el.click(); } catch (e) { /* ignore */ }
+      autoClicking = false;
+      return true;
+    }
+    function startAuto() {
+      clearTimers();
+      if (!clickAuto(byId('btnLoadDemo'))) return;
+      clickAuto(byId('btnPause'));
+      var step = byId('btnStep');
+      if (!step) return;
+      var n = 0;
+      var iv = setInterval(function () {
+        if (byId('gateCard') || byId('blockerSummary')) { clearInterval(iv); return; }
+        if (n++ >= 8) { clearInterval(iv); return; }
+        clickAuto(step);
+      }, 720);
+      timers.push(iv);
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target : null;
+      if (!t || !t.closest) return;
+      if (t.closest('#btnReset')) { clearTimers(); timers.push(setTimeout(startAuto, 420)); return; }
+      if (!autoClicking && t.closest('#btnRun, #btnStep, #btnPause')) clearTimers();
+    }, true);
+    timers.push(setTimeout(startAuto, 320));
+  }
+
   function boot() {
     init();
     initEnhancements();
@@ -5150,6 +5191,7 @@
     t994Boot();
     initT103Progressive();
     initT103AgentCollab();
+    initT108Embed();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

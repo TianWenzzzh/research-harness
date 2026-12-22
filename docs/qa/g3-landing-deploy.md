@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-107 交互式产品窗口；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 42,518 B / `95318d24…e8f9`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 929,403 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-108 实机内嵌 Harness；云端沿用 T-103E）：Harness 929,403 B / `0e91efc4…4d98`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,112 B / `9adffd3d…58c8`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-107，2026-12-22）：42,518 B（42518）与 95318d2487c6bb65d25e199280f17257bfb9a5833aacd70be7401f0b29f0e8f9；CSP meta/安全头存在；无外链资源
+# 当前候选（T-108，2026-12-22）：32,112 B（32112）与 9adffd3df1612ec2dede696f239b7e49e7c3d50bb72556fb552a2448c09558c8；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-103E，2026-12-22，未部署）：928,312 B（928312）与 0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0（/harness 同文件同指纹）
+# 当前候选（T-108，2026-12-22）：929,403 B（929403）与 0e91efc49e91c98e7f8fe579aeeb5ee0bb6f52fad63bc733a515824c4d104d98（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -675,3 +675,17 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 截图：`d:/AIC智能体互联/输出/harness-preview/t107-1440-{v1,mv2,mv3,mv4,mv5}.png`、`t107-{1024x768,768x1024,320x640}-{v1,v2,v3,v4,v5}.png`。
 - 新指纹：落地页 **42,518 B / `95318d2487c6bb65d25e199280f17257bfb9a5833aacd70be7401f0b29f0e8f9`**（短 `95318d24…e8f9`，gzip9 12,029）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。
+
+## 42. T-108 实机内嵌 Harness（同源 iframe，自主运行 + 可交互）（2026-12-22）
+
+- 背景：用户指出「不是要你只复刻这一张图片的画面，而是它这种贴在网页上但是又可以做到自主以及交互的形式来展现 Harness 的真实运行功能」——T-107 的零脚本假窗口只是复刻外观，不是真实运行；本轮把落地页 hero 窗口换成**真实离线 Harness 的同源 iframe**。
+- 改动（`src/ui/harness.js` 内嵌模式 + `site/index.html` + 服务器 Caddy 头）：
+  - **Harness `?embed=1` 模式（`initT108Embed`，仅在 embed 查询参数下生效，非 embed 零行为变化）**：自动点击「开始内置演示」→ 立即暂停 → 每 720ms 调用真实「单步」推进 6 个阶段（约 4.3s 展示 7 阶段证据链），到达人工闸门自动停止并保持等待人工；用户可继续在 iframe 内真实操作（暂停/继续/单步/重置演示/处理 3 条阻断项：接受修改/手动改写/写理由覆盖/定稿导出）；手动点击运行/单步/暂停会清除自动计时交还控制；点击「重置演示」后自动重新开始演示；保留 0 外部请求、0 storage。
+  - **落地页 hero**：删除 T-107 假窗口（`.microcosm`/`.mc-*`，约 -10.9 KB），改为 `.livewin` 窗口框（圆点 + S-Loop + 「Study Agent · 离线 Harness 实机演示」+「真实运行」标签 + 「新窗口打开完整 Harness」链接）内嵌 `<iframe src="/harness?embed=1" title=… referrerpolicy="no-referrer">`；桌面 640px、≤1023 600px、≤767 560px、≤420 540px；下方说明条说明自动运行 → 人工闸门 → 定稿导出；`.lw-open` 在 ≤1024 触控 ≥40px。
+  - **CSP**：落地页新增 `frame-src 'self'`（仍 `default-src 'none'`、`script-src 'none'`、`connect-src 'none'`、`frame-ancestors 'none'`；落地页自身 0 `<script>`、0 外部请求）。
+  - **服务器**：`/opt/caddy/Caddyfile` 备份后为 `@harness` 路由追加 `header X-Frame-Options SAMEORIGIN`（`/` 与 `/cloud` 保持 `DENY`），`caddy validate` + reload；解决同源 iframe 被全局 `X-Frame-Options DENY` 拦截的问题。
+  - **文案与数据**：离线 Harness 929,403 B（`0e91efc4…4d98`，gzip9 223,034，硬上限 962,086/224,933 未上调）；落地页同步全部 929,403 B 数字与短指纹；隐私说明注明窗口内嵌同源离线 Harness（静态单文件，0 外部请求）。
+- 验证：新增 `tests/redteam/t108-embed.mjs`（本地 HTTP + 真实 Chrome：iframe 加载、自动运行到人工闸门、3 次接受修改到可定稿、重置后自动重跑、0 console/page 错误、0 外部请求）；`t98-visual-language` 通过（T-108 断言替换 T-107 假窗口断言）；`t30b-site-chrome` 3/3（本地服务新增 `/harness` 路由；四视口 iframe=1 同源、`frame-src 'self'`、0 外部请求）；`g3_material_check --strict` 25/25（CSP 增 `frame-src 'self'`、iframe 白名单校验、raw-facts 929,403 B）；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 32,112 B / gzip9 9,794；harness 929,403 B / gzip9 223,034）；`t102-final --sections visual,release,perf` P0/P1=0（落地页视觉审计改本地 HTTP 服务承载 `/harness`）；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/t108-*.png`（落地页 hero 实机窗口 1440/1024/768/320 与自动运行/闸门/可定稿状态）。
+- 新指纹：落地页 **32,112 B / `9adffd3df1612ec2dede696f239b7e49e7c3d50bb72556fb552a2448c09558c8`**（短 `9adffd3d…58c8`，gzip9 9,794）；Harness **929,403 B / `0e91efc49e91c98e7f8fe579aeeb5ee0bb6f52fad63bc733a515824c4d104d98`**（短 `0e91efc4…4d98`，gzip9 223,034）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：Caddy 备份+reload 后 `node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。
