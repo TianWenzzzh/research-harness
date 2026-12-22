@@ -33,8 +33,8 @@ const EXPECTED = {
     short: '2e74c782…ab09'
   },
   site: {
-    bytes: 31749,
-    sha256: '3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845'
+    bytes: 32620,
+    sha256: 'e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -54,7 +54,7 @@ const RAW_FACTS = [
   '47,344 字符导出',
   '320 1,170px',
   '1024 两栏',
-  '离线 931,082 B',
+  '离线 926,056 B',
   '云端 294,813 B'
 ];
 
@@ -220,8 +220,8 @@ function main() {
   ];
   const missingRequired = requiredText.filter((s) => !text.includes(s));
   add('required-copy-and-boundaries', missingRequired.length === 0, missingRequired);
-  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 931,082 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
-  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('阻断项未处理不得定稿') && text.includes('离线单文件 931,082 B'));
+  add('hero-spec-copy-verbatim', text.includes('科研协作 Harness · 离线 + 云端双轨') && text.includes('Study Agent · 科研协作 Harness') && text.includes('可核验、可复算、人工拍板的科研协作工作台') && text.includes('打开离线演示（无需联网/Key）') && text.includes('打开云端增强（真实检索+模型建议）') && text.includes('离线版 926,056 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。'));
+  add('three-highlights', text.includes('证据门控') && text.includes('审稿对抗 + 人工闸门') && text.includes('离线可复现 + 云端增强双轨') && text.includes('引用必须命中真实检索到的证据卡') && text.includes('阻断项未处理不得定稿') && text.includes('离线单文件 926,056 B'));
   add('boundaries-and-validation', text.includes('未做 L3/L4') && text.includes('G1 Gate 未签核') && text.includes('0/0') && text.includes('1 位用户自由反馈') && text.includes('L0–L2：确定性校验 + 同环境回放（已做）'));
 
   // 8) 真实数据与 QA 记录 / release 指纹一致（防写死/防漂移）

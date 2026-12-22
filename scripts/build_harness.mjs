@@ -402,12 +402,57 @@ function offlineLazyLoader() {
 </script>`;
 }
 
+function minifyCss(src) {
+  let out = '';
+  let i = 0;
+  let pendingSpace = false;
+  const len = src.length;
+  const isWs = (c) => c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f';
+  while (i < len) {
+    const ch = src[i];
+    if (ch === '/' && src[i + 1] === '*') {
+      i += 2;
+      while (i < len && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+      i += 2;
+      pendingSpace = true;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      if (pendingSpace && out && !/[{};,(]$/.test(out)) out += ' ';
+      pendingSpace = false;
+      let j = i + 1;
+      while (j < len) {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === ch) { j += 1; break; }
+        j += 1;
+      }
+      out += src.slice(i, j);
+      i = j;
+      continue;
+    }
+    if (isWs(ch)) { pendingSpace = true; i += 1; continue; }
+    if (ch === '{' || ch === '}' || ch === ';' || ch === ',') {
+      if (out.endsWith(' ')) out = out.slice(0, -1);
+      out += ch;
+      i += 1;
+      while (i < len && isWs(src[i])) i += 1;
+      pendingSpace = false;
+      continue;
+    }
+    if (pendingSpace && out && !/[{};,(]$/.test(out)) out += ' ';
+    pendingSpace = false;
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const template = normalizeNewlines(readFileSync(join(root, 'src/ui/harness-template.html'), 'utf8'));
   const baseCss = normalizeNewlines(readFileSync(join(root, 'src/ui/styles.css'), 'utf8'));
   const themeCss = normalizeNewlines(readFileSync(join(root, 'src/ui/harness.css'), 'utf8'));
-  const css = baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss;
+  const css = minifyCss(baseCss + '\n\n/* ===== Harness dark theme overlay ===== */\n' + themeCss);
   const { bundle, moduleIds, inputs } = buildBundle();
 
   // T-103B 预算对冲：对离线 app bundle 同样做 token 级注释/空白清理（不改标识符/字符串/语义），

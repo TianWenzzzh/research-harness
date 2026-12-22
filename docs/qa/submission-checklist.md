@@ -661,5 +661,5 @@ $ npm test → 333/333（selftest 228/228、cloud 133/133、Node 333/333、g3 25
 $ node scripts/perf_budget.mjs → ok（Harness gzip9 222,698 / 224,933，余量 2,235 B）
 ```
 
-- 当前指纹（T-109 内嵌 Harness 纵向空间优化；云端沿用 T-103E）：Harness 931,082 B / `5256befeacac740504147eb224f1b1b4c1131c4ac8a6af22bb2c6a741a1dcbf6`（gzip9 223,336）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 31,749 B / `3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845`（gzip9 9,667）。
-- 线上/部署：T-103E 已部署；T-105/T-106/T-107/T-108/T-109 升级已部署并 curl 复核（`/` 31,749 B / `3fa6d7e4…a845`；`/harness`、`/study-agent-harness.html`、`/study-agent.html` 931,082 B / `5256befe…cbf6`；`/cloud` 294,813 B 不变）；证据见 `docs/qa/g3-landing-deploy.md §37/§39/§40/§41/§42/§43`。
+- 当前指纹（T-110 自主导览 + 如何工作 bento；云端沿用 T-103E）：Harness 926,056 B / `f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c`（gzip9 222,007）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 32,620 B / `e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab`（gzip9 9,863）。
+- 线上/部署：T-103E 已部署；T-105 至 T-110 升级已部署并 curl 复核（`/` 32,620 B / `e1d08d5b…e3ab`；`/harness`、`/study-agent-harness.html`、`/study-agent.html` 926,056 B / `f864abc6…427c`；`/cloud` 294,813 B 不变）；证据见 `docs/qa/g3-landing-deploy.md §37/§39–§44`。

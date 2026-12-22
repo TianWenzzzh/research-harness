@@ -5142,43 +5142,62 @@
   // 保留全部真实交互（暂停/继续/单步/重置/闸门决定/导出）；非 embed 模式零行为变化。
   function initT108Embed() {
     if (!/[?&]embed=1(?:&|$)/.test(location.search)) return;
-    document.documentElement.classList.add('embed');
-    var timers = [];
-    var autoClicking = false;
-    function clearTimers() {
-      for (var i = 0; i < timers.length; i += 1) { clearTimeout(timers[i]); clearInterval(timers[i]); }
-      timers = [];
+    var R = document.documentElement, T = [], A = 0, S = '';
+    R.classList.add('embed');
+    function setTour(s) { S = s; R.dataset.tour = s; }
+    function clr() { T.forEach(function (x) { clearTimeout(x); clearInterval(x); }); T = []; }
+    function at(ms, fn) { T.push(setTimeout(fn, ms)); }
+    function click(el) { if (!el || el.disabled) return 0; A = 1; try { el.click(); } catch (e) {} A = 0; return 1; }
+    function off() { if (S !== 'idle') setTour('idle'); }
+    function waiting() { var s = byId('statusChip'); return !!byId('blockerSummary') && /等待人工/.test(s ? s.textContent : ''); }
+    function wb() { var a = document.querySelector('.app'); return !!(a && !a.classList.contains('wb-closed')); }
+    function stop() { clr(); setTour('idle'); }
+    function replay() { clr(); setTour('replay'); click(byId('btnReset')); }
+    function tourAtGate() {
+      if (S !== 'gate' || !waiting()) { off(); return; }
+      var tabs = innerWidth < 600 ? [] : ['artifacts', 'evidence', 'gate', 'trace'], i = 0;
+      function step() {
+        if (S === 'idle' || !waiting()) { off(); return; }
+        if (i === 0 && tabs.length && !wb()) click(byId('btnWbToggle'));
+        if (i >= tabs.length) {
+          if (wb()) click(byId('btnWbToggle'));
+          setTour('gate');
+          at(1600, function () { if (S === 'gate' && waiting()) replay(); });
+          return;
+        }
+        var t = tabs[i++], b = document.querySelector('[data-wb-tab="' + t + '"]');
+        if (b) click(b);
+        setTour('wb-' + t);
+        at(2600, step);
+      }
+      at(4200, step);
     }
-    function clickAuto(el) {
-      if (!el || el.disabled) return false;
-      autoClicking = true;
-      try { el.click(); } catch (e) { /* ignore */ }
-      autoClicking = false;
-      return true;
-    }
-    function startAuto() {
-      clearTimers();
-      if (!clickAuto(byId('btnLoadDemo'))) return;
-      clickAuto(byId('btnPause'));
-      var step = byId('btnStep');
-      if (!step) return;
-      var n = 0;
-      var iv = setInterval(function () {
-        if (byId('gateCard') || byId('blockerSummary')) { clearInterval(iv); return; }
-        if (n++ >= 8) { clearInterval(iv); return; }
-        clickAuto(step);
+    function start() {
+      clr(); setTour('run');
+      if (!click(byId('btnLoadDemo'))) { setTour('idle'); return; }
+      click(byId('btnPause'));
+      var n = 0, iv = setInterval(function () {
+        if (byId('gateCard') || byId('blockerSummary')) {
+          clearInterval(iv);
+          if (waiting()) { setTour('gate'); tourAtGate(); } else setTour('idle');
+        } else if (n++ > 7) { clearInterval(iv); setTour('idle'); } else click(byId('btnStep'));
       }, 720);
-      timers.push(iv);
+      T.push(iv);
     }
+    function onUserTakeover(e) {
+      var t = e.target && e.target.closest ? e.target : 0;
+      if ((t && t.closest('#btnReset')) || A) return;
+      stop();
+    }
+    document.addEventListener('pointerdown', onUserTakeover, true);
+    ['keydown', 'touchstart', 'wheel'].forEach(function (ev) { document.addEventListener(ev, onUserTakeover, { capture: true, passive: true }); });
     document.addEventListener('click', function (e) {
-      var t = e.target && e.target.closest ? e.target : null;
-      if (!t || !t.closest) return;
-      if (t.closest('#btnReset')) { clearTimers(); timers.push(setTimeout(startAuto, 420)); return; }
-      if (!autoClicking && t.closest('#btnRun, #btnStep, #btnPause')) clearTimers();
+      var t = e.target && e.target.closest ? e.target : 0;
+      if (t && t.closest('#btnReset')) { clr(); at(420, start); }
+      else if (!A && t && t.closest('#btnRun, #btnStep, #btnPause')) stop();
     }, true);
-    timers.push(setTimeout(startAuto, 320));
+    at(320, start);
   }
-
   function boot() {
     init();
     initEnhancements();
