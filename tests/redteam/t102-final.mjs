@@ -82,9 +82,9 @@ const failed = (sev) => checks.filter((c) => c.severity === sev && c.ok === fals
 // 当前候选（T-101，main 2781f3c）锁定指纹
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 926056, sha256: 'f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 930295, sha256: '8ee7823aceaca4cc2d5402dd05243cb91d5abb02b007913cb679a10efc6f7292' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 32620, sha256: 'e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab' }
+  site: { file: 'site/index.html', bytes: 32620, sha256: '6775334c2c9bdefc6c8dbf9859fe2bc66432f2822d716cae760957a76af9bbcb' }
 };
 // 线上仍为 T-97 部署的 T-96 候选（只读核对用）
 const ONLINE_T96 = {
@@ -1035,7 +1035,7 @@ async function main() {
 
       const g3Doc = readText('docs/qa/g3-landing-deploy.md');
       const docChecks = {
-        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('926,056'),
+        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('930,295'),
         cloudFull: g3Doc.includes(actual.cloud.sha256) && g3Doc.includes('294,813'),
         legacyFull: g3Doc.includes(actual.legacy.sha256) && g3Doc.includes('699,675'),
         siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('32,620'),
@@ -1045,8 +1045,8 @@ async function main() {
 
       const siteText = readText('site/index.html');
       const siteChecks = {
-        harnessBytes: siteText.includes('926,056'),
-        harnessShort: siteText.includes('f864abc6…427c'),
+        harnessBytes: siteText.includes('930,295'),
+        harnessShort: siteText.includes('8ee7823a…7292'),
         cloudBytes: siteText.includes('294,813'),
         cloudShort: siteText.includes('2e74c782…ab09'),
         legacyBytes: siteText.includes('699,675'),
@@ -1061,7 +1061,7 @@ async function main() {
         offline: g3Src.includes('699675') && g3Src.includes(actual.legacy.sha256),
         cloud: g3Src.includes('294813') && g3Src.includes(actual.cloud.sha256),
         site: g3Src.includes('32620') && g3Src.includes(actual.site.sha256),
-        harnessRawFacts: g3Src.includes('离线 926,056 B') && g3Src.includes('云端 294,813 B'),
+        harnessRawFacts: g3Src.includes('离线 930,295 B') && g3Src.includes('云端 294,813 B'),
         note: 'g3_material_check 的 EXPECTED 锁定 offline/cloud/site 完整 sha；harness 以 RAW_FACTS 字节数 + 落地页短指纹校验，未在 EXPECTED 锁完整 sha（历史口径）'
       };
       record('release-g3-material-check-consistency', 'release', 'P1', g3Checks.offline && g3Checks.cloud && g3Checks.site && g3Checks.harnessRawFacts, { file: 'scripts/g3_material_check.mjs', checks: g3Checks });

@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 926,056 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-110 自主导览 + 如何工作 bento；云端沿用 T-103E）：Harness 926,056 B / `f864abc6…427c`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,620 B / `e1d08d5b…e3ab`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108/T-109 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 930,295 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-111 协作画布实时流程图；云端沿用 T-103E）：Harness 930,295 B / `8ee7823a…7292`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,620 B / `6775334c…bbcb`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108/T-109/T-110 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-110，2026-12-22）：32,620 B（32620）与 e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab；CSP meta/安全头存在；无外链资源
+# 当前候选（T-111，2026-12-22）：32,620 B（32620）与 6775334c2c9bdefc6c8dbf9859fe2bc66432f2822d716cae760957a76af9bbcb；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-110，2026-12-22）：926,056 B（926056）与 f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c（/harness 同文件同指纹）
+# 当前候选（T-111，2026-12-22）：930,295 B（930295）与 8ee7823aceaca4cc2d5402dd05243cb91d5abb02b007913cb679a10efc6f7292（/harness、/study-agent-harness.html、/study-agent.html 部署后同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -716,3 +716,28 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 截图：`d:/AIC智能体互联/输出/harness-preview/t110-{wb-artifacts,wb-evidence,wb-gate,wb-trace,replay-run}.png`、`t106-1440-highlights.png`。
 - 新指纹：落地页 **32,620 B / `e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab`**（短 `e1d08d5b…e3ab`，gzip9 9,863）；Harness **926,056 B / `f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c`**（短 `f864abc6…427c`，gzip9 222,007）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：`node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。
+
+## 45. T-111 协作面板画布式实时流程图（2026-12-22）
+
+- 背景：用户反馈「协作面板展示多 Agent 协作的过程可以使用画布实时流程图这种形式（市面上主流的那种）」。基线 `origin/main` = `db33c922d457c5770427b9d3a87e05688167f2d5`（T-110，与任务书 `db33c92` 一致），分支 `feat/t111-collab-canvas`（未查看/未 cherry-pick 本地参考分支）。
+- 改动（仅 `src/ui/harness.js`、`src/ui/harness.css` 与测试/材料指纹/文档；`app.js`/`styles.css`/`template.html`/`harness-template.html`/`build_harness.mjs`/`harness/*`/`data/*`/`web/*`/云端/legacy 均未改）：
+  - **画布网格**：新增 `.t103b-canvas`（2 列 `minmax(0,1fr)`、`column-gap:150px`、`row-gap:46px`、1px `#E4E4E7` 边、10px 圆角、`#FAFAFA` 底），`.t103b-leader-row`/`.t103b-chain`/`.t103b-arrows` `display:contents`，使 7 个节点按 DOM 顺序落入 2 列蛇形：Row1 Conductor｜Scout、Row2 Methodologist｜Analyst、Row3 Synthesizer｜Reviewer、Row4 `.t103b-gatebox`（`grid-column:1/-1`）跨两列；`data-t103b-size="narrow"`（`<768px`）单列垂直（`grid-template-columns:minmax(0,1fr)`），768 为 `mid` 两列。标题行 `.t103b-ghead`（`<h4>Leader–Partner 协作画布</h4>` + `.t103b-live` `● 随运行状态更新`），保留原 meta 说明。节点 `position:relative;z-index:1`，并按 `data-status-label` 给运行中 `#18181B` / 等待人工 `#92400E` / 已完成 `#0F766E` 边框色。
+  - **SVG 连线与 4 色 marker**：画布内唯一 `<svg class="t103b-edges" id="collabEdges" aria-hidden="true" focusable="false">`（`z-index:0` 铺满画布），`drawCollabEdges(m)` 按 7 个节点真实 `getBoundingClientRect()` 相对画布绘制 6 条 `path.t103b-edge`（5 条交接 `conductor→scout→methodologist→analyst→synthesizer→reviewer` + `reviewer→gate`）：窄屏垂直直线 `L`，同行水平三次贝塞尔 `C`，换行 S 曲线（曲线单调限制在行间带内，不穿过卡片）；`markerUnits="userSpaceOnUse"` 10×10 marker（done `#0B5E58`、pending `#A1A1AA`、wait `#92400E`、active `#18181B`）。边状态：源交接阶段已完成则目标运行中 `active`、否则 `done`，源未完成 `pending`；`reviewer→gate` 按闸门 `等待人工→wait`、`已完成→done`、审稿运行中 `active`、其余 `pending`。`wait`/`active` 用 `@keyframes t103bDash` 流动虚线（`0%`/`100%` 帧避免 `to` 重复选择器，零新增 `!important`）。
+  - **中点产物 ID 边标签**：删除旧 `ARROW_SVG`/`arrowHTML` 旋转箭头与 `t103b-chain-label`；新增 `arrowBadgeHTML`/`arrowLayerHTML` 生成 5 个 `.t103b-arrow[data-edge="0..4"]`，仅源阶段完成且存在真实 ID 时 `data-state="done"` 显示（`art-mission-brief-v1`/`art-evidence-set-v1`/`art-protocol-v1`/`art-analysis-v1`/`art-draft-v1`，按前缀精确筛选最高版本，不混入 `art-dataset-profile` 或 `art-claim-ledger`），否则 `pending` + 空 label + `display:none`；`title` 与文本一致。标签绝对定位（`z-index:2`、`max-width:128px`、`white-space:normal;overflow-wrap:anywhere;text-align:center`）放在对应连线中点，长 ID 两行换行、不省略不溢出、不压卡片。
+  - **实时重绘且幂等**：`scheduleDrawEdges()` 用 `requestAnimationFrame` 去重，每次重建 `<defs>`+6 条 `path` 并刷新 badge `left/top`；`renderCollab()` 末尾、`openCollab()` `wrap.hidden=false` 后、`syncViewport()`（resize 调用）与既有 `#streamInner` `MutationObserver` 触发 `renderCollab()` 均接入；隐藏或 `clientWidth/Height=0` 安全跳过，打开后下一帧补绘。`viewBox="0 0 canvas.clientWidth canvas.clientHeight"`，坐标相对画布 padding box，对话框滚动时连线/标签与卡片同步滚动不脱钩。
+- 预算与 CSS 卫生（全部硬上限未上调）：
+  - Harness：**930,295 B / gzip9 223,341**（收紧线 ≤223,397 达标；硬上限 962,086 / 224,933 未上调，硬上限余量 **1,592 B ≥ 1,536 B** 守卫）；构建确定性两次 sha 一致。
+  - CSS 卫生（`src/ui/harness.css`）：`duplicateSelectors=479`（≤479）、`overriddenDeclarations=287`（<297）、`important=19`（≤19，未新增 `!important`）、`deadTokens=0`、`rootBlocks=1`、`outlineNone=0`。删除 `.t103b-leader-row .t103b-node`、`.t103b-chain-label`、窄屏旧 `.t103b-chain`/`.t103b-arrow`/`.t103b-arrow svg` 规则回收余量，所有新增选择器唯一。
+- 验证（内部自动化，非真人测试；真人测试保持 0/0）：
+  - Node `npm test` **340/340**（更新 `t103d` 旧纵向 CSS 断言为画布契约，新增 `tests/unit/t111-canvas.test.js` 7 项：JS/触发点/状态机/CSS/卫生/gzip 与共享哈希/审计脚本契约）；新增 `scripts/t111_audit.mjs`（真实 Chrome/CDP，不占红队预留文件名 `tests/redteam/t111-canvas.mjs`）**30/30**（覆盖 7 节点蛇形顺序、6 path 与 4 marker 色值/属性、5 badge 文本/title/换行/连线中点 ±2.5px/不压卡、idle 全 pending+badge 隐藏、wait 虚线 dashoffset 实动、非破坏探针验证 active/pending 计算色、高频 resize 幂等且 innerHTML 不变、对话框滚动后标签仍贴合中点、1440→1024→320→1440 实时 resize 重绘与 320 单列垂直连线、768 独立态、reduced-motion 动画全禁且 `wait` 状态保留、0 storage/0 外链/0 console/page error）。
+  - `t103c-agent-collab --sections static,ui` **337/337**（P0/P1/P2=0）；`t103b_audit` **83/83**；`t103_audit` **34/34**。
+  - 全部门禁（selftest、cloud smoke、g3、t30a、t30b、t108-embed、t102 visual/release/perf、t103c gates、perf_budget、check、privacy）结果见 PR 正文与交付汇报（逐项附实际输出）。
+- 截图（本环境为 Linux 沙箱，任务书 `d:/AIC智能体互联/输出/harness-preview/` 对应落在仓库 `private/t111/`，不入库）：
+  - 改前：`private/t111/before/t111-before-{1440x900-idle,1440x900-wait,1024x768-wait,768x1024-wait,320x640-wait}[-dialog].png`。
+  - 改后：`private/t111/t111-1440x900-idle.png`、`private/t111/t111-1440x900-wait.png`、`private/t111/t111-1440x900-wait-gate.png`、`private/t111/t111-1024x768-wait.png`、`private/t111/t111-768x1024-wait.png`、`private/t111/t111-320x640-wait.png`（均附同名 `-dialog.png` 对话框特写；与参考图 1440/1024 对比为同构 2 列蛇形画布，白底细边卡片 + 彩色状态边 + 中点白底产物 ID 标签 + 绿色完成箭头 + 琥珀虚线指向人工闸门）。设计说明见 `design/t-111-collab-canvas.md`。
+- 新指纹：
+  - 落地页：**32,620 B / `6775334c2c9bdefc6c8dbf9859fe2bc66432f2822d716cae760957a76af9bbcb`**（短 `6775334c…bbcb`，gzip9 **9,863**；上限 43,600 / 12,200 未上调）。
+  - Harness：**930,295 B / `8ee7823aceaca4cc2d5402dd05243cb91d5abb02b007913cb679a10efc6f7292`**（短 `8ee7823a…7292`，gzip9 **223,341**；硬上限 962,086 / 224,933 与收紧线 223,397 均达标）。
+  - 云端：**294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`，gzip9 76,471）未变。
+  - legacy：**699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）。
+- 部署与线上 curl：本节随 PR 合并前落库，合并回 `main` 后执行 `node scripts/deploy_release.mjs --execute` 并对 `https://study.47.114.38.125.sslip.io/` 的 `/`、`/harness`、`/study-agent-harness.html`、`/study-agent.html`、`/cloud` 实测 bytes/sha256 及 `/harness` 响应头 `X-Frame-Options: SAMEORIGIN`；若 SSH 22 端口超时按真实错误记录，实测输出随交付汇报给出，不在合并前预写线上结果。

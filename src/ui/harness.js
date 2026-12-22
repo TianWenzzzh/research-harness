@@ -4017,7 +4017,10 @@
     var CHAIN = ['scout', 'methodologist', 'analyst', 'synthesizer', 'reviewer'];
     var PREV = { scout: 'conductor', methodologist: 'scout', analyst: 'methodologist', synthesizer: 'analyst', reviewer: 'synthesizer' };
     var NEXT = { scout: 'methodologist', methodologist: 'analyst', analyst: 'synthesizer', synthesizer: 'reviewer' };
-    var ARROW_SVG = '<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true" focusable="false"><path d="M1 6h18M15 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var EDGE_PFX = ['art-mission-brief-v', 'art-evidence-set-v', 'art-protocol-v', 'art-analysis-v', 'art-draft-v'];
+    var EDGE_SRC = ['conductor', 'scout', 'methodologist', 'analyst', 'synthesizer'];
+    var MK_COLORS = { done: '#0B5E58', pending: '#A1A1AA', wait: '#92400E', active: '#18181B' };
+    var MK_DEFS = '<defs>' + Object.keys(MK_COLORS).map(function (k) { return '<marker id="t103bMk-' + k + '" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="' + MK_COLORS[k] + '"/></marker>'; }).join('') + '</defs>';
     var CLOSE_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
     var e = escOffT92;
     var state = { activeRole: ROLES[0], openRole: null, panel: null, returnToCollab: false, opener: null, collabOpener: null, listRole: null, keyOpenAt: 0, wrapping: false };
@@ -4370,14 +4373,21 @@
         '</div>';
     }
 
-    function arrowHTML(srcRole, m) {
-      var srcStage = stageByNum(META[srcRole].stages[0], m);
-      var key = { conductor: 'brief', scout: 'evidence', methodologist: 'protocol', analyst: 'analysis', synthesizer: 'draft' }[srcRole];
-      var art = latestId(key, m);
-      var done = Boolean(srcStage && srcStage.done);
-      var stateAttr = done && art ? 'done' : (done ? 'done' : 'pending');
-      var label = done ? (art || '已交接') : '';
-      return '<div class="t103b-arrow" data-state="' + stateAttr + '"><span class="t103b-arrow-label" title="' + e(label) + '">' + e(label) + '</span>' + ARROW_SVG + '</div>';
+    function edgeArtId(idx, m) {
+      var key = ['brief', 'evidence', 'protocol', 'analysis', 'draft'][idx];
+      var ids = (m.arts[key] || []).filter(function (id) { return id.indexOf(EDGE_PFX[idx]) === 0; }).sort(verSort);
+      return ids.length ? ids[ids.length - 1] : '';
+    }
+
+    function arrowBadgeHTML(idx, srcRole, m) {
+      var done = Boolean(stageByNum(META[srcRole].stages[0], m).done);
+      var id = done ? edgeArtId(idx, m) : '';
+      var st = id ? 'done' : 'pending';
+      return '<div class="t103b-arrow" data-edge="' + idx + '" data-state="' + st + '"><span class="t103b-arrow-label" title="' + e(id) + '">' + e(id) + '</span></div>';
+    }
+
+    function arrowLayerHTML(m) {
+      return EDGE_SRC.map(function (r, i) { return arrowBadgeHTML(i, r, m); }).join('');
     }
 
     function gateStateOf(m) {
@@ -4476,16 +4486,90 @@
       var cScroll = dlg ? dlg.scrollTop : 0;
       if (sum) sum.innerHTML = summaryHTML(m);
       if (graph) {
-        graph.innerHTML = '<h4 class="t103b-tl-h">Leader–Partner 接力</h4>' +
+        graph.innerHTML = '<div class="t103b-ghead"><h4>Leader–Partner 协作画布</h4><span class="t103b-live">● 随运行状态更新</span></div>' +
           '<p class="t103b-meta">Leader = 协调编排；Partner = 其余 5 个角色；人工闸门位于审稿与定稿之间，由你拍板。</p>' +
-          '<div class="t103b-leader-row">' + nodeHTML('conductor', m) + arrowHTML('conductor', m) + '<span class="t103b-chain-label">5 Partner 接力</span></div>' +
-          '<div class="t103b-chain">' + CHAIN.map(function (r, i) { return (i ? arrowHTML(CHAIN[i - 1], m) : '') + nodeHTML(r, m); }).join('') + '</div>' +
-          '<div class="t103b-gatebox">' + gateNodeHTML(m) + '</div>';
+          '<div class="t103b-canvas"><svg class="t103b-edges" id="collabEdges" aria-hidden="true" focusable="false"></svg>' +
+          '<div class="t103b-leader-row">' + nodeHTML('conductor', m) + '</div>' +
+          '<div class="t103b-chain">' + CHAIN.map(function (r) { return nodeHTML(r, m); }).join('') + '</div>' +
+          '<div class="t103b-gatebox">' + gateNodeHTML(m) + '</div>' +
+          '<div class="t103b-arrows">' + arrowLayerHTML(m) + '</div></div>';
       }
       if (tl) tl.innerHTML = timelineHTML(m);
       if (dlg) {
         dlg.scrollTop = cScroll;
         if (cFocusId) { var cf = byId(cFocusId); if (cf && dlg.contains(cf)) t93FocusEl(cf); }
+      }
+      scheduleDrawEdges();
+    }
+
+    var edgeRaf = 0;
+    function scheduleDrawEdges() {
+      if (edgeRaf) return;
+      var raf = window.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+      edgeRaf = raf(function () {
+        edgeRaf = 0;
+        if (state.panel === 'collab') drawCollabEdges();
+      });
+    }
+
+    function drawCollabEdges(m) {
+      var wrap = byId('collabPanel');
+      if (!wrap || wrap.hidden) return;
+      var canvas = wrap.querySelector('.t103b-canvas');
+      var svg = byId('collabEdges');
+      if (!canvas || !svg) return;
+      var w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      m = m || readModel();
+      var cr = canvas.getBoundingClientRect();
+      var ox = cr.left + canvas.clientLeft, oy = cr.top + canvas.clientTop;
+      var R = {};
+      ROLES.concat(['gate']).forEach(function (role) {
+        var el = wrap.querySelector('[data-collab-node="' + role + '"]');
+        if (!el) return;
+        var r = el.getBoundingClientRect();
+        if (!r.width) return;
+        var l = r.left - ox, rr = r.right - ox, t = r.top - oy, bb = r.bottom - oy;
+        R[role] = { l: l, r: rr, t: t, b: bb, cx: (l + rr) / 2, cy: (t + bb) / 2 };
+      });
+      var dstRoles = CHAIN.concat(['gate']);
+      var pairs = EDGE_SRC.concat(['reviewer']);
+      var narrow = window.innerWidth < 768;
+      var paths = [], pos = [];
+      var f = function (v) { return v.toFixed(1); };
+      for (var i = 0; i < 6; i += 1) {
+        var a = R[pairs[i]], b = R[dstRoles[i]];
+        if (!a || !b) continue;
+        var st;
+        if (i < 5) {
+          var srcDone = Boolean(stageByNum(META[pairs[i]].stages[0], m).done);
+          st = !srcDone ? 'pending' : (roleStatus(dstRoles[i], m) === '运行中' ? 'active' : 'done');
+        } else {
+          var gs = gateStateOf(m);
+          st = gs === '等待人工' ? 'wait' : (gs === '已完成' ? 'done' : (stageByNum(6, m).state === '运行中' ? 'active' : 'pending'));
+        }
+        var x1, y1, x2, y2, mx, my, d;
+        if (narrow) {
+          x1 = a.cx; y1 = a.b; x2 = b.cx; y2 = b.t - 2; mx = (x1 + x2) / 2; my = (a.b + b.t) / 2;
+          d = 'M' + f(x1) + ',' + f(y1) + 'L' + f(x2) + ',' + f(y2);
+        } else if (Math.abs(a.cy - b.cy) < 12) {
+          x1 = a.r; y1 = a.cy; x2 = b.l - 2; y2 = b.cy; mx = (a.r + b.l) / 2; my = (a.cy + b.cy) / 2;
+          var dx = Math.max(16, (x2 - x1) * 0.5);
+          d = 'M' + f(x1) + ',' + f(y1) + 'C' + f(x1 + dx) + ',' + f(y1) + ' ' + f(x2 - dx) + ',' + f(y2) + ' ' + f(x2) + ',' + f(y2);
+        } else {
+          x1 = a.cx; y1 = a.b; x2 = b.cx; y2 = b.t - 2; mx = (x1 + x2) / 2; my = (a.b + b.t) / 2;
+          var dy = Math.max(12, Math.min(22, (y2 - y1) * 0.45));
+          d = 'M' + f(x1) + ',' + f(y1) + 'C' + f(x1) + ',' + f(y1 + dy) + ' ' + f(x2) + ',' + f(y2 - dy) + ' ' + f(x2) + ',' + f(y2);
+        }
+        paths.push('<path class="t103b-edge" data-edge="' + i + '" data-state="' + st + '" d="' + d + '" marker-end="url(#t103bMk-' + st + ')"/>');
+        if (i < 5) pos[i] = [mx, my];
+      }
+      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+      svg.innerHTML = MK_DEFS + paths.join('');
+      var badges = canvas.querySelectorAll('.t103b-arrow');
+      for (var k = 0; k < badges.length; k += 1) {
+        var p = pos[Number(badges[k].getAttribute('data-edge'))];
+        if (p) { badges[k].style.left = f(p[0]) + 'px'; badges[k].style.top = f(p[1]) + 'px'; }
       }
     }
 
@@ -4686,7 +4770,7 @@
       var want = touch ? '1' : '0';
       if (html.getAttribute('data-t103b-touch') !== want) html.setAttribute('data-t103b-touch', want);
       if (state.panel === 'detail') updateDetailChrome();
-      else if (state.panel === 'collab') updateCollabSize();
+      else if (state.panel === 'collab') { updateCollabSize(); scheduleDrawEdges(); }
     }
 
     function updateAgentButtons() {
@@ -4806,6 +4890,7 @@
       wrap.hidden = false;
       wrap.setAttribute('data-t103b-in', '1');
       updateCollabSize();
+      scheduleDrawEdges();
       state.panel = 'collab';
       state.collabOpener = opts.opener || byId('btnCollabPanel');
       t93SetInert(byId('app'), true, 't103b');
