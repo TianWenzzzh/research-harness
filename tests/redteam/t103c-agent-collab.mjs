@@ -128,10 +128,10 @@ const FINDINGS = {
   'T103C-10': {
     severity: 'P2', title: '可见正文残留英文内部枚举/技术字段（overridden、major/no_evidence/role=/status=）',
     file: 'src/ui/harness.js:4010（Reviewer 边界 overridden）；src/ui/harness.js:4391-4393（事件明细直出 trace detail）',
-    expected: 'AC-22：可见正文与 aria-label 用中文口径（已写理由覆盖 / 重要 / 无依据），内部枚举仅允许出现在技术详情折叠区或 title；AC-23/§4.1 唯一主文案「人工覆盖，不算系统通过」',
-    actual: 'Reviewer 详情边界文案含「人工覆盖只记 overridden（人工覆盖，不算系统通过）」（设计 §2.3 原文与 AC-22 冲突）；访问运行轨迹缓存后，Reviewer 详情事件行含「#35 审稿发现 · fnd-001 · major · clm-001 · no_evidence」「#31 工具调用 · verify_claims · role=reviewer · status=ok」；设计 §3.3 事件示例本身含 major',
-    repro: '打开 Reviewer 详情（空闲）读边界；运行到等待人工 → 打开工作台运行轨迹 → 再打开 Reviewer 详情读运行事件行',
-    test: '可见正文改用「已写理由覆盖」「重要」「无依据」；原始 trace detail 仅保留在 title/技术详情折叠区；与设计文档同步明确 AC-22 白名单'
+    expected: 'AC-22/§4.1：角色副标题按 P1（AC-05/AC-08）允许显示 role=<role>；事件明细/正文（不含 .t103b-sub 副标题）不得暴露原始枚举 overridden / major / no_evidence / role= / status=ok；可见正文用中文口径（已写理由覆盖 / 重要 / 需补证据），原始 trace detail 仅可保留在技术详情折叠区或 title',
+    actual: '（T-103C 首轮）Reviewer 边界含 overridden，缓存事件行含 major/no_evidence/role=reviewer/status=ok；（T-103D @ e80f8c5 后已修复：副标题保留 role=reviewer，事件行显示「角色 审稿 · 状态 正常 · 需补证据」，边界为「只记已写理由覆盖」；本项断言按 DEC-103C-01 修订为副标题允许 role=、正文/事件禁止原始枚举，349 项总数不变）',
+    repro: '打开 Reviewer 详情（空闲）读边界；运行到等待人工 → 打开工作台运行轨迹 → 再打开 Reviewer 详情读运行事件行，并核对副标题 role=reviewer 与事件明细分离断言',
+    test: '断言 .t103b-sub 含 role=reviewer；断言 .t103b-sec 与 .t103b-foot 组成的正文/事件明细不含 /\\b(no_evidence|overridden|major|blocker|minor|accept_fix|needs_evidence|untracked)\\b|status=ok|role=/；保留 overridden/major/no_evidence 检查（见 DEC-103C-01）'
   },
   'T103C-11': {
     severity: 'P2', title: '完成态 Reviewer 节点显示「发现 5（阻断 0）」，易被读成从未有阻断',
@@ -166,6 +166,16 @@ const FINDINGS = {
     test: '按负责人确认的顺序更新设计文档并加键盘顺序断言（或把协作入口移到 Agent 列表之后）'
   }
 };
+
+// 复验决策记录（随报告输出，供后续审计追溯）
+const DECISIONS = [
+  {
+    id: 'DEC-103C-01', date: '2026-12-22', topic: 'detail-events-visible-enum-1440 断言口径矛盾修正',
+    context: 'T-103C 首轮 P2 T103C-10 的检查 detail-events-visible-enum-1440 对整块详情文本禁用 role=reviewer，与 P1（设计 §2.1/AC-05/AC-08）要求头部副标题显示 role=<role> 冲突。',
+    decision: '保留 P1 对副标题 role=reviewer 的正向断言；将 P2 检查拆为两层：角色副标题允许 role=reviewer，事件明细与正文（#agentDetail 的 .t103b-sec 与 .t103b-foot，不含 .t103b-sub）不得暴露原始枚举（overridden/major/no_evidence/blocker/minor/accept_fix/needs_evidence/untracked/status=ok/role=）。',
+    scope: '仅修正自相矛盾的断言定义，不删检查、不降严重级别、不放宽原始枚举覆盖（仍保留 overridden/major/no_evidence 检查）。'
+  }
+];
 
 function ck(id, area, sev, ok, detail, finding) {
   const state = ok === null || ok === undefined ? 'not-run' : (ok ? 'pass' : 'fail');
@@ -301,10 +311,13 @@ function pageHelpers() {
     const head = p.querySelector('.t103b-head');
     const secs = qa('#agentDetail .t103b-sec').map((s) => ({ key: s.getAttribute('data-t103b-section') || '', h: txt(s.querySelector('h3')), text: txt(s) }));
     const actions = qa('#agentDetail [data-t103b-action]').map((b) => { const r = rect(b); return { a: b.getAttribute('data-t103b-action'), t: txt(b), key: b.getAttribute('data-t103b-key') || '', primary: b.classList.contains('t103b-act-primary'), h: r.h, w: r.w, sw: b.scrollWidth, cw: b.clientWidth }; });
+    const subEl = p.querySelector('.t103b-sub');
+    const bodyEls = qa('#agentDetail .t103b-sec, #agentDetail .t103b-foot');
     return {
       open: true, mode: p.getAttribute('data-t103b-mode'), size: p.getAttribute('data-t103b-size'), role: p.getAttribute('role'), ariaModal: p.getAttribute('aria-modal'), labelledby: p.getAttribute('aria-labelledby'),
       rect: rect(p), shadow: cs.boxShadow, borderRight: cs.borderRightWidth, scrim: vis(document.getElementById('agentDetailScrim')), appInert: document.getElementById('app').hasAttribute('inert'), appAria: document.getElementById('app').getAttribute('aria-hidden'),
       focusId: active ? active.id : null, focusInDetail: Boolean(active && p.contains(active)), titleText: txt(titleEl), titleTab: titleEl ? titleEl.getAttribute('tabindex') : null,
+      subText: txt(subEl), bodyText: bodyEls.map((el) => txt(el)).join(' '),
       announce: txt(document.getElementById('routeAnnounce')), text: txt(p), sections: secs, actions,
       closeRect: closeBtn ? rect(closeBtn) : null, headerPos: head ? getComputedStyle(head).position : null,
       overflow: document.documentElement.scrollWidth - innerWidth, sw: p.scrollWidth, cw: p.clientWidth, sh: p.scrollHeight, ch: p.clientHeight,
@@ -911,7 +924,17 @@ async function runUI(progress) {
         await H('openDetail', 'reviewer');
         const cachedEv = await H('detailInfo');
         ck('detail-events-cached-real-1440', 'ui', 'P1', Boolean(cachedEv.open && /运行事件 41 条/.test(cachedEv.text || '') && /#31/.test(cachedEv.text || '') && /verify_claims/.test(cachedEv.text || '') && !TIME_RE.test(cachedEv.text || '')), { events: ((cachedEv.text || '').match(/运行事件 41 条.{0,220}/) || [''])[0] });
-        ck('detail-events-visible-enum-1440', 'ui', 'P2', !/(no_evidence|role=reviewer|status=ok|\bmajor\b)/.test(cachedEv.text || ''), { visibleTokens: ((cachedEv.text || '').match(/no_evidence|role=reviewer|status=ok|\bmajor\b/g) || []).slice(0, 8) }, 'T103C-10');
+        // 决策 DEC-103C-01（T-103C follow-up）：P1（AC-05/AC-08）要求详情头部副标题显示 role=<role>，
+        // 因此本项不再对整块详情文本禁用 role=reviewer；改为：
+        //   1) 头部副标题必须显示 role=reviewer（P1 要求）；
+        //   2) 事件明细/正文（不含 .t103b-sub 副标题）不得暴露原始枚举（overridden/major/no_evidence/role=/status=ok 等）；
+        // 这是修正自相矛盾的断言定义，不是放宽覆盖：P1 要求 role= 仍在副标题被断言，原始枚举仍被断言禁止。
+        const eventSecText = ((cachedEv.sections || []).find((s) => s.key === 'outputs') || {}).text || '';
+        const rawEnumRe = /\b(no_evidence|overridden|major|blocker|minor|accept_fix|needs_evidence|untracked)\b|status=ok|role=/;
+        const subOk = /role=reviewer/.test(cachedEv.subText || '');
+        const bodyTokens = ((cachedEv.bodyText || '').match(new RegExp(rawEnumRe.source, 'g')) || []);
+        const eventTokens = (eventSecText.match(new RegExp(rawEnumRe.source, 'g')) || []);
+        ck('detail-events-visible-enum-1440', 'ui', 'P2', Boolean(subOk && !rawEnumRe.test(cachedEv.bodyText || '') && !rawEnumRe.test(eventSecText)), { subtitleOk: subOk, subtitle: cachedEv.subText, bodyTokens: bodyTokens.slice(0, 8), eventTokens: eventTokens.slice(0, 8), eventSample: eventSecText.slice(0, 280) }, 'T103C-10');
         await press('Escape'); await sleep(120);
         const actGate = await ev("(async()=>{await window.__t103c.ensureDrawer(); await window.__t103c.openDetail('reviewer'); const b=document.querySelector('#agentDetail [data-t103b-action=\"gate\"]'); if(!b) return {found:false}; b.click(); await window.__t103c.sleep(720); const a=document.activeElement; return {found:true, tab:document.querySelector('#wbTabs .wb-tab[aria-selected=\"true\"]').getAttribute('data-wb-tab'), focusInPanel:document.getElementById('wbPanel').contains(a), focusCls:a&&a.className};})()");
         ck('action-gate-jump-1440', 'ui', 'P1', Boolean(actGate.found && actGate.tab === 'gate' && actGate.focusInPanel), actGate);
@@ -1001,8 +1024,8 @@ async function runUI(progress) {
         ck('single-overlay-newmodal-1440', 'ui', 'P1', overlap.visibleDialogs.length === 1 && !(overlap.detailOpen && overlap.newModalOpen), overlap, 'T103C-04');
         await shot('1440-overlap-newmodal.png');
         await press('Escape'); await sleep(160);
-        const afterEsc = await ev("({detailOpen:!document.getElementById('agentDetail').hidden, newModalOpen:!document.getElementById('newModal').hidden, appInert:document.getElementById('app').hasAttribute('inert')})");
-        ck('single-overlay-newmodal-esc-1440', 'ui', 'P1', !afterEsc.detailOpen && !afterEsc.newModalOpen, { afterEsc }, 'T103C-04');
+        const afterEsc = await ev("({detailOpen:!document.getElementById('agentDetail').hidden, newModalOpen:!document.getElementById('newModal').hidden, appInert:document.getElementById('app').hasAttribute('inert'), focusId:document.activeElement&&document.activeElement.id})");
+        ck('single-overlay-newmodal-esc-1440', 'ui', 'P1', !afterEsc.detailOpen && !afterEsc.newModalOpen && afterEsc.focusId === 'btnNew', { afterEsc }, 'T103C-04');
         await press('Escape'); await sleep(140);
         // 详情打开时命令面板/帮助不叠加
         await ev("(()=>{const b=document.querySelector('.agent-open[data-agent-open=\"scout\"]'); b.click(); return true;})()"); await sleep(150);
@@ -1170,7 +1193,7 @@ async function main() {
   const report = {
     ok: exitCode === 0, exitCode, generatedAt: new Date().toISOString(), baseline: 'origin/main 4af086c2c25f4c46162eee12be86a4ca320d6745', environment: { node: process.version, chrome: chrome || 'not-found', platform: process.platform },
     sections, progress, summary: { checksTotal: checks.length, passed: checks.filter((c) => c.state === 'pass').length, failed: checks.filter((c) => c.state === 'fail').length, notRun: checks.filter((c) => c.state === 'not-run').length, failedBySeverity: { P0: p0.length, P1: p1.length, P2: p2.length }, findings: { P0: findings.filter((f) => f.severity === 'P0' && f.status === 'open').length, P1: findings.filter((f) => f.severity === 'P1' && f.status === 'open').length, P2: findings.filter((f) => f.severity === 'P2' && f.status === 'open').length } },
-    fingerprints, gates, findings, checks, shots
+    fingerprints, gates, findings, checks, shots, decisions: DECISIONS
   };
   writeFileSync(join(outDir, 't103c-report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ ok: report.ok, exitCode, summary: report.summary, findings: findings.map((f) => ({ id: f.id, severity: f.severity, status: f.status, failedChecks: f.failedChecks })), gates: Object.fromEntries(Object.entries(gates).map(([k, v]) => [k, typeof v === 'object' && v && 'ok' in v ? { ok: v.ok } : v])), fingerprints, report: join(outDir, 't103c-report.json'), shots: shots.length }, null, 2));
