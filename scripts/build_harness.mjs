@@ -192,11 +192,27 @@ function minifyJsWhitespace(src) {
     prevSig = tokens[tokens.length - 1];
     i += 1;
   }
+  // T-111 预算对冲：token 序列不变，仅折叠非受限产生式换行；保留 { 之后、function/class 之前及受限关键字/++/ -- 前换行，
+  // 既杜绝 ASI 语义变化，又保证函数声明独占行首、函数体首语句在下一行（兼容 t92 closureEval 按行下断点）。
+  const nextNonNl = new Array(tokens.length).fill(null);
+  let pendingNext = null;
+  for (let ti = tokens.length - 1; ti >= 0; ti--) {
+    if (tokens[ti].type !== 'nl') pendingNext = tokens[ti];
+    nextNonNl[ti] = pendingNext;
+  }
   let out = '';
   let prev = null;
-  for (const tk of tokens) {
+  for (let ti = 0; ti < tokens.length; ti++) {
+    const tk = tokens[ti];
     if (tk.type === 'nl') {
-      if (!out.endsWith('\n')) out += '\n';
+      const nx = nextNonNl[ti];
+      if (!prev || !nx) continue;
+      if (prev.raw === '{' || nx.raw === 'function' || nx.raw === 'class' || /^(return|throw|break|continue|yield|async|let)$/.test(prev.raw) || nx.raw === '++' || nx.raw === '--') {
+        if (!out.endsWith('\n')) out += '\n';
+        prev = null;
+        continue;
+      }
+      if (needsTokenSpace(prev, nx)) out += ' ';
       prev = null;
       continue;
     }
