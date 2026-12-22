@@ -33,12 +33,14 @@ class CDP {
 }
 
 const siteHtml = readFileSync(join(root, 'site/index.html'));
+const harnessHtml = readFileSync(join(root, 'release/study-agent-harness.html'));
 const offlineHtml = readFileSync(join(root, 'release/study-agent.html'));
 const cloudHtml = readFileSync(join(root, 'release/study-agent-cloud.html'));
 const server = createServer((req, res) => {
   const u = new URL(req.url, 'http://127.0.0.1');
   const send = (buf, type = 'text/html; charset=utf-8') => { res.writeHead(200, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(buf); };
   if (u.pathname === '/' || u.pathname === '/index.html') return send(siteHtml);
+  if (u.pathname === '/harness' || u.pathname === '/study-agent-harness.html') return send(harnessHtml);
   if (u.pathname === '/study-agent.html') return send(offlineHtml);
   if (u.pathname === '/cloud') return send(cloudHtml);
   res.writeHead(404, { 'Content-Type': 'text/plain' }); res.end('not found');
@@ -103,8 +105,8 @@ try {
       const emoji = emojiRe.test(txt) ? [(txt.match(emojiRe) || [''])[0]] : [];
       const hgCols = hg ? getComputedStyle(hg).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
       const h2El = document.querySelector('.section h2');
-      const mcNames = Array.from(document.querySelectorAll('.mc-agents li > span:not(.mc-en)')).map((el) => ({ txt: el.textContent.trim(), h: Math.round(el.getBoundingClientRect().height), ws: getComputedStyle(el).whiteSpace }));
-      const mcGateCols = (() => { const g = document.querySelector('.mc-gate'); return g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length : 0; })();
+      const iframeEl = document.querySelector('iframe');
+      const iframe = iframeEl ? { src: iframeEl.getAttribute('src') || '', title: iframeEl.getAttribute('title') || '', w: Math.round(iframeEl.getBoundingClientRect().width), h: Math.round(iframeEl.getBoundingClientRect().height), referrerpolicy: iframeEl.getAttribute('referrerpolicy') || '' } : null;
       const visual = {
         body: { fs: parseFloat(bs.fontSize), lhRatio: +(parseFloat(bs.lineHeight) / parseFloat(bs.fontSize)).toFixed(2), ff: bs.fontFamily, fvn: bs.fontVariantNumeric },
         title: ts ? { fs: parseFloat(ts.fontSize), fw: ts.fontWeight, align: ts.textAlign } : null,
@@ -116,7 +118,7 @@ try {
         dots: document.querySelectorAll('.mc-dots').length,
         btns, btnHeights: btns.map((b) => b.h), targets, gradientCount, shadowCount, radiusOver, emoji,
         heroCols: hgCols, h2: h2El ? parseFloat(getComputedStyle(h2El).fontSize) : null,
-        mcNames, mcGateCols
+        iframe
       };
       return {
         title: document.title,
@@ -128,19 +130,20 @@ try {
       };
     })()`);
     const external = requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('about:'));
-    const ok = m.overflow.doc <= 0 && m.overflow.body <= 0 && m.counts.img === 0 && m.counts.script === 0 && m.counts.iframe === 0 && m.hasOffline && m.hasCloud && m.hasGithub && external.length === 0 && consoleErrors.length === 0 && pageErrors.length === 0;
     const v = m.visual;
+    const iframeOk = Boolean(v.iframe && v.iframe.src === '/harness?embed=1' && v.iframe.title.length >= 8 && v.iframe.h >= 400 && v.iframe.w >= 240 && v.iframe.referrerpolicy === 'no-referrer');
+    const ok = m.overflow.doc <= 0 && m.overflow.body <= 0 && m.counts.img === 0 && m.counts.script === 0 && m.counts.iframe === 1 && iframeOk && m.hasOffline && m.hasCloud && m.hasGithub && external.length === 0 && consoleErrors.length === 0 && pageErrors.length === 0;
     const desktop = vp.w > 1024;
     const prim = v.btns.find((b) => /primary/.test(b.cls));
     const visualOk = Boolean(v.body.fs >= 13 && v.body.fs <= 14 && v.body.lhRatio >= 1.4 && v.body.lhRatio <= 1.5 && /system-ui/.test(v.body.ff) && /PingFang SC/.test(v.body.ff) && /tabular-nums/.test(v.body.fvn) &&
       v.title && v.title.fs === (vp.w <= 420 ? 30 : 48) && v.title.fw === '600' && v.sub && v.sub.fs === 17 &&
-      v.heroCols === 1 && v.mcNames.length === 6 && v.mcNames.every((n) => n.ws === 'nowrap' && n.h <= 22) && v.mcGateCols >= 1 && v.mcGateCols <= 3 && v.h2 === (vp.w <= 420 ? 26 : 36) &&
+      v.heroCols === 1 && v.h2 === (vp.w <= 420 ? 26 : 36) && iframeOk &&
       v.heroGrid && v.heroGrid.pad <= 20 && v.heroGrid.radius <= 10 && v.heroGrid.shadow === 'none' && v.heroGrid.bgi === 'none' && v.heroCopyAlign === 'center' &&
       v.ctaPrimary === 1 && v.ctaGhost === 1 && v.dots === 0 && v.gradientCount === 0 && v.shadowCount === 0 && v.radiusOver === 0 && v.emoji.length === 0 &&
       v.btns.length === 2 && prim && prim.bg === 'rgb(24, 24, 27)' && prim.color === 'rgb(255, 255, 255)' && prim.sh === 'none' && prim.bgi === 'none' && prim.radius <= 10 &&
       v.btns.every((b) => b.radius <= 10 && b.sh === 'none' && b.bgi === 'none' && b.h >= 40) &&
       (!desktop || true) && (desktop || v.targets.every((t) => t.h >= 40)));
-    results.push({ id: vp.id, ok, visualOk, overflow: m.overflow, counts: m.counts, ctas: m.ctas, title: m.title, hasOffline: m.hasOffline, hasCloud: m.hasCloud, hasGithub: m.hasGithub, requests: requests.length, externalRequests: external, consoleErrors, pageErrors, visual: m.visual, csp: /default-src 'none'/.test(m.cspMeta) && /connect-src 'none'/.test(m.cspMeta) });
+    results.push({ id: vp.id, ok, visualOk, overflow: m.overflow, counts: m.counts, ctas: m.ctas, title: m.title, hasOffline: m.hasOffline, hasCloud: m.hasCloud, hasGithub: m.hasGithub, requests: requests.length, externalRequests: external, consoleErrors, pageErrors, visual: m.visual, iframeOk, csp: /default-src 'none'/.test(m.cspMeta) && /connect-src 'none'/.test(m.cspMeta) && /frame-src 'self'/.test(m.cspMeta) });
     cdp.handlers.set('Network.requestWillBeSent', (cdp.handlers.get('Network.requestWillBeSent') || []).filter((f) => f !== onReq));
     cdp.handlers.set('Runtime.consoleAPICalled', (cdp.handlers.get('Runtime.consoleAPICalled') || []).filter((f) => f !== onConsole));
     cdp.handlers.set('Runtime.exceptionThrown', (cdp.handlers.get('Runtime.exceptionThrown') || []).filter((f) => f !== onExc));
@@ -150,9 +153,9 @@ try {
   const rm = await evaluate(`(() => { const b = document.querySelector('.btn'); const st = getComputedStyle(b); return { td: st.transitionDuration, an: st.animationName }; })()`);
   await send('Emulation.setEmulatedMedia', { features: [] });
   const rmOk = String(rm.td).split(',').every((x) => parseFloat(x) === 0) && rm.an === 'none';
-  add('site-chrome-4-viewports', 'P1', '真实 Chrome：320×640 / 768×1024 / 1024×768 / 1440×900 无横向溢出、img/script/iframe=0、双 CTA 可见、GitHub 链接、0 外部请求、0 console/page 错误', results.every((r) => r.ok), { results: results.map((r) => ({ id: r.id, ok: r.ok, overflow: r.overflow, counts: r.counts, ctas: r.ctas, title: r.title, hasOffline: r.hasOffline, hasCloud: r.hasCloud, hasGithub: r.hasGithub, requests: r.requests, externalRequests: r.externalRequests, consoleErrors: r.consoleErrors, pageErrors: r.pageErrors })) });
-  add('site-chrome-csp', 'P1', '真实 Chrome 读取 CSP meta：default-src none + connect-src none', results.every((r) => r.csp), { csp: results.map((r) => ({ id: r.id, csp: r.csp })) });
-  add('site-visual-v3', 'P1', '落地页视觉 v3 计算样式：body 13px/1.45/system-ui/PingFang SC/tabular-nums、hero 标题 48px（≤420 30px）/600、副标题 17px、h2 36px（≤420 26px）、居中单列 hero、主 CTA 仅 1 个 + ghost 1 个、无装饰圆点、无渐变/无阴影/圆角>10=0/无 emoji、主按钮黑底白字、按钮≥40 与触屏目标≥40、reduced-motion 过渡为 0', results.every((r) => r.visualOk) && rmOk, { reducedMotion: { ...rm, ok: rmOk }, viewports: results.map((r) => ({ id: r.id, ok: r.visualOk, body: r.visual.body, title: r.visual.title, sub: r.visual.sub, heroGrid: r.visual.heroGrid, ctaPrimary: r.visual.ctaPrimary, ctaGhost: r.visual.ctaGhost, btns: r.visual.btns.map((b) => ({ cls: b.cls, h: b.h, bg: b.bg, color: b.color, radius: b.radius })), gradientCount: r.visual.gradientCount, shadowCount: r.visual.shadowCount, radiusOver: r.visual.radiusOver, emoji: r.visual.emoji, minTargetH: Math.min(...r.visual.targets.map((t) => t.h)), heroCols: r.visual.heroCols, mcGateCols: r.visual.mcGateCols, h2: r.visual.h2 })) });
+  add('site-chrome-4-viewports', 'P1', '真实 Chrome：320×640 / 768×1024 / 1024×768 / 1440×900 无横向溢出、img/script=0、1 个同源 /harness?embed=1 iframe（带 title/referrerpolicy 且宽高足够）、双 CTA 可见、GitHub 链接、0 外部请求、0 console/page 错误', results.every((r) => r.ok), { results: results.map((r) => ({ id: r.id, ok: r.ok, overflow: r.overflow, counts: r.counts, iframe: r.visual.iframe, iframeOk: r.iframeOk, ctas: r.ctas, title: r.title, hasOffline: r.hasOffline, hasCloud: r.hasCloud, hasGithub: r.hasGithub, requests: r.requests, externalRequests: r.externalRequests, consoleErrors: r.consoleErrors, pageErrors: r.pageErrors })) });
+  add('site-chrome-csp', 'P1', '真实 Chrome 读取 CSP meta：default-src none + connect-src none + frame-src self', results.every((r) => r.csp), { csp: results.map((r) => ({ id: r.id, csp: r.csp })) });
+  add('site-visual-v3', 'P1', '落地页视觉 v3 计算样式：body 13px/1.45/system-ui/PingFang SC/tabular-nums、hero 标题 48px（≤420 30px）/600、副标题 17px、h2 36px（≤420 26px）、居中单列 hero、同源实机 iframe 存在、主 CTA 仅 1 个 + ghost 1 个、无装饰圆点、无渐变/无阴影/圆角>10=0/无 emoji、主按钮黑底白字、按钮≥40 与触屏目标≥40、reduced-motion 过渡为 0', results.every((r) => r.visualOk) && rmOk, { reducedMotion: { ...rm, ok: rmOk }, viewports: results.map((r) => ({ id: r.id, ok: r.visualOk, body: r.visual.body, title: r.visual.title, sub: r.visual.sub, heroGrid: r.visual.heroGrid, iframe: r.visual.iframe, ctaPrimary: r.visual.ctaPrimary, ctaGhost: r.visual.ctaGhost, btns: r.visual.btns.map((b) => ({ cls: b.cls, h: b.h, bg: b.bg, color: b.color, radius: b.radius })), gradientCount: r.visual.gradientCount, shadowCount: r.visual.shadowCount, radiusOver: r.visual.radiusOver, emoji: r.visual.emoji, minTargetH: Math.min(...r.visual.targets.map((t) => t.h)), heroCols: r.visual.heroCols, h2: r.visual.h2 })) });
   const report = { ok: checks.every((c) => c.passed), startedAt: new Date().toISOString(), base, viewports: results, checks, note: '本地静态服务 + 真实 Chrome；未访问真实外网；非真人/非合规' };
   mkdirSync(dirname(reportPath), { recursive: true }); writeFileSync(reportPath, JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ ok: report.ok, checksPassed: `${checks.filter((c) => c.passed).length}/${checks.length}`, failedChecks: checks.filter((c) => !c.passed).map((c) => c.id), viewports: results.map((r) => ({ id: r.id, ok: r.ok, overflow: r.overflow, counts: r.counts, requests: r.requests, externalRequests: r.externalRequests.length, ctaTexts: r.ctas.map((c) => `${c.href}:${c.visible ? 'visible' : 'hidden'}`) })), report: reportPath }, null, 2));
