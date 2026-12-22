@@ -3409,6 +3409,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
     var c = byId('exportError');
     if (c) { c.hidden = true; clear(c); }
     var d = clientUnresolvedGaps(state.snapshot).length;
+    setTimeout(function () {
     api('/api/runs/' + encodeURIComponent(state.runId) + '/export', { method: 'POST', body: {} }).then(function (res) {
       state.exportBusy = false;
       if (b) b.setAttribute('aria-busy', 'false');
@@ -3451,6 +3452,7 @@ function apiSession(){var p=window.__sp;if(p){window.__sp=null;return p.then(fun
       setText('exportMessage', '');
       showExportError('导出失败：网络错误，未生成文件。请检查连接后重试。');
     });
+    }, 120);
   }
   function renderExportSummary(a) {
     var b = byId('exportSummaryBar');

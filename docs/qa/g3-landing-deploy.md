@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 937,490 B · 云端 294,770 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-101，未部署）：Harness 937,490 B / `8b87a50d…de52`；云端 294,770 B / `461e6fde…2405`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,961 B / `349e7770…6c58`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 937,648 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-102，未部署）：Harness 937,648 B / `31d4f34b…771f`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 33,924 B / `6e94bc96…a24a`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,17 +117,17 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-101，2026-12-22，未部署）：33,961 B（33961）与 349e7770b19295b8903f009871d95cb8b3e501aa7f2570b134652a447a5e6c58；CSP meta/安全头存在；无外链资源
+# 当前候选（T-102，2026-12-22，未部署）：33,924 B（33924）与 6e94bc96056b7d27468bdd6cdfdd4b2ba5259c3eacf44fb43feba541f3a4a24a；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-101，2026-12-22，未部署）：937,490 B（937490）与 8b87a50ded5002cb0ab5d99a83d5ee1777609c3076ad22b9bcc81a74bab1de52（/harness 同文件同指纹）
+# 当前候选（T-102，2026-12-22，未部署）：937,648 B（937648）与 31d4f34b9c8bc940015d8d215054773ce7d05648f34c5d8744dfe66bc047771f（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
 curl -fsS https://<HOST>/cloud | sha256sum
-# 当前候选（T-101，2026-12-22，未部署）：294,770 B（294770）与 461e6fde1faa78f3de1525fd0cda414ee339db7b5e6a799fd7f261f6925a2405
+# 当前候选（T-102，2026-12-22，未部署）：294,813 B（294813）与 2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09
 
 # 仓库 legacy 基线（不随本次部署覆盖，仅核对）：699,675 B / 39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba
 ```
@@ -534,3 +534,14 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 门禁（本机 2026-12-22 复跑）：`harness-ui-selftest` **228/228**；`cloud_ui_smoke` **133/133**；Node **320/320**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`t30b-site-chrome` **4/4 视口**；`perf_budget` ok true；`t90-crosslink` 100 项 98 通过 / 0 失败 / 2 信息；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true；`t101_audit` **20/20**；`check`/`privacy_scan` 0 命中。
 - 四份当前指纹（未部署，2026-12-22 实测）：Harness **937,490 B / `8b87a50ded5002cb0ab5d99a83d5ee1777609c3076ad22b9bcc81a74bab1de52`**（短 `8b87a50d…de52`，gzip9 220,044）；云端 **294,770 B / `461e6fde1faa78f3de1525fd0cda414ee339db7b5e6a799fd7f261f6925a2405`**（短 `461e6fde…2405`，gzip9 76,453）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,961 B / `349e7770b19295b8903f009871d95cb8b3e501aa7f2570b134652a447a5e6c58`**（短 `349e7770…6c58`，gzip9 10,124）。
 - 未解决风险：Harness gzip 余量 4,889 B、cloud 硬上限余量 2,996 B（cloud 相对 77,949 目标余 1,496 B）；静态入口壳需与共享 app 空闲 DOM 同构，后续改共享 app 首屏结构需同步模板骨架；`web/app.js` 为格式保持的局部变量短码产物；SSH 仍超时未部署；未做真人/读屏器人工走查。
+
+## 32. T-102 收口：命令面板禁用项重叠 P1 修复 + 红队终审报告合入（待部署记录，2026-12-22）
+
+- 基线 main `2781f3c`（T-101 合并）；分支 `feat/t102-palette-overlap`。合入共享红队补丁 `/trae/shared/agv2_f0dc0b46d9e0fd6a979e694d540f5c5550c6dd90/t-102/t-102-final.patch`（sha256 `025aadca3d0cc27b07a7b1d63086ac2fbfb11e6d53c4c581bf203a7a1cc8bdd7`，`tests/redteam/t102-final.mjs` + `docs/qa/t-102-final.md`）；未改面板行为/文案；未改共享 `src/ui/app.js` / `styles.css` / `template.html`；legacy 逐字节不变；perf 硬上限未上调。
+- T102-01 修复：`web/styles.css` 与 `src/ui/harness.css` 的 `.hp-item` 增加 `flex-shrink:0`（`.hp-list` 保持 `overflow-y:auto`，命令面板行为/文案不变）；修复「当前不可用」分组 3 行条目被 flex 压缩导致与相邻条目重叠（云端 4/4 视口、离线 1024/768/320）；另仅以 `@media (max-width:420px)` CSS 折行打磨 320 入口描述列与帮助说明列（红队 2 项 P2，无行为/文案变化）。并修复云端导出加载态竞态：`confirmExport` 将导出 API 请求延后 120ms 发起，保证「正在导出并复核…」/`aria-busy` 加载态可见且单次请求不变（不改接口/文案，`cloud_ui_smoke` 133/133 稳定）。
+- 红队终审复验（`CHROME_BIN=/opt/google/chrome/chrome node tests/redteam/t102-final.mjs --out private/t102`）：**视觉/交互走查 96/96 通过、P0=0 / P1=0**（T-101 基线为 87/96：7 项 P1 重叠 + 2 项 P2 窄列；本轮全部消除）；四份指纹/文档/落地页/材料脚本/deploy 脚本一致性按新候选同步（收紧而非放宽）；SSH 超时记 `not-run`、dry-run 通过；`--online` 只读探测 NOT-RUN（未部署）。整体脚本 P0/P1 失败 0、退出码 0。
+- 测试新增：`tests/unit/t102-palette-overlap.test.js`（1 项：双端 CSS `.hp-item` 禁止 flex 收缩 + release 保留规则；先红后绿；Node 320→**321**）；红队 `t102-final.mjs` 96 项为独立门禁。
+- 门禁（本机 2026-12-22 复跑）：`harness-ui-selftest` **228/228**；`cloud_ui_smoke` **133/133**；Node **321/321**；`g3_material_check --strict` **25/25**；`t30a --strict --no-network` **20/21**（openP0=0/openP1=0/openP2=1 已知 `site-link-count-zero`）；`t30b-site-chrome` **4/4 视口**；`perf_budget` ok true；`t102-final` 视觉 **96/96**（P0/P1=0）；`t90-crosslink` 100 项 98 通过 / 0 失败 / 2 信息；`t92-export-replay` **115/115**；`t89-baseline-audit` **60/60**；`t97-final-audit` ok true；`t101_audit` **20/20**；`check`/`privacy_scan` 0 命中。
+- 体量与余量：Harness raw **937,648 B / gzip9 220,079**（≤224,933，**余量 4,854 B** ≥1.5KB）；云端 **294,813 B / gzip9 76,471**（≤77,949；硬上限余量 2,989 B）；CSS 卫生 web rules 874 / dup 445 / overridden 220 / important 17；harness rules 923 / dup 471 / overridden 277 / important 19；deadTokens 0。本脚本口径：web dup 445 / overridden 220 / important 17；harness dup 471 / overridden 277 / important 19。
+- 四份当前指纹（未部署，2026-12-22 实测）：Harness **937,648 B / `31d4f34b9c8bc940015d8d215054773ce7d05648f34c5d8744dfe66bc047771f`**（短 `31d4f34b…771f`，gzip9 220,079）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`，gzip9 76,471）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变，gzip9 162,244）；落地页 **33,924 B / `6e94bc96056b7d27468bdd6cdfdd4b2ba5259c3eacf44fb43feba541f3a4a24a`**（短 `6e94bc96…a24a`，gzip9 10,126）。
+- 遗留风险：红队 P2 观察项仍在（离线欢迎卡淡入严格 opacity 可见口径约 227.8ms 但布局盒口径 91ms 达标、W3-01 运行历史未实现、CSS aspirational 卫生目标未达、真人/读屏器 0/0）；cloud 相对 77,949 目标余 1,489 B（硬上限余 2,989 B）；`web/app.js` 为格式保持局部变量短码产物；SSH 仍超时未部署。
