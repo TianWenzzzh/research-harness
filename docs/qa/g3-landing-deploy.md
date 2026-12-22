@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 922,703 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-111 协作画布实时流程图；云端沿用 T-103E）：Harness 922,703 B / `9f7c9466…544d`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,620 B / `167d8c99…234b`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108/T-109/T-110 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 925,908 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-112 全局字体层级统一；云端沿用 T-103E）：Harness 925,908 B / `58fdc3b7…ccf0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,620 B / `ada05b95…3d94`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108/T-109/T-110/T-111 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -122,7 +122,7 @@ curl -fsS https://<HOST>/ | sha256sum
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-111，2026-12-22）：922,703 B（922703）与 9f7c94663bd876d05d584310e8ca3b122016554d07d9a8995569329e161b544d（/harness、/study-agent-harness.html、/study-agent.html 部署后同文件同指纹）
+# 当前候选（T-112，2026-12-23）：925,908 B（925908）与 58fdc3b73615154ca54b6f06e04c016a0a6b253572cd66880cd65f1a686ccf0f（/harness、/study-agent-harness.html、/study-agent.html 部署后同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -749,3 +749,26 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
   - 云端：**294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`，gzip9 76,471）未变。
   - legacy：**699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）。
 - 部署与线上 curl：本节随 PR 合并前落库，合并回 `main` 后执行 `node scripts/deploy_release.mjs --execute` 并对 `https://study.47.114.38.125.sslip.io/` 的 `/`、`/harness`、`/study-agent-harness.html`、`/study-agent.html`、`/cloud` 实测 bytes/sha256 及 `/harness` 响应头 `X-Frame-Options: SAMEORIGIN`；若 SSH 22 端口超时按真实错误记录，实测输出随交付汇报给出，不在合并前预写线上结果。
+
+## 46. T-112 全局字体层级统一（2026-12-23）
+
+- 目标：按用户「注意字体大小控制好，要有整体大局观念」反馈，在离线工作台全局收敛字号、行高、字重层级（覆盖顶栏、侧栏、对话流、工作台 4 页签与回放、协作画布节点/边标签/时间线、Agent 详情、人工闸门、命令面板、导出/快速画像弹层、快捷键帮助），不只调协作画布局部；保持 `design/t-112-type-scale.md` 层级表。
+- 集中实现（只改 `src/ui/harness.css`）：在唯一 `:root` 内集中声明 `--fs-meta:12px`、`--fs-body:13px`、`--fs-secondary:13px`、`--fs-subtitle:14px`、`--fs-title:16px`、`--fs-display:20px`，配套 `--lh-meta:1.4`、`--lh-body:1.45`、`--lh-secondary:1.4`、`--lh-subtitle:1.35`、`--lh-title:1.4`、`--lh-compact:1.2` 与 `--fw-regular:400`、`--fw-medium:500`、`--fw-semibold:600`；规则体内规模化引用 `var(--fs-*)`/`var(--lh-*)`/`var(--fw-*)`。
+- 五档层级：元信息 `12px/1.4/400`、正文 `13px/1.45/400`、次级 `13px/1.4/500`、小标题 `14px/1.35/600`、标题 `16px/1.4/600`；唯一展示级例外 `.welcome-title` `20px/1.3/600`（T-98/selftest 锁定）。
+- 改前→改后实测（4 视口 1440×900 / 1024×768 / 768×1024 / 320×640 全部请求界面与弹层，每轮 14,631 个可见文本节点样本）：
+  - 字号从 7 种（`12/12.5/13/14/15/16/20px`）收敛为 5 种整数（`12/13/14/16/20px`，四视口集合完全一致）；`12.5px`（原 `.hp-title`、`.hp-item-label`、`.gfb-text`、`.gfb-btn` 4 规则）与 `15px`（原 `#taskTitle`、`.t103b-head-main h2`、`.stat-table td.num` 3 规则）全部清零，`<12px` 始终为 0。
+  - computed 字重从 4 种（`400/500/600/700`）收敛为 3 种（`400/500/600`）：新增顶层唯一规则 `body b,body strong{font-weight:var(--fw-semibold)}` 将工作台 gate 页签裸 `<b>` 的 UA 默认 700（原 50 样本）全部收为 600。
+  - 行高倍率从 12 种收敛为 11 种（消除 `1.7` 及 `harness.css` 内自声明的 17 处松散元信息行高，归 `--lh-meta` 1.4；`lh=1.4` 样本 855→1,256、`lh=1.45` 样本 5,254→5,630；单行按钮/徽标/内联边标签行高与锁定 `src/ui/styles.css` 段落倍率作为登记例外写入 `design/t-112-type-scale.md`）。
+  - `computed font-family` 字体栈改前/改后逐字符串完全一致；不改圆角/间距体系、未新增 `!important`；`app.js`/`styles.css`/`template.html`/`harness.js`/`harness-template.html`/云端/legacy 均未改。
+- 测试与预算：既有 343 项 Node 单测与全部既有门禁断言零修改、零删除、零放宽；新增 `tests/unit/t112-type-scale.test.js` 8 项纯增量契约测试（Node 总数 351）。
+- 新指纹：
+  - 落地页：**32,620 B / `ada05b95a085087be51580bef8f64c3dd4c225371f0c2b36b00ac33944803d94`**（短 `ada05b95…3d94`，gzip9 **9,866**；上限 43,600 / 12,200 未上调，0 `<script>`、CSP 不变）。
+  - Harness：**925,908 B / `58fdc3b73615154ca54b6f06e04c016a0a6b253572cd66880cd65f1a686ccf0f`**（短 `58fdc3b7…ccf0`，gzip9 **222,479**；收紧线 ≤223,397 余量 **918 B**；硬上限 962,086 / 224,933 未上调，硬上限余量 **2,454 B ≥ 1,536 B**）。
+  - 云端：**294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`，gzip9 76,471）未变。
+  - legacy：**699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（逐字节不变）。
+- CSS 卫生（`perf_budget` 权威口径）：`rules=1092`、`duplicateSelectors=479`（≤479 零增量）、`overriddenDeclarations=287`（<297 零增量）、`important=19`（≤19 零增量）、`deadTokens=0`、`rootBlocks=1`、`outlineNone=0`；构建两次 sha 一致且与 `release/study-agent-harness.html` 相同（确定性）。
+- 门禁实测汇总（最终构建 Harness **925,908 B / `58fdc3b7…ccf0` / gzip9 222,479**，全部真实 Chrome `/opt/google/chrome/chrome` 与 Node 实测）：Node **351/351**（既有 343 全保留 + 新增 8 项，0 修改/删除/放宽既有断言）、selftest **228/228**、cloud smoke **133/133**、g3 `--strict` **25/25**、t30a **openP0/P1=0**（仅既有非阻断 P2 `site-link-count-zero`）、t30b **3/3**（4 视口全 ok）、t108-embed **15/15**、t102 `visual,release,perf` **113 checks 0 failed**（visual **96/96**，仅 1 项既有非阻断 P2 `perf-offline-visible-opacity-caveat`）、t103c `static,ui` **337/337**（P0/P1/P2=0）、t103c `gates` **12/12**、`t103b_audit` **83/83**、`t103_audit` **34/34**、`t111_audit` **35/35**、t90 **100 项 0 failed**（98 pass + 2 info）、t92 **115/115**、`perf_budget` **ok**（deterministic 且 `matchesRelease:true`，卫生 479/287/19/deadTokens 0/rootBlocks 1/outlineNone 0）、`check` **ok**（`privacyFindings:0`）、`privacy` **0 findings**、`deploy_release.mjs` dry-run **exit 0**（本地四指纹一致）。
+- 截图（gitignored `private/t112/`，每侧 **48 张 PNG** 前后一一对应同名同状态；另附 `metrics-{before,after}.json` 主清单与 `metrics-modal-extra-{before,after}.json` 导出/回放补充清单）：
+  - 主场景 9 × 4 视口 = 36 对：`-idle`（入口首屏）、`-main`（等待人工主界面）、`-workbench`（工作台标签）、`-collab`（协作画布）、`-collab-bottom`（画布+时间线滚动底部）、`-detail`（Agent 详情）、`-palette`（命令面板）、`-help`（快捷键帮助弹层）、`-newmodal`（快速画像弹层）。
+  - 补充场景：`-export` / `-export-attempt`（真实处理阻断至 `可定稿` 后打开的 `#exportModal` 导出弹层）与 `-replay`（回放执行后的工作台回放区）。路径形式为 `private/t112/before/t112-before-{vp}-{scene}.png` 与 `private/t112/after/t112-after-{vp}-{scene}.png`（`{vp}` ∈ `1440x900,1024x768,768x1024,320x640`）。
+- 部署与本地预览说明：本轮按要求**不执行服务器部署、不尝试绕过 SSH 限制、不伪造线上结果**（线上仍保持 T-110/T-111 部署前既有状态，以线上实际为准）；本地预览静态服务（端口 `4173`，PID 15763）全程保持运行未重启，自动从 `release/` 目录提供最新 `study-agent-harness.html`。

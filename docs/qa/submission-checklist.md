@@ -661,5 +661,5 @@ $ npm test → 333/333（selftest 228/228、cloud 133/133、Node 333/333、g3 25
 $ node scripts/perf_budget.mjs → ok（Harness gzip9 222,698 / 224,933，余量 2,235 B）
 ```
 
-- 当前指纹（T-111 协作画布实时流程图；云端沿用 T-103E）：Harness 922,703 B / `9f7c94663bd876d05d584310e8ca3b122016554d07d9a8995569329e161b544d`（gzip9 222,187）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 32,620 B / `167d8c993a4fff35ec358fb1134d8bc02e0103668b5da5b9f4c5147b8f60234b`（gzip9 9,866）。
+- 当前指纹（T-112 全局字体层级统一；云端沿用 T-103E）：Harness 925,908 B / `58fdc3b73615154ca54b6f06e04c016a0a6b253572cd66880cd65f1a686ccf0f`（gzip9 222,479）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 32,620 B / `ada05b95a085087be51580bef8f64c3dd4c225371f0c2b36b00ac33944803d94`（gzip9 9,866）。
 - 线上/部署：T-105 至 T-110 历史升级已部署并 curl 复核（记录见 `docs/qa/g3-landing-deploy.md §37/§39–§44`，不回改历史指纹）；T-111 候选本地指纹如上，合并回 `main` 后执行 `node scripts/deploy_release.mjs --execute` 并 curl 复核 `/`、`/harness`、`/study-agent-harness.html`、`/study-agent.html`、`/cloud` 与 `/harness` `X-Frame-Options: SAMEORIGIN`，实测结果随交付汇报与 `docs/qa/g3-landing-deploy.md §45` 口径记录（若 SSH 超时如实记录，不预写线上通过）。
