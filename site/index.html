@@ -55,7 +55,8 @@ small{font-size:12px}
 .lw-lights i{display:block;width:9px;height:9px;border-radius:5px;background:#d4d4d8}
 .lw-mark{width:16px;height:16px;color:#18181b;display:inline-flex;flex:0 0 auto}
 .lw-title{font-weight:600;color:#18181b;margin:0}
-.lw-tag{font-family:var(--mono);color:#0b5e58;border:var(--bd);border-radius:4px;padding:0 5px;line-height:1.5;background:#fff}
+.lw-tag{display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);color:#0b5e58;border:var(--bd);border-radius:4px;padding:0 5px;line-height:1.5;background:#fff}
+.lw-tag::before{content:"";width:6px;height:6px;border-radius:3px;background:#0b5e58;display:inline-block}
 .lw-note{font-family:var(--mono);color:var(--muted)}
 .lw-open{font-size:12px;color:#18181b;text-decoration:underline;text-decoration-color:var(--border-strong);text-underline-offset:2px;min-height:24px;display:inline-flex;align-items:center}
 .lw-open:hover{text-decoration-color:#18181b}
@@ -67,8 +68,8 @@ small{font-size:12px}
 .kicker::before{content:"";width:18px;height:1px;background:#18181b}
 .section h2{margin:0 0 12px;font-size:36px;line-height:1.18;font-weight:600;letter-spacing:-.03em;color:#18181b}
 .lead{margin:0 0 32px;font-size:16px;line-height:1.65;color:var(--text-2);max-width:780px}
-.bento{display:grid;grid-template-columns:1.15fr .85fr;grid-template-areas:"a b" "a c";gap:16px}
-.b-a{grid-area:a}.b-c{grid-area:c}
+.bento{display:grid;grid-template-columns:1.15fr .85fr;grid-template-areas:"a b" "a c" "d d";gap:16px}
+.b-a{grid-area:a}.b-c{grid-area:c}.b-d{grid-area:d}
 .card.b-b{grid-area:b;background:#18181b;border-color:#18181b;color:#fff}
 .card.b-b h3{color:#fff}
 .card.b-b p{color:rgba(255,255,255,.8)}
@@ -81,6 +82,7 @@ small{font-size:12px}
 .mini-card{background:#fff;border:var(--bd);border-radius:6px;padding:8px 10px}
 .mini-box .mini-k{font-size:12px;font-weight:600;color:#18181b;margin:0 0 2px;line-height:1.4}
 .mini-box .mini-t{font-size:12px;color:var(--muted);margin:0;line-height:1.5}
+.mini-files{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0}
 .mini-chip{font-size:12px;line-height:1.4;border:var(--bd);border-radius:6px;padding:2px 7px;background:var(--surface-2);color:var(--text-2)}
 .mini-chip.ok{color:#0b5e58;border-color:rgba(15,118,110,.22);background:rgba(15,118,110,.06)}
 .mini-chip.warn{color:#92400e;border-color:rgba(180,83,9,.22);background:rgba(180,83,9,.06)}
@@ -149,7 +151,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 .foot-col a:hover{color:#18181b;text-decoration:underline}
 .foot-base{border-top:var(--bd);padding-top:18px;display:flex;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;align-items:center}
 .foot-base small{line-height:1.6}
-@media (max-width:1023px){.lw-frame{height:620px}.grid2{grid-template-columns:minmax(0,1fr)}.test-counts{grid-template-columns:minmax(0,1fr)}.bento{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c"}.split{grid-template-columns:minmax(0,1fr);gap:20px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1023px){.lw-frame{height:620px}.grid2{grid-template-columns:minmax(0,1fr)}.test-counts{grid-template-columns:minmax(0,1fr)}.bento{grid-template-columns:minmax(0,1fr);grid-template-areas:"a" "b" "c" "d"}.split{grid-template-columns:minmax(0,1fr);gap:20px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.foot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:1024px){.skip{display:inline-flex;align-items:center;min-height:40px;min-width:40px}.btn,.nav-link,.ext,.brand,.links a,.foot a,.lw-open{min-height:40px;display:inline-flex;align-items:center}.btn{padding-left:16px;padding-right:16px}.def-row,.pr-row{grid-template-columns:140px minmax(0,1fr)}}
 @media (max-width:767px){.hero{padding:44px 0 40px}.lw-frame{height:580px}.lw-note,.lw-tag{display:none}.hero-grid{gap:28px}.section{padding:56px 0}.top-links .nav-link{display:none}.def-row,.pr-row{grid-template-columns:minmax(0,1fr);gap:4px}.panel{padding:4px 18px}.links-panel{padding:6px 18px}.stats{grid-template-columns:minmax(0,1fr)}.foot-grid{grid-template-columns:minmax(0,1fr);gap:18px}}
 @media (max-width:420px){#hero-title{font-size:30px}.section h2{font-size:26px}.wrap{padding:0 16px}.card{padding:18px}.video-slot{padding:20px}.lw-frame{height:560px}.lw-head{padding:8px 12px}}
@@ -197,14 +199,14 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <span class="lw-tag">真实运行</span>
 </div>
 <div class="lw-head-right">
-<span class="lw-note">自动运行 → 人工闸门 → 导出 · 0 外部请求</span>
+<span class="lw-note">自动演示 · 可随时接管 · 0 外部请求</span>
 <a class="lw-open" href="/harness" target="_blank" rel="noopener">新窗口打开完整 Harness</a>
 </div>
 </div>
 <iframe class="lw-frame" src="/harness?embed=1" title="Study Agent 离线 Harness 实机演示：自动运行内置 7 阶段演示，可在人工闸门拍板并导出" referrerpolicy="no-referrer"></iframe>
 </aside>
 <div class="hero-fine">
-<p class="fine">离线版 931,082 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
+<p class="fine">离线版 926,056 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
 </div>
 </div>
 </div>
@@ -212,9 +214,9 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 
 <section class="section band" id="highlights" aria-labelledby="highlights-title">
 <div class="wrap">
-<p class="kicker">01 · 亮点</p>
-<h2 id="highlights-title">三个亮点</h2>
-<p class="lead">把「证据从哪来、谁做决定、在哪里复现」讲清楚；模型只给建议，不替你做判断。</p>
+<p class="kicker">01 · 如何工作</p>
+<h2 id="highlights-title">Study Agent 如何工作</h2>
+<p class="lead">每个可核验的结果背后，都有一套可复算的工作机制：证据门控、人工闸门、离线 + 云端双轨。</p>
 <div class="bento">
 <article class="card feature b-a">
 <div class="feat-top"><span class="num">01</span><span class="feat-tag">证据与引用</span></div>
@@ -233,9 +235,15 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <article class="card feature b-c">
 <div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
 <h3>离线可复现 + 云端增强双轨</h3>
-<div class="mini" aria-hidden="true"><span class="mini-chip">离线 931,082 B</span><span class="mini-chip">云端 294,813 B</span><span class="mini-chip ok">同一套 Harness</span></div>
-<p>离线单文件 931,082 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-<p class="meta">离线 931,082 B（0 外部请求）；云端 294,813 B；导出 47,344 字符（2026-12-20）</p>
+<div class="mini" aria-hidden="true"><span class="mini-chip">离线 926,056 B</span><span class="mini-chip">云端 294,813 B</span><span class="mini-chip ok">同一套 Harness</span></div>
+<p>离线单文件 926,056 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
+<p class="meta">离线 926,056 B（0 外部请求）；云端 294,813 B；导出 47,344 字符（2026-12-20）</p>
+</article>
+<article class="card feature b-d">
+<div class="feat-top"><span class="num">04</span><span class="feat-tag">交付与复算</span></div>
+<h3>不止给答案，更给可复算的交付</h3>
+<p>运行结束不是终点：研究档案、运行记录与云端补充一起交付；人工决定与覆盖理由留痕，可回放复算。</p>
+<div class="mini-files" aria-hidden="true"><span class="mini-chip">research-dossier.md · 47,344 字符</span><span class="mini-chip">run-bundle.json · 人工决定留痕</span><span class="mini-chip ok">cloud-supplement.json · 云端补充</span></div>
 </article>
 </div>
 </div>
@@ -249,7 +257,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="stats"><div class="stat"><p class="stat-v">6</p><p class="stat-k">证据卡（OpenAlex / Crossref）</p></div><div class="stat"><p class="stat-v">3</p><p class="stat-k">条阻断项经人工决定后定稿</p></div><div class="stat"><p class="stat-v">13,055ms</p><p class="stat-k">首次真实 LLM 调用</p></div><div class="stat"><p class="stat-v">1,486+1,497</p><p class="stat-k">prompt / completion tokens</p></div></div>
 <div class="snapshot">
 <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-<p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 931,082 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 333/333</p>
+<p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 926,056 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 333/333</p>
 </div>
 <div class="grid2">
 <article class="card data-card">
@@ -272,8 +280,8 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 </article>
 <article class="card data-card">
 <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-<p class="val"><span class="metric">离线 931,082 B</span> · <span class="metric">云端 294,813 B</span></p>
-<p>Harness 931,082 B（5256befe…cbf6；gzip9 223,336 B；0 外部请求）；云端 294,813 B（2e74c782…ab09；gzip9 76,471 B）；legacy 699,675 B（39c4d3fc…13ba；仅回归与兼容附件）。</p>
+<p class="val"><span class="metric">离线 926,056 B</span> · <span class="metric">云端 294,813 B</span></p>
+<p>Harness 926,056 B（f864abc6…427c；gzip9 222,007 B；0 外部请求）；云端 294,813 B（2e74c782…ab09；gzip9 76,471 B）；legacy 699,675 B（39c4d3fc…13ba；仅回归与兼容附件）。</p>
 <p class="src">来源：本地 wc -c + sha256sum，2026-12-22；docs/qa/g3-landing-deploy.md §36</p>
 </article>
 <article class="card data-card wide">

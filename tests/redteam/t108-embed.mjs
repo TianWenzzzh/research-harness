@@ -64,7 +64,9 @@ try {
   await send('Page.navigate', { url: base + '/' });
   await sleep(800);
   const l1 = await landing();
-  const s1 = await state();
+  let s1 = await state();
+  const tRun = Date.now();
+  while (Date.now() - tRun < 3500 && !(s1.embedClass === true && s1.ready === true && /已暂停 · 阶段 [1-6]\/7/.test(s1.status || ''))) { await sleep(150); s1 = await state(); }
   add('embed-iframe-loads', 'P1', '落地页 1 个同源 /harness?embed=1 iframe（带 title）且 Harness 惰性块就绪、html.embed 生效', l1.iframes === 1 && l1.iframeSrc === '/harness?embed=1' && l1.iframeTitle.length >= 8 && l1.scripts === 0 && l1.imgs === 0 && s1.embedClass === true && s1.ready === true, { landing: l1, state: s1 });
   add('embed-auto-running', 'P1', 'iframe 内自动运行内置演示（约 0.8s 时已暂停在阶段 1-6/7 之间，未到达闸门）', /已暂停 · 阶段 [1-6]\/7/.test(s1.status || '') && s1.gate === false && /已暂停/.test(s1.stageNow || ''), { status: s1.status, stageNow: s1.stageNow });
   await sleep(5600);
@@ -104,6 +106,25 @@ try {
   // 外部请求 / 控制台
   const external = requests.filter((u) => !u.startsWith(base) && !u.startsWith('data:') && !u.startsWith('about:'));
   add('embed-zero-external-zero-errors', 'P1', '全程 0 外部请求、0 console error、0 page exception、落地页 storage 0', external.length === 0 && consoleErrors.length === 0 && pageErrors.length === 0 && l1.storage[0] === 0 && l1.storage[1] === 0, { requests: requests.length, external, consoleErrors, pageErrors, storage: l1.storage });
+  // T-110 自主导览：重新载入 1440，等待自动运行到闸门后 4.2s 自动打开工作台并轮播 4 个真实标签；用户点击立即接管
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await send('Page.navigate', { url: base + '/' });
+  const tourProbe = () => evaluate(`(() => { const f = document.querySelector('iframe'); const d = f && f.contentDocument; if (!d) return { tour: null }; const app = d.querySelector('.app'); const tab = d.querySelector('.wb-tab[aria-selected="true"]'); const panel = d.getElementById('wbPanel'); return { tour: d.documentElement.getAttribute('data-tour'), wbOpen: !!(app && !app.classList.contains('wb-closed')), tab: tab ? tab.textContent.trim() : null, panelH: panel ? Math.round(panel.getBoundingClientRect().height) : 0, docW: d.documentElement.scrollWidth - d.defaultView.innerWidth }; })()`);
+  const waitTour = async (name, ms) => { const t = Date.now(); while (Date.now() - t < ms) { const p = await tourProbe(); if (p.tour === name) return p; await sleep(150); } return tourProbe(); };
+  const tGate = await waitTour('gate', 9000);
+  add('embed-tour-gate', 'P1', 'T-110 自主导览：无人操作时自动运行至闸门并进入 gate 阶段（data-tour=gate，状态等待人工）', tGate.tour === 'gate' && /等待人工/.test((await state()).status || ''), tGate);
+  const tArt = await waitTour('wb-artifacts', 7000);
+  add('embed-tour-workbench-artifacts', 'P1', '闸门停留约 4.2s 无人接管后自动打开工作台并切到「产物」标签（wbOpen=true、panelH>200、无横向溢出）', tArt.tour === 'wb-artifacts' && tArt.wbOpen === true && /产物/.test(tArt.tab || '') && tArt.panelH > 200 && tArt.docW <= 1, tArt);
+  const tEv = await waitTour('wb-evidence', 4000);
+  const tGate2 = await waitTour('wb-gate', 4000);
+  const tTrace = await waitTour('wb-trace', 4000);
+  add('embed-tour-workbench-cycles', 'P1', '工作台自动轮播真实标签：产物 → 证据与主张 → 审稿闸门 → 运行轨迹（依次切换、面板非空）', tEv.tour === 'wb-evidence' && /证据与主张/.test(tEv.tab || '') && tEv.panelH > 200 && tGate2.tour === 'wb-gate' && /审稿闸门/.test(tGate2.tab || '') && tGate2.panelH > 200 && tTrace.tour === 'wb-trace' && /运行轨迹/.test(tTrace.tab || '') && tTrace.panelH > 200, { evidence: tEv, gate: tGate2, trace: tTrace });
+  await evaluate(`(() => { const d = document.querySelector('iframe').contentDocument; d.body.dispatchEvent(new d.defaultView.PointerEvent('pointerdown', { bubbles: true })); })()`);
+  await sleep(500);
+  const take = await tourProbe();
+  await sleep(2800);
+  const take2 = await tourProbe();
+  add('embed-tour-user-takeover', 'P1', '用户任意点击（pointerdown）立即停止自主导览（data-tour=idle），保持当前工作台界面且 2.8s 内不再自动切换标签；全程 0 console/page 错误', take.tour === 'idle' && take2.tour === 'idle' && take2.tab === take.tab && take2.wbOpen === true && consoleErrors.length === 0 && pageErrors.length === 0, { after: take, later: take2, consoleErrors, pageErrors });
   // 320 视口
   await send('Emulation.setDeviceMetricsOverride', { width: 320, height: 640, deviceScaleFactor: 1, mobile: false });
   await send('Page.navigate', { url: base + '/' });

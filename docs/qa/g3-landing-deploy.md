@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 931,082 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-109 内嵌 Harness 纵向空间优化；云端沿用 T-103E）：Harness 931,082 B / `5256befe…cbf6`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 31,749 B / `3fa6d7e4…a845`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 926,056 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-110 自主导览 + 如何工作 bento；云端沿用 T-103E）：Harness 926,056 B / `f864abc6…427c`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,620 B / `e1d08d5b…e3ab`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108/T-109 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-109，2026-12-22）：31,749 B（31749）与 3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845；CSP meta/安全头存在；无外链资源
+# 当前候选（T-110，2026-12-22）：32,620 B（32620）与 e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-109，2026-12-22）：931,082 B（931082）与 5256befeacac740504147eb224f1b1b4c1131c4ac8a6af22bb2c6a741a1dcbf6（/harness 同文件同指纹）
+# 当前候选（T-110，2026-12-22）：926,056 B（926056）与 f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -701,4 +701,18 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 验证：`tests/redteam/t108-embed.mjs` 11/11（新增 embed-compact-gate-layout、embed-summary-toggle、embed-rewrite-form-visible、embed-320-gate-priority）；`t98-visual-language` 通过（更新 680/620/580/560、新增 T-109 断言）；`t30b-site-chrome` 3/3；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 31,749 B / gzip9 9,667；harness 931,082 B / gzip9 223,336，硬上限 43,600/12,200 与 962,086/224,933 未上调）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
 - 截图：`d:/AIC智能体互联/输出/harness-preview/t109-{1440-gate,1440-gate-expanded,1440-gate-form,1440-ready,1440-export,1440-running,1024x768-gate,768x1024-gate,320x640-gate}.png`。
 - 新指纹：落地页 **31,749 B / `3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845`**（短 `3fa6d7e4…a845`，gzip9 9,667）；Harness **931,082 B / `5256befeacac740504147eb224f1b1b4c1131c4ac8a6af22bb2c6a741a1dcbf6`**（短 `5256befe…cbf6`，gzip9 223,336）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：`node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。
+
+## 44. T-110 自主导览循环 + Qoder 式「如何工作」bento（2026-12-22）
+
+- 背景：用户换用可理解视频的模型并要求「重新来一遍：学习借鉴 Qoder 官网的展示方式和界面布局优点等，比如它这种贴在网页上但是又可以做到自主以及交互的形式来展现 Harness 的真实运行功能」。逐帧复核 61s 录屏：Qoder hero 窗口是**自动循环轮播多个真实应用视图**（新任务主页/任务运行/工作区/团队/待关注/扩展），下方是「Qoder CN 如何工作」bento（模型选择卡、深绿 Harness 卡、环境卡、浏览器操控卡、宽幅主动提醒卡）。
+- 改动（`src/ui/harness.js` 内嵌导览 + `site/index.html`；不改 `app.js`/`styles.css`/`template.html`/legacy）：
+  - **自主导览循环（`initT108Embed` 升级，仅 `?embed=1`）**：`html[data-tour]` 状态机 `boot → run → gate → wb-artifacts → wb-evidence → wb-gate → wb-trace → gate → replay → run`。自动运行 7 阶段到人工闸门后停留 4.2s；无人接管则自动打开工作台并按 2.6s/个轮播 4 个真实标签（产物 6/7、证据与主张 12、审稿闸门 3、运行轨迹 41），随后关闭工作台、停留 1.6s、自动「重置演示」并重演循环；`<600px` 窄屏跳过工作台轮播直接循环重演。
+  - **随时接管**：真实用户 `pointerdown / keydown / touchstart / wheel` 立即停止导览（`data-tour=idle`）并保留当前界面由用户操作；点击「重置演示」恢复自动导览；程序化自动点击不触发接管。
+  - **落地页 hero**：`.lw-tag`「真实运行」加 live 圆点（teal 6px）；头部说明改为「自动演示 · 可随时接管 · 0 外部请求」。
+  - **「如何工作」bento**：章节改为 `01 · 如何工作` / `Study Agent 如何工作` / lead「每个可核验的结果背后，都有一套可复算的工作机制：证据门控、人工闸门、离线 + 云端双轨。」；新增第 4 张宽卡 `.b-d`「不止给答案，更给可复算的交付」（`.mini-files` 三枚交付芯片：research-dossier.md · 47,344 字符 / run-bundle.json · 人工决定留痕 / cloud-supplement.json · 云端补充）；bento 区域 `"a b" "a c" "d d"`，≤1023 单列 `"a" "b" "c" "d"`。
+  - **构建期 CSS 压缩**：`scripts/build_harness.mjs` 新增字符串安全的 `minifyCss`（去注释、折叠空白、去 `{ } ; ,` 周边空格，不改 `:` 与字符串），对 `styles.css` + `harness.css` 生效，语义与源码不变；Harness 926,056 B / gzip9 222,007（余量 2,926 B ≥ 1.5KB 守卫），`build_harness` 仍确定性可复现。
+- 验证：`tests/redteam/t108-embed.mjs` 15/15（新增 embed-tour-gate、embed-tour-workbench-artifacts、embed-tour-workbench-cycles、embed-tour-user-takeover；自动运行断言改为轮询避免抖动）；`t98-visual-language` 通过（bento 区域、宽卡、live 圆点、导览函数断言）；`t30b-site-chrome` 3/3；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 32,620 B / gzip9 9,863；harness 926,056 B / gzip9 222,007，硬上限 43,600/12,200 与 962,086/224,933 未上调）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/t110-{wb-artifacts,wb-evidence,wb-gate,wb-trace,replay-run}.png`、`t106-1440-highlights.png`。
+- 新指纹：落地页 **32,620 B / `e1d08d5b4069940f4f1b9100521cbf79f5fadcf8409dea01531f8b6dbbc1e3ab`**（短 `e1d08d5b…e3ab`，gzip9 9,863）；Harness **926,056 B / `f864abc69faf18c56b5eac29c7e54a2bf31e7b64e21fe6a861198c57edc4427c`**（短 `f864abc6…427c`，gzip9 222,007）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：`node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。
