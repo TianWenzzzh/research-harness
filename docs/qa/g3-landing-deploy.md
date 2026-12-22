@@ -107,7 +107,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
 - `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-103E，未部署）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 34,054 B / `2d4dc3cc…4e5d`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D 指纹见对应章节，不回改。
+- 当前候选指纹（T-104 落地页布局修复；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 35,395 B / `d15dd2a0…aedd`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,7 +117,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-103E，2026-12-22，未部署）：34,054 B（34054）与 2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d；CSP meta/安全头存在；无外链资源
+# 当前候选（T-104，2026-12-22）：35,395 B（35395）与 d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
@@ -202,8 +202,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-103E 部署后，2026-12-22 16:25 CST）：落地页 `site/index.html` **34,054 B / `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d`**（短 `2d4dc3cc…4e5d`）；Harness `release/study-agent-harness.html` **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`）；云端 `release/study-agent-cloud.html` **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
-- 线上验收（2026-12-22 16:25 CST，T-103E 部署后）：`/` 34,054 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 928,312 B（同一 Harness 文件）；`/cloud` 294,813 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-104 落地页布局修复后，2026-12-22）：落地页 `site/index.html` **35,395 B / `d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd`**（短 `d15dd2a0…aedd`，gzip9 10,436）；Harness `release/study-agent-harness.html` **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`）；云端 `release/study-agent-cloud.html` **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-22，T-104 部署后）：`/` 35,395 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 928,312 B（同一 Harness 文件）；`/cloud` 294,813 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
 - T-39 wave-7 追加：≤420 阶段读数独占一行不再省略；路线卡/画像标题程序化聚焦不再显示输入框式描边；云端工作区卡片加 `scroll-margin-top`。详见 `design/t-39-harness-wave7.md`。
@@ -616,3 +616,16 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 本地复核：`harness-ui-selftest` **228/228**、`cloud_ui_smoke` **133/133**、Node **333/333**、`g3_material_check --strict` **25/25**、`t30a --strict --no-network` openP0/P1=0（P2 `site-link-count-zero`）、`check` 0 problems、`privacy_scan` 0 findings、`perf_budget` 通过；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 说明：本地 Windows 工作区 `design/t-103-agent-collaboration.md`、`src/ui/app.js`、`src/ui/styles.css` 因 CRLF 导致哈希断言失败；按 git 索引 LF 归一后 `git diff` 无内容差异，Node 333/333 通过，构建产物与仓库指纹逐字节一致（未改仓库内容）。
 - 遗留（非阻断）：`t30a` P2 `site-link-count-zero`；云端 6 Agent parity 仍待后续任务；未做真人/读屏器/真机/跨浏览器验收；G1 Gate 未签核。
+
+## 38. T-104 落地页布局修复（2026-12-22）
+
+- 问题：用户反馈「页面布局怎么这么差」。审计确认：桌面宽屏（≥1101）hero 右列 500px 内仍为 150px 侧栏 + 主区，缩影阶段条/闸门三栏/工作台在约 310px 内严重挤压换行；hero-grid 带外框且左列垂直居中，出现大面积空白与矮小字号。
+- 改动（仅 `site/index.html`，不改文案口径/CSP/指纹数字）：
+  - hero-grid 去外框（border 0 / background transparent / padding 0），保持 `minmax(0,1fr) minmax(0,500px)`、`align-items:center` 与 1100 断点；左列 `align-self:start` 顶部对齐；主标题 24px/600、副标题 14px、主 CTA 36px、次 CTA ghost。
+  - 左列新增 3 行核心机制（证据门控 / 人工闸门 / 可复算），与右列视觉平衡。
+  - 产品缩影改单列：Agent 区 2 列 × 3 行单行显示（窄容器隐藏英文副名）、8 段阶段条 4×2、闸门三栏（≤460 容器两栏 + 决定整行、≤300 单栏）、工作台两行；容器查询 460/380/300 自适应；缩短决定列文案减少折行。
+  - ≤1100 堆叠且缩影满宽；≤1024 所有链接/按钮 ≥40px 触控；≤420 标题 20px。
+- 验证：`t30b-site-chrome` 3/3（320/768/1024/1440 无溢出/CSP/计算样式契约）；`t98-visual-language` 通过；`t102-final --sections visual,release,perf` 通过；`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、Node 333/333、`g3_material_check --strict` 25/25、`t30a --strict --no-network` openP0/P1=0、`check` 0、`privacy` 0、`perf_budget` 通过。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/site-fix-1440x900.png`、`site-fix-1280x800.png`、`site-fix-1024x768.png`、`site-fix-768x1024.png`、`site-fix-320x640.png`。
+- 新指纹：落地页 **35,395 B / `d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd`**（短 `d15dd2a0…aedd`，gzip9 10,436）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。
