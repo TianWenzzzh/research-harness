@@ -110,10 +110,15 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.equal(iframes.length, 1, 'T-108 仅 1 个同源实机 iframe');
   assert.ok(/\bsrc="\/harness\?embed=1"/.test(iframes[0]) && /\btitle="[^"]{8,}"/.test(iframes[0]) && /\breferrerpolicy="no-referrer"/.test(iframes[0]), 'T-108 iframe 指向 /harness?embed=1 且带 title/referrerpolicy');
   assert.ok(/<a class="lw-open" href="\/harness" target="_blank" rel="noopener">/.test(site), 'T-108 提供新窗口打开完整 Harness 链接');
-  assert.ok(/\.livewin\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.lw-frame\{display:block;width:100%;height:640px;border:0/.test(siteCss) && /@media \(max-width:1023px\)\{\.lw-frame\{height:600px\}/.test(siteCss) && /@media \(max-width:767px\)\{[^@]*\.lw-frame\{height:560px\}/.test(siteCss) && /@media \(max-width:420px\)\{[^@]*\.lw-frame\{height:540px\}/.test(siteCss), 'T-108 实机窗口与四档 iframe 高度');
+  assert.ok(/\.livewin\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.lw-frame\{display:block;width:100%;height:680px;border:0/.test(siteCss) && /@media \(max-width:1023px\)\{\.lw-frame\{height:620px\}/.test(siteCss) && /@media \(max-width:767px\)\{[^@]*\.lw-frame\{height:580px\}/.test(siteCss) && /@media \(max-width:420px\)\{[^@]*\.lw-frame\{height:560px\}/.test(siteCss), 'T-108/T-109 实机窗口与四档 iframe 高度（680/620/580/560）');
   assert.ok(/\.btn,\.nav-link,\.ext,\.brand,\.links a,\.foot a,\.lw-open\{min-height:40px;display:inline-flex;align-items:center\}/.test(siteCss), 'T-108 ≤1024 新窗口链接触控 ≥40');
+  assert.equal(/lw-cap/.test(site + siteCss), false, 'T-109 移除窗口底部说明条（把纵向空间还给实机内容）');
+  assert.ok(/<p id="livewin-title" class="lw-title">Study Agent · Harness 实机演示<\/p>/.test(site) && /自动运行 → 人工闸门 → 导出 · 0 外部请求/.test(site) && /@media \(max-width:767px\)\{[^@]*\.lw-note,\.lw-tag\{display:none\}/.test(siteCss), 'T-109 窗口头部精简：标题/说明并入头部，移动端隐藏说明与标签');
   const harnessJs = read('src/ui/harness.js');
   assert.ok(/function initT108Embed\(\)/.test(harnessJs) && /embed=1/.test(harnessJs) && /classList\.add\('embed'\)/.test(harnessJs) && /btnLoadDemo/.test(harnessJs) && /gateCard/.test(harnessJs), 'T-108 harness 内嵌模式：自动运行至人工闸门并保留交互');
+  // T-109：内嵌模式纵向空间优化（折叠阻断摘要、隐藏 toast/固定条/路由说明、紧凑进度与 composer、窄屏决定列优先）
+  assert.ok(/html\.embed \.gate-fixed-bar\{display:none\}/.test(harness) && /html\.embed #toast\{display:none\}/.test(harness) && /html\.embed \.blocker-summary\.collapsed \.bs-list\{display:none\}/.test(harness), 'T-109 内嵌隐藏固定条与 toast、默认折叠阻断摘要');
+  assert.ok(/@media \(min-width:600px\)\{\s*html\.embed \.topbar\{padding-top:5px/.test(harness) && /html\.embed \.progress-head\{display:none\}/.test(harness) && /html\.embed \.composer-route-note\{display:none\}/.test(harness) && /html\.embed #btnReset\{display:inline-flex\}/.test(harness) && /html\.embed \.gate-board>\.gate-col-decision\{order:-1/.test(harness), 'T-109 桌面内嵌紧凑规则与决定列优先');
   assert.ok(/@media \(max-width:560px\)\{\.welcome-entries\{grid-template-columns:1fr\}\}/.test(harness), '离线 ≤560 单列入口');
   assert.ok(/@media \(max-width:420px\)\{\.topbar\{flex-wrap:nowrap/.test(harness), '离线 ≤420 顶栏单行压缩');
   assert.ok(/\.modal\{border-radius:10px\}/.test(web), '云端弹窗圆角统一 10');

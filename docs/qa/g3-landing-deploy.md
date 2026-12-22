@@ -106,8 +106,8 @@ node scripts/release_smoke.mjs
 sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
-- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 929,403 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-108 实机内嵌 Harness；云端沿用 T-103E）：Harness 929,403 B / `0e91efc4…4d98`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 32,112 B / `9adffd3d…58c8`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107 指纹见对应章节，不回改。
+- `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 931,082 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
+- 当前候选指纹（T-109 内嵌 Harness 纵向空间优化；云端沿用 T-103E）：Harness 931,082 B / `5256befe…cbf6`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 31,749 B / `3fa6d7e4…a845`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104/T-105/T-106/T-107/T-108 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,12 +117,12 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-108，2026-12-22）：32,112 B（32112）与 9adffd3df1612ec2dede696f239b7e49e7c3d50bb72556fb552a2448c09558c8；CSP meta/安全头存在；无外链资源
+# 当前候选（T-109，2026-12-22）：31,749 B（31749）与 3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
 curl -fsS https://<HOST>/study-agent.html | sha256sum
-# 当前候选（T-108，2026-12-22）：929,403 B（929403）与 0e91efc49e91c98e7f8fe579aeeb5ee0bb6f52fad63bc733a515824c4d104d98（/harness 同文件同指纹）
+# 当前候选（T-109，2026-12-22）：931,082 B（931082）与 5256befeacac740504147eb224f1b1b4c1131c4ac8a6af22bb2c6a741a1dcbf6（/harness 同文件同指纹）
 
 curl -fsSI https://<HOST>/cloud | sed -n '1,12p'
 curl -fsS https://<HOST>/cloud | wc -c
@@ -689,3 +689,16 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 截图：`d:/AIC智能体互联/输出/harness-preview/t108-*.png`（落地页 hero 实机窗口 1440/1024/768/320 与自动运行/闸门/可定稿状态）。
 - 新指纹：落地页 **32,112 B / `9adffd3df1612ec2dede696f239b7e49e7c3d50bb72556fb552a2448c09558c8`**（短 `9adffd3d…58c8`，gzip9 9,794）；Harness **929,403 B / `0e91efc49e91c98e7f8fe579aeeb5ee0bb6f52fad63bc733a515824c4d104d98`**（短 `0e91efc4…4d98`，gzip9 223,034）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：Caddy 备份+reload 后 `node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。
+
+## 43. T-109 内嵌 Harness 纵向空间优化（2026-12-22）
+
+- 背景：用户截图指出嵌入窗口上下两块（顶部「阻断摘要」展开占 136px + 隐形但仍占位的固定条 46px；底部 composer 159px）挤占过多，中间人工闸门内容（决定列/改写表单）几乎看不到，要求「不仅仅是这里，有这种问题的都优化一下」。
+- 改动（`src/ui/harness.css` 追加 `html.embed` 作用域规则 + `site/index.html` 窗口头部/高度；`src/ui/app.js`、`styles.css`、`template.html`、legacy 均未改）：
+  - **embed 桌面/平板（iframe ≥600px）**：隐藏 `.task-meta`、`.progress-head`、`.composer-route-note`、`.composer-hint`、`.composer-meta`；顶栏 padding 5px、进度区 padding 5px 14px、阶段项 padding 2px 4px 3px、gate-rail 上边距 3px；`.stream-inner` padding 10px 16px 12px；阻断摘要默认折叠（`.blocker-summary.collapsed .bs-list{display:none}`，展开时列表限高 132px 可滚动）；gate 卡片内 `.msg-card`/`.gate-board`/`.gate-col-head`/`.gate-col-body`/`.gate-decision-item`/`.finding-head`/`.finding-body` 内边距与间距收紧；composer padding 6px 14px 8px、内层 8px 10px；嵌入模式显示 `#btnReset`（基础样式在 ≤760 隐藏）。
+  - **所有 embed 宽度**：`.gate-fixed-bar{display:none}`（滚动辅助条在嵌入窗口内冗余且隐形占位，移动端曾占 79px）；`#toast{display:none}`（避免自动单步的提示浮层遮挡闸门按钮；状态芯片仍显示阶段/等待人工）；`≤1023px` 时 `.gate-board` 改纵向 flex 并把 `.gate-col-decision` `order:-1`，保证窄屏「你的决定」先于主张/审稿列展示（基础样式在 <1024 把决定列排在最后）。
+  - **落地页窗口**：删除底部 `.lw-cap` 说明条（信息并入头部 `.lw-note`「自动运行 → 人工闸门 → 导出 · 0 外部请求」）；标题精简为「Study Agent · Harness 实机演示」；iframe 高度 680/620/580/560（原 640/600/560/540）；≤767 隐藏 `.lw-note`/`.lw-tag`，窗口头部由 4 行压到 2 行。
+  - 效果（1072×680 实测）：顶栏 43、进度 58、alert 0、流 460、阻断摘要折叠 32、闸门可见区 420px（原 132px）、composer 119px；「手动改写」表单 119px 完整落在可视区内。768（720×620）：流 385、闸门可见 345、决定列首位；320（288×560）：alert 0、流 357、闸门可见 349、决定列首位、无横向溢出。
+- 验证：`tests/redteam/t108-embed.mjs` 11/11（新增 embed-compact-gate-layout、embed-summary-toggle、embed-rewrite-form-visible、embed-320-gate-priority）；`t98-visual-language` 通过（更新 680/620/580/560、新增 T-109 断言）；`t30b-site-chrome` 3/3；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 31,749 B / gzip9 9,667；harness 931,082 B / gzip9 223,336，硬上限 43,600/12,200 与 962,086/224,933 未上调）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/t109-{1440-gate,1440-gate-expanded,1440-gate-form,1440-ready,1440-export,1440-running,1024x768-gate,768x1024-gate,320x640-gate}.png`。
+- 新指纹：落地页 **31,749 B / `3fa6d7e4ba056fa4ab2c3be480520827238a7caf69d978cda9d2ba752791a845`**（短 `3fa6d7e4…a845`，gzip9 9,667）；Harness **931,082 B / `5256befeacac740504147eb224f1b1b4c1131c4ac8a6af22bb2c6a741a1dcbf6`**（短 `5256befe…cbf6`，gzip9 223,336）；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：`node scripts/deploy_release.mjs --execute`，四端 curl 与上述一致（同 §37 口径）。

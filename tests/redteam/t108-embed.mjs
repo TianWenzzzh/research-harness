@@ -56,7 +56,7 @@ try {
   cdp.on('Network.requestWillBeSent', (p) => { if (p.request?.url) requests.push(p.request.url); });
   cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error' || p.type === 'assert') consoleErrors.push((p.args || []).map((a) => a.value ?? a.description ?? '').join(' ').slice(0, 200)); });
   cdp.on('Runtime.exceptionThrown', (p) => { const d = p.exceptionDetails || {}; pageErrors.push(String(d.exception?.description || d.text || 'exception').slice(0, 200)); });
-  const state = () => evaluate(`(() => { const f = document.querySelector('iframe'); if (!f || !f.contentDocument) return { err: 'no iframe doc' }; const d = f.contentDocument; const w = f.contentWindow; const txt = (s) => { const e = d.querySelector(s); return e ? e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 80) : null; }; return { embedClass: d.documentElement.classList.contains('embed'), ready: w.__harnessLazyReady === true, status: txt('#statusChip'), stageNow: txt('#stageNow'), progress: txt('#progressText'), gate: !!d.getElementById('gateCard'), blockerSummary: !!d.getElementById('blockerSummary'), acceptBtns: d.querySelectorAll('[data-gate-action="accept"]').length, openFindings: d.querySelectorAll('.review-row.blocker').length, finalize: !!d.getElementById('finalizeCard'), exportBtn: !!d.querySelector('[data-export]'), iframeDocW: d.documentElement.scrollWidth - w.innerWidth, iframeDocH: d.documentElement.scrollHeight - w.innerHeight }; })()`);
+  const state = () => evaluate(`(() => { const f = document.querySelector('iframe'); if (!f || !f.contentDocument) return { err: 'no iframe doc' }; const d = f.contentDocument; const w = f.contentWindow; const txt = (s) => { const e = d.querySelector(s); return e ? e.textContent.trim().replace(/\\s+/g, ' ').slice(0, 80) : null; }; const box = (s) => { const e = d.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { y: Math.round(r.y), h: Math.round(r.height), bottom: Math.round(r.bottom) }; }; const stream = box('#stream'); const gateBox = box('#gateCard'); const gateVisibleH = stream && gateBox ? Math.max(0, Math.round(Math.min(gateBox.bottom, stream.bottom) - Math.max(gateBox.y, stream.y))) : 0; const bs = d.getElementById('blockerSummary'); const bsList = d.querySelector('.blocker-summary .bs-list'); const board = d.querySelector('.gate-board'); const firstCol = board && board.firstElementChild ? String(board.firstElementChild.className || '') : ''; const decEl = d.querySelector('.gate-board > .gate-col-decision'); const claimEl = d.querySelector('.gate-board > .gate-col-claim'); const decisionFirst = Boolean(decEl && claimEl && decEl.getBoundingClientRect().y < claimEl.getBoundingClientRect().y - 2); return { embedClass: d.documentElement.classList.contains('embed'), ready: w.__harnessLazyReady === true, status: txt('#statusChip'), stageNow: txt('#stageNow'), progress: txt('#progressText'), gate: !!d.getElementById('gateCard'), blockerSummary: !!bs, acceptBtns: d.querySelectorAll('[data-gate-action="accept"]').length, openFindings: d.querySelectorAll('.review-row.blocker').length, finalize: !!d.getElementById('finalizeCard'), exportBtn: !!d.querySelector('[data-export]'), iframeDocW: d.documentElement.scrollWidth - w.innerWidth, iframeDocH: d.documentElement.scrollHeight - w.innerHeight, layout: { vh: w.innerHeight, topbarH: (box('.topbar') || {}).h || 0, alertH: (box('.alert-slot') || {}).h || 0, streamH: stream ? stream.h : 0, summaryH: bs ? Math.round(bs.getBoundingClientRect().height) : 0, summaryCls: bs ? bs.className : '', bsListDisp: bsList ? w.getComputedStyle(bsList).display : '', gateVisibleH, composerH: (box('#composer') || {}).h || 0, toastDisp: d.getElementById('toast') ? w.getComputedStyle(d.getElementById('toast')).display : 'none', firstCol, decisionFirst, gfbDisp: d.querySelector('.gate-fixed-bar') ? w.getComputedStyle(d.querySelector('.gate-fixed-bar')).display : 'none' } }; })()`);
   const landing = () => evaluate(`(() => { const f = document.querySelector('iframe'); const r = f ? f.getBoundingClientRect() : null; return { scripts: document.querySelectorAll('script').length, imgs: document.querySelectorAll('img').length, iframes: document.querySelectorAll('iframe').length, iframeSrc: f ? f.getAttribute('src') : null, iframeTitle: f ? (f.getAttribute('title') || '') : '', iframeH: r ? Math.round(r.height) : 0, iframeW: r ? Math.round(r.width) : 0, overflowDoc: document.documentElement.scrollWidth - innerWidth, overflowBody: document.body.scrollWidth - innerWidth, storage: [localStorage.length, sessionStorage.length] }; })()`);
 
   // 1440 桌面
@@ -70,6 +70,23 @@ try {
   await sleep(5600);
   const s2 = await state();
   add('embed-reaches-human-gate', 'P1', '自动单步运行约 6.4s 到达人工闸门并停下等待人工（3 条阻断项、3 个接受按钮、状态等待人工、未自动拍板）', s2.gate === true && s2.blockerSummary === true && s2.acceptBtns === 3 && s2.openFindings === 3 && /等待人工/.test(s2.status || '') && /6 \/ 7 完成/.test(s2.progress || ''), { state: s2 });
+  const L = s2.layout;
+  add('embed-compact-gate-layout', 'P1', 'T-109 闸门纵向空间：顶部固定条与 toast 隐藏、阻断摘要默认折叠（≤40px）、composer ≤130px、对话流 ≥420px、闸门可见区 ≥380px（决定/阻断内容充分露出）', L.alertH === 0 && L.gfbDisp === 'none' && L.toastDisp === 'none' && L.summaryCls.includes('collapsed') && L.bsListDisp === 'none' && L.summaryH <= 40 && L.composerH <= 130 && L.streamH >= 420 && L.gateVisibleH >= 380, { layout: L });
+  // 阻断摘要展开/收起仍可用
+  await evaluate(`document.querySelector('iframe').contentDocument.getElementById('btnSummaryToggle').click()`);
+  await sleep(320);
+  const sExp = await state();
+  await evaluate(`document.querySelector('iframe').contentDocument.getElementById('btnSummaryToggle').click()`);
+  await sleep(320);
+  const sCol = await state();
+  add('embed-summary-toggle', 'P1', '阻断摘要「展开 3 条 / 收起」在嵌入模式仍可用（展开后显示 3 条列表且高度增加，收起恢复 ≤40px）', sExp.layout.summaryCls.includes('expanded') && sExp.layout.bsListDisp === 'flex' && sExp.layout.summaryH > 80 && sCol.layout.summaryCls.includes('collapsed') && sCol.layout.bsListDisp === 'none' && sCol.layout.summaryH <= 40, { expanded: sExp.layout, collapsed: sCol.layout });
+  // 手动改写表单在可视区内
+  await evaluate(`(() => { const d = document.querySelector('iframe').contentDocument; const b = d.querySelector('[data-gate-action="rewrite"]'); if (b) b.click(); })()`);
+  await sleep(400);
+  const formInfo = await evaluate(`(() => { const d = document.querySelector('iframe').contentDocument; const form = d.getElementById('gateForm') || d.querySelector('.gate-form') || d.getElementById('gateText'); const stream = d.getElementById('stream'); if (!form || !stream) return { form: false }; const fr = form.getBoundingClientRect(); const sr = stream.getBoundingClientRect(); return { form: true, fullyVisible: fr.top >= sr.top - 2 && fr.bottom <= sr.bottom + 2 }; })()`);
+  await evaluate(`(() => { const d = document.querySelector('iframe').contentDocument; const b = d.querySelector('[data-gate-cancel]'); if (b) b.click(); })()`);
+  await sleep(280);
+  add('embed-rewrite-form-visible', 'P1', '点击「手动改写」后表单完整落在对话流可视区内（无需滚动即可操作保存/取消）', formInfo.form === true && formInfo.fullyVisible === true, formInfo);
   // 人工接受 3 条阻断项
   const accepts = [];
   for (let i = 0; i < 3; i += 1) {
@@ -93,7 +110,18 @@ try {
   await sleep(900);
   const l320 = await landing();
   const s320 = await state();
-  add('embed-320-no-overflow', 'P1', '320×640：落地页无横向溢出、iframe 宽 288/高 540 同源加载、iframe 内文档无横向溢出', l320.overflowDoc <= 0 && l320.overflowBody <= 0 && l320.iframeW >= 280 && l320.iframeH === 540 && s320.embedClass === true && s320.ready === true && s320.iframeDocW <= 1, { landing: l320, state: s320 });
+  add('embed-320-no-overflow', 'P1', '320×640：落地页无横向溢出、iframe 宽 288/高 560 同源加载、iframe 内文档无横向溢出', l320.overflowDoc <= 0 && l320.overflowBody <= 0 && l320.iframeW >= 280 && l320.iframeH === 560 && s320.embedClass === true && s320.ready === true && s320.iframeDocW <= 1, { landing: l320, state: s320 });
+  // 320 嵌入闸门布局：固定条隐藏、决定列优先、可见区足够
+  const t320 = Date.now();
+  while (Date.now() - t320 < 8000) {
+    const probe = await evaluate(`(() => { const d = document.querySelector('iframe').contentDocument; return Boolean(d && d.getElementById('gateCard') && d.getElementById('blockerSummary')); })()`);
+    if (probe) break;
+    await sleep(250);
+  }
+  await sleep(450);
+  const g320 = await state();
+  const L3 = g320.layout;
+  add('embed-320-gate-priority', 'P1', '320 嵌入闸门：固定条/摘要默认折叠不占位（alert=0、summary≤40px）、决定列视觉排首位（你的决定先于主张/审稿）、对话流 ≥340px、闸门可见区 ≥320px', g320.gate === true && L3.alertH === 0 && L3.summaryH <= 40 && L3.decisionFirst === true && L3.streamH >= 340 && L3.gateVisibleH >= 320 && g320.iframeDocW <= 1, { layout: L3 });
 
   const report = { ok: checks.every((c) => c.passed), startedAt: new Date().toISOString(), base, checks, note: '本地 HTTP + 真实 Chrome/CDP；不访问真实外网；非真人/非合规' };
   mkdirSync(dirname(reportPath), { recursive: true }); writeFileSync(reportPath, JSON.stringify(report, null, 2));
