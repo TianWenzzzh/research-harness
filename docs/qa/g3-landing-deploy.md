@@ -202,8 +202,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-97 部署后，2026-12-21 22:40 CST）：落地页 `site/index.html` **42,619 B / `74bedeaa48f24d025a5948a8a4675f1ba3131ef1c0a3862af461818b4a07a67c`**（短 `74bedeaa…a67c`）；Harness `release/study-agent-harness.html` **954,598 B / `2958492b0072b9ffa12e04abe6454fec25d17c8a149bb62d736621bcd0d340c2`**（短 `2958492b…40c2`）；云端 `release/study-agent-cloud.html` **344,573 B / `a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06`**（短 `a7202c77…3f06`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
-- 线上验收（2026-12-21 22:40 CST，T-97 部署后）：`/` 42,619 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 954,598 B（同一 Harness 文件，`/study-agent.html` 已指向新 Harness 而非 legacy）；`/cloud` 344,573 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-103E 部署后，2026-12-22 16:25 CST）：落地页 `site/index.html` **34,054 B / `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d`**（短 `2d4dc3cc…4e5d`）；Harness `release/study-agent-harness.html` **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`）；云端 `release/study-agent-cloud.html` **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-22 16:25 CST，T-103E 部署后）：`/` 34,054 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 928,312 B（同一 Harness 文件）；`/cloud` 294,813 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
 - T-39 wave-7 追加：≤420 阶段读数独占一行不再省略；路线卡/画像标题程序化聚焦不再显示输入框式描边；云端工作区卡片加 `scroll-margin-top`。详见 `design/t-39-harness-wave7.md`。
@@ -597,3 +597,22 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - **门禁**：`npm test` **333/333**（selftest **228/228**、cloud **133/133**、Node **333/333**、g3 **25/25**、check/privacy 0）；`t102-final --sections visual,release,perf` exit 0，failedBlocking 0，视觉 **96/96**；`t30a` 20/21（openP0=0/openP1=0/openP2=1 既有 `site-link-count-zero`）；`t30b` **4/4**；`perf_budget` ok（Harness gzip9 222,698 / 224,933，余量 **2,235 B** ≥1.5KB，硬上限未上调）；`t103_audit` **34/34**；`t103b_audit` **83/83**；`t97-final-audit` exit 0（t90 98 通过/0 失败/2 信息、t92 115/115、t89 60/60、t101 20/20）。
 - **四份当前指纹（未部署，2026-12-22 实测）**：Harness **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`，gzip9 222,698，余量 2,235 B）；云端 **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（gzip9 76,471，未改）；legacy **699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`**（gzip9 162,244，逐字节不变）；落地页 **34,054 B / `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d`**（短 `2d4dc3cc…4e5d`，gzip9 10,183）。
 - **范围/隐私**：共享 `src/ui/app.js`/`styles.css`/`template.html` 及 `src/harness/*`、`src/data/*`、`web/*`、cloud 未改；`private/` 证据未入库；SSH 仍超时未部署。
+
+## 37. T-103E 部署验收（2026-12-22 16:25 CST）
+
+- 部署命令：`node scripts/deploy_release.mjs --execute`（本地四份指纹校验通过；远端备份 `*.bak-20261222T082527Z`；`BACKUP_OK:20261222T082527Z` → `APPLY_OK` → `study-agent-cloud` 重启正常；脚本校验重试生效，无瞬态误报）。
+- 部署后 curl 实测：
+
+| 路径 | 状态 | 字节 | sha256 | 结果 |
+|---|---|---:|---|---|
+| `/` | 200 | 34,054 | `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d` | 与仓库一致 |
+| `/harness` | 200 | 928,312 | `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0` | 与仓库一致 |
+| `/study-agent-harness.html` | 200 | 928,312 | `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0` | 与仓库一致 |
+| `/study-agent.html` | 200 | 928,312 | `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0` | 与仓库一致（同一 Harness） |
+| `/cloud` | 200 | 294,813 | `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09` | 与仓库一致 |
+| `/api/healthz` | 200 | — | — | 正常 |
+| `/server/app.js` | 404 | — | — | 不暴露源码 |
+
+- 本地复核：`harness-ui-selftest` **228/228**、`cloud_ui_smoke` **133/133**、Node **333/333**、`g3_material_check --strict` **25/25**、`t30a --strict --no-network` openP0/P1=0（P2 `site-link-count-zero`）、`check` 0 problems、`privacy_scan` 0 findings、`perf_budget` 通过；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 说明：本地 Windows 工作区 `design/t-103-agent-collaboration.md`、`src/ui/app.js`、`src/ui/styles.css` 因 CRLF 导致哈希断言失败；按 git 索引 LF 归一后 `git diff` 无内容差异，Node 333/333 通过，构建产物与仓库指纹逐字节一致（未改仓库内容）。
+- 遗留（非阻断）：`t30a` P2 `site-link-count-zero`；云端 6 Agent parity 仍待后续任务；未做真人/读屏器/真机/跨浏览器验收；G1 Gate 未签核。
