@@ -58,9 +58,9 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.ok(/body\{[^}]*font-size:13px[^}]*line-height:1\.45[^}]*font-variant-numeric:tabular-nums/.test(web));
   assert.ok(/body\{font-family:var\(--font\);font-size:13px;line-height:1\.45;font-variant-numeric:tabular-nums/.test(harness));
   assert.ok(/body\{margin:0;background:#fff;color:var\(--text\);font-family:var\(--sans\);font-size:13px;line-height:1\.45;font-variant-numeric:tabular-nums/.test(siteCss));
-  // 入口标题 20–24px、正文 13–14px、只一个主 CTA
-  assert.ok(/#hero-title\{[^}]*font-size:24px/.test(siteCss) && /#hero-title\{[^}]*font-size:20px/.test(siteCss) && /#entryTitle\{[^}]*font-size:20px/.test(web) && /\.welcome-title\{[^}]*font-size:20px/.test(harness));
-  assert.ok(/\.sub\{[^}]*font-size:14px/.test(siteCss) && /\.entry-sub\{[^}]*font-size:13px/.test(web) && /\.welcome-lead\{[^}]*font-size:13px/.test(harness));
+  // 入口标题 40px（≤420 28px）、正文 16px、只一个主 CTA（T-105 落地页重设计）
+  assert.ok(/#hero-title\{[^}]*font-size:40px/.test(siteCss) && /#hero-title\{[^}]*font-size:28px/.test(siteCss) && /#entryTitle\{[^}]*font-size:20px/.test(web) && /\.welcome-title\{[^}]*font-size:20px/.test(harness));
+  assert.ok(/\.sub\{[^}]*font-size:16px/.test(siteCss) && /\.entry-sub\{[^}]*font-size:13px/.test(web) && /\.welcome-lead\{[^}]*font-size:13px/.test(harness));
   for (const [name, css] of [['web', web], ['harness', harness], ['site', siteCss]]) {
     assert.ok(/#71717A/i.test(css), `${name} 辅助色需为 #71717A`);
     assert.equal(/#6B6B76/i.test(css), false, `${name} 不得残留 #6B6B76`);
@@ -95,8 +95,8 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
     const small = [...css.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)px/g)].map((m) => parseFloat(m[1])).filter((n) => n < 12);
     assert.deepEqual(small, [], `${name} 不得含 <12px 字号`);
   }
-  assert.ok(/\.section h2\{[^}]*font-size:20px/.test(siteCss), '落地页 h2 20px');
-  assert.ok(/\.hero-grid\{[^}]*minmax\(0,1fr\) minmax\(0,500px\)[^}]*align-items:center/.test(siteCss) && /@media \(max-width:1100px\)\{\.hero-grid\{grid-template-columns:minmax\(0,1fr\)\}\}/.test(siteCss), '落地页 hero-grid 1100 断点与右列 500px/居中');
+  assert.ok(/\.section h2\{[^}]*font-size:28px/.test(siteCss), '落地页 h2 28px（T-105）');
+  assert.ok(/\.hero-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*align-items:center[^}]*justify-items:center/.test(siteCss) && /\.hero-copy\{[^}]*text-align:center/.test(siteCss), '落地页 hero 居中单列 + 产品画布全宽（T-105）');
   assert.ok(/\.mc-agents li>span:not\(\.mc-en\)\{[^}]*white-space:nowrap/.test(siteCss) && /@container \(max-width:460px\)\{\.mc-gate\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(siteCss), '落地页缩影 Agent 名不换行与窄容器闸门列');
   assert.ok(/@media \(max-width:560px\)\{\.welcome-entries\{grid-template-columns:1fr\}\}/.test(harness), '离线 ≤560 单列入口');
   assert.ok(/@media \(max-width:420px\)\{\.topbar\{flex-wrap:nowrap/.test(harness), '离线 ≤420 顶栏单行压缩');

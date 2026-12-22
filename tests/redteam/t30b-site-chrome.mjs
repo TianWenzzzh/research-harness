@@ -133,12 +133,12 @@ try {
     const desktop = vp.w > 1024;
     const prim = v.btns.find((b) => /primary/.test(b.cls));
     const visualOk = Boolean(v.body.fs >= 13 && v.body.fs <= 14 && v.body.lhRatio >= 1.4 && v.body.lhRatio <= 1.5 && /system-ui/.test(v.body.ff) && /PingFang SC/.test(v.body.ff) && /tabular-nums/.test(v.body.fvn) &&
-      v.title && v.title.fs === (vp.w <= 420 ? 20 : 24) && v.title.fw === '600' && v.sub && v.sub.fs === 14 &&
-      v.heroCols === (vp.w >= 1101 ? 2 : 1) && v.mcNames.length === 6 && v.mcNames.every((n) => n.ws === 'nowrap' && n.h <= 22) && v.mcGateCols >= 1 && v.mcGateCols <= 3 && v.h2 === 20 &&
-      v.heroGrid && v.heroGrid.pad <= 20 && v.heroGrid.radius <= 10 && v.heroGrid.shadow === 'none' && v.heroGrid.bgi === 'none' && (v.heroCopyAlign === 'left' || v.heroCopyAlign === 'start') &&
+      v.title && v.title.fs === (vp.w <= 420 ? 28 : 40) && v.title.fw === '600' && v.sub && v.sub.fs === 16 &&
+      v.heroCols === 1 && v.mcNames.length === 6 && v.mcNames.every((n) => n.ws === 'nowrap' && n.h <= 22) && v.mcGateCols >= 1 && v.mcGateCols <= 3 && v.h2 === 28 &&
+      v.heroGrid && v.heroGrid.pad <= 20 && v.heroGrid.radius <= 10 && v.heroGrid.shadow === 'none' && v.heroGrid.bgi === 'none' && v.heroCopyAlign === 'center' &&
       v.ctaPrimary === 1 && v.ctaGhost === 1 && v.dots === 0 && v.gradientCount === 0 && v.shadowCount === 0 && v.radiusOver === 0 && v.emoji.length === 0 &&
       v.btns.length === 2 && prim && prim.bg === 'rgb(24, 24, 27)' && prim.color === 'rgb(255, 255, 255)' && prim.sh === 'none' && prim.bgi === 'none' && prim.radius <= 10 &&
-      v.btns.every((b) => b.radius <= 10 && b.sh === 'none' && b.bgi === 'none' && (desktop ? (b.h === 32 || b.h === 36) : b.h >= 40)) &&
+      v.btns.every((b) => b.radius <= 10 && b.sh === 'none' && b.bgi === 'none' && b.h >= 40) &&
       (!desktop || true) && (desktop || v.targets.every((t) => t.h >= 40)));
     results.push({ id: vp.id, ok, visualOk, overflow: m.overflow, counts: m.counts, ctas: m.ctas, title: m.title, hasOffline: m.hasOffline, hasCloud: m.hasCloud, hasGithub: m.hasGithub, requests: requests.length, externalRequests: external, consoleErrors, pageErrors, visual: m.visual, csp: /default-src 'none'/.test(m.cspMeta) && /connect-src 'none'/.test(m.cspMeta) });
     cdp.handlers.set('Network.requestWillBeSent', (cdp.handlers.get('Network.requestWillBeSent') || []).filter((f) => f !== onReq));
