@@ -58,9 +58,9 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.ok(/body\{[^}]*font-size:13px[^}]*line-height:1\.45[^}]*font-variant-numeric:tabular-nums/.test(web));
   assert.ok(/body\{font-family:var\(--font\);font-size:13px;line-height:1\.45;font-variant-numeric:tabular-nums/.test(harness));
   assert.ok(/body\{margin:0;background:#fff;color:var\(--text\);font-family:var\(--sans\);font-size:13px;line-height:1\.45;font-variant-numeric:tabular-nums/.test(siteCss));
-  // 入口标题 40px（≤420 28px）、正文 16px、只一个主 CTA（T-105 落地页重设计）
-  assert.ok(/#hero-title\{[^}]*font-size:40px/.test(siteCss) && /#hero-title\{[^}]*font-size:28px/.test(siteCss) && /#entryTitle\{[^}]*font-size:20px/.test(web) && /\.welcome-title\{[^}]*font-size:20px/.test(harness));
-  assert.ok(/\.sub\{[^}]*font-size:16px/.test(siteCss) && /\.entry-sub\{[^}]*font-size:13px/.test(web) && /\.welcome-lead\{[^}]*font-size:13px/.test(harness));
+  // 入口标题 48px（≤420 30px）、正文 17px、只一个主 CTA（T-105 落地页重设计；T-106 Qoder 风格升级）
+  assert.ok(/#hero-title\{[^}]*font-size:48px/.test(siteCss) && /#hero-title\{[^}]*font-size:30px/.test(siteCss) && /#entryTitle\{[^}]*font-size:20px/.test(web) && /\.welcome-title\{[^}]*font-size:20px/.test(harness));
+  assert.ok(/\.sub\{[^}]*font-size:17px/.test(siteCss) && /\.entry-sub\{[^}]*font-size:13px/.test(web) && /\.welcome-lead\{[^}]*font-size:13px/.test(harness));
   for (const [name, css] of [['web', web], ['harness', harness], ['site', siteCss]]) {
     assert.ok(/#71717A/i.test(css), `${name} 辅助色需为 #71717A`);
     assert.equal(/#6B6B76/i.test(css), false, `${name} 不得残留 #6B6B76`);
@@ -95,8 +95,16 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
     const small = [...css.matchAll(/font-size\s*:\s*([0-9]*\.?[0-9]+)px/g)].map((m) => parseFloat(m[1])).filter((n) => n < 12);
     assert.deepEqual(small, [], `${name} 不得含 <12px 字号`);
   }
-  assert.ok(/\.section h2\{[^}]*font-size:28px/.test(siteCss), '落地页 h2 28px（T-105）');
+  assert.ok(/\.section h2\{[^}]*font-size:36px/.test(siteCss) && /\.section h2\{[^}]*font-size:26px/.test(siteCss), '落地页 h2 36px / ≤420 26px（T-106）');
   assert.ok(/\.hero-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*align-items:center[^}]*justify-items:center/.test(siteCss) && /\.hero-copy\{[^}]*text-align:center/.test(siteCss), '落地页 hero 居中单列 + 产品画布全宽（T-105）');
+  // T-106：Qoder 风格展示层（rail + composer、bento 深色强调卡、数字统计条、分栏章节、多列 footer）
+  assert.ok(/\.mc-rail\{[^}]*flex-direction:column/.test(siteCss) && /\.mc-body\{[^}]*grid-template-columns:44px 220px minmax\(0,1fr\)/.test(siteCss) && /@container \(max-width:1000px\)\{[^@]*\.mc-rail\{display:none\}/.test(siteCss), 'T-106 画布 rail + 三列 body + 窄容器隐藏 rail');
+  assert.ok(/\.mc-composer\{[^}]*border-top:1px solid/.test(siteCss) && /\.mc-run\{[^}]*background:#18181b/.test(siteCss), 'T-106 画布底部 composer');
+  assert.ok(/\.bento\{display:grid;grid-template-columns:1\.15fr \.85fr;grid-template-areas:"a b" "a c"/.test(siteCss) && /\.card\.b-b\{grid-area:b;background:#18181b;border-color:#18181b;color:#fff\}/.test(siteCss) && /\.card\.b-b h3\{color:#fff\}/.test(siteCss) && /\.card\.b-b p\{color:rgba\(255,255,255,\.8\)\}/.test(siteCss), 'T-106 bento + 深色强调卡（优先级覆盖 .card/.feature）');
+  assert.ok(/\.stats\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(siteCss) && /\.stat-v\{[^}]*font-size:24px/.test(siteCss), 'T-106 数字统计条 4 列');
+  assert.ok(/\.split\{display:grid;grid-template-columns:300px minmax\(0,1fr\);gap:44px/.test(siteCss), 'T-106 分栏章节');
+  assert.ok(/\.foot-grid\{display:grid;grid-template-columns:1\.4fr repeat\(3,minmax\(0,1fr\)\)/.test(siteCss) && /\.foot-base\{border-top:1px solid var\(--border\)/.test(siteCss), 'T-106 多列 footer + 底栏');
+  assert.ok(/<div class="mc-rail" aria-hidden="true"><span class="mc-ic on">/.test(site) && /<div class="mc-composer" aria-hidden="true"><span class="mc-input">/.test(site) && !/class="btn[^"]*"[^>]*>运行/.test(site), 'T-106 画布 rail/composer 标记存在且运行按钮非 .btn');
   assert.ok(/\.mc-agents li>span:not\(\.mc-en\)\{[^}]*white-space:nowrap/.test(siteCss) && /@container \(max-width:460px\)\{\.mc-gate\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(siteCss), '落地页缩影 Agent 名不换行与窄容器闸门列');
   assert.ok(/@media \(max-width:560px\)\{\.welcome-entries\{grid-template-columns:1fr\}\}/.test(harness), '离线 ≤560 单列入口');
   assert.ok(/@media \(max-width:420px\)\{\.topbar\{flex-wrap:nowrap/.test(harness), '离线 ≤420 顶栏单行压缩');

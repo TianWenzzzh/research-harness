@@ -79,7 +79,7 @@ const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
   harness: { file: 'release/study-agent-harness.html', bytes: 928312, sha256: '0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 37752, sha256: '77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550' }
+  site: { file: 'site/index.html', bytes: 42756, sha256: '27fe5d1d95d35f87f59e48e1054214ddd860fadf3debf87fc8326e6b03360206' }
 };
 
 const chrome = findChrome();
@@ -255,7 +255,7 @@ function main() {
     deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('928,312'),
     deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('294,813'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('37,752'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('42,756'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),
