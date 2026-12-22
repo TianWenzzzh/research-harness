@@ -33,8 +33,8 @@ const EXPECTED = {
     short: '2e74c782…ab09'
   },
   site: {
-    bytes: 42756,
-    sha256: '27fe5d1d95d35f87f59e48e1054214ddd860fadf3debf87fc8326e6b03360206'
+    bytes: 42518,
+    sha256: '95318d2487c6bb65d25e199280f17257bfb9a5833aacd70be7401f0b29f0e8f9'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';

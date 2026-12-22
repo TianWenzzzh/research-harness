@@ -99,12 +99,17 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.ok(/\.hero-grid\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*align-items:center[^}]*justify-items:center/.test(siteCss) && /\.hero-copy\{[^}]*text-align:center/.test(siteCss), '落地页 hero 居中单列 + 产品画布全宽（T-105）');
   // T-106：Qoder 风格展示层（rail + composer、bento 深色强调卡、数字统计条、分栏章节、多列 footer）
   assert.ok(/\.mc-rail\{[^}]*flex-direction:column/.test(siteCss) && /\.mc-body\{[^}]*grid-template-columns:44px 220px minmax\(0,1fr\)/.test(siteCss) && /@container \(max-width:1000px\)\{[^@]*\.mc-rail\{display:none\}/.test(siteCss), 'T-106 画布 rail + 三列 body + 窄容器隐藏 rail');
-  assert.ok(/\.mc-composer\{[^}]*border-top:1px solid/.test(siteCss) && /\.mc-run\{[^}]*background:#18181b/.test(siteCss), 'T-106 画布底部 composer');
+  assert.ok(/\.mc-composer\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.mc-run\{[^}]*background:#18181b/.test(siteCss), 'T-106/T-107 画布 composer');
   assert.ok(/\.bento\{display:grid;grid-template-columns:1\.15fr \.85fr;grid-template-areas:"a b" "a c"/.test(siteCss) && /\.card\.b-b\{grid-area:b;background:#18181b;border-color:#18181b;color:#fff\}/.test(siteCss) && /\.card\.b-b h3\{color:#fff\}/.test(siteCss) && /\.card\.b-b p\{color:rgba\(255,255,255,\.8\)\}/.test(siteCss), 'T-106 bento + 深色强调卡（优先级覆盖 .card/.feature）');
   assert.ok(/\.stats\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(siteCss) && /\.stat-v\{[^}]*font-size:24px/.test(siteCss), 'T-106 数字统计条 4 列');
   assert.ok(/\.split\{display:grid;grid-template-columns:300px minmax\(0,1fr\);gap:44px/.test(siteCss), 'T-106 分栏章节');
-  assert.ok(/\.foot-grid\{display:grid;grid-template-columns:1\.4fr repeat\(3,minmax\(0,1fr\)\)/.test(siteCss) && /\.foot-base\{border-top:1px solid var\(--border\)/.test(siteCss), 'T-106 多列 footer + 底栏');
-  assert.ok(/<div class="mc-rail" aria-hidden="true"><span class="mc-ic on">/.test(site) && /<div class="mc-composer" aria-hidden="true"><span class="mc-input">/.test(site) && !/class="btn[^"]*"[^>]*>运行/.test(site), 'T-106 画布 rail/composer 标记存在且运行按钮非 .btn');
+  assert.ok(/\.foot-grid\{display:grid;grid-template-columns:1\.4fr repeat\(2,minmax\(0,1fr\)\)/.test(siteCss) && /\.foot-base\{border-top:var\(--bd\)/.test(siteCss), 'T-106 多列 footer + 底栏');
+  assert.ok(/<div class="mc-rail">[\s\S]*?<label class="mc-ic" for=mv1 aria-label="新任务">/.test(site) && /<div class="mc-composer" aria-hidden="true"><span class="mc-input">/.test(site) && !/class="btn[^"]*"[^>]*>运行/.test(site), 'T-106/T-107 画布 rail/composer 标记存在且运行按钮非 .btn');
+  // T-107：零脚本多视图交互（radio + label + :checked 固定 + 自动轮播 keyframes）
+  assert.ok((site.match(/<input class="vi" type=radio name=mv id=mv\d>/g) || []).length === 5 && ['mv1', 'mv2', 'mv3', 'mv4', 'mv5'].every((id) => site.includes(`for=${id}`)) && /<section class="mv mv5" aria-label="能力">/.test(site), 'T-107 五个视图 radio + label 标记');
+  assert.ok(/\.vi\{position:absolute;left:-9999px/.test(siteCss) && /@keyframes vcy\{/.test(siteCss) && /#mv1:checked~\.mc-body \.mv1,#mv2:checked~\.mc-body \.mv2/.test(siteCss) && /\.vi:checked~\.mc-body \.mv\{animation:none;opacity:0\}/.test(siteCss) && /@keyframes ncy\{/.test(siteCss), 'T-107 零脚本切换 + 自动轮播 + 点击固定');
+  assert.ok(/\.mc-tree-i\{[^}]*white-space:nowrap;overflow:hidden;text-overflow:ellipsis/.test(siteCss) && /\.mheat\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.mcells\{display:grid;grid-template-columns:repeat\(18,minmax\(0,1fr\)\)/.test(siteCss), 'T-107 工作区树/会话热力图样式');
+  assert.equal(/<script\b/i.test(site), false, 'T-107 交互零脚本（CSP script-src none）');
   assert.ok(/\.mc-agents li>span:not\(\.mc-en\)\{[^}]*white-space:nowrap/.test(siteCss) && /@container \(max-width:460px\)\{\.mc-gate\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/.test(siteCss), '落地页缩影 Agent 名不换行与窄容器闸门列');
   assert.ok(/@media \(max-width:560px\)\{\.welcome-entries\{grid-template-columns:1fr\}\}/.test(harness), '离线 ≤560 单列入口');
   assert.ok(/@media \(max-width:420px\)\{\.topbar\{flex-wrap:nowrap/.test(harness), '离线 ≤420 顶栏单行压缩');
