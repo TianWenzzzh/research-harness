@@ -107,7 +107,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 ```
 
 - `g3_material_check.mjs` 要求 `site/index.html` 中存在真实数据原始口径：`6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 928,312 B · 云端 294,813 B`，并与 `docs/qa/cloud-p1-acceptance.md`、`docs/qa/t28-highlights.md` 以及 `release/` 实际字节/SHA-256 一致。
-- 当前候选指纹（T-104 落地页布局修复；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 35,395 B / `d15dd2a0…aedd`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D 指纹见对应章节，不回改。
+- 当前候选指纹（T-105 落地页重设计；Harness/云端沿用 T-103E）：Harness 928,312 B / `0aff23c5…bbc0`；云端 294,813 B / `2e74c782…ab09`；legacy 699,675 B / `39c4d3fc…13ba`（逐字节不变）；落地页 37,752 B / `77ac3644…3550`。历史 T-30B/T-96/T-98/T-99.1/T-99.2/T-99.3/T-99.4/T-100/T-101/T-102/T-103/T-103B/T-103D/T-104 指纹见对应章节，不回改。
 - 占位符仅允许明确标注「待负责人」的视频字段与 Session ID 字段；其他 `TODO/TBD/占位/待补` 等均为失败。
 
 ### 4.2 线上 HTTP 验收（负责人执行）
@@ -117,7 +117,7 @@ sha256sum release/study-agent.html release/study-agent-cloud.html
 curl -fsSI https://<HOST>/ | sed -n '1,12p'
 curl -fsS https://<HOST>/ | wc -c
 curl -fsS https://<HOST>/ | sha256sum
-# 当前候选（T-104，2026-12-22）：35,395 B（35395）与 d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd；CSP meta/安全头存在；无外链资源
+# 当前候选（T-105，2026-12-22）：37,752 B（37752）与 77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550；CSP meta/安全头存在；无外链资源
 
 curl -fsSI https://<HOST>/study-agent.html | sed -n '1,12p'
 curl -fsS https://<HOST>/study-agent.html | wc -c
@@ -202,8 +202,8 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 
 - wave-2（T-33，已合并 PR #103）：离线 Harness 容器查询（工作台展开时闸门两栏+决定整行）、320 composer 重排、1440 字阶、⌘K 命令面板；G3 落地页标题断行与孤立 CTA 清理。
 - wave-3（T-34）：离线 Harness 指挥台欢迎区（状态眉题/入口图标/示例标签/三列机制卡）、阶段轨 `#stageNow` 实时读数与自动居中、闸门固定条与阻断摘要去重、导出弹窗 720px 三列文件卡+复核芯片、工作台表头吸顶/斑马纹/空态虚线、触控 44px；云端入口眉题+能力标签+站点导航、工作区编号章节；G3 落地页运行回执 7 阶段轨。
-- 新指纹（T-104 落地页布局修复后，2026-12-22）：落地页 `site/index.html` **35,395 B / `d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd`**（短 `d15dd2a0…aedd`，gzip9 10,436）；Harness `release/study-agent-harness.html` **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`）；云端 `release/study-agent-cloud.html` **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
-- 线上验收（2026-12-22，T-104 部署后）：`/` 35,395 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 928,312 B（同一 Harness 文件）；`/cloud` 294,813 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
+- 新指纹（T-105 落地页重设计后，2026-12-22）：落地页 `site/index.html` **37,752 B / `77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550`**（短 `77ac3644…3550`，gzip9 10,783）；Harness `release/study-agent-harness.html` **928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`**（短 `0aff23c5…bbc0`）；云端 `release/study-agent-cloud.html` **294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`**（短 `2e74c782…ab09`）；legacy `release/study-agent.html` 699,675 B / `39c4d3fc…13ba` 未变（仅仓库兼容附件）。
+- 线上验收（2026-12-22，T-105 部署后）：`/` 37,752 B；`/harness`、`/study-agent-harness.html` 与 `/study-agent.html` 均为 928,312 B（同一 Harness 文件）；`/cloud` 294,813 B；`/api/healthz` 200（`llmConfigured=true`）；`/server/app.js` 404。
 - T-37 wave-5 追加：toast 改为浮在 composer 上方（`--composer-h` 动态高度，不再遮挡阶段读数）；≤520 统计表改为堆叠卡片（修复 320 列挤压）；暂停态 `#stageNow` 显示 `已暂停`。详见 `design/t-37-harness-wave5.md`。
 - T-38 wave-6 追加：快速画像弹窗 ≥768 放宽到 640px；SVG 图表文字/坐标轴/柱色在暗色下重映射（修复 `#0f172a` 深字在暗底不可读）；画像状态改蓝边信息条；≤420 画像摘要两列、命令面板页脚隐藏品牌换行。详见 `design/t-38-harness-wave6.md`。
 - T-39 wave-7 追加：≤420 阶段读数独占一行不再省略；路线卡/画像标题程序化聚焦不再显示输入框式描边；云端工作区卡片加 `scroll-margin-top`。详见 `design/t-39-harness-wave7.md`。
@@ -628,4 +628,17 @@ curl -fsSI https://<HOST>/cloud | sed -n '1,8p'
 - 验证：`t30b-site-chrome` 3/3（320/768/1024/1440 无溢出/CSP/计算样式契约）；`t98-visual-language` 通过；`t102-final --sections visual,release,perf` 通过；`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、Node 333/333、`g3_material_check --strict` 25/25、`t30a --strict --no-network` openP0/P1=0、`check` 0、`privacy` 0、`perf_budget` 通过。
 - 截图：`d:/AIC智能体互联/输出/harness-preview/site-fix-1440x900.png`、`site-fix-1280x800.png`、`site-fix-1024x768.png`、`site-fix-768x1024.png`、`site-fix-320x640.png`。
 - 新指纹：落地页 **35,395 B / `d15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd`**（短 `d15dd2a0…aedd`，gzip9 10,436）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
+- 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。
+
+## 39. T-105 落地页整体重设计（2026-12-22）
+
+- 背景：用户反馈「你只是在细节上改了一点，整体没有提升」——T-104 只修了 hero/缩影局部；本轮按「整体重设计」重排信息架构与视觉层级。
+- 改动（仅 `site/index.html`，文案口径/CSP/指纹数字不变）：
+  - **Hero 居中 + 全宽产品画布**：eyebrow（带状态点）、40px/600 主标题（≤420 28px）、16px 副标题、40px 主/次 CTA、3 项核心机制行；产品缩影移到 hero 下方全宽 1072px，做成真实 Harness 三栏应用窗口（220px 侧栏 6 Agent + 状态点、8 阶段轨、三栏闸门、工作台两行）。
+  - **版式节奏**：内容区 max-width 1120；section 72px 上下留白 + 交替 `#fafafa` 全宽 band（亮点/边界/材料）；h2 28px/600；卡片 22px 内边距、16px 标题、14px 正文、12px meta；数据卡数字 18px mono；测试计数三格；定义/隐私列表 160px 标签 + 14px 正文。
+  - **响应式**：容器查询 1000（阶段条 4×2）/760（侧栏横排、闸门两栏+决定整行）/460（两栏）/300（单栏、阶段条 2×2）；媒体查询 1024（触控 ≥40px）/1023（卡片单列）/767（移动导航与间距）/420（标题 28px、点列、卡片 18px）。
+  - 保持：无渐变/阴影/圆角 >10/字重 ≥700/字号 <12px/emoji；`raw-facts`、`.cta`、双 CTA、GitHub 外链、CSP、全部真实数据口径与免责声明原样保留。
+- 验证：`t30b-site-chrome` 3/3（更新计算样式契约：标题 40/28px、副标题 16px、h2 28px、hero 单列居中、按钮 40px）；`t98-visual-language` 通过（更新落地页字号/布局契约）；`g3_material_check --strict` 25/25；`t30a --strict --no-network` openP0/P1=0；`perf_budget` 通过（site 37,752 B / gzip9 10,783，硬上限 43,600 / 12,200）；`t102-final --sections visual,release,perf` P0/P1=0；Node 333/333、`harness-ui-selftest` 228/228、`cloud_ui_smoke` 133/133、`check`/`privacy` 0。
+- 截图：`d:/AIC智能体互联/输出/harness-preview/site-fix-1440x900.png`、`site-fix-1280x800.png`、`site-fix-1024x768.png`、`site-fix-768x1024.png`、`site-fix-320x640.png`。
+- 新指纹：落地页 **37,752 B / `77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550`**（短 `77ac3644…3550`，gzip9 10,783）；Harness 928,312 B / `0aff23c5…bbc0` 未变；云端 294,813 B / `2e74c782…ab09` 未变；legacy 699,675 B / `39c4d3fc…13ba` 逐字节不变。
 - 部署：`node scripts/deploy_release.mjs --execute` 后四端 curl 与上述一致（同 §37 口径）。

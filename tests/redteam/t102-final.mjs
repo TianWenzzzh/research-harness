@@ -83,7 +83,7 @@ const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
   harness: { file: 'release/study-agent-harness.html', bytes: 928312, sha256: '0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 35395, sha256: 'd15dd2a00333276e42bf472a7f3183cf273ea374a0ce7fd2b4779f4156e4aedd' }
+  site: { file: 'site/index.html', bytes: 37752, sha256: '77ac36441976aee7500a5a13d633297e4a54114e4d322a9eff20c0c4f7d73550' }
 };
 // 线上仍为 T-97 部署的 T-96 候选（只读核对用）
 const ONLINE_T96 = {
@@ -1025,7 +1025,7 @@ async function main() {
         harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('928,312'),
         cloudFull: g3Doc.includes(actual.cloud.sha256) && g3Doc.includes('294,813'),
         legacyFull: g3Doc.includes(actual.legacy.sha256) && g3Doc.includes('699,675'),
-        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('35,395'),
+        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('37,752'),
         section31: /## 31\. T-101/.test(g3Doc)
       };
       record('release-doc-consistency', 'release', 'P1', Object.values(docChecks).every(Boolean), { file: 'docs/qa/g3-landing-deploy.md', checks: docChecks, section: '§31' });
@@ -1047,7 +1047,7 @@ async function main() {
       const g3Checks = {
         offline: g3Src.includes('699675') && g3Src.includes(actual.legacy.sha256),
         cloud: g3Src.includes('294813') && g3Src.includes(actual.cloud.sha256),
-        site: g3Src.includes('35395') && g3Src.includes(actual.site.sha256),
+        site: g3Src.includes('37752') && g3Src.includes(actual.site.sha256),
         harnessRawFacts: g3Src.includes('离线 928,312 B') && g3Src.includes('云端 294,813 B'),
         note: 'g3_material_check 的 EXPECTED 锁定 offline/cloud/site 完整 sha；harness 以 RAW_FACTS 字节数 + 落地页短指纹校验，未在 EXPECTED 锁完整 sha（历史口径）'
       };
