@@ -178,9 +178,9 @@ async function main() {
   // -------------------- 静态指纹与源码扫描 --------------------
   const EXPECT = {
     legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-    harness: { file: 'release/study-agent-harness.html', bytes: 928216, sha256: 'a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9' },
+    harness: { file: 'release/study-agent-harness.html', bytes: 928312, sha256: '0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0' },
     cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-    site: { file: 'site/index.html', bytes: 34006, sha256: '18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a' }
+    site: { file: 'site/index.html', bytes: 34054, sha256: '2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d' }
   };
   const fp = {};
   for (const [k, v] of Object.entries(EXPECT)) { fp[k] = sha256File(join(root, v.file)); record(`fingerprint-${k}`, fp[k].bytes === v.bytes && fp[k].sha256 === v.sha256, fp[k]); }

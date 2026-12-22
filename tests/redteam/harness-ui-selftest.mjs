@@ -701,6 +701,7 @@ async function runT93Suite(cdp) {
         rawHits: (bodyText.match(new RegExp(rawRe.source, 'g')) || []).slice(0, 10),
         attrHits: attrHits.slice(0, 10),
         oldTerms: (bodyText.match(/等你拍板|等待人工闸门/g) || []).slice(0, 10),
+        oldCat: (bodyText.match(/无依据/g) || []).length, newCat: (bodyText.match(/需补证据/g) || []).length,
         statusChip: q('statusChip'), progressText: q('progressText'), stageNow: q('stageNow'),
         titles: { task: t('taskTitle'), stage: t('stageNow'), status: t('statusChip'), progress: t('progressText') },
         texts: { task: q('taskTitle'), stage: q('stageNow'), status: q('statusChip'), progress: q('progressText') },
@@ -713,6 +714,7 @@ async function runT93Suite(cdp) {
       t95Gate.statusChip.includes('等待人工') && t95Gate.progressText.includes('等待人工') && t95Gate.stageNow.includes('等待人工') &&
       t95Gate.rawHits.length === 0 && t95Gate.attrHits.length === 0 && t95Gate.oldTerms.length === 0 &&
       t95Gate.stageArias.some((a) => a.includes('等待人工')) &&
+      t95Gate.oldCat === 0 && t95Gate.newCat > 0 &&
       !/等待人工\s*·\s*等待人工/.test((t95Gate.ariaDup && t95Gate.ariaDup.al) || '') && !/等待人工\s*·\s*等待人工/.test((t95Gate.ariaDup && t95Gate.ariaDup.txt) || '') && /等待人工闸门 · 等待你处理 \d+ 项阻断/.test((t95Gate.ariaDup && t95Gate.ariaDup.al) || '') &&
       t95Gate.busy.progress === 'false' && t95Gate.busy.stream === 'false', t95Gate);
     check('t95-1440-long-title-full-tooltip-and-busy',

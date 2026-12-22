@@ -652,3 +652,14 @@ $ node scripts/perf_budget.mjs → ok（Harness gzip9 222,671 / 224,933，余量
 
 - 当前指纹（T-103D，未部署）：Harness 928,216 B / `a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9`（gzip9 222,671）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 34,006 B / `18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a`（gzip9 10,179）。
 - 线上/部署：SSH 仍超时未部署；证据见 `docs/qa/g3-landing-deploy.md §35`。
+
+### T-103E 收尾：红队 R2 + 2 项 P2（2026-12-22，未部署）
+
+```bash
+$ CHROME_BIN=/opt/google/chrome/chrome node tests/redteam/t103c-agent-collab.mjs → 349/349（P0=0 / P1=0 / P2=0）
+$ npm test → 333/333（selftest 228/228、cloud 133/133、Node 333/333、g3 25/25）
+$ node scripts/perf_budget.mjs → ok（Harness gzip9 222,698 / 224,933，余量 2,235 B）
+```
+
+- 当前指纹（T-103E，未部署）：Harness 928,312 B / `0aff23c50210c4b559e9b9cdf03ae5007b19c7c2d4d0a4b1a66e4b3475ffbbc0`（gzip9 222,698）；云端 294,813 B / `2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`（gzip9 76,471）；legacy 699,675 B / `39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba`（逐字节不变）；落地页 34,054 B / `2d4dc3cccd406294056e2d98f39f7d49b7970e9f4e0e27b4807ae9f1a43a4e5d`（gzip9 10,183）。
+- 线上/部署：SSH 仍超时未部署；证据见 `docs/qa/g3-landing-deploy.md §36`。

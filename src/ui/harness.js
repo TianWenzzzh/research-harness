@@ -3455,6 +3455,7 @@
     [/human:owner/g, '你（人工）'],
     [/\buntrusted\b/gi, '未信任'],
     [/\bneeds_evidence\b/g, '需补证据'],
+    [/无依据/g, '需补证据'],
     [/\bcache_hit\b/g, '缓存命中'],
     [/\boverreach\b/g, '过度推断'],
     [/\bstep_started\b/g, '阶段开始'],
@@ -4105,7 +4106,7 @@
         var st = el.getAttribute('data-status') || '';
         var titleEl = el.querySelector('.f-title');
         var stEl = el.querySelector('.f-status');
-        out.push({ id: id, severity: sev, status: st, cat: titleEl ? txt(titleEl) : '', statusLabel: stEl ? txt(stEl) : (st === 'open' ? '待处理' : (st === 'resolved' ? '已解除' : (st === 'overridden' ? '已写理由覆盖' : st))) });
+        out.push({ id: id, severity: sev, status: st, cat: (titleEl ? txt(titleEl) : '').replace(/无依据/g, '需补证据'), statusLabel: stEl ? txt(stEl) : (st === 'open' ? '待处理' : (st === 'resolved' ? '已解除' : (st === 'overridden' ? '已写理由覆盖' : st))) });
       });
       return out;
     }
@@ -4316,14 +4317,14 @@
 
     function summaryHTML(m) {
       var st = roleStatus('conductor', m);
-      var evLabel = m.claimCount > 0 ? ('主张 ' + m.claimCount) : ('证据卡 ' + (m.evidenceCount || 0));
-      var blockers = m.findings.filter(function (f) { return f.severity === 'blocker'; }).length;
-      var decLabel = '人工决定 ' + m.decisions.length + (blockers ? '/' + blockers : '');
       var idle = /待运行/.test(m.status);
+      var evLabel = idle ? '证据卡 —' : (m.claimCount > 0 ? ('主张 ' + m.claimCount) : ('证据卡 ' + (m.evidenceCount || 0)));
+      var blockers = m.findings.filter(function (f) { return f.severity === 'blocker'; }).length;
+      var decLabel = idle ? '人工决定 —' : ('人工决定 ' + m.decisions.length + (blockers ? '/' + blockers : ''));
       var cArt = idle ? '—' : m.artText;
-      var cEv = idle ? '—' : evLabel;
+      var cEv = evLabel;
       var cBlk = idle ? '—' : String(m.openBlockers);
-      var cDec = idle ? '—' : decLabel;
+      var cDec = decLabel;
       var cTr = idle ? '—' : (String(m.traceCount) + ' 条');
       return '<p class="t103b-sum-head"><strong>Leader 协调编排</strong><span class="t103b-chip" data-t103b-status="' + e(st) + '">' + e(st) + '</span><span class="t103b-meta">' + e(m.stageNow || '阶段 0/7 · 待运行') + '</span></p>' +
         '<p class="t103b-sum-counts"><span class="t103b-sum-item" data-count="artifacts">产物 ' + e(cArt) + '</span><span class="t103b-sum-item" data-count="evidence">' + e(cEv) + '</span><span class="t103b-sum-item" data-count="blockers">待处理阻断 ' + e(cBlk) + '</span><span class="t103b-sum-item" data-count="decisions">' + e(cDec) + '</span><span class="t103b-sum-item" data-count="trace">事件 ' + e(cTr) + '</span></p>' +
