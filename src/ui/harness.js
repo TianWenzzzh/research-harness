@@ -63,7 +63,7 @@
     return null;
   }
 
-  var offlineHelpOpenHandler=null;function openOfflineHelp(e){offlineHelpOpenHandler&&offlineHelpOpenHandler(e)}function initOfflineHelp(){if(!byId("harnessHelp")){var e=byId("app"),t=byId("btnHarnessCmd");if(e){var n=document.createElement("div");n.className="hp-backdrop",n.id="harnessHelp",n.hidden=!0;var r=document.createElement("div");r.className="hp-dialog hp-help-dialog",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","harnessHelpTitle"),r.setAttribute("aria-describedby","harnessHelpDesc");var a=document.createElement("div");a.className="hp-head";var i=document.createElement("span");i.className="hp-title",i.id="harnessHelpTitle",i.textContent="键盘快捷键";var o=document.createElement("span");o.className="hp-desc",o.id="harnessHelpDesc",o.textContent="仅列当前真实可用键位 · Esc 关闭并回到原控件";var s=document.createElement("button");s.type="button",s.className="hp-close",s.id="harnessHelpClose",s.setAttribute("aria-label","关闭快捷键帮助"),s.textContent="×",a.appendChild(i),a.appendChild(o),a.appendChild(s);var d=document.createElement("div");d.className="hp-list hp-help-list",d.id="harnessHelpList",d.setAttribute("role","document"),d.setAttribute("aria-label","快捷键列表");var l=null;[{group:"全局与输入",keys:["⌘K","Ctrl K"],desc:"打开 / 关闭命令面板"},{group:"全局与输入",keys:["/"],desc:"在空的研究问题输入框唤起命令面板（非 Shift、非中文输入法组合）"},{group:"全局与输入",keys:["Enter"],desc:"研究问题输入框中运行 / 继续；命令面板中执行选中命令"},{group:"全局与输入",keys:["Shift+Enter"],desc:"研究问题输入框中换行"},{group:"全局与输入",keys:["?"],desc:"打开快捷键帮助（不在输入框内）"},{group:"运行与浮层",keys:["Ctrl/⌘+Enter"],desc:"人工闸门中确认当前主决定"},{group:"运行与浮层",keys:["Esc"],desc:"关闭浮层 / 面板；运行中仅暂停展示，不中断运行、不丢状态"},{group:"运行与浮层",keys:["Tab","Shift+Tab"],desc:"移动焦点；弹窗 / 命令面板 / 帮助内循环"},{group:"运行与浮层",keys:["↑","↓"],desc:"在命令面板中切换可用命令"},{group:"工作台与闸门",keys:["←","→","Home","End"],desc:"切换工作台页签；调整工作台宽度（调宽手柄另可按 Enter / Space 复位）"}].forEach(function(e){if(e.group!==l){var t=document.createElement("div");t.className="hp-group",t.setAttribute("role","presentation"),t.textContent=e.group,d.appendChild(t),l=e.group}var n=document.createElement("div");n.className="help-row";var r=document.createElement("span");r.className="help-keys",e.keys.forEach(function(e){var t=document.createElement("kbd");t.textContent=e,r.appendChild(t)});var a=document.createElement("span");a.className="help-desc",a.textContent=e.desc,n.appendChild(r),n.appendChild(a),d.appendChild(n)});var c=document.createElement("div");c.className="hp-foot";var u=document.createElement("span");u.textContent="Study Agent · Harness";var p=document.createElement("span"),f=document.createElement("kbd");f.textContent="?";var h=document.createElement("kbd");h.textContent="Esc",p.appendChild(f),p.appendChild(document.createTextNode(" 打开 · ")),p.appendChild(h),p.appendChild(document.createTextNode(" 关闭")),c.appendChild(u),c.appendChild(p),r.appendChild(a),r.appendChild(d),r.appendChild(c),n.appendChild(r),document.body.appendChild(n);var b=null;offlineHelpOpenHandler=function(e){m(e||t)},s.addEventListener("click",function(){y()}),n.addEventListener("mousedown",function(e){e.target===n&&y()}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void y();"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),s.focus())}),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void y();if("Tab"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void s.focus();if("?"===e.key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!n.hidden)return;var t=byId("harnessPalette");if(t&&!t.hidden)return;if(function(){for(var e=document.querySelectorAll(".modal-backdrop, #exportModal, #newModal"),t=0;t<e.length;t+=1){var n=e[t];if(n&&!n.hidden){var r=window.getComputedStyle(n);if("none"!==r.display&&"hidden"!==r.visibility)return!0}}return!1}())return;if(v(e.target)||v(document.activeElement))return;e.preventDefault(),e.stopPropagation(),m(document.activeElement)}},!0)}}function v(e){if(!e||!e.tagName)return!1;var t=e.tagName;return"INPUT"===t||"TEXTAREA"===t||"SELECT"===t||Boolean(e.isContentEditable)}function m(r){if(n.hidden){var a=r||document.activeElement;b=a&&a!==document.body&&a!==document.documentElement&&document.contains(a)?a:t,n.hidden=!1,e.setAttribute("inert",""),e.setAttribute("aria-hidden","true"),setTimeout(function(){try{s.focus({preventScroll:!0})}catch(e){try{s.focus()}catch(e){}}},0)}}function y(r){if(!n.hidden&&(n.hidden=!0,e.removeAttribute("inert"),e.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=b&&b!==document.body&&document.documentElement!==b&&document.contains(b)?b:t;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}}function initOfflineKeyboard(){window.__t991OfflineKeys||(window.__t991OfflineKeys=!0,window.addEventListener("keydown",function(e){if("Enter"===e.key&&(e.ctrlKey||e.metaKey)&&!e.altKey){var t=e.target;if(t&&t.closest&&t.closest("#gateDecision, .gate-decision-item, #gateCard")){var n=byId("gateConfirm");if(n)if(n.disabled){e.preventDefault();var r=byId("gateText");if(r)try{r.focus()}catch(e){}}else{e.preventDefault(),e.stopPropagation();try{n.click()}catch(e){}}}}},!0),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!e.defaultPrevented){var t=byId("harnessPalette"),n=byId("harnessHelp");if((!t||t.hidden)&&(!n||n.hidden)){for(var r=document.querySelectorAll(".modal-backdrop, #exportModal, #newModal"),a=0;a<r.length;a+=1){var i=r[a];if(i&&!i.hidden){var o=window.getComputedStyle(i);if("none"!==o.display&&"hidden"!==o.visibility)return}}var s=byId("workbench");if(!(s&&s.classList.contains("open"))&&!(byId("app")&&byId("app").classList.contains("wb-open"))){var d=byId("btnPause");if(d&&!d.disabled){var l=window.getComputedStyle(d),c=d.getBoundingClientRect();if("none"!==l.display&&"hidden"!==l.visibility&&c.width>0&&c.height>0){e.preventDefault();try{d.click()}catch(e){}}}}}}},!0))}function init(){if(!byId("harnessPalette")){var e=byId("btnHarnessCmd"),t=byId("app");if(e&&t){initOfflineHelp(),initOfflineKeyboard();var n=document.createElement("div");n.className="hp-backdrop",n.id="harnessPalette",n.hidden=!0,n.innerHTML=['<div class="hp-dialog" role="dialog" aria-modal="true" aria-labelledby="hpTitle" aria-describedby="hpDesc">','  <div class="hp-head"><span class="hp-title" id="hpTitle">Harness 命令</span><span class="hp-desc" id="hpDesc">Esc 关闭 · ↑↓ 选择 · Enter 执行 · / 命令</span><button type="button" class="hp-close" id="hpClose" aria-label="关闭命令面板">×</button></div>','  <input class="hp-input" id="hpInput" type="text" role="combobox" aria-expanded="true" aria-controls="hpList" aria-autocomplete="list" aria-label="搜索 Harness 命令（支持 / 前缀）" placeholder="输入 / 或搜索：运行、演示、工作台、导出、回放、闸门、帮助…" autocomplete="off" spellcheck="false">','  <div class="hp-list" id="hpList" role="listbox" aria-label="命令列表（含不可用原因）"></div>','  <div class="hp-status sr-only" id="hpStatus" role="status" aria-live="polite" aria-atomic="true"></div>','  <div class="hp-foot"><span>Study Agent · Harness</span><span><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 打开 · <kbd>/</kbd> 唤起 · <kbd>?</kbd> 帮助 · <kbd>Esc</kbd> 关闭</span></div>',"</div>"].join(""),document.body.appendChild(n);var r=n.querySelector(".hp-dialog"),a=byId("hpInput"),i=byId("hpList"),o=byId("hpClose"),s=0,d=[],l=[],c=null,u=[{id:"run",group:"运行",label:"运行 / 继续",hint:"执行当前研究问题或继续内置演示",shortcut:"Enter",selector:"#btnRun",reason:function(){return"当前不可运行（请检查输入或运行状态）"}},{id:"pause",group:"运行",label:"暂停",hint:"暂停内置演示的单步推进（不丢失状态）",shortcut:"Esc",selector:"#btnPause",reason:function(){return"当前没有正在运行的演示可暂停"}},{id:"demo",group:"运行",label:"载入内置演示",hint:"UCI 数学成绩 · 7 阶段证据链",shortcut:"—",selector:"#btnLoadDemo",reason:function(){return"当前不在欢迎入口或演示已载入"}},{id:"quick",group:"运行",label:"快速画像（本地 CSV）",hint:"本地数据画像 · 不上传 · 不调用模型",shortcut:"—",selector:"#btnQuickProfile",reason:function(){return"当前不在欢迎入口"}},{id:"new",group:"运行",label:"新建研究",hint:"本地数据画像（最小能力）",shortcut:"—",selector:"#btnNew",reason:function(){return"当前不可新建研究"}},{id:"workbench",group:"工作区",label:"切换工作台",hint:"产物 / 证据与主张 / 审稿闸门 / 运行轨迹",shortcut:"—",selector:"#btnWbToggle",reason:function(){return"工作台切换按钮不可用"}},{id:"wb-artifacts",group:"工作区",label:"打开工作台 · 产物",hint:"导出文件、回放记录与下载",shortcut:"—",tab:"artifacts",available:function(){return m("artifacts")},reason:function(){return y("artifacts")}},{id:"wb-evidence",group:"工作区",label:"打开工作台 · 证据与主张",hint:"真实来源、证据卡与主张对照",shortcut:"—",tab:"evidence",available:function(){return m("evidence")},reason:function(){return y("evidence")}},{id:"wb-gate",group:"工作区",label:"打开工作台 · 审稿闸门",hint:"审稿发现、人工决定与阻断项",shortcut:"—",tab:"gate",available:function(){return m("gate")},reason:function(){return y("gate")}},{id:"wb-trace",group:"工作区",label:"打开工作台 · 运行轨迹",hint:"按序号追加的运行事件与未解决缺口",shortcut:"—",tab:"trace",available:function(){return m("trace")},reason:function(){return y("trace")}},{id:"gate",group:"工作区",label:"处理人工闸门",hint:"跳到阻断摘要与你的决定（等待拍板时可用）",shortcut:"Ctrl/⌘+Enter",selector:"#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]",reason:function(){return"尚未到达人工闸门或当前没有待处理阻断"}},{id:"export",group:"工作区",label:"打开导出 / 定稿",hint:"查看复核清单并导出研究档案",shortcut:"—",selector:'#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]',reason:function(){return"尚未生成可导出的研究档案"}},{id:"replay",group:"工作区",label:"回放本次运行",hint:"打开产物页并回放本次运行记录（只读）",shortcut:"—",available:function(){return Boolean(k())},reason:function(){return"需完成运行后可用"}},{id:"help",group:"导航",label:"快捷键帮助",hint:"查看当前真实可用的键盘快捷键",shortcut:"?",available:function(){return!0},reason:function(){return""}},{id:"privacy",group:"导航",label:"隐私与数据流向",hint:"离线模式仅本地运行、不联网、不上传数据",shortcut:"—",available:function(){return!1},reason:function(){return"离线模式仅本地运行、不联网、不上传数据，无云端隐私流程"}},{id:"key",group:"导航",label:"配置模型 Key",hint:"离线模式不调用模型",shortcut:"—",available:function(){return!1},reason:function(){return"离线模式不调用模型，无需配置 Key"}},{id:"step",group:"演示辅助",label:"单步推进（演示辅助）",hint:"演示 / 调试辅助：推进一个阶段",shortcut:"—",selector:"#btnStep",reason:function(){return"当前状态不可单步推进"}},{id:"reset",group:"演示辅助",label:"重置演示",hint:"重置内置演示任务",shortcut:"—",selector:"#btnReset",reason:function(){return"当前不可重置演示"}},{id:"focus",group:"导航",label:"聚焦研究问题输入框",hint:"回到输入区继续提问",shortcut:"—",focus:"#questionInput",reason:function(){return"输入框不可用"}},{id:"stream",group:"导航",label:"跳到主内容",hint:"滚动到研究流程与证据区",shortcut:"—",focus:"#stream",reason:function(){return"主内容不可用"}}];e.addEventListener("click",function(){H()}),o.addEventListener("click",function(){N()}),n.addEventListener("mousedown",function(e){e.target===n&&N()}),a.addEventListener("input",function(){s=0,S(!0)}),a.addEventListener("keydown",function(e){return"Escape"===e.key?(e.preventDefault(),e.stopPropagation(),void N()):"ArrowDown"===e.key?(e.preventDefault(),e.stopPropagation(),void A(1)):"ArrowUp"===e.key?(e.preventDefault(),e.stopPropagation(),void A(-1)):"Enter"===e.key?(e.preventDefault(),e.stopPropagation(),void(d[s]&&I(d[s].cmd))):void("Tab"===e.key&&(e.preventDefault(),o.focus()))}),o.addEventListener("keydown",function(e){"Escape"===e.key&&(e.preventDefault(),N()),"Tab"===e.key&&(e.preventDefault(),a.focus())}),r&&r.addEventListener("keydown",function(e){"Escape"===e.key&&(e.preventDefault(),N())}),window.addEventListener("keydown",function(e){if(("k"===e.key||"K"===e.key)&&(e.metaKey||e.ctrlKey)&&!e.altKey){var t=f("harnessHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),n.hidden?H():N()}},!0);var p=f("questionInput");p&&p.addEventListener("keydown",function(e){if("/"===e.key&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&229!==e.keyCode&&""===p.value&&n.hidden){var t=f("harnessHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),H({slash:!0})}}),window.MutationObserver&&new MutationObserver(function(){n.hidden||S(!1)}).observe(byId("stream")||t,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["disabled","hidden","class"]})}}function f(e){return document.getElementById(e)}function h(e){try{return Array.prototype.slice.call(document.querySelectorAll(e))}catch(e){return[]}}function b(e){if(!e)return null;for(var t=String(e).split(",").map(function(e){return e.trim()}),n=0;n<t.length;n+=1)for(var r=h(t[n]),a=0;a<r.length;a+=1){var i=r[a];if(i&&!i.hidden){var o=window.getComputedStyle(i);if("none"!==o.display&&"hidden"!==o.visibility){var s=i.getBoundingClientRect();if(0!==s.width||0!==s.height)return i}}}return null}function v(e){return Boolean(document.querySelector('#wbTabs [data-wb-tab="'+e+'"]'))}function m(e){return v(e)}function y(e){return v(e)?"":"工作台尚未就绪"}function g(e,t){var n=function(){var e=f("workbench");if(!e)return!1;if(e.classList.contains("open"))return!0;var t=f("app");return Boolean(t&&t.classList.contains("wb-open"))}();if(!n){var r=f("btnWbToggle");if(r)try{r.click()}catch(e){}}setTimeout(function(){var n=document.querySelector('#wbTabs [data-wb-tab="'+e+'"]');if(n)try{n.click()}catch(e){}var r=document.querySelector('#wbTabs .wb-tab[aria-selected="true"]');if(r&&r.focus)try{r.focus({preventScroll:!0})}catch(e){try{r.focus()}catch(e){}}t&&t()},n?0:45)}function k(){var e=document.querySelector('#wbPanel [data-replay], [data-replay="artifacts"]');return e&&!e.disabled?e:null}function E(e){try{if(e.tab)return m(e.tab);if(e.available)return Boolean(e.available());var t=b(e.selector||(e.focus?e.focus:""));return Boolean(t&&!t.disabled)}catch(e){return!1}}function C(e){return String(e||"").trim().replace(/^\/+/,"").toLowerCase()}function w(e,t){return String(e.label||"").toLowerCase().indexOf(t)>=0?0:String(e.id||"").toLowerCase().indexOf(t)>=0?1:2}function x(e,t,n){var r=document.createElement("span");if(r.className=n||"hp-item-label",!t)return r.textContent=e,r;var a=e.toLowerCase(),i=t.toLowerCase(),o=0,s=a.indexOf(i,o);if(s<0)return r.textContent=e,r;for(;s>=0;){s>o&&r.appendChild(document.createTextNode(e.slice(o,s)));var d=document.createElement("mark");d.className="hp-hit",d.textContent=e.slice(s,s+t.length),r.appendChild(d),o=s+t.length,s=a.indexOf(i,o)}return o<e.length&&r.appendChild(document.createTextNode(e.slice(o))),r}function A(e){if(d.length)for(var t=d.length,n=s,r=0;r<t;r+=1)if(E(d[n=(n+e+t)%t].cmd))return s=n,void L()}function S(e){var t=C(String(a.value||"").trim()),n=function(e){var t=C(e);if(!t)return u.slice();var n=[];return u.forEach(function(e,r){(e.label+" "+e.hint+" "+e.id).toLowerCase().indexOf(t)<0||n.push({cmd:e,rank:w(e,t),i:r})}),n.sort(function(e,t){return e.rank-t.rank||e.cmd.label.length-t.cmd.label.length||e.i-t.i}),n.map(function(e){return e.cmd})}(a.value),r=[],o=[];n.forEach(function(e){E(e)?r.push(e):o.push(e)});var c=[];!t&&l.length&&l.forEach(function(e){for(var t=null,r=0;r<u.length;r+=1)if(u[r].id===e){t=u[r];break}t&&n.indexOf(t)>=0&&c.push(t)});var p=r.filter(function(e){return c.indexOf(e)<0}),h=o.filter(function(e){return c.indexOf(e)<0}),b=[];if(c.length&&b.push({group:"最近使用",items:c}),p.length)if(t)b.push({group:null,items:p});else{var v=[],m={};p.forEach(function(e){m[e.group]||(m[e.group]=[],v.push(e.group)),m[e.group].push(e)}),v.forEach(function(e){b.push({group:e,items:m[e]})})}h.length&&b.push({group:t?null:"当前不可用",items:h});var y=!e&&s>=0&&d[s]?d[s].cmd.id:null;if(d=[],b.forEach(function(e){e.items.forEach(function(e){d.push({cmd:e,recent:c.indexOf(e)>=0})})}),y)for(var g=0;g<d.length;g+=1)if(d[g].cmd.id===y){s=g;break}(e||s<0||s>=d.length||!E(d[s].cmd))&&(s=function(){for(var e=0;e<d.length;e+=1)if(E(d[e].cmd))return e;return-1}()),i.textContent="";var k=f('hpStatus');if(0===d.length){var A=document.createElement("div");return A.className="hp-empty",A.textContent=0===n.length?"没有匹配的命令":"当前状态下没有可执行命令",i.appendChild(A),k&&(k.textContent=A.textContent),void a.removeAttribute("aria-activedescendant")}k&&(k.textContent="可用命令 "+r.length+" 条");var S=0;b.forEach(function(e){if(e.group){var n=document.createElement("div");n.className="hp-group",n.setAttribute("role","presentation"),n.textContent=e.group,i.appendChild(n)}e.items.forEach(function(e){var n=S;S+=1;var r=E(e),a=document.createElement("button");a.type="button",a.className="hp-item"+(r?"":" is-disabled")+(c.indexOf(e)>=0?" is-recent":""),a.id="hp-opt-"+n,a.setAttribute("role","option"),a.setAttribute("aria-selected",n===s?"true":"false"),r||a.setAttribute("aria-disabled","true"),a.disabled=!r,a.tabIndex=-1,a.dataset.index=String(n),a.dataset.cmdId=e.id;var o=document.createElement("span");o.className="hp-item-main";var d=x(e.label,t),l=x(e.hint,t,"hp-item-hint");if(o.appendChild(d),c.indexOf(e)>=0){var u=document.createElement("span");u.className="hp-recent",u.textContent="最近",o.appendChild(u)}if(o.appendChild(l),!r){var p=document.createElement("span");p.className="hp-reason",p.textContent="不可用："+function(e){try{return(e.reason?e.reason():"")||"当前状态不可用"}catch(e){return"当前状态不可用"}}(e),o.appendChild(p)}var f=document.createElement("span");f.className="hp-kbd",f.setAttribute("aria-hidden","true"),f.textContent=e.shortcut||"↵",a.appendChild(o),a.appendChild(f),r&&(a.addEventListener("mouseenter",function(){s=n,L()}),a.addEventListener("click",function(){I(e)})),i.appendChild(a)})}),s>=0?a.setAttribute("aria-activedescendant","hp-opt-"+s):a.removeAttribute("aria-activedescendant"),L()}function L(){Array.prototype.forEach.call(i.querySelectorAll(".hp-item"),function(e){var t=Number(e.dataset.index);if(e.setAttribute("aria-selected",t===s?"true":"false"),t===s&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(e){}}),s>=0&&d[s]?a.setAttribute("aria-activedescendant","hp-opt-"+s):a.removeAttribute("aria-activedescendant")}function H(r){if(n.hidden){var i=f("harnessHelp");i&&!i.hidden||(c=document.activeElement,n.hidden=!1,e.setAttribute("aria-expanded","true"),t.setAttribute("inert",""),t.setAttribute("aria-hidden","true"),a.value=r&&r.slash?"/":"",s=0,S(!0),setTimeout(function(){try{a.focus()}catch(e){}},0))}}function N(r){if(!n.hidden&&(n.hidden=!0,e.setAttribute("aria-expanded","false"),t.removeAttribute("inert"),t.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=c&&c!==document.body&&c!==document.documentElement&&document.contains(c)?c:e;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}function I(t){if(t&&E(t))if(l.indexOf(t.id)>=0&&l.splice(l.indexOf(t.id),1),l.unshift(t.id),l.length>5&&(l.length=5),N({restoreFocus:!1}),"help"!==t.id)if(t.tab)g(t.tab);else if("replay"!==t.id){var n=t.focus?f(t.focus.replace(/^#/,"")):b(t.selector);if(n)if(t.focus){try{n.focus()}catch(e){}if(n.scrollIntoView)try{n.scrollIntoView({block:"center"})}catch(e){}}else try{n.click()}catch(e){}}else g("artifacts",function(){setTimeout(function(){var e=k();if(e)try{e.click()}catch(e){}},40)});else openOfflineHelp(e)}}
+  var offlineHelpOpenHandler=null;function openOfflineHelp(e){offlineHelpOpenHandler&&offlineHelpOpenHandler(e)}function initOfflineHelp(){if(!byId("harnessHelp")){var e=byId("app"),t=byId("btnHarnessCmd");if(e){var n=document.createElement("div");n.className="hp-backdrop",n.id="harnessHelp",n.hidden=!0;var r=document.createElement("div");r.className="hp-dialog hp-help-dialog",r.setAttribute("role","dialog"),r.setAttribute("aria-modal","true"),r.setAttribute("aria-labelledby","harnessHelpTitle"),r.setAttribute("aria-describedby","harnessHelpDesc");var a=document.createElement("div");a.className="hp-head";var i=document.createElement("span");i.className="hp-title",i.id="harnessHelpTitle",i.textContent="键盘快捷键";var o=document.createElement("span");o.className="hp-desc",o.id="harnessHelpDesc",o.textContent="仅列当前真实可用键位 · Esc 关闭并回到原控件";var s=document.createElement("button");s.type="button",s.className="hp-close",s.id="harnessHelpClose",s.setAttribute("aria-label","关闭快捷键帮助"),s.textContent="×",a.appendChild(i),a.appendChild(o),a.appendChild(s);var d=document.createElement("div");d.className="hp-list hp-help-list",d.id="harnessHelpList",d.setAttribute("role","document"),d.setAttribute("aria-label","快捷键列表");var l=null;[{group:"全局与输入",keys:["⌘K","Ctrl K"],desc:"打开 / 关闭命令面板"},{group:"全局与输入",keys:["/"],desc:"在空的研究问题输入框唤起命令面板（非 Shift、非中文输入法组合）"},{group:"全局与输入",keys:["Enter"],desc:"研究问题输入框中运行 / 继续；命令面板中执行选中命令"},{group:"全局与输入",keys:["Shift+Enter"],desc:"研究问题输入框中换行"},{group:"全局与输入",keys:["?"],desc:"打开快捷键帮助（不在输入框内）"},{group:"运行与浮层",keys:["Ctrl/⌘+Enter"],desc:"人工闸门中确认当前主决定"},{group:"运行与浮层",keys:["Esc"],desc:"关闭浮层 / 面板；运行中仅暂停展示，不中断运行、不丢状态"},{group:"运行与浮层",keys:["Tab","Shift+Tab"],desc:"移动焦点；弹窗 / 命令面板 / 帮助内循环"},{group:"运行与浮层",keys:["↑","↓"],desc:"在命令面板中切换可用命令"},{group:"工作台与闸门",keys:["←","→","Home","End"],desc:"切换工作台页签；调整工作台宽度（调宽手柄另可按 Enter / Space 复位）"}].forEach(function(e){if(e.group!==l){var t=document.createElement("div");t.className="hp-group",t.setAttribute("role","presentation"),t.textContent=e.group,d.appendChild(t),l=e.group}var n=document.createElement("div");n.className="help-row";var r=document.createElement("span");r.className="help-keys",e.keys.forEach(function(e){var t=document.createElement("kbd");t.textContent=e,r.appendChild(t)});var a=document.createElement("span");a.className="help-desc",a.textContent=e.desc,n.appendChild(r),n.appendChild(a),d.appendChild(n)});var c=document.createElement("div");c.className="hp-foot";var u=document.createElement("span");u.textContent="Study Agent · Harness";var p=document.createElement("span"),f=document.createElement("kbd");f.textContent="?";var h=document.createElement("kbd");h.textContent="Esc",p.appendChild(f),p.appendChild(document.createTextNode(" 打开 · ")),p.appendChild(h),p.appendChild(document.createTextNode(" 关闭")),c.appendChild(u),c.appendChild(p),r.appendChild(a),r.appendChild(d),r.appendChild(c),n.appendChild(r),document.body.appendChild(n);var b=null;offlineHelpOpenHandler=function(e){m(e||t)},s.addEventListener("click",function(){y()}),n.addEventListener("mousedown",function(e){e.target===n&&y()}),n.addEventListener("keydown",function(e){if("Escape"===e.key)return e.preventDefault(),e.stopPropagation(),void y();"Tab"===e.key&&(e.preventDefault(),e.stopPropagation(),s.focus())}),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void y();if("Tab"===e.key&&!n.hidden)return e.preventDefault(),e.stopPropagation(),void s.focus();if("?"===e.key&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(!n.hidden)return;var t=byId("harnessPalette");if(t&&!t.hidden)return;if(function(){for(var e=document.querySelectorAll(".modal-backdrop, #exportModal, #newModal"),t=0;t<e.length;t+=1){var n=e[t];if(n&&!n.hidden){var r=window.getComputedStyle(n);if("none"!==r.display&&"hidden"!==r.visibility)return!0}}return!1}())return;if(v(e.target)||v(document.activeElement))return;e.preventDefault(),e.stopPropagation(),m(document.activeElement)}},!0)}}function v(e){if(!e||!e.tagName)return!1;var t=e.tagName;return"INPUT"===t||"TEXTAREA"===t||"SELECT"===t||Boolean(e.isContentEditable)}function m(r){if(n.hidden){var a=r||document.activeElement;b=a&&a!==document.body&&a!==document.documentElement&&document.contains(a)?a:t,n.hidden=!1,e.setAttribute("inert",""),e.setAttribute("aria-hidden","true"),setTimeout(function(){try{s.focus({preventScroll:!0})}catch(e){try{s.focus()}catch(e){}}},0)}}function y(r){if(!n.hidden&&(n.hidden=!0,e.removeAttribute("inert"),e.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=b&&b!==document.body&&document.documentElement!==b&&document.contains(b)?b:t;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}}function initOfflineKeyboard(){window.__t991OfflineKeys||(window.__t991OfflineKeys=!0,window.addEventListener("keydown",function(e){if("Enter"===e.key&&(e.ctrlKey||e.metaKey)&&!e.altKey){var t=e.target;if(t&&t.closest&&t.closest("#gateDecision, .gate-decision-item, #gateCard")){var n=byId("gateConfirm");if(n)if(n.disabled){e.preventDefault();var r=byId("gateText");if(r)try{r.focus()}catch(e){}}else{e.preventDefault(),e.stopPropagation();try{n.click()}catch(e){}}}}},!0),window.addEventListener("keydown",function(e){if("Escape"===e.key&&!e.defaultPrevented){var t=byId("harnessPalette"),n=byId("harnessHelp");if((!t||t.hidden)&&(!n||n.hidden)){for(var r=document.querySelectorAll(".modal-backdrop, #exportModal, #newModal"),a=0;a<r.length;a+=1){var i=r[a];if(i&&!i.hidden){var o=window.getComputedStyle(i);if("none"!==o.display&&"hidden"!==o.visibility)return}}var s=byId("workbench");if(!(s&&s.classList.contains("open"))&&!(byId("app")&&byId("app").classList.contains("wb-open"))){var d=byId("btnPause");if(d&&!d.disabled){var l=window.getComputedStyle(d),c=d.getBoundingClientRect();if("none"!==l.display&&"hidden"!==l.visibility&&c.width>0&&c.height>0){e.preventDefault();try{d.click()}catch(e){}}}}}}},!0))}function init(){if(!byId("harnessPalette")){var e=byId("btnHarnessCmd"),t=byId("app");if(e&&t){initOfflineHelp(),initOfflineKeyboard();var n=document.createElement("div");n.className="hp-backdrop",n.id="harnessPalette",n.hidden=!0,n.innerHTML=['<div class="hp-dialog" role="dialog" aria-modal="true" aria-labelledby="hpTitle" aria-describedby="hpDesc">','  <div class="hp-head"><span class="hp-title" id="hpTitle">Harness 命令</span><span class="hp-desc" id="hpDesc">Esc 关闭 · ↑↓ 选择 · Enter 执行 · / 命令</span><button type="button" class="hp-close" id="hpClose" aria-label="关闭命令面板"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>','  <input class="hp-input" id="hpInput" type="text" role="combobox" aria-expanded="true" aria-controls="hpList" aria-autocomplete="list" aria-label="搜索 Harness 命令（支持 / 前缀）" placeholder="输入 / 或搜索：运行、演示、工作台、导出、回放、闸门、帮助…" autocomplete="off" spellcheck="false">','  <div class="hp-list" id="hpList" role="listbox" aria-label="命令列表（含不可用原因）"></div>','  <div class="hp-status sr-only" id="hpStatus" role="status" aria-live="polite" aria-atomic="true"></div>','  <div class="hp-foot"><span>Study Agent · Harness</span><span><kbd>⌘K</kbd> / <kbd>Ctrl K</kbd> 打开 · <kbd>/</kbd> 唤起 · <kbd>?</kbd> 帮助 · <kbd>Esc</kbd> 关闭</span></div>',"</div>"].join(""),document.body.appendChild(n);var r=n.querySelector(".hp-dialog"),a=byId("hpInput"),i=byId("hpList"),o=byId("hpClose"),s=0,d=[],l=[],c=null,u=[{id:"run",group:"运行",label:"运行 / 继续",hint:"执行当前研究问题或继续内置演示",shortcut:"Enter",selector:"#btnRun",reason:function(){return"当前不可运行（请检查输入或运行状态）"}},{id:"pause",group:"运行",label:"暂停",hint:"暂停内置演示的单步推进（不丢失状态）",shortcut:"Esc",selector:"#btnPause",reason:function(){return"当前没有正在运行的演示可暂停"}},{id:"demo",group:"运行",label:"载入内置演示",hint:"UCI 数学成绩 · 7 阶段证据链",shortcut:"—",selector:"#btnLoadDemo",reason:function(){return"当前不在欢迎入口或演示已载入"}},{id:"quick",group:"运行",label:"快速画像（本地 CSV）",hint:"本地数据画像 · 不上传 · 不调用模型",shortcut:"—",selector:"#btnQuickProfile",reason:function(){return"当前不在欢迎入口"}},{id:"new",group:"运行",label:"新建研究",hint:"本地数据画像（最小能力）",shortcut:"—",selector:"#btnNew",reason:function(){return"当前不可新建研究"}},{id:"workbench",group:"工作区",label:"切换工作台",hint:"产物 / 证据与主张 / 审稿闸门 / 运行轨迹",shortcut:"—",selector:"#btnWbToggle",reason:function(){return"工作台切换按钮不可用"}},{id:"wb-artifacts",group:"工作区",label:"打开工作台 · 产物",hint:"导出文件、回放记录与下载",shortcut:"—",tab:"artifacts",available:function(){return m("artifacts")},reason:function(){return y("artifacts")}},{id:"wb-evidence",group:"工作区",label:"打开工作台 · 证据与主张",hint:"真实来源、证据卡与主张对照",shortcut:"—",tab:"evidence",available:function(){return m("evidence")},reason:function(){return y("evidence")}},{id:"wb-gate",group:"工作区",label:"打开工作台 · 审稿闸门",hint:"审稿发现、人工决定与阻断项",shortcut:"—",tab:"gate",available:function(){return m("gate")},reason:function(){return y("gate")}},{id:"wb-trace",group:"工作区",label:"打开工作台 · 运行轨迹",hint:"按序号追加的运行事件与未解决缺口",shortcut:"—",tab:"trace",available:function(){return m("trace")},reason:function(){return y("trace")}},{id:"gate",group:"工作区",label:"处理人工闸门",hint:"跳到阻断摘要与你的决定（等待拍板时可用）",shortcut:"Ctrl/⌘+Enter",selector:"#alertSlot .gate-fixed-bar .gfb-btn, #blockerSummary .bs-item[data-goto-finding]",reason:function(){return"尚未到达人工闸门或当前没有待处理阻断"}},{id:"export",group:"工作区",label:"打开导出 / 定稿",hint:"查看复核清单并导出研究档案",shortcut:"—",selector:'#finalizeCard [data-export], #alertSlot [data-export], [data-export="finalize"]',reason:function(){return"尚未生成可导出的研究档案"}},{id:"replay",group:"工作区",label:"回放本次运行",hint:"打开产物页并回放本次运行记录（只读）",shortcut:"—",available:function(){return Boolean(k())},reason:function(){return"需完成运行后可用"}},{id:"help",group:"导航",label:"快捷键帮助",hint:"查看当前真实可用的键盘快捷键",shortcut:"?",available:function(){return!0},reason:function(){return""}},{id:"privacy",group:"导航",label:"隐私与数据流向",hint:"离线模式仅本地运行、不联网、不上传数据",shortcut:"—",available:function(){return!1},reason:function(){return"离线模式仅本地运行、不联网、不上传数据，无云端隐私流程"}},{id:"key",group:"导航",label:"配置模型 Key",hint:"离线模式不调用模型",shortcut:"—",available:function(){return!1},reason:function(){return"离线模式不调用模型，无需配置 Key"}},{id:"step",group:"演示辅助",label:"单步推进（演示辅助）",hint:"演示 / 调试辅助：推进一个阶段",shortcut:"—",selector:"#btnStep",reason:function(){return"当前状态不可单步推进"}},{id:"reset",group:"演示辅助",label:"重置演示",hint:"重置内置演示任务",shortcut:"—",selector:"#btnReset",reason:function(){return"当前不可重置演示"}},{id:"focus",group:"导航",label:"聚焦研究问题输入框",hint:"回到输入区继续提问",shortcut:"—",focus:"#questionInput",reason:function(){return"输入框不可用"}},{id:"stream",group:"导航",label:"跳到主内容",hint:"滚动到研究流程与证据区",shortcut:"—",focus:"#stream",reason:function(){return"主内容不可用"}}];e.addEventListener("click",function(){H()}),o.addEventListener("click",function(){N()}),n.addEventListener("mousedown",function(e){e.target===n&&N()}),a.addEventListener("input",function(){s=0,S(!0)}),a.addEventListener("keydown",function(e){return"Escape"===e.key?(e.preventDefault(),e.stopPropagation(),void N()):"ArrowDown"===e.key?(e.preventDefault(),e.stopPropagation(),void A(1)):"ArrowUp"===e.key?(e.preventDefault(),e.stopPropagation(),void A(-1)):"Enter"===e.key?(e.preventDefault(),e.stopPropagation(),void(d[s]&&I(d[s].cmd))):void("Tab"===e.key&&(e.preventDefault(),o.focus()))}),o.addEventListener("keydown",function(e){"Escape"===e.key&&(e.preventDefault(),N()),"Tab"===e.key&&(e.preventDefault(),a.focus())}),r&&r.addEventListener("keydown",function(e){"Escape"===e.key&&(e.preventDefault(),N())}),window.addEventListener("keydown",function(e){if(("k"===e.key||"K"===e.key)&&(e.metaKey||e.ctrlKey)&&!e.altKey){var t=f("harnessHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),n.hidden?H():N()}},!0);var p=f("questionInput");p&&p.addEventListener("keydown",function(e){if("/"===e.key&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing&&229!==e.keyCode&&""===p.value&&n.hidden){var t=f("harnessHelp");if(t&&!t.hidden)return;e.preventDefault(),e.stopPropagation(),H({slash:!0})}}),window.MutationObserver&&new MutationObserver(function(){n.hidden||S(!1)}).observe(byId("stream")||t,{childList:!0,subtree:!0,attributes:!0,attributeFilter:["disabled","hidden","class"]})}}function f(e){return document.getElementById(e)}function h(e){try{return Array.prototype.slice.call(document.querySelectorAll(e))}catch(e){return[]}}function b(e){if(!e)return null;for(var t=String(e).split(",").map(function(e){return e.trim()}),n=0;n<t.length;n+=1)for(var r=h(t[n]),a=0;a<r.length;a+=1){var i=r[a];if(i&&!i.hidden){var o=window.getComputedStyle(i);if("none"!==o.display&&"hidden"!==o.visibility){var s=i.getBoundingClientRect();if(0!==s.width||0!==s.height)return i}}}return null}function v(e){return Boolean(document.querySelector('#wbTabs [data-wb-tab="'+e+'"]'))}function m(e){return v(e)}function y(e){return v(e)?"":"工作台尚未就绪"}function g(e,t){var n=function(){var e=f("workbench");if(!e)return!1;if(e.classList.contains("open"))return!0;var t=f("app");return Boolean(t&&t.classList.contains("wb-open"))}();if(!n){var r=f("btnWbToggle");if(r)try{r.click()}catch(e){}}setTimeout(function(){var n=document.querySelector('#wbTabs [data-wb-tab="'+e+'"]');if(n)try{n.click()}catch(e){}var r=document.querySelector('#wbTabs .wb-tab[aria-selected="true"]');if(r&&r.focus)try{r.focus({preventScroll:!0})}catch(e){try{r.focus()}catch(e){}}t&&t()},n?0:45)}function k(){var e=document.querySelector('#wbPanel [data-replay], [data-replay="artifacts"]');return e&&!e.disabled?e:null}function E(e){try{if(e.tab)return m(e.tab);if(e.available)return Boolean(e.available());var t=b(e.selector||(e.focus?e.focus:""));return Boolean(t&&!t.disabled)}catch(e){return!1}}function C(e){return String(e||"").trim().replace(/^\/+/,"").toLowerCase()}function w(e,t){return String(e.label||"").toLowerCase().indexOf(t)>=0?0:String(e.id||"").toLowerCase().indexOf(t)>=0?1:2}function x(e,t,n){var r=document.createElement("span");if(r.className=n||"hp-item-label",!t)return r.textContent=e,r;var a=e.toLowerCase(),i=t.toLowerCase(),o=0,s=a.indexOf(i,o);if(s<0)return r.textContent=e,r;for(;s>=0;){s>o&&r.appendChild(document.createTextNode(e.slice(o,s)));var d=document.createElement("mark");d.className="hp-hit",d.textContent=e.slice(s,s+t.length),r.appendChild(d),o=s+t.length,s=a.indexOf(i,o)}return o<e.length&&r.appendChild(document.createTextNode(e.slice(o))),r}function A(e){if(d.length)for(var t=d.length,n=s,r=0;r<t;r+=1)if(E(d[n=(n+e+t)%t].cmd))return s=n,void L()}function S(e){var t=C(String(a.value||"").trim()),n=function(e){var t=C(e);if(!t)return u.slice();var n=[];return u.forEach(function(e,r){(e.label+" "+e.hint+" "+e.id).toLowerCase().indexOf(t)<0||n.push({cmd:e,rank:w(e,t),i:r})}),n.sort(function(e,t){return e.rank-t.rank||e.cmd.label.length-t.cmd.label.length||e.i-t.i}),n.map(function(e){return e.cmd})}(a.value),r=[],o=[];n.forEach(function(e){E(e)?r.push(e):o.push(e)});var c=[];!t&&l.length&&l.forEach(function(e){for(var t=null,r=0;r<u.length;r+=1)if(u[r].id===e){t=u[r];break}t&&n.indexOf(t)>=0&&c.push(t)});var p=r.filter(function(e){return c.indexOf(e)<0}),h=o.filter(function(e){return c.indexOf(e)<0}),b=[];if(c.length&&b.push({group:"最近使用",items:c}),p.length)if(t)b.push({group:null,items:p});else{var v=[],m={};p.forEach(function(e){m[e.group]||(m[e.group]=[],v.push(e.group)),m[e.group].push(e)}),v.forEach(function(e){b.push({group:e,items:m[e]})})}h.length&&b.push({group:t?null:"当前不可用",items:h});var y=!e&&s>=0&&d[s]?d[s].cmd.id:null;if(d=[],b.forEach(function(e){e.items.forEach(function(e){d.push({cmd:e,recent:c.indexOf(e)>=0})})}),y)for(var g=0;g<d.length;g+=1)if(d[g].cmd.id===y){s=g;break}(e||s<0||s>=d.length||!E(d[s].cmd))&&(s=function(){for(var e=0;e<d.length;e+=1)if(E(d[e].cmd))return e;return-1}()),i.textContent="";var k=f('hpStatus');if(0===d.length){var A=document.createElement("div");return A.className="hp-empty",A.textContent=0===n.length?"没有匹配的命令":"当前状态下没有可执行命令",i.appendChild(A),k&&(k.textContent=A.textContent),void a.removeAttribute("aria-activedescendant")}k&&(k.textContent="可用命令 "+r.length+" 条");var S=0;b.forEach(function(e){if(e.group){var n=document.createElement("div");n.className="hp-group",n.setAttribute("role","presentation"),n.textContent=e.group,i.appendChild(n)}e.items.forEach(function(e){var n=S;S+=1;var r=E(e),a=document.createElement("button");a.type="button",a.className="hp-item"+(r?"":" is-disabled")+(c.indexOf(e)>=0?" is-recent":""),a.id="hp-opt-"+n,a.setAttribute("role","option"),a.setAttribute("aria-selected",n===s?"true":"false"),r||a.setAttribute("aria-disabled","true"),a.disabled=!r,a.tabIndex=-1,a.dataset.index=String(n),a.dataset.cmdId=e.id;var o=document.createElement("span");o.className="hp-item-main";var d=x(e.label,t),l=x(e.hint,t,"hp-item-hint");if(o.appendChild(d),c.indexOf(e)>=0){var u=document.createElement("span");u.className="hp-recent",u.textContent="最近",o.appendChild(u)}if(o.appendChild(l),!r){var p=document.createElement("span");p.className="hp-reason",p.textContent="不可用："+function(e){try{return(e.reason?e.reason():"")||"当前状态不可用"}catch(e){return"当前状态不可用"}}(e),o.appendChild(p)}var f=document.createElement("span");f.className="hp-kbd",f.setAttribute("aria-hidden","true"),f.textContent=e.shortcut||"↵",a.appendChild(o),a.appendChild(f),r&&(a.addEventListener("mouseenter",function(){s=n,L()}),a.addEventListener("click",function(){I(e)})),i.appendChild(a)})}),s>=0?a.setAttribute("aria-activedescendant","hp-opt-"+s):a.removeAttribute("aria-activedescendant"),L()}function L(){Array.prototype.forEach.call(i.querySelectorAll(".hp-item"),function(e){var t=Number(e.dataset.index);if(e.setAttribute("aria-selected",t===s?"true":"false"),t===s&&e.scrollIntoView)try{e.scrollIntoView({block:"nearest"})}catch(e){}}),s>=0&&d[s]?a.setAttribute("aria-activedescendant","hp-opt-"+s):a.removeAttribute("aria-activedescendant")}function H(r){if(n.hidden){var i=f("harnessHelp");i&&!i.hidden||(c=document.activeElement,n.hidden=!1,e.setAttribute("aria-expanded","true"),t.setAttribute("inert",""),t.setAttribute("aria-hidden","true"),a.value=r&&r.slash?"/":"",s=0,S(!0),setTimeout(function(){try{a.focus()}catch(e){}},0))}}function N(r){if(!n.hidden&&(n.hidden=!0,e.setAttribute("aria-expanded","false"),t.removeAttribute("inert"),t.removeAttribute("aria-hidden"),!r||!1!==r.restoreFocus)){var a=c&&c!==document.body&&c!==document.documentElement&&document.contains(c)?c:e;try{a.focus({preventScroll:!0})}catch(e){try{a.focus()}catch(e){}}}}function I(t){if(t&&E(t))if(l.indexOf(t.id)>=0&&l.splice(l.indexOf(t.id),1),l.unshift(t.id),l.length>5&&(l.length=5),N({restoreFocus:!1}),"help"!==t.id)if(t.tab)g(t.tab);else if("replay"!==t.id){var n=t.focus?f(t.focus.replace(/^#/,"")):b(t.selector);if(n)if(t.focus){try{n.focus()}catch(e){}if(n.scrollIntoView)try{n.scrollIntoView({block:"center"})}catch(e){}}else try{n.click()}catch(e){}}else g("artifacts",function(){setTimeout(function(){var e=k();if(e)try{e.click()}catch(e){}},40)});else openOfflineHelp(e)}}
   /* ---------------- T-34 指挥台增强层（仅 Harness 单文件） ---------------- */
 
   var ICON_CSV = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11M6 2.5v11M10.5 2.5v11"/></svg>';
@@ -1229,7 +1229,7 @@
     modal.innerHTML = '<div class="modal harness-export-error" role="dialog" aria-modal="true" aria-labelledby="exportErrorTitle">' +
       '<div class="modal-body">' +
       '<div class="modal-head"><h2 id="exportErrorTitle">导出失败</h2>' +
-      '<button type="button" class="modal-close" id="btnExportErrorCloseBtn" aria-label="关闭导出失败提示">×</button></div>' +
+      '<button type="button" class="modal-close" id="btnExportErrorCloseBtn" aria-label="关闭导出失败提示"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>' +
       '<div class="export-modal-error" id="exportErrorMessage" role="alert">导出失败：' + escOffT92(reason || '未知原因') + '</div>' +
       '<p class="modal-sub">未渲染文件清单、下载按钮或假哈希；请检查后重试。</p>' +
       '</div>' +
@@ -3437,7 +3437,7 @@
     [/01 \/ CLAIM/g, '01 主张与证据'],
     [/02 \/ REVIEW/g, '02 审稿发现'],
     [/03 \/ DECISION/g, '03 你的决定'],
-    [/已暂停 · 等待人工闸门/g, '等待人工 · 等待你处理阻断项'],
+    [/已暂停 · 等待人工闸门/g, '等待人工 · 待处理阻断项'],
     [/等你拍板 · (\d+) 项/g, '等待人工 · $1 项待处理'],
     [/等你拍板/g, '等待人工'],
     [/等待人工闸门/g, '等待人工'],
@@ -3487,8 +3487,9 @@
     return s;
   }
   var t95Scheduled = false;
-  function t95Apply(root) {
+  function t95Apply(root, scoped) {
     if (!root || !root.ownerDocument) return;
+    var t95SkipSel = '#agentDetail,#collabPanel';
     var skipTags = { TEXTAREA: 1, INPUT: 1, SELECT: 1, OPTION: 1, SCRIPT: 1, STYLE: 1 };
     var statusEl = byId('statusChip');
     var statusText = statusEl ? String(statusEl.textContent || '') : '';
@@ -3502,6 +3503,7 @@
       nodes.forEach(function (n) {
         var p = n.parentElement;
         if (!p || skipTags[p.tagName]) return;
+        if (p.closest && p.closest(t95SkipSel)) return;
         if (p.closest && p.closest('#exportPreview')) return;
         var src = n.nodeValue;
         if (!src || !src.trim()) return;
@@ -3511,6 +3513,8 @@
       });
       var attrs = root.querySelectorAll ? root.querySelectorAll('[title],[aria-label],[aria-description],[aria-valuetext]') : [];
       Array.prototype.forEach.call(attrs, function (el) {
+        if (el.closest && el.closest(t95SkipSel)) return;
+        if (el.closest && el.closest('.agent-open')) return;
         if (el.closest && el.closest('#exportPreview')) return;
         ['title', 'aria-label', 'aria-description', 'aria-valuetext'].forEach(function (attr) {
           var v = el.getAttribute(attr);
@@ -3556,14 +3560,14 @@
   function initT95StateCopy() {
     if (window.__studyAgentT95StateCopy) return;
     window.__studyAgentT95StateCopy = true;
-    t95Apply(document.body);
+    t95Apply(document.body, 1);
     if (!window.MutationObserver) return;
     function schedule() {
       if (t95Scheduled) return;
       t95Scheduled = true;
       setTimeout(function () {
         t95Scheduled = false;
-        t95Apply(document.body);
+        t95Apply(document.body, 1);
       }, 0);
     }
     new MutationObserver(schedule).observe(document.body, {
@@ -4007,12 +4011,13 @@
       methodologist: { zh: '研究设计', en: 'Methodologist', mono: '设', stages: [3], products: ['protocol'], duties: '阶段 03 产出研究设计：设计类型、目标变量、候选变量、分析计划、缺失策略、局限', boundary: '不运行统计；不改写证据卡/主张；不编造变量' },
       analyst: { zh: '数据分析', en: 'Analyst', mono: '析', stages: [4], products: ['analysis'], duties: '阶段 04 解析数据集并运行确定性统计：数据画像、n 与缺失、Pearson 相关、分组均值；相关只作关联描述', boundary: '不做因果推断；不写主张/草稿；不改写设计' },
       synthesizer: { zh: '证据链草稿', en: 'Synthesizer', mono: '稿', stages: [5], products: ['draft'], duties: '阶段 05 产出主张台账与草稿（draft 唯一写者）；人工闸门后按决定修订并生成新版本（旧版保留）', boundary: '不给无依据主张标已确认；不自行通过审稿；不跳过人工闸门' },
-      reviewer: { zh: '审稿', en: 'Reviewer', mono: '审', stages: [6], products: ['review'], duties: '阶段 06 校验主张与证据/数字引用，输出审稿发现；有阻断时阻塞人工闸门；决定后复核并更新状态', boundary: '不修改原始产物/主张/草稿；待处理阻断未清不得定稿；人工覆盖只记 overridden（人工覆盖，不算系统通过）' }
+      reviewer: { zh: '审稿', en: 'Reviewer', mono: '审', stages: [6], products: ['review'], duties: '阶段 06 校验主张与证据/数字引用，输出审稿发现；有阻断时阻塞人工闸门；决定后复核并更新状态', boundary: '不修改原始产物/主张/草稿；待处理阻断未清不得定稿；人工覆盖只记已写理由覆盖（人工覆盖，不算系统通过）' }
     };
     var CHAIN = ['scout', 'methodologist', 'analyst', 'synthesizer', 'reviewer'];
     var PREV = { scout: 'conductor', methodologist: 'scout', analyst: 'methodologist', synthesizer: 'analyst', reviewer: 'synthesizer' };
     var NEXT = { scout: 'methodologist', methodologist: 'analyst', analyst: 'synthesizer', synthesizer: 'reviewer' };
     var ARROW_SVG = '<svg viewBox="0 0 22 12" width="22" height="12" aria-hidden="true" focusable="false"><path d="M1 6h18M15 2l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var CLOSE_SVG = '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>';
     var e = escOffT92;
     var state = { activeRole: ROLES[0], openRole: null, panel: null, returnToCollab: false, opener: null, collabOpener: null, listRole: null, keyOpenAt: 0, wrapping: false };
     var cache = { artifacts: null, evCards: null, claims: null, trace: null };
@@ -4054,7 +4059,7 @@
         else if (/\bactive\b/.test(cls)) st = '运行中';
         else if (/\bwaiting\b/.test(cls)) st = '等待人工';
         else if (/\bready\b/.test(cls)) st = '待导出';
-        else st = /运行失败/.test(status) ? '未运行' : (/已完成/.test(status) ? '已完成' : '待运行');
+        else st = /失败/.test(status) ? '未运行' : (/已完成/.test(status) ? '已完成' : '待运行');
         out.push({ n: n, name: name || STAGE_NAME[i] || '', state: st, done: st === '已完成' || st === '待导出', current: el.getAttribute('aria-current') === 'step' || /\b(active|waiting|ready)\b/.test(cls) });
       });
       return out;
@@ -4158,10 +4163,16 @@
 
     function readClaims() {
       var out = [];
-      qsa('#draftCard .claims .claim[data-claim]').forEach(function (el) {
+      var seen = {};
+      var els = qsa('#stream [data-card="draft"] .claim[data-claim]');
+      if (!els.length) els = qsa('#stream [data-claim]');
+      els.forEach(function (el) {
+        var id = el.getAttribute('data-claim') || '';
+        if (seen[id]) return;
+        seen[id] = 1;
         var t = el.querySelector('.claim-text');
         var f = el.querySelector('.claim-flag');
-        out.push({ id: el.getAttribute('data-claim') || '', text: t ? txt(t) : '', status: f ? txt(f) : '' });
+        out.push({ id: id, text: t ? txt(t) : '', status: f ? txt(f) : '' });
       });
       if (!out.length && (cache.claims || []).length) return cache.claims.slice();
       return out;
@@ -4174,7 +4185,16 @@
       var allDone = stages.length > 0 && stages.every(function (s) { return s.done; });
       var anyActive = stages.some(function (s) { return s.state === '运行中'; });
       var raw = m.status;
-      if (/运行失败/.test(raw)) return (anyActive || ag.dataStatus === 'running') ? '运行失败' : (allDone ? '已完成' : '待命');
+      if (/失败/.test(raw)) {
+        if (role === 'conductor' || anyActive || ag.dataStatus === 'running') return '运行失败';
+        if (allDone) return '已完成';
+        var failedRole = '';
+        for (var fi = 0; fi < CHAIN.length; fi += 1) {
+          var fr = CHAIN[fi];
+          if (!META[fr].stages.every(function (n) { return stageByNum(n, m).done; })) { failedRole = fr; break; }
+        }
+        return role === failedRole ? '运行失败' : '待命';
+      }
       if (/等待人工/.test(raw)) {
         if (role === 'reviewer' || role === 'conductor') return '等待人工';
         return allDone ? '已完成' : '待命';
@@ -4222,7 +4242,7 @@
       var arts = collectArts();
       var evCards = readEvCards();
       var claims = readClaims();
-      var draftLead = document.querySelector('#draftCard .card-lead');
+      var draftLead = document.querySelector('#stream [data-card="draft"] .card-lead');
       var draftLeadTxt = draftLead ? txt(draftLead) : '';
       var dm = draftLeadTxt.match(/当前\s*(\d+)\s*条主张/);
       var claimCount = claims.length || (dm ? Number(dm[1]) : 0) || (parseInt(tabs.evidence, 10) || 0 && arts.draft.length ? (parseInt(tabs.evidence, 10) || 0) : 0);
@@ -4261,9 +4281,33 @@
       return '';
     }
 
+    function zhTrace(s) {
+      return String(s == null ? '' : s)
+        .replace(/\brun_started\b/g, '运行开始')
+        .replace(/\brun_finished\b/g, '运行结束')
+        .replace(/\bstep_started\b/g, '阶段开始')
+        .replace(/\bstep_finished\b/g, '阶段完成')
+        .replace(/\bstep_failed\b/g, '阶段失败')
+        .replace(/\bgate_waiting\b/g, '等待人工决定')
+        .replace(/\bgate_decided\b/g, '人工决定已记录')
+        .replace(/\bfinding_created\b/g, '审稿发现')
+        .replace(/\btool_called\b/g, '工具调用')
+        .replace(/\bartifact_created\b/g, '产物生成')
+        .replace(/\bHUMAN_GATE\b/g, '人工闸门')
+        .replace(/\bsystem\b/g, '系统')
+        .replace(/role=([a-z]+)/g, function (_, r) { return '角色 ' + (META[r] ? META[r].zh : r); })
+        .replace(/status=ok\b/g, '状态 正常')
+        .replace(/\bno_evidence\b/g, '需补证据')
+        .replace(/\bmajor\b/g, '重要')
+        .replace(/\bblocker\b/g, '阻断')
+        .replace(/\bminor\b/g, '提示')
+        .replace(/\boverridden\b/g, '已写理由覆盖')
+        .replace(/\b(conductor|scout|methodologist|analyst|synthesizer|reviewer)\b/g, function (r) { return META[r] ? META[r].zh : r; });
+    }
+
     function summaryLine(m) {
       if (/待运行/.test(m.status)) return '尚未运行';
-      if (/运行失败/.test(m.status)) return m.alertText || '运行失败';
+      if (/失败/.test(m.status)) return m.alertText || '运行失败';
       if (/等待人工/.test(m.status)) return m.alertText || ('审稿拦下 ' + m.openBlockers + ' 处内容，处理前不能定稿');
       if (/待导出|可定稿/.test(m.status)) return m.finalizeLead || m.alertText || '人工闸门已完成 · 等待定稿与导出';
       if (/已完成/.test(m.status)) return m.finalizeLead || '已完成 · 7 / 7 完成';
@@ -4276,8 +4320,13 @@
       var blockers = m.findings.filter(function (f) { return f.severity === 'blocker'; }).length;
       var decLabel = '人工决定 ' + m.decisions.length + (blockers ? '/' + blockers : '');
       var idle = /待运行/.test(m.status);
+      var cArt = idle ? '—' : m.artText;
+      var cEv = idle ? '—' : evLabel;
+      var cBlk = idle ? '—' : String(m.openBlockers);
+      var cDec = idle ? '—' : decLabel;
+      var cTr = idle ? '—' : (String(m.traceCount) + ' 条');
       return '<p class="t103b-sum-head"><strong>Leader 协调编排</strong><span class="t103b-chip" data-t103b-status="' + e(st) + '">' + e(st) + '</span><span class="t103b-meta">' + e(m.stageNow || '阶段 0/7 · 待运行') + '</span></p>' +
-        '<p class="t103b-sum-counts"><span class="t103b-sum-item" data-count="artifacts">产物 ' + e(m.artText) + '</span><span class="t103b-sum-item" data-count="evidence">' + e(evLabel) + '</span><span class="t103b-sum-item" data-count="blockers">待处理阻断 ' + m.openBlockers + '</span><span class="t103b-sum-item" data-count="decisions">' + e(decLabel) + '</span><span class="t103b-sum-item" data-count="trace">事件 ' + e(String(m.traceCount)) + ' 条</span></p>' +
+        '<p class="t103b-sum-counts"><span class="t103b-sum-item" data-count="artifacts">产物 ' + e(cArt) + '</span><span class="t103b-sum-item" data-count="evidence">' + e(cEv) + '</span><span class="t103b-sum-item" data-count="blockers">待处理阻断 ' + e(cBlk) + '</span><span class="t103b-sum-item" data-count="decisions">' + e(cDec) + '</span><span class="t103b-sum-item" data-count="trace">事件 ' + e(cTr) + '</span></p>' +
         '<p class="t103b-sum-line">' + e(summaryLine(m)) + '</p>' +
         (idle ? '<button type="button" class="t103b-act t103b-act-primary" data-t103b-action="demo">开始内置演示</button>' : '');
     }
@@ -4288,7 +4337,21 @@
       if (role === 'methodologist') { var p = latestId('protocol', m); return p ? ('产物 ' + p) : '尚无真实产出'; }
       if (role === 'analyst') { var pr = latestId('analysis', m); var prs = (m.arts.analysis || []).slice().sort(verSort); var a = prs.join(' + '); return a || '尚无真实产出'; }
       if (role === 'synthesizer') { var dr = latestId('draft', m); return m.claimCount ? ('主张 ' + m.claimCount + (dr ? ' · ' + dr : '')) : (dr ? ('产物 ' + dr) : '尚无真实产出'); }
-      if (role === 'reviewer') { var rv = latestId('review', m); var fs = m.findings.length; return (fs || rv) ? ('发现 ' + fs + '（阻断 ' + m.openBlockers + '）' + (rv ? ' · ' + rv : '')) : '尚无真实产出'; }
+      if (role === 'reviewer') {
+        var rv = latestId('review', m);
+        var fs = m.findings.length;
+        if (!fs) return rv ? ('产物 ' + rv) : '尚无真实产出';
+        var blks = m.findings.filter(function (f) { return f.severity === 'blocker'; });
+        var openBlk = blks.filter(function (f) { return f.status === 'open'; }).length;
+        var fixedBlk = blks.length - openBlk;
+        var majOpen = m.findings.filter(function (f) { return f.severity !== 'blocker' && f.status === 'open'; }).length;
+        var bits = ['发现 ' + fs];
+        if (openBlk > 0) bits.push('阻断 ' + openBlk + ' 待处理');
+        else if (fixedBlk > 0) bits.push(fixedBlk + ' 条阻断已接受修改/解决');
+        if (majOpen > 0) bits.push(majOpen + ' 条重要保持公开披露');
+        if (rv) bits.push(rv);
+        return bits.join(' · ');
+      }
       return '';
     }
 
@@ -4319,7 +4382,7 @@
     function gateStateOf(m) {
       if (/等待人工/.test(m.status)) return '等待人工';
       if (/待导出|可定稿|已完成/.test(m.status)) return '已完成';
-      if (/运行失败/.test(m.status)) return '运行失败';
+      if (/失败/.test(m.status)) return '运行失败';
       return '未到达';
     }
 
@@ -4389,7 +4452,7 @@
       if (m.traceCount > 0) {
         if (cache.trace && cache.trace.length) {
           evHtml = '<h4 class="t103b-tl-h">事件明细（' + cache.trace.length + ' 条 · 无时间戳）</h4><div class="t103b-evs">' + cache.trace.map(function (ev) {
-            return '<div class="t103b-ev"><span class="t103b-mono">#' + e(ev.seq) + '</span><span class="t103b-ev-type">' + e(ev.type) + '</span><span class="t103b-ev-actor">' + e(ev.actor) + (ev.step ? ' · ' + e(ev.step) : '') + '</span><span class="t103b-ev-detail">' + e(ev.detail) + '</span></div>';
+            return '<div class="t103b-ev"><span class="t103b-mono">#' + e(ev.seq) + '</span><span class="t103b-ev-type">' + e(zhTrace(ev.type)) + '</span><span class="t103b-ev-actor">' + e(zhTrace(ev.actor)) + (ev.step ? ' · ' + e(zhTrace(ev.step)) : '') + '</span><span class="t103b-ev-detail">' + e(zhTrace(ev.detail)) + '</span></div>';
           }).join('') + '</div>';
         } else {
           evHtml = '<p class="t103b-hint" data-t103b-trace-hint="1">尚未读取到逐条事件明细（当前运行记录共 ' + m.traceCount + ' 条）。打开一次工作台「运行轨迹」后，这里会显示真实事件序号与明细。</p><button type="button" class="t103b-act" data-t103b-action="trace">打开运行轨迹</button>';
@@ -4406,6 +4469,10 @@
       var sum = byId('collabSummary');
       var graph = byId('collabGraph');
       var tl = byId('collabTimeline');
+      var dlg = byId('collabDialog');
+      var cAct = document.activeElement;
+      var cFocusId = dlg && cAct && cAct.id && dlg.contains(cAct) ? cAct.id : '';
+      var cScroll = dlg ? dlg.scrollTop : 0;
       if (sum) sum.innerHTML = summaryHTML(m);
       if (graph) {
         graph.innerHTML = '<h4 class="t103b-tl-h">Leader–Partner 接力</h4>' +
@@ -4415,6 +4482,10 @@
           '<div class="t103b-gatebox">' + gateNodeHTML(m) + '</div>';
       }
       if (tl) tl.innerHTML = timelineHTML(m);
+      if (dlg) {
+        dlg.scrollTop = cScroll;
+        if (cFocusId) { var cf = byId(cFocusId); if (cf && dlg.contains(cf)) t93FocusEl(cf); }
+      }
     }
 
     function outputHTML(role, m) {
@@ -4432,7 +4503,7 @@
         blocks.push('<h4>证据卡 ' + m.evidenceCount + '</h4><p class="t103b-meta">' + e(catTxt || '类别见证据卡原文') + '</p><ul class="t103b-list">' + m.evCards.slice(0, 5).map(function (c) { return '<li><span class="t103b-mono">' + e(c.id || '证据卡') + '</span> ' + e(c.title) + '</li>'; }).join('') + '</ul>');
       }
       if (role === 'synthesizer' && m.claimCount > 0) {
-        blocks.push('<h4>主张 ' + m.claimCount + (m.draftVer ? ' · 第 ' + e(m.draftVer) + ' 版' : '') + '</h4><ul class="t103b-list">' + m.claims.slice(0, 3).map(function (c) { return '<li><span class="t103b-mono">' + e(c.id) + '</span> <span class="t103b-status">' + e(c.status) + '</span> ' + e(c.text.slice(0, 44)) + '</li>'; }).join('') + '</ul>');
+        blocks.push('<h4>主张 ' + m.claimCount + (m.draftVer ? ' · 第 ' + e(m.draftVer) + ' 版' : '') + '</h4><ul class="t103b-list">' + m.claims.slice(0, 3).map(function (c) { return '<li><span class="t103b-mono">' + e(c.id) + '</span> <span class="t103b-status">' + e(c.status) + '</span> ' + e(c.text.slice(0, 44)) + '</li>'; }).join('') + '</ul><button type="button" class="t103b-link" data-t103b-action="claims">查看全部主张</button>');
       }
       if (role === 'reviewer' && m.findings.length > 0) {
         var major = m.findings.filter(function (f) { return f.severity !== 'blocker' && f.status === 'open'; }).length;
@@ -4448,7 +4519,7 @@
       if (m.traceCount > 0) {
         var roleEv = (cache.trace || []).filter(function (ev) { return eventRole(ev) === role; }).slice(0, 5);
         var evh = roleEv.length
-          ? ('<ul class="t103b-list">' + roleEv.map(function (ev) { return '<li><span class="t103b-mono">#' + e(ev.seq) + '</span> ' + e(ev.type + (ev.detail ? ' · ' + ev.detail : '')) + '</li>'; }).join('') + '</ul>')
+          ? ('<ul class="t103b-list">' + roleEv.map(function (ev) { return '<li><span class="t103b-mono">#' + e(ev.seq) + '</span> ' + e(zhTrace(ev.type) + (ev.detail ? ' · ' + zhTrace(ev.detail) : '')) + '</li>'; }).join('') + '</ul>')
           : '<p class="t103b-meta">尚未读取到逐条事件明细；打开运行轨迹查看（当前共 ' + m.traceCount + ' 条）。</p>';
         blocks.push('<h4>运行事件 ' + m.traceCount + ' 条</h4>' + evh);
       }
@@ -4495,28 +4566,35 @@
     }
 
     function actionsHTML(role, m) {
-      var list = [];
       var hasTab = function (k) { return Boolean(document.querySelector('#wbTabs [data-wb-tab="' + k + '"]')); };
       var prod = roleArts(role, m);
       var realGate = document.querySelector('#alertSlot [data-goto-gate]') || document.querySelector('#blockerSummary .bs-item[data-goto-finding]');
+      var waiting = /等待人工/.test(m.status);
       var primary = null;
-      if (/等待人工/.test(m.status) && m.openBlockers > 0 && realGate) primary = { a: 'handle', t: '去处理（' + m.openBlockers + '）' };
+      if (waiting && m.openBlockers > 0 && realGate && (role === 'conductor' || role === 'reviewer')) primary = { a: 'handle', t: '去处理（' + m.openBlockers + '）' };
       else if (role === 'conductor' && /待导出|可定稿/.test(m.status) && document.querySelector('#finalizeCard [data-export]')) primary = { a: 'export', t: '导出研究档案' };
       else if (role === 'conductor' && /已完成/.test(m.status) && latestId('dossier', m) && hasTab('artifacts')) primary = { a: 'archive', t: '查看研究档案' };
       else if (role === 'conductor' && /已完成/.test(m.status) && document.querySelector('#finalizeCard [data-export]')) primary = { a: 'export', t: '查看研究档案/导出' };
       else if (/待运行/.test(m.status) && byId('btnLoadDemo')) primary = { a: 'demo', t: '载入内置演示' };
-      if (primary) list.push(primary);
-      if (prod.length && hasTab('artifacts')) list.push({ a: 'artifacts', k: prod[prod.length - 1].key, t: '查看产物' });
-      if (role === 'scout' && m.evidenceCount > 0 && hasTab('evidence')) list.push({ a: 'evidence', t: '查看证据' });
-      if (role === 'synthesizer' && m.claimCount > 0 && hasTab('evidence')) list.push({ a: 'claims', t: '查看主张' });
-      if (role === 'reviewer' && m.findings.length > 0) list.push({ a: 'gate', t: '查看审稿发现' });
-      if (m.decisions.length > 0 && hasTab('gate')) list.push({ a: 'gate', t: '查看人工决定' });
-      if (m.traceCount > 0 && hasTab('trace')) list.push({ a: 'trace', t: '查看事件' });
-      if (document.querySelector('#stages .stage')) list.push({ a: 'stage', t: '回到当前阶段' });
+      if (!primary && waiting) {
+        if (role === 'scout' && m.evidenceCount > 0 && hasTab('evidence')) primary = { a: 'evidence', t: '查看证据' };
+        else if ((role === 'methodologist' || role === 'analyst') && prod.length && hasTab('artifacts')) primary = { a: 'artifacts', k: prod[prod.length - 1].key, t: '查看产物' };
+        else if (role === 'synthesizer' && m.claimCount > 0 && hasTab('evidence')) primary = { a: 'claims', t: '查看主张' };
+      }
+      var list = [];
+      var add = function (x) { if (primary && primary.a === x.a && (primary.k || '') === (x.k || '')) return; list.push(x); };
+      if (prod.length && hasTab('artifacts')) add({ a: 'artifacts', k: prod[prod.length - 1].key, t: '查看产物' });
+      if (role === 'scout' && m.evidenceCount > 0 && hasTab('evidence')) add({ a: 'evidence', t: '查看证据' });
+      if (role === 'synthesizer' && m.claimCount > 0 && hasTab('evidence')) add({ a: 'claims', t: '查看主张' });
+      if (role === 'reviewer' && m.findings.length > 0) add({ a: 'gate', t: '查看审稿发现' });
+      if (m.decisions.length > 0 && hasTab('gate')) add({ a: 'gate', t: '查看人工决定' });
+      if (m.traceCount > 0 && hasTab('trace')) add({ a: 'trace', t: '查看事件' });
+      if (document.querySelector('#stages .stage')) add({ a: 'stage', t: '回到当前阶段' });
       list.push({ a: 'collab', t: '查看协作面板' });
-      return list.map(function (x, i) {
-        return '<button type="button" class="t103b-act' + (i === 0 && (x.a === 'handle' || x.a === 'export' || x.a === 'archive' || x.a === 'demo') ? ' t103b-act-primary' : '') + '" data-t103b-action="' + e(x.a) + '"' + (x.k ? ' data-t103b-key="' + e(x.k) + '"' : '') + '>' + e(x.t) + '</button>';
-      }).join('');
+      var mk = function (x, isPrimary) {
+        return '<button type="button" class="t103b-act' + (isPrimary ? ' t103b-act-primary' : '') + '" data-t103b-action="' + e(x.a) + '"' + (x.k ? ' data-t103b-key="' + e(x.k) + '"' : '') + '>' + e(x.t) + '</button>';
+      };
+      return (primary ? mk(primary, true) : '') + list.map(function (x) { return mk(x, false); }).join('');
     }
 
     function renderDetail(focusTitle) {
@@ -4530,12 +4608,15 @@
       var stagesLine = meta.stages.map(function (n) { return stageText(n, m) + '（' + stageByNum(n, m).state + '）'; }).join(' · ');
       var trig = stageText(meta.stages[0], m);
       var failTxt = st === '运行失败' && m.alertText ? '<p class="t103b-meta">' + e(m.alertText) + '</p>' : '';
+      var actEl = document.activeElement;
+      var prevFocusId = actEl && actEl.id && panel.contains(actEl) ? actEl.id : '';
+      var prevScroll = panel.scrollTop;
       panel.innerHTML =
         '<div class="t103b-head"><span class="t103b-av" aria-hidden="true">' + e(meta.mono) + '</span>' +
         '<div class="t103b-head-main"><h2 id="agentDetailTitle" tabindex="-1">' + e(meta.zh) + ' <em>' + e(meta.en) + '</em></h2>' +
         '<p class="t103b-sub">role=' + e(role) + ' · 由本次运行记录映射 · 不是 Agent 对话</p></div>' +
         '<span class="t103b-chip" data-t103b-status="' + e(st) + '">' + e(st) + '</span>' +
-        '<button type="button" class="t103b-close" id="agentDetailClose" data-t103b-close="detail" aria-label="关闭 Agent 详情">×</button></div>' +
+        '<button type="button" class="t103b-close" id="agentDetailClose" data-t103b-close="detail" aria-label="关闭 Agent 详情">' + CLOSE_SVG + '</button></div>' +
         '<div class="t103b-body">' +
         '<section class="t103b-sec" data-t103b-section="duties"><h3>职责与边界</h3><p class="t103b-duty">' + e(meta.duties) + '</p><p class="t103b-boundary"><strong>边界：</strong>' + e(meta.boundary) + '</p></section>' +
         '<section class="t103b-sec" data-t103b-section="current"><h3>当前任务 / 状态</h3><p class="t103b-task">' + e(task) + '</p>' + failTxt +
@@ -4544,7 +4625,9 @@
         '<section class="t103b-sec" data-t103b-section="handoff"><h3>上下游交接 <span class="t103b-note">由运行记录映射</span></h3>' + handoffHTML(role, m) + '</section>' +
         '<section class="t103b-sec" data-t103b-section="actions"><h3>动作</h3><div class="t103b-actions">' + actionsHTML(role, m) + '</div></section>' +
         '</div><p class="t103b-foot">离线 · 0 模型调用 · 不写浏览器存储</p>';
-      if (focusTitle) { var title = byId('agentDetailTitle'); if (title) t93FocusEl(title); }
+      panel.scrollTop = prevScroll;
+      if (prevFocusId) { var pf = byId(prevFocusId); if (pf && panel.contains(pf)) t93FocusEl(pf); }
+      else if (focusTitle) { var title = byId('agentDetailTitle'); if (title) t93FocusEl(title); }
     }
 
     function ensureDetail() {
@@ -4567,7 +4650,7 @@
       wrap.innerHTML = '<div class="t103b-scrim" data-t103b-close="collab"></div>' +
         '<div id="collabDialog" class="t103-panel t103-collab" role="dialog" aria-modal="true" aria-labelledby="collabTitle" aria-describedby="collabDesc" tabindex="-1" data-t103b-size="wide">' +
         '<div class="t103b-head"><div class="t103b-head-main"><h2 id="collabTitle" tabindex="-1">协作面板 · Leader–Partner</h2><p class="t103b-sub" id="collabDesc">由本次运行记录映射 · 不是实时对话</p></div>' +
-        '<button type="button" class="t103b-close" id="collabClose" data-t103b-close="collab" aria-label="关闭协作面板">×</button></div>' +
+        '<button type="button" class="t103b-close" id="collabClose" data-t103b-close="collab" aria-label="关闭协作面板">' + CLOSE_SVG + '</button></div>' +
         '<div class="t103b-body"><section id="collabSummary" class="t103b-sec"></section><section id="collabGraph" class="t103b-sec"></section><section id="collabTimeline" class="t103b-sec"></section></div>' +
         '<p class="t103b-foot">7 阶段 · 6 个科研 Agent + 人工闸门 · 离线 · 0 模型调用 · 不写浏览器存储</p></div>';
       document.body.appendChild(wrap);
@@ -4648,6 +4731,12 @@
           }
           var actEl = btn.querySelector('.agent-action span:last-child') || btn.querySelector('.agent-action');
           var action = actEl ? txt(actEl) : '';
+          if (/等待人工闸门|等待你处理|待处理阻断项|等待人工：/.test(action)) {
+            var ob = 0;
+            try { ob = readModel().openBlockers; } catch (err) { ob = 0; }
+            if (!ob) { var gc = document.querySelector('#wbTabs [data-wb-tab="gate"] .cnt'); ob = gc ? (parseInt(txt(gc), 10) || 0) : 0; }
+            action = '等待人工闸门 · ' + (ob > 0 ? ('等待你处理 ' + ob + ' 项阻断') : '等待确认');
+          }
           btn.setAttribute('aria-label', '查看 ' + META[role].zh + ' ' + META[role].en + ' 详情：' + (action || '待命'));
         }
         updateAgentButtons();
@@ -4946,6 +5035,7 @@
         t93FocusEl(target);
         if (state.panel === 'detail' && state.openRole !== state.activeRole) {
           state.openRole = state.activeRole;
+          state.opener = target;
           renderDetail(false);
           updateAgentButtons();
           announce('已切换到 ' + META[state.openRole].zh + ' ' + META[state.openRole].en + ' · ' + roleStatus(state.openRole, readModel()));
@@ -4956,6 +5046,7 @@
     document.addEventListener('click', function (ev) {
       var t = ev.target;
       if (!t || !t.closest) return;
+      if ((state.panel === 'detail' || state.panel === 'collab') && t.closest('#btnNew')) { closeAny(); return; }
       var agentBtn = t.closest('.agent-open');
       if (agentBtn) {
         ev.preventDefault(); ev.stopPropagation();

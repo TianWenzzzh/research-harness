@@ -81,9 +81,9 @@ const failed = (sev) => checks.filter((c) => c.severity === sev && c.ok === fals
 // 当前候选（T-101，main 2781f3c）锁定指纹
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 917699, sha256: 'eec727fea2ef8728e7f6502f1fa1854b589556c2ad45d1f531cb01fb44b8165c' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 928216, sha256: 'a778376f106248b30986466c242648cb15265e95334aeaa604ac6079e62d92c9' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 34040, sha256: '54bcac605bb85543601574059bd5d529ee151044458959a6be39b3b2b79516f1' }
+  site: { file: 'site/index.html', bytes: 34006, sha256: '18aa3c76e95e5104cfd1b3bd56ba6c0ac903402451cec06fc5892844c89a007a' }
 };
 // 线上仍为 T-97 部署的 T-96 候选（只读核对用）
 const ONLINE_T96 = {
@@ -93,7 +93,7 @@ const ONLINE_T96 = {
   '/cloud': { bytes: 344573, sha256: 'a7202c777c797c0d820ebb195d79621eebdf1b1b52b74bfe798b04e0f8f93f06' }
 };
 const T100 = { offlineFirst: 94.9, cloudFirst: 88.0, cloudCtaDelta: 0.0, offlineCls: 0.0243, cloudCls: 0.0, cloudSyncJsGzip: 13233, offlineSyncJsGzip: 1347, cloudBytes: 294600, cloudGzip: 76366, harnessBytes: 952365, harnessGzip: 224516 };
-const T101 = { offlineFirst: 96.4, cloudFirst: 89.0, cloudCtaDelta: 0.0, offlineCls: 0.0, cloudCls: 0.0, cloudBytes: 294813, cloudGzip: 76471, harnessBytes: 917699, harnessGzip: 219715, siteBytes: 34040, siteGzip: 10165 };
+const T101 = { offlineFirst: 96.4, cloudFirst: 89.0, cloudCtaDelta: 0.0, offlineCls: 0.0, cloudCls: 0.0, cloudBytes: 294813, cloudGzip: 76471, harnessBytes: 928216, harnessGzip: 222671, siteBytes: 34006, siteGzip: 10179 };
 
 const chrome = findChrome();
 const extraEnv = chrome ? { CHROME_BIN: chrome } : {};
@@ -1022,18 +1022,18 @@ async function main() {
 
       const g3Doc = readText('docs/qa/g3-landing-deploy.md');
       const docChecks = {
-        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('917,699'),
+        harnessFull: g3Doc.includes(actual.harness.sha256) && g3Doc.includes('928,216'),
         cloudFull: g3Doc.includes(actual.cloud.sha256) && g3Doc.includes('294,813'),
         legacyFull: g3Doc.includes(actual.legacy.sha256) && g3Doc.includes('699,675'),
-        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('34,040'),
+        siteFull: g3Doc.includes(actual.site.sha256) && g3Doc.includes('34,006'),
         section31: /## 31\. T-101/.test(g3Doc)
       };
       record('release-doc-consistency', 'release', 'P1', Object.values(docChecks).every(Boolean), { file: 'docs/qa/g3-landing-deploy.md', checks: docChecks, section: '§31' });
 
       const siteText = readText('site/index.html');
       const siteChecks = {
-        harnessBytes: siteText.includes('917,699'),
-        harnessShort: siteText.includes('eec727fe…165c'),
+        harnessBytes: siteText.includes('928,216'),
+        harnessShort: siteText.includes('a778376f…92c9'),
         cloudBytes: siteText.includes('294,813'),
         cloudShort: siteText.includes('2e74c782…ab09'),
         legacyBytes: siteText.includes('699,675'),
@@ -1047,8 +1047,8 @@ async function main() {
       const g3Checks = {
         offline: g3Src.includes('699675') && g3Src.includes(actual.legacy.sha256),
         cloud: g3Src.includes('294813') && g3Src.includes(actual.cloud.sha256),
-        site: g3Src.includes('34040') && g3Src.includes(actual.site.sha256),
-        harnessRawFacts: g3Src.includes('离线 917,699 B') && g3Src.includes('云端 294,813 B'),
+        site: g3Src.includes('34006') && g3Src.includes(actual.site.sha256),
+        harnessRawFacts: g3Src.includes('离线 928,216 B') && g3Src.includes('云端 294,813 B'),
         note: 'g3_material_check 的 EXPECTED 锁定 offline/cloud/site 完整 sha；harness 以 RAW_FACTS 字节数 + 落地页短指纹校验，未在 EXPECTED 锁完整 sha（历史口径）'
       };
       record('release-g3-material-check-consistency', 'release', 'P1', g3Checks.offline && g3Checks.cloud && g3Checks.site && g3Checks.harnessRawFacts, { file: 'scripts/g3_material_check.mjs', checks: g3Checks });
