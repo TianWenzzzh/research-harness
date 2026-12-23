@@ -16,3 +16,8 @@ html.embed .blocker-summary.collapsed .bs-list{display:none}
 html.embed .topbar .topbar-right{flex-wrap:nowrap;flex:0 0 auto;align-items:center}
 html.embed .topbar .harness-env{display:none}
 body b,body strong{font-weight:var(--fw-semibold)}
+#tgBar{position:fixed;left:8px;right:8px;z-index:70;display:flex;flex-direction:column;gap:6px;max-width:680px;margin:0;border-radius:4px}
+#workbench #tgBar{position:static;border-width:1px 0 0}
+#tgBar>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#tgBar.tgOff,html:has(.modal-backdrop:not([hidden]),.hp-backdrop:not([hidden]),#collabPanel:not([hidden])) #tgBar{display:none}
+html[data-hi="r"] #stages,html[data-hi="g"] .gate-col-decision,html[data-hi="x"] #finalizeCard,html[data-hi="w"] #wbTabs{outline:2px solid #0B5E58;outline-offset:2px}

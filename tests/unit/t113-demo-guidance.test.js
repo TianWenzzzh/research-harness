@@ -535,9 +535,17 @@ test('T-113 A1/A2 预算回收：3 个死函数删除 + 构建白名单摇掉 10
     assert.equal(readFileSync(b, 'utf8'), htmlA, '两次构建逐字节一致（确定性）');
     const appBlock = (htmlA.match(/<script type="text\/plain" data-lazy-block="offline-app" id="harnessLazyApp">([\s\S]*?)<\/script>/) || [])[1] || '';
     assert.ok(appBlock.length > 100000, '提取到 offline-app 惰性块');
-    for (const gone of ['function verifyReplayCheckpoint(', 'function normalizeEvidenceCard(', 'function normalizeEvidenceCollection(', 'COMPOSER_ROUTE_NOTE', 'HASH_ALGORITHM', 'assertNonEmptyString']) {
+    for (const gone of ['function verifyReplayCheckpoint(', 'function normalizeEvidenceCard(', 'function normalizeEvidenceCollection(', 'COMPOSER_ROUTE_NOTE', 'HASH_ALGORITHM']) {
       assert.equal(appBlock.includes(gone), false, `浏览器 offline-app 包已摇掉：${gone}`);
     }
+    const evStart = appBlock.indexOf('__modules["src/harness/evidence.js"]');
+    const evNext = appBlock.indexOf('__modules[', evStart + 10);
+    const evMod = appBlock.slice(evStart, evNext > evStart ? evNext : undefined);
+    assert.ok(evMod.length > 1000 && evMod.includes('function searchEvidenceCards'), '提取到 evidence.js 模块工厂');
+    for (const gone in {
+      normalizeEvidenceCard: 1, normalizeEvidenceCollection: 1, RELEVANCES: 1,
+      ID_PATTERN: 1, VERSION_SUFFIX: 1, isPlainObject: 1, assertNonEmptyString: 1
+    }) assert.equal(new RegExp(`\\b${gone}\\b`).test(evMod), false, `evidence.js 模块内已摇掉 ${gone}`);
     for (const kept of ['function searchEvidenceCards', 'function compareRuns', 'function openExportModal(kind, triggerEl)']) {
       assert.ok(appBlock.includes(kept), `浏览器仍保留运行所需声明：${kept}`);
     }

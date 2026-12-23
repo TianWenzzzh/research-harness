@@ -622,3 +622,75 @@
 2. **顺带修复 T-110 已实测的 `wb()` 窄屏 bug 时要注意**：如果把 `wb()` 改为同时识别 `#workbench.open`（≤1023 抽屉态），768px 下轮播结束后抽屉会被正确关闭（体验更好），且不影响 `t108-embed`（它只在 1440 断言 `wbOpen`）；但**不要改变 `<600px` 跳过轮播的 `tabs = innerWidth < 600 ? [] : [...]` 字面量**（`t98:125` 正则锁定该字面量）。`data-tour="boot"` 也不要随便补——虽然 `t108` 目前不测 `boot`，但若加 `boot` 会延迟 `run` 出现时间（需保持 `embed-auto-running` 在 800ms 时已处于 `已暂停`），如要补 `boot` 必须在 `start()` 内同步转入 `run` 或保留极短初始态。
 3. **预算先行（先写失败测试）**：在动指引代码前，先把 §4.4 A1（`harness.js` 3 个死函数）+ A2（`build_harness.mjs` 白名单式摇掉 10 个浏览器不用声明）做进分支，跑一次临时目录构建（不先提交 release 时可用 `--out /tmp/...` 验证）确认 gzip9 降到约 **220,464 B**（余量 ~2,933 B），再叠加指引 UI 代码；指引 CSS 严格按 §3.5 全新唯一选择器编写，确保 `duplicateSelectors=479`、`overriddenDeclarations=287` 不变（或同步更新 `t112` 精确计数测试）、`important=19`、`deadTokens=0`。
 4. **同步构建 `release` 并走红队 EXPECT 哈希同步 PR 流程**：由工程更新 `scripts/deploy_release.mjs`、`scripts/g3_material_check.mjs`（如需）、`site/index.html` 指纹展示文字与 `docs/qa/g3-landing-deploy.md` 追加新章节（不删改历史段落，因为 `t102`/`t97` 的 `g3Doc.includes(...)` 仍检查历史 `'925,908'` 与 `'32,620'` 字符串存在），由红队同步 `t89`/`t90`/`t92`/`t97`/`t102` 中锁旧指纹的 `EXPECT` 后跑全量门禁（`npm test`、`selftest`、`t108-embed`、`t111_audit`、`t111-canvas.mjs`、`t103c`、`t103b_audit`、`t103_audit`、`t90`、`t92`、`t102 --sections visual,release,perf`、`g3`、`t30a --no-network`、`t30b`、`perf_budget`、`check`、`privacy`）。
+
+---
+
+## 6. 工程实现后验证记录（T-113 追加章节，非审计原文）
+
+> 本章节为工程负责人按用户 T-113 实现任务卡在本分支完成后追加的实测记录；上方 §0–§5.4（前 624 行）为审计原件原文，未改一字。所有结果均来自本沙箱真实 Node / 真实 Chrome 命令，非设计隔离副本数字转述。结构化真人 5 秒 / 60 秒 / T0–T1 仍为 **0/0**；本轮**未部署**（不尝试 SSH、不伪造线上结果）。
+
+### 6.1 分支、红态先行与改动范围
+
+- 分支：`feat/t-113-demo-guidance`，从 `origin/main` = `2dcbe6fa7764438507c825716f3ded2b6c228d1d` 拉出。
+- 提交顺序：① 入库两份原件（`design/t-113-demo-guidance.md`、`docs/qa/t-113-demo-hooks.md`，SHA-256 分别为 `ca2b803959904fc9ad4a06a3633cc659e29158d9bff0e30341ebcbe9fc7d8b21`、`43727075ae1f867e4a109a877a7b0c3e26248fbff950ff94d0c4ea7782b04712`）；② 先提交失败测试 `2a3d4df`（`t113-demo-guidance.test.js` 10 项 + `t98` 站点边框增强断言：实测 **3 pass / 9 fail**，其中 3 项为旧代码已满足的非 embed / `wb-trace` pointerdown 回归项）；③ 最小实现使其全绿并补齐用户要求的缺陷修复与预算回收。
+- 改动文件（均在任务卡显式授权范围内）：
+  - 产品层：`src/ui/harness.js`（删 A1 三死函数 + 替换 `initT108Embed`）、`src/ui/harness.css`（末尾追加 5 条规则，原规则一字未改）、`src/ui/harness-template.html`（`<!--__APP_SCRIPT__-->` 紧前插入静态 `#tgBar`）、`site/index.html`（`--bd` 自引用修复 + Harness 数字/短哈希/整页 gzip 标签同步）、`release/study-agent-harness.html`（确定性重建产物）。
+  - 构建与脚本：`scripts/build_harness.mjs`（新增 `tokenizeForStrip` / `stripUnreferencedModuleDecls` 与显式白名单 `BROWSER_STRIP_DECLS`，`minifyJsWhitespace` 本体与 `openExportModal(kind, triggerEl)` 保护未动）、`scripts/deploy_release.mjs`、`scripts/g3_material_check.mjs`（指纹常量同步）、新增 `scripts/t113_guide_check.mjs`（真实 Chrome 验收与截图脚本）。
+  - 测试与文档：`tests/unit/t113-demo-guidance.test.js`（新增 10 项纯增量测试）、`tests/unit/t98-visual-language.test.js`（新增 `--bd` 定义与 21 处消费点断言，原断言全保留）；按用户第 6 条显式授权仅更新 `t89`/`t90`/`t92`/`t97`/`t102`/`t30a` 中锁旧 `bytes`/`sha256`/字节标签的常量（布尔逻辑与阈值零改动，`t30a` 允许字节数组只追加不删除；`t30a` `CANON.urls` 同步为新候选值，门禁统一用 `--no-network`，不声称线上已更新）；`docs/qa/g3-landing-deploy.md` 末尾追加 §47（历史 §1–§46 不动）与本文件追加 §6。
+- 未触碰硬约束禁改文件：`src/ui/app.js`、`src/ui/styles.css`、`src/ui/template.html`、`src/harness/*`、`src/data/*`、`web/*`、`scripts/perf_budget.mjs` 阈值、`tests/redteam/t108-embed.mjs`（一字未改）、legacy `release/study-agent.html`（逐字节不变，`699,675 B` / `39c4d3fc…13ba`）与云端 `release/study-agent-cloud.html`（`294,813 B` / `2e74c782…ab09`）。
+
+### 6.2 相对两份规格的显式偏离（均由用户任务卡覆盖或修正参考实现缺陷）
+
+1. **自动终点停驻位置与关抽屉**：设计附录 C 在自动轮播结束时停在 K=5 工作台 trace 打开态；用户任务卡明确要求「自动段走完永久停驻闸门」并「轮播结束关抽屉并解除 `inert`」。实现为 `i >= tabs.length` 时若 `wb()` 为真则真实点击 `#btnWbClose`，随后 `stop(); K = 1; paint()`：`data-tour='idle'`、抽屉关闭、`#center` 无 `inert`、导览条回到 `body` 显示 `2/3 · 人工闸门拍板定稿`，永久停驻（内宽 `<600` 在 4.2s 闸门首停后直接走到同一终点）。`trace` 步进入时仍自动触发一次 `#wbPanel [data-replay]` 真实只读回放。
+2. **落地页 `--bd` 修复与 A1+A2 构建摇树**：设计规格原文曾建议不改 `site/index.html`、不改构建脚本；用户任务卡第 3、4、6 条明确推翻该范围限制。实现时仍遵守：不改 `minifyJsWhitespace` 算法与换行策略（t92 断点兼容）、不动 `perf_budget` 任何上限与收紧线、不在 `site` 加 `<script>` 或改 CSP。
+3. **`wb()` 用真实打开态而非 rect 启发式**：设计附录 C `wb()` 用 `getBoundingClientRect()` 宽度与位置判断；实现改为 `w.classList.contains('open') || b.getAttribute('aria-expanded') === 'true'`（`syncLayout` 中 `aria-expanded` 在 ≤1023 精确映射 `mobileWbOpen`、在 >1023 精确映射 `view.wbOpen`，`#workbench.open` 同时覆盖抽屉 DOM 类）。轮播中的页签点击限定 `#wbTabs [data-wb-tab=...]`，避免误点流内 `app.js:1152` 同名 `data-wb-tab` 快捷按钮。`waiting()` 用 `/等待人工|等你拍板/` 同步兼容 T-95 异步改写前后的真实文本。
+4. **`#tgBar` 首帧防闪现**：附录 C 尾行在初始化时立即 `BAR.style.display = ''`，会让非 RM 模式在 `at(320, start)` 前的 320ms 内 6 块面板无 `top` 同时堆叠显示。实现保留模板内联 `display:none` 直到首次 `paint()`（`start()` 内同步只显当前面板后清内联样式），跳过后才用 `.tgOff` 隐藏，不破坏 CSS `:has()` 弹窗隐藏。
+5. **单次用户重置只执行一次 `resetDemo` + 按住重置即停**：附录 C 对 `#btnReset` 捕获 click 直接调 `replay()`（内部再 `click(btnReset)`）会让一次真实用户点击触发两次重置。实现拆为 `restart()`（清定时器、恢复 `ON`、关工作台、`setTour('replay')`、`at(420, start)`）与无参签名 `function replay() { restart(); click(byId('btnReset')); }`（保留 t98 `/function replay\(\)/` 正则）：用户点真实 `#btnReset` 走捕获 `restart()` 并让原事件自然到达原生 handler（`resetClicks === 1` 由单测与 Chrome 锁定）；导览「重播」按钮走 `replay()`。`onUserTakeover` 不再排除 `#btnReset` 的 `pointerdown`，按住重置按钮未松开也立即停旧单步（修本审计 §1.4 实测竞态）。
+
+### 6.3 预算、CSS 卫生与指纹实测
+
+- Harness：基线 `925,908 B / gzip9 222,479 B` → 最终 **`920,035 B / gzip9 221,303 B`**（净省 **5,873 B raw / 1,176 B gzip9**），sha256 **`14d54d94a3653b7bab6ee53d35a9b0baa2a086d2c457bc52d9ac70b56befc1ac`**（短 `14d54d94…c1ac`）。收紧线 `223,397` 余量 **2,094 B**；硬上限 `224,933` 余量 **3,630 B（≥1,536）**；raw 上限 `962,086` 余量 **42,051 B**。`deterministic: true`、`matchesRelease: true`。
+- CSS 卫生（`perf_budget` 实测）：`rules=1097`（+5 新规则）、`duplicateSelectors=479`（精确等于 479）、`overriddenDeclarations=287`（精确等于 287）、`important=19`、`deadTokens=0`、`rootBlocks=1`、`outlineNone=0`。
+- 落地页：最终 **`32,634 B / gzip9 9,868 B`**，sha256 **`f3cfc20c3567fa6d90eb78b82b20d7d8f29c56e511f1995e8a4c9c4cd4d88edc`**（短 `f3cfc20c…8edc`）。`--bd` 计算值为 `1px solid #e6e6ea`；全样式表 `var(--bd)` 恰好 **21 处**（修复前 22 处含 1 处自引用），分别位于 21 条规则的边框声明中。
+
+### 6.4 两个缺陷修复的实测证据
+
+1. **768 抽屉不关修复（`#workbench.open` / `mobileWbOpen` / inert）**：
+   - 落地页外层 `768×1024`（iframe 内宽 720，drawer 模式）实测：轮播 `wb-artifacts` 时抽屉确实打开（`#workbench.open === true`、`#btnWbToggle aria-expanded === 'true'`、`#center` `inert` 存在）；轮播自然结束后（`data-tour === 'idle'`）：`#workbench.open === false`、`aria-expanded === 'false'`、`#center` 无 `inert`、`#scrim` 无 `.show`，`#gateCard` 与 `等待人工 · 3 项待处理` 保留、`#tgBar` 可见且挂在 `body`；再隔 6s 仍不重置。独立内宽 768 单页同项通过。
+   - 对照不破坏接管契约：`wb-trace` 时向 `body` 派发 `pointerdown`（`t108` 原断言路径）工作台仍保持打开、页签 2.8s 内不变（`t108-embed` `embed-tour-user-takeover` pass）。
+   - 截图：`private/t113/screenshots/landing-768x1024-carousel-drawer-open.png` 与 `landing-768x1024-drawer-closed-gate-dwell.png`。
+2. **落地页 `--bd` 自引用修复**：
+   - 真实 Chrome 计算样式实测：`--bd = 1px solid #e6e6ea`；21 条规则覆盖的所有边框边中 **248 个边**计算为 `≥1px solid`，**3 个**精确对应既有显式设计规则 `.def-row:first-child,.pr-row:first-child{border-top:0}` 与 `.links li:first-child{border-top:0}`（首项去顶边），**意外 0px/none 为 0**；`.snapshot` 四边计算值实测为 `["1px","1px","1px","2px"]`（顶/右/底来自 `--bd` 的 1px，左边为同规则后续 2px 强调边）。
+   - 复核提示（供红队复现时避开假阴性）：Chrome CSSOM 对 `.snapshot` 这种「`border:var(--bd)` 后跟 `border-left` 长值覆盖」的规则会把 `border` 序列化为空 pending-substitution 长值文本（`cssText` 中不含 `var(--bd)`），因此验证 21 条规则应从作者 `<style>` 源计数，再查 `getComputedStyle` 判定真实渲染，不能靠 `style.cssText.includes('var(--bd)')`。
+
+### 6.5 已完成门禁实测行（命令均在本分支真实执行）
+
+| 门禁命令 | 实测退出码与结果 |
+|---|---|
+| `npm test` | **exit 0**，`tests 361` / `pass 361` / `fail 0`（既有 351 全保留 + T-113 纯增量 10 项；其中 `t98` 在原有测试内增加断言） |
+| `node scripts/perf_budget.mjs` | **exit 0**，`ok:true`、`problems:[]`、deterministic 与 `matchesRelease` 全 true，CSS 卫生 `479/287/19/dead 0` |
+| `node scripts/check.mjs` / `node scripts/privacy_scan.mjs` | 均 **exit 0**，`ok:true`，`privacyFindings:0` / `findings:[]`，数据源校验 ok |
+| `node scripts/g3_material_check.mjs --strict` | **exit 0**，`ok:true`、`passed:25 / total:25`、`failed:0`（25/25） |
+| `node scripts/deploy_release.mjs`（dry-run） | **exit 0**，本地四端 EXPECTED 与磁盘一致，输出 `DRY-RUN：未连接服务器、未改任何文件` |
+| `node tests/redteam/t30a-materials.mjs --strict --no-network` | **exit 0**，`ok:true`、`openP0:0, openP1:0`（20/21，仅既有非阻断 P2 `site-link-count-zero`；links `not-run` 如实记录） |
+| `node tests/redteam/harness-ui-selftest.mjs` | **exit 0**，**228/228**（`ok:true, passed:228, failed:0`） |
+| `node scripts/cloud_ui_smoke.mjs` | **exit 0**，**133/133**（`ok:true, passed:133, failed:0`） |
+| `node tests/redteam/t30b-site-chrome.mjs` | **exit 0**，**3/3**（`ok:true`，3 个 check 全通过） |
+| `node tests/redteam/t108-embed.mjs`（未改红队脚本原文件） | **exit 0**，**15/15**（最终 `920,035 B` 构建） |
+| `node scripts/t111_audit.mjs` | **exit 0**，**35/35**（报告 `ok:true, passed:35, total:35, failed:0`） |
+| `node tests/redteam/t111-canvas.mjs --sections static,ui --strict` | **exit 0**，**615/615**（`total:615, pass:615, fail:0, notImplemented:0, notRun:0`；P0 53/53、P1 545/545、P2 17/17） |
+| `node tests/redteam/t90-crosslink.mjs` | **exit 0**，100 项 **0 failed**（98 pass + 2 info，P0/P1/P2 failed 均 0） |
+| `node tests/redteam/t92-export-replay.mjs` | **exit 0**，**115/115**（`passed:115, total:115, failed:0`，含 `closureEval` 行首断点合成态） |
+| `node scripts/t103b_audit.mjs` / `node scripts/t103_audit.mjs` | 均 **exit 0**，**83/83** 与 **34/34**（`failed:0`） |
+| `node scripts/t113_guide_check.mjs`（新增 T-113 Chrome 验收） | **exit 0**，**122/122**（`ok:true`），共产出 **63 张**四视口完整路径截图（`private/t113/screenshots/`）与 `private/t113/t113-chrome-report.json` |
+
+### 6.6 补充套件实测行与基线说明（全部跑完后如实回填）
+
+| 门禁命令 | 实测退出码与结果 |
+|---|---|
+| `node tests/redteam/t103c-agent-collab.mjs --sections all --out /tmp/t113-logs/t103c-all` | **exit 0**，报告 `ok:true`、`exitCode:0`、`summary: { checksTotal: 349, passed: 349, failed: 0, notRun: 0, failedBySeverity: { P0:0, P1:0, P2:0 } }`：非 gates 共 **337/337**（`static` 12 + `ui` 261 + `a11y` 50 + `regression` 14）+ `gates` **12/12**，即任务卡要求的 **337 + 12 全绿**（含 gate 内复跑 Node 361、selftest 228、cloud 133、g3 25、t30a openP0/P1=0、t30b、perf、t102 visual 96、t103b 83、t103 34、t90、t92 全过） |
+| `node tests/redteam/t102-final.mjs --sections visual,release,perf --out /tmp/t113-logs/t102-vrp` | **exit 0**，`ok:true`、`exitCode:0`、`failedBlockingCount:0`、`checksTotal:113`、`visual` **96/96**；两条 `ok:false` 分别为：`severity:"info"` 的 `baseline-head-equals-origin-main`（特性分支提交 `2a3d4df` 未合并前 `HEAD !== origin/main` 的如实提示，合并回 `main` 后相等）与既有非阻断 P2 `perf-offline-visible-opacity-caveat`（`.welcome` 入场淡入 opacity 严格口径 ~227ms 中位，T-111 §45 / T-112 §46 已记录的同一既有项；本轮未改 `app.js`/`styles.css` 动画）。未运行 `t102` `deploy`/`regression` 段，因其中 `t102:1085` 与 `t97` 会主动发起 `ssh ... root@47.114.38.125` 探测，遵守本轮「不部署、不尝试 SSH」硬约束 |
+
+- **`t89-baseline-audit.mjs` 说明（只读实跑，未改其非指纹断言）**：更新 `EXPECT` 后实测 `exit 0`、**58/60**，四个 `fingerprint-{legacy,harness,cloud,site}` 全部 `ok:true`；失败的 2 项 `static-site-no-external-resources` 与 `landing-zero-external-requests-and-resources` 为 T-89 旧脚本在基线 `2dcbe6fa` 上即存在的口径不符：`detail` 显示 `external: []`（真实外部请求为 **0**），失败仅因它把同源 iframe 请求 `/harness?embed=1` 计入「请求数 ≠ 1」，以及静态 `link:1` 就是 `<link rel="icon" href="data:,">`（与 t30a 已知 P2 `site-link-count-zero` 同源）。`git show 2dcbe6fa:site/index.html` 已含同样 1 个 `<link>` 与 1 个 `<iframe>`；本轮未新增标签/外链，按红线不删改这两处非指纹断言求绿。官方现行门禁 `t111-canvas`（615）、`t103c`（349）、`t102`（visual/release/perf）均已全绿。
+- **PR 后验证计划**：本分支 PR CI（`.github/workflows/ci.yml`：`node --test` 全量、`scripts/check.mjs`、`scripts/privacy_scan.mjs`）通过后 squash merge 回 `main`；合并在本地切回 `main` 拉最新提交后，可在 `main` 复跑 `t102 --sections visual,release,perf`（此时 `baseline-head-equals-origin-main` 信息项亦满足），并启动本地预览实测 200；线上仍保持未部署状态。
+
