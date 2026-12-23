@@ -249,6 +249,143 @@ function parseNamedSpecifiers(raw) {
   });
 }
 
+// T-113 A2 预算回收：显式白名单剔除「仅 Node 构建期/CLI/Node 单测使用、浏览器运行零引用」的模块声明。
+// 只改打包内存字符串，不改 src/harness/*、src/ui/app.js 磁盘字节；逐声明校验边界闭合与零残留词法引用。
+const BROWSER_STRIP_DECLS = {
+  'src/harness/replay.js': ['verifyReplayCheckpoint'],
+  'src/harness/evidence.js': [
+    'normalizeEvidenceCard', 'normalizeEvidenceCollection', 'RELEVANCES',
+    'ID_PATTERN', 'VERSION_SUFFIX', 'isPlainObject', 'assertNonEmptyString'
+  ],
+  'src/harness/workspace.js': ['HASH_ALGORITHM'],
+  'src/ui/app.js': ['COMPOSER_ROUTE_NOTE']
+};
+
+// 与 minifyJsWhitespace 同一套字符串/模板/正则扫描规则的词法 token 化（保留原字符区间，不改写 token 文本）。
+function tokenizeForStrip(src) {
+  const tokens = [];
+  const len = src.length;
+  let prevSig = null;
+  const regexAllowed = () => {
+    if (!prevSig) return true;
+    if (prevSig.type === 'word') return /^(return|throw|case|delete|void|typeof|instanceof|in|of|new|do|else|yield|await)$/.test(prevSig.raw);
+    if (prevSig.type === 'punct') return /^[({[;,:=!?&|+\-*%^~<>]$/.test(prevSig.raw) || prevSig.raw === '=>';
+    return false;
+  };
+  let i = 0;
+  while (i < len) {
+    const ch = src[i];
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\n') { i += 1; continue; }
+    if (ch === '/' && src[i + 1] === '/') {
+      i += 2; while (i < len && src[i] !== '\n') i += 1;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '*') {
+      i += 2; while (i < len && !(src[i] === '*' && src[i + 1] === '/')) i += 1;
+      i += 2; continue;
+    }
+    let j = i + 1, type = 'punct';
+    if (ch === "'" || ch === '"') {
+      type = 'string';
+      while (j < len) {
+        if (src[j] === '\\') { j += 2; continue; }
+        if (src[j] === ch) { j += 1; break; }
+        j += 1;
+      }
+    } else if (ch === '`') {
+      type = 'template'; j = scanTemplateLiteral(src, i);
+    } else if (ch === '/' && regexAllowed()) {
+      type = 'regex';
+      let inClass = false;
+      while (j < len) {
+        const c = src[j];
+        if (c === '\\') { j += 2; continue; }
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) { j += 1; break; }
+        else if (c === '\n') break;
+        j += 1;
+      }
+      while (j < len && /[a-z]/i.test(src[j])) j += 1;
+    } else if (/[A-Za-z_$]/.test(ch)) {
+      type = 'word'; while (j < len && /[A-Za-z0-9_$]/.test(src[j])) j += 1;
+    } else if (/[0-9]/.test(ch)) {
+      type = 'num'; while (j < len && /[0-9A-Za-z_.]/.test(src[j])) j += 1;
+    } else if ((ch === '+' || ch === '-') && src[i + 1] === ch) {
+      j = i + 2;
+    }
+    const tk = { type, raw: src.slice(i, j), start: i, end: j };
+    tokens.push(tk);
+    prevSig = tk;
+    i = j;
+  }
+  return tokens;
+}
+
+function stripUnreferencedModuleDecls(code, id, names) {
+  const tokens = tokenizeForStrip(code);
+  const depthBefore = new Array(tokens.length);
+  let depth = 0;
+  for (let i = 0; i < tokens.length; i++) {
+    depthBefore[i] = depth;
+    if (tokens[i].type === 'punct') {
+      if (tokens[i].raw === '{') depth += 1;
+      else if (tokens[i].raw === '}') depth -= 1;
+    }
+  }
+  const ranges = [];
+  for (const name of names) {
+    const hits = [];
+    for (let i = 0; i < tokens.length; i++) {
+      if (depthBefore[i] !== 0) continue;
+      let startIdx = -1, endIdx = -1;
+      if (tokens[i].raw === 'const' && tokens[i + 1] && tokens[i + 1].raw === name) {
+        if (!tokens[i + 2] || tokens[i + 2].raw !== '=') throw new Error(`A2 白名单 const 声明形态变化：${id} ${name}`);
+        startIdx = i;
+        let d = 0;
+        for (let k = i + 3; k < tokens.length; k++) {
+          const r = tokens[k].raw, isP = tokens[k].type === 'punct';
+          if (isP && d === 0 && r === ';') { endIdx = k; break; }
+          if (isP && d === 0 && r === ',') throw new Error(`A2 白名单 const 多声明需复核：${id} ${name}`);
+          if (isP && (r === '(' || r === '[' || r === '{')) d += 1;
+          else if (isP && (r === ')' || r === ']' || r === '}')) d -= 1;
+        }
+      } else if (tokens[i].raw === 'function' && tokens[i + 1] && tokens[i + 1].raw === name) {
+        startIdx = tokens[i - 1] && tokens[i - 1].type === 'word' && tokens[i - 1].raw === 'async' && depthBefore[i - 1] === 0 ? i - 1 : i;
+        let d = 0, entered = false;
+        for (let k = i + 2; k < tokens.length; k++) {
+          if (tokens[k].type !== 'punct') continue;
+          if (tokens[k].raw === '{') { d += 1; entered = true; }
+          else if (tokens[k].raw === '}') {
+            d -= 1;
+            if (entered && d === 0) { endIdx = k; break; }
+          }
+        }
+        if (endIdx >= 0 && tokens[endIdx + 1] && tokens[endIdx + 1].raw === ';' && tokens[endIdx + 1].start === tokens[endIdx].end) endIdx += 1;
+      }
+      if (startIdx >= 0) {
+        if (endIdx < 0) throw new Error(`A2 白名单声明边界未闭合：${id} ${name}`);
+        hits.push({ start: tokens[startIdx].start, end: tokens[endIdx].end });
+      }
+    }
+    if (hits.length !== 1) throw new Error(`A2 白名单顶层声明数量异常（期望 1，实得 ${hits.length}）：${id} ${name}`);
+    ranges.push(hits[0]);
+  }
+  ranges.sort((a, b) => a.start - b.start);
+  for (let i = 1; i < ranges.length; i++) {
+    if (ranges[i].start < ranges[i - 1].end) throw new Error(`A2 白名单声明区间重叠：${id}`);
+  }
+  let out = code;
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    out = out.slice(0, ranges[i].start) + '\n' + out.slice(ranges[i].end);
+  }
+  const remainWords = new Set(tokenizeForStrip(out).filter((t) => t.type === 'word').map((t) => t.raw));
+  for (const name of names) {
+    if (remainWords.has(name)) throw new Error(`A2 删除后模块内仍存在对 ${name} 的词法引用（非闭合死簇）：${id}`);
+  }
+  return out;
+}
+
 function transformModule(source, id, importedIds) {
   let code = source;
   const IMPORT_RE = /^[ \t]*import\s+([\s\S]*?)\s+from\s+['"]([^'"]+)['"]\s*;?[ \t]*$/gm;
@@ -273,7 +410,9 @@ function transformModule(source, id, importedIds) {
   if (/^[ \t]*export\s+/m.test(code)) {
     throw new Error(`存在未支持的 export 形式：${id}`);
   }
-  const exportList = exports.join(', ');
+  const stripList = BROWSER_STRIP_DECLS[id];
+  if (stripList) code = stripUnreferencedModuleDecls(code, id, stripList);
+  const exportList = (stripList ? exports.filter((name) => !stripList.includes(name)) : exports).join(', ');
   return [
     `__modules[${JSON.stringify(id)}] = function(__require) {`,
     `'use strict';`,
