@@ -100,6 +100,11 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   // T-106：Qoder 风格展示层（bento 深色强调卡、数字统计条、分栏章节、多列 footer）
   assert.ok(/\.bento\{display:grid;grid-template-columns:1\.15fr \.85fr;grid-template-areas:"a b" "a c" "d d"/.test(siteCss) && /\.card\.b-b\{grid-area:b;background:#18181b;border-color:#18181b;color:#fff\}/.test(siteCss) && /\.card\.b-b h3\{color:#fff\}/.test(siteCss) && /\.card\.b-b p\{color:rgba\(255,255,255,\.8\)\}/.test(siteCss), 'T-106 bento + 深色强调卡（优先级覆盖 .card/.feature）');
   assert.ok(/\.stats\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(siteCss) && /\.stat-v\{[^}]*font-size:24px/.test(siteCss), 'T-106 数字统计条 4 列');
+  // T-113：修复落地页 :root --bd:var(--bd) 自引用，覆盖全部 21 处 var(--bd) 边框声明消费点
+  assert.ok(/--bd:1px solid var\(--border\)/.test(siteCss) && !/--bd\s*:\s*var\(--bd\)/.test(siteCss), '站点 --bd 必须是非自引用边框简写 1px solid var(--border)');
+  const bdConsumers = [...siteCss.matchAll(/border(?:-(?:top|right|bottom|left))?\s*:\s*var\(--bd\)/g)];
+  assert.equal(bdConsumers.length, 21, '站点应有 21 处 border 声明消费 var(--bd)');
+  assert.ok(/\.card\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.panel\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.stat\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.top\{[^}]*border-bottom:var\(--bd\)/.test(siteCss) && /\.section\{[^}]*border-top:var\(--bd\)/.test(siteCss), '卡片/面板/统计/顶栏/章节边框均消费 --bd');
   assert.ok(/\.split\{display:grid;grid-template-columns:300px minmax\(0,1fr\);gap:44px/.test(siteCss), 'T-106 分栏章节');
   assert.ok(/\.foot-grid\{display:grid;grid-template-columns:1\.4fr repeat\(2,minmax\(0,1fr\)\)/.test(siteCss) && /\.foot-base\{border-top:var\(--bd\)/.test(siteCss), 'T-106 多列 footer + 底栏');
   // T-108：hero 内嵌真实运行的离线 Harness（同源 iframe，落地页自身仍零脚本；移除 T-107 静态示意画布）
