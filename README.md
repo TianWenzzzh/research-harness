@@ -103,7 +103,7 @@ node scripts/build_cloud.mjs        # release/study-agent-cloud.html
 ## 工程方法
 
 - 规则修复先写会失败的测试，再改到通过；
-- 所有改动走分支 → PR → CI 检查 → squash merge 到 `main`，不直接推主干（最新迭代到 PR #208，Actions 累计 462 次运行）；
+- 所有改动走分支 → PR → CI 检查 → squash merge 到 `main`，不直接推主干（产品迭代到 PR #208，其后 PR #209 仅同步本 README；采集时 Actions 累计 462 次运行）；
 - 红队独立验收：演示分步引导先后经过 T-113（分步导览）、T-114（8 段 102 项验收，六轮 22→7→0）、T-115（聚光舞台 + 步骤说明卡，100/100）、T-116（公开界面命名收口）；
 - 构建产物统一 LF，Windows 与 Linux 逐字节一致；发布前后核对本地与线上逐件 SHA-256。
 
