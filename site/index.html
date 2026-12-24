@@ -6,8 +6,8 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#FFFFFF">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'none'; img-src data:; font-src 'none'; connect-src 'none'; frame-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'">
-<title>Study Agent · 科研协作 Harness</title>
-<meta name="description" content="Study Agent · 科研协作 Harness：可核验、可复算、人工拍板的科研协作工作台。离线演示无需联网/Key；云端增强走真实检索与模型建议（非证据）。">
+<title>Study Agent · 科研协作工作台</title>
+<meta name="description" content="Study Agent · 科研协作工作台：可核验、可复算、人工拍板。离线演示无需联网/Key；云端增强走真实检索与模型建议（非证据）。">
 <link rel="icon" href="data:,">
 <style>
 :root{--bd:1px solid var(--border);--surface-2:#fafafa;--border:#e6e6ea;--border-strong:#d4d4d8;--text:#18181b;--text-2:#3f3f46;--muted:#71717a;--sans:ui-sans-serif,system-ui,-apple-system,"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
@@ -23,7 +23,6 @@ a{color:inherit}
 .top-in{display:flex;align-items:center;justify-content:space-between;min-height:56px;gap:12px}
 .brand{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;text-decoration:none;color:#18181b;min-height:36px}
 .mark{width:18px;height:18px;color:#18181b;flex:0 0 auto}
-.brand-badge{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted);border:var(--bd);border-radius:4px;padding:0 5px;line-height:1.5}
 .top-links{display:flex;align-items:center;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .nav-link,.ext{font-size:12px;color:var(--text-2);text-decoration:none;padding:6px 10px;min-height:36px;display:inline-flex;align-items:center;border-radius:6px}
 .nav-link:hover,.ext:hover{background:#f4f4f5;color:#18181b}
@@ -165,7 +164,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <a class="brand" href="#top">
 <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.5 12 2.4 2.4 4.6-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <span>Study Agent</span>
-<span class="brand-badge">HARNESS</span>
+
 </a>
 <nav class="top-links" aria-label="页头链接">
 <a class="nav-link" href="#highlights">亮点</a>
@@ -181,8 +180,8 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="wrap">
 <div class="hero-grid">
 <div class="hero-copy">
-<p class="eyebrow">科研协作 Harness · 离线 + 云端双轨</p>
-<h1 id="hero-title">Study Agent · 科研协作 Harness</h1>
+<p class="eyebrow">离线 + 云端双轨</p>
+<h1 id="hero-title">Study Agent · 科研协作工作台</h1>
 <p class="sub">可核验、可复算、人工拍板的科研协作工作台</p>
 <div class="cta">
 <a class="btn primary" href="/study-agent.html">打开离线演示（无需联网/Key）</a>
@@ -195,18 +194,18 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="lw-brand">
 <span class="lw-lights" aria-hidden="true"><i></i><i></i><i></i></span>
 <span class="lw-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/><path d="m8.5 12 2.4 2.4 4.6-5" stroke-linecap="round"/></svg></span>
-<p id="livewin-title" class="lw-title">Study Agent · Harness 实机演示</p>
+<p id="livewin-title" class="lw-title">Study Agent · 实机演示</p>
 <span class="lw-tag">真实运行</span>
 </div>
 <div class="lw-head-right">
 <span class="lw-note">自动演示 · 可随时接管 · 0 外部请求</span>
-<a class="lw-open" href="/harness" target="_blank" rel="noopener">新窗口打开完整 Harness</a>
+<a class="lw-open" href="/harness" target="_blank" rel="noopener">新窗口打开完整工作台</a>
 </div>
 </div>
-<iframe class="lw-frame" src="/harness?embed=1" title="Study Agent 离线 Harness 实机演示：自动运行内置 7 阶段演示，可在人工闸门拍板并导出" referrerpolicy="no-referrer"></iframe>
+<iframe class="lw-frame" src="/harness?embed=1" title="Study Agent 离线实机演示：自动运行内置 7 阶段演示，可在人工闸门拍板并导出" referrerpolicy="no-referrer"></iframe>
 </aside>
 <div class="hero-fine">
-<p class="fine">离线版 925,779 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
+<p class="fine">离线版 925,829 B · 0 外部请求；云端真实检索与 DeepSeek 实测见下方「真实数据」（2026-12-20）。G1 Gate 未签核，非真人测试。</p>
 </div>
 </div>
 </div>
@@ -235,9 +234,9 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <article class="card feature b-c">
 <div class="feat-top"><span class="num">03</span><span class="feat-tag">离线 + 云端</span></div>
 <h3>离线可复现 + 云端增强双轨</h3>
-<div class="mini" aria-hidden="true"><span class="mini-chip">离线 925,779 B</span><span class="mini-chip">云端 294,813 B</span><span class="mini-chip ok">同一套 Harness</span></div>
-<p>离线单文件 925,779 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
-<p class="meta">离线 925,779 B（0 外部请求）；云端 294,813 B；导出 47,344 字符（2026-12-20）</p>
+<div class="mini" aria-hidden="true"><span class="mini-chip">离线 925,829 B</span><span class="mini-chip">云端 294,813 B</span><span class="mini-chip ok">同一套离线内核</span></div>
+<p>离线单文件 925,829 B、零外部请求、无需 Key 即可复现内置演示；云端增强走真实检索 + 模型建议，导出 research-dossier.md、run-bundle.json、cloud-supplement.json。</p>
+<p class="meta">离线 925,829 B（0 外部请求）；云端 294,813 B；导出 47,344 字符（2026-12-20）</p>
 </article>
 <article class="card feature b-d">
 <div class="feat-top"><span class="num">04</span><span class="feat-tag">交付与复算</span></div>
@@ -257,7 +256,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="stats"><div class="stat"><p class="stat-v">6</p><p class="stat-k">证据卡（OpenAlex / Crossref）</p></div><div class="stat"><p class="stat-v">3</p><p class="stat-k">条阻断项经人工决定后定稿</p></div><div class="stat"><p class="stat-v">13,055ms</p><p class="stat-k">首次真实 LLM 调用</p></div><div class="stat"><p class="stat-v">1,486+1,497</p><p class="stat-k">prompt / completion tokens</p></div></div>
 <div class="snapshot">
 <p class="raw-kicker">数据快照（原始口径，便于核对）</p>
-<p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 925,779 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 363/363</p>
+<p class="raw-facts">6 证据卡 · 6+6 建议/备注 · 0 未知引用 · 3 条阻断项 · 13,055ms · 1,486+1,497 tokens · 47,344 字符导出 · 320 1,170px · 1024 两栏 · 离线 925,829 B · 云端 294,813 B · legacy 699,675 B · 自检 228/228 · 云端 UI 133/133 · Node 363/363</p>
 </div>
 <div class="grid2">
 <article class="card data-card">
@@ -280,14 +279,14 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 </article>
 <article class="card data-card">
 <div class="dc-head"><h3>构建体积</h3><span class="dc-tag">BUILD</span></div>
-<p class="val"><span class="metric">离线 925,779 B</span> · <span class="metric">云端 294,813 B</span></p>
-<p>Harness 925,779 B（e455669a…594c；gzip9 223,079 B；0 外部请求）；云端 294,813 B（2e74c782…ab09；gzip9 76,471 B）；legacy 699,675 B（39c4d3fc…13ba；仅回归与兼容附件）。</p>
+<p class="val"><span class="metric">离线 925,829 B</span> · <span class="metric">云端 294,813 B</span></p>
+<p>离线版 925,829 B（fe57c77a…8dad；gzip9 223,109 B；0 外部请求）；云端 294,813 B（2e74c782…ab09；gzip9 76,471 B）；legacy 699,675 B（39c4d3fc…13ba；仅回归与兼容附件）。</p>
 <p class="src">来源：本地 wc -c + sha256sum，2026-12-24；docs/qa/g3-landing-deploy.md §49</p>
 </article>
 <article class="card data-card wide">
 <div class="dc-head"><h3>自动化测试计数</h3><span class="dc-tag">TESTS</span></div>
 <div class="test-counts">
-<div class="tc"><p class="tc-name">harness-ui-selftest</p><p class="tc-val">228/228</p><p class="tc-note">离线 Harness 自检（Chrome/CDP：调宽/页签/闸门/证据/回放/320）</p></div>
+<div class="tc"><p class="tc-name">harness-ui-selftest</p><p class="tc-val">228/228</p><p class="tc-note">离线工作台自检（Chrome/CDP：调宽/页签/闸门/证据/回放/320）</p></div>
 <div class="tc"><p class="tc-name">cloud_ui_smoke</p><p class="tc-val">133/133</p><p class="tc-note">云端 UI 冒烟（Chrome/CDP + fixture；未访问真实外网/模型）</p></div>
 <div class="tc"><p class="tc-name">Node</p><p class="tc-val">363/363</p><p class="tc-note">Node 单测与契约测试（node --test，fail 0）</p></div>
 </div>
@@ -327,7 +326,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="split-head">
 <p class="kicker">04 · 隐私</p>
 <h2 id="privacy-title">隐私与数据去向</h2>
-<p class="lead">本页为静态页面（零脚本、不设 Cookie、不加载外部字体/图片/统计脚本）；窗口内嵌同源离线 Harness（静态单文件，0 外部请求）；匿名 Cookie 仅在进入 /cloud 后由服务端设置。</p>
+<p class="lead">本页为静态页面（零脚本、不设 Cookie、不加载外部字体/图片/统计脚本）；窗口内嵌同源离线工作台（静态单文件，0 外部请求）；匿名 Cookie 仅在进入 /cloud 后由服务端设置。</p>
 </div>
 <div class="split-body">
 <div class="panel">
@@ -372,7 +371,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="wrap">
 <div class="foot-grid">
 <div class="foot-brand">
-<p class="foot-name"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9"/><path d="M19 12a7 7 0 0 1-12 4.9"/><circle cx="17" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>Study Agent · 科研协作 Harness</p>
+<p class="foot-name"><svg class="mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12a7 7 0 0 1 12-4.9"/><path d="M19 12a7 7 0 0 1-12 4.9"/><circle cx="17" cy="7" r="1.6" fill="currentColor" stroke="none"/><circle cx="7" cy="17" r="1.6" fill="currentColor" stroke="none"/></svg>Study Agent · 科研协作工作台</p>
 <p class="foot-desc">可核验、可复算、人工拍板的科研协作工作台。</p>
 </div>
 <div class="foot-col"><h3>产品</h3><a href="/study-agent.html">离线工作台（无需联网/Key）</a><a href="/cloud">云端增强（真实检索+模型建议）</a></div>

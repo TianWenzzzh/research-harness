@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 925779, sha256: 'e455669ae42e8ad5c51a371a388e0b2f5bc81930cd50b63ab6945207c09a594c' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 925829, sha256: 'fe57c77a962b2c33c5fdc15fe95bb64cf0326b7d6f2baf24c3e0043bc0948dad' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 32634, sha256: '1aac37d821059f0517754ace6b2dc78c5942d79a89c2c9ae98c53cfda751dc68' }
+  site: { file: 'site/index.html', bytes: 32388, sha256: 'b323ca5cdabd8837a7c36c70f94e2132bbfaaf8d22f35f54c2e6bb888632d6ef' }
 };
 
 const chrome = findChrome();
@@ -247,15 +247,15 @@ function main() {
   const lockChecks = {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
     g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*294813/.test(g3Src),
-    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*32634/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 925,779 B') && g3Src.includes('云端 294,813 B'),
-    siteHarnessSize: siteHtml.includes('925,779 B') && siteHtml.includes('e455669a'),
+    g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*32388/.test(g3Src),
+    g3RawFacts: g3Src.includes('离线 925,829 B') && g3Src.includes('云端 294,813 B'),
+    siteHarnessSize: siteHtml.includes('925,829 B') && siteHtml.includes('fe57c77a'),
     siteCloudSize: siteHtml.includes('294,813 B') && siteHtml.includes('2e74c782'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('925,779'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('925,829'),
     deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('294,813'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
-    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('32,634'),
+    deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('32,388'),
     g3CheckPassed: Boolean(g3Json && g3Json.ok && g3Json.passed === 25)
   };
   record('release-doc-site-g3-consistency', 'release', 'P0', Object.values(lockChecks).every(Boolean),

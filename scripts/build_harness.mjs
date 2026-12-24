@@ -613,7 +613,10 @@ function main() {
   // T-103B 预算对冲：对离线 app bundle 同样做 token 级注释/空白清理（不改标识符/字符串/语义），
   // 释放 gzip 余量以容纳 Agent 详情 + 协作面板，硬上限不上调。
   // 保留 t92 closureEval 依赖的函数声明签名（仅此一处测试可定位字符串）。
-  const bundleForMin = bundle.replace('function openExportModal(kind, triggerEl)', 'function openExportModal(__T103BEXPORTARGS__)');
+  // T-116：打包期将共享 app.js 定位边界句中的工程名统一为公开名称（不改磁盘 app.js / legacy）。
+  const bundleForMin = bundle
+    .replace('function openExportModal(kind, triggerEl)', 'function openExportModal(__T103BEXPORTARGS__)')
+    .replace('科研协作 Harness', '科研协作工作台');
   const scriptSafe = minifyJsWhitespace(bundleForMin)
     .replace('function openExportModal(__T103BEXPORTARGS__)', 'function openExportModal(kind, triggerEl)')
     .replace(/<\/script/gi, '<\\/script');
