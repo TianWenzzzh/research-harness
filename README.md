@@ -2,7 +2,7 @@
 
 > 对话优先的一站式科研协作工作台：从选题到定稿，7 个阶段、6 个科研 Agent 在同一个工作台里协作；每一步留下可查的产物与依据，关键处由人拍板，整次运行可回放、可导出。
 >
-> **在线体验**：<https://study.47.114.38.125.sslip.io> · **离线单文件**：`release/study-agent-harness.html`（925,829 B，双击打开、0 外部请求、0 模型调用、无需 Key）
+> **在线体验**：<http://47.114.38.125/study/>（阿里云 ECS 裸 IP HTTP 入口；原 `sslip.io` 临时域名因未备案受 ICP 拦截，已停用） · **离线单文件**：`release/study-agent-harness.html`（925,829 B，双击打开、0 外部请求、0 模型调用、无需 Key）
 
 ## 它解决什么
 
@@ -30,7 +30,8 @@ Study Agent 把一次研究收进同一个工作台：
 
 ### 云端增强（联网后可选）
 
-- 在线入口：<https://study.47.114.38.125.sslip.io/cloud>（或从落地页点「打开云端增强」）；
+- 在线入口：<http://47.114.38.125/cloud>（或从落地页点「打开云端增强」）；
+- 公网入口说明：ECS 位于中国大陆（杭州），未备案域名会被云厂商 ICP 拦截，因此在线体验改用阿里云 ECS 裸 IP 的 HTTP 路径（`/study/`、`/study-agent.html`、`/cloud`、`/harness`）；未绑定自有域名与 HTTPS，仅用于大赛演示，请勿在云端输入隐私或未发表数据；
 - 检索来源：**OpenAlex / Crossref / arXiv** 三源真实检索，证据卡展示作者、年份、来源、DOI、摘要与链接；
 - 模型：**DeepSeek Flash**，输出一律标注 **「模型建议（非证据）」**，不进入证据链、主张台账、工作区或人工闸门，可由用户拒绝；
 - 缺口披露：引用未命中本轮证据卡、或证据卡只有题录没有摘要的，一律列为未解决缺口，不编造、不补全；导出弹窗逐条披露缺口与降级原因；
@@ -117,8 +118,9 @@ node scripts/build_cloud.mjs        # release/study-agent-cloud.html
 ## 开源仓库与体验
 
 - 仓库：<https://github.com/TianWenzzzh/research-harness>
-- 在线体验：<https://study.47.114.38.125.sslip.io>
-- 离线演示入口（带分步引导）：<https://study.47.114.38.125.sslip.io/study-agent.html>
-- 云端增强（真实检索 + 模型建议隔离）：<https://study.47.114.38.125.sslip.io/cloud>
+- 在线体验（落地页，内嵌实机演示）：<http://47.114.38.125/study/>
+- 离线演示入口（带分步引导）：<http://47.114.38.125/study-agent.html>
+- 云端增强（真实检索 + 模型建议隔离）：<http://47.114.38.125/cloud>
+- 离线工作台（裸开，无导览层）：<http://47.114.38.125/harness>
 
 > 让每一个结论，都有据可查。
