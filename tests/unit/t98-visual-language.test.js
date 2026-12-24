@@ -100,10 +100,10 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   // T-106：Qoder 风格展示层（bento 深色强调卡、数字统计条、分栏章节、多列 footer）
   assert.ok(/\.bento\{display:grid;grid-template-columns:1\.15fr \.85fr;grid-template-areas:"a b" "a c" "d d"/.test(siteCss) && /\.card\.b-b\{grid-area:b;background:#18181b;border-color:#18181b;color:#fff\}/.test(siteCss) && /\.card\.b-b h3\{color:#fff\}/.test(siteCss) && /\.card\.b-b p\{color:rgba\(255,255,255,\.8\)\}/.test(siteCss), 'T-106 bento + 深色强调卡（优先级覆盖 .card/.feature）');
   assert.ok(/\.stats\{display:grid;grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/.test(siteCss) && /\.stat-v\{[^}]*font-size:24px/.test(siteCss), 'T-106 数字统计条 4 列');
-  // T-113：修复落地页 :root --bd:var(--bd) 自引用，覆盖全部 21 处 var(--bd) 边框声明消费点
+  // T-113：修复落地页 :root --bd:var(--bd) 自引用，覆盖全部 var(--bd) 边框声明消费点（T-116 删除导航 HARNESS 角标后 21→20）
   assert.ok(/--bd:1px solid var\(--border\)/.test(siteCss) && !/--bd\s*:\s*var\(--bd\)/.test(siteCss), '站点 --bd 必须是非自引用边框简写 1px solid var(--border)');
   const bdConsumers = [...siteCss.matchAll(/border(?:-(?:top|right|bottom|left))?\s*:\s*var\(--bd\)/g)];
-  assert.equal(bdConsumers.length, 21, '站点应有 21 处 border 声明消费 var(--bd)');
+  assert.equal(bdConsumers.length, 20, '站点应有 20 处 border 声明消费 var(--bd)');
   assert.ok(/\.card\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.panel\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.stat\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.top\{[^}]*border-bottom:var\(--bd\)/.test(siteCss) && /\.section\{[^}]*border-top:var\(--bd\)/.test(siteCss), '卡片/面板/统计/顶栏/章节边框均消费 --bd');
   assert.ok(/\.split\{display:grid;grid-template-columns:300px minmax\(0,1fr\);gap:44px/.test(siteCss), 'T-106 分栏章节');
   assert.ok(/\.foot-grid\{display:grid;grid-template-columns:1\.4fr repeat\(2,minmax\(0,1fr\)\)/.test(siteCss) && /\.foot-base\{border-top:var\(--bd\)/.test(siteCss), 'T-106 多列 footer + 底栏');
@@ -118,7 +118,7 @@ test('T-98 字体/字号/密度/按钮/入口契约', () => {
   assert.ok(/\.livewin\{[^}]*border:var\(--bd\)/.test(siteCss) && /\.lw-frame\{display:block;width:100%;height:680px;border:0/.test(siteCss) && /@media \(max-width:1023px\)\{\.lw-frame\{height:620px\}/.test(siteCss) && /@media \(max-width:767px\)\{[^@]*\.lw-frame\{height:580px\}/.test(siteCss) && /@media \(max-width:420px\)\{[^@]*\.lw-frame\{height:560px\}/.test(siteCss), 'T-108/T-109 实机窗口与四档 iframe 高度（680/620/580/560）');
   assert.ok(/\.btn,\.nav-link,\.ext,\.brand,\.links a,\.foot a,\.lw-open\{min-height:40px;display:inline-flex;align-items:center\}/.test(siteCss), 'T-108 ≤1024 新窗口链接触控 ≥40');
   assert.equal(/lw-cap/.test(site + siteCss), false, 'T-109 移除窗口底部说明条（把纵向空间还给实机内容）');
-  assert.ok(/<p id="livewin-title" class="lw-title">Study Agent · Harness 实机演示<\/p>/.test(site) && /自动演示 · 可随时接管 · 0 外部请求/.test(site) && /@media \(max-width:767px\)\{[^@]*\.lw-note,\.lw-tag\{display:none\}/.test(siteCss), 'T-109/T-110 窗口头部精简：标题/说明并入头部，移动端隐藏说明与标签');
+  assert.ok(/<p id="livewin-title" class="lw-title">Study Agent · 实机演示<\/p>/.test(site) && /自动演示 · 可随时接管 · 0 外部请求/.test(site) && /@media \(max-width:767px\)\{[^@]*\.lw-note,\.lw-tag\{display:none\}/.test(siteCss), 'T-109/T-110 窗口头部精简：标题/说明并入头部，移动端隐藏说明与标签');
   const harnessJs = read('src/ui/harness.js');
   assert.ok(/function initT108Embed\(\)/.test(harnessJs) && /embed=1/.test(harnessJs) && /classList\.add\('embed'\)/.test(harnessJs) && /btnLoadDemo/.test(harnessJs) && /gateCard/.test(harnessJs), 'T-108 harness 内嵌模式：自动运行至人工闸门并保留交互');
   // T-109：内嵌模式纵向空间优化（折叠阻断摘要、隐藏 toast/固定条/路由说明、紧凑进度与 composer、窄屏决定列优先）

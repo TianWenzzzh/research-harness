@@ -1,5 +1,5 @@
 // T-113 演示分步指引真实 Chrome/CDP 验收与四视口截图（只读产品行为，截图与报告写入 private/t113，不入库）。
-// 覆盖：非 embed 零变化、落地页 --bd 21 处边框真实渲染、四内宽（1440/1024/768/320）自动到闸门+工作台轮播+
+// 覆盖：非 embed 零变化、落地页 --bd 20 处边框真实渲染（T-116 删除导航 HARNESS 角标后）、四内宽（1440/1024/768/320）自动到闸门+工作台轮播+
 //       永久停驻不重置、手动共走（工作台三页/四页、协作画布互斥、3 次真实决定到可定稿、导出弹层、只读回放）、
 //       768 抽屉关闭并解除 inert、320 窄屏过旧重演点后不清场、键盘 Tab/focus-visible/Enter/Esc、RM 零自动计时器。
 // 用法：node scripts/t113_guide_check.mjs [--out private/t113]
@@ -226,7 +226,7 @@ try {
   ck('g1-non-embed-zero-guide', ne.embedClass === false && ne.tour === null && ne.barDisp === 'none' && !ne.hi && /待运行/.test(ne.status || '') && ne.storage === 0, ne);
   await shot('non-embed-idle-zero-guide');
 
-  // ---------- 2. 落地页 --bd 自引用修复：21 处边框真实渲染 ----------
+  // ---------- 2. 落地页 --bd 自引用修复：20 处边框真实渲染（T-116 后） ----------
   await send('Page.navigate', { url: `${base}/` });
   await waitFor(`document.querySelector('iframe') && document.querySelector('iframe').contentWindow.__harnessLazyReady === true`, 6000);
   const bdProbe = await evaluate(`(() => {
@@ -274,7 +274,7 @@ try {
       badRules: rules.filter((r) => r.bad > 0)
     };
   })()`);
-  ck('s1-site-bd-token-and-21-borders-rendered', /^1px solid (#e6e6ea|rgb\(230,\s*230,\s*234\))$/.test(bdProbe.rootVal) && bdProbe.varBdTotal === 21 && bdProbe.ruleCount === 21 && bdProbe.okSides >= 248 && bdProbe.expectedFirstTopZero === 3 && bdProbe.badSides === 0 && JSON.stringify(bdProbe.snapshotComputed) === JSON.stringify(['1px', '1px', '1px', '2px']), bdProbe);
+  ck('s1-site-bd-token-and-20-borders-rendered', /^1px solid (#e6e6ea|rgb\(230,\s*230,\s*234\))$/.test(bdProbe.rootVal) && bdProbe.varBdTotal === 20 && bdProbe.ruleCount === 20 && bdProbe.okSides >= 244 && bdProbe.expectedFirstTopZero === 3 && bdProbe.badSides === 0 && JSON.stringify(bdProbe.snapshotComputed) === JSON.stringify(['1px', '1px', '1px', '2px']), bdProbe);
 
   // ---------- 3. 四内宽（1440 / 1024 / 768 / 320）自动路径 + 完整手动共走路径与截图 ----------
   const VPS = [[1440, 900], [1024, 768], [768, 1024], [320, 640]];
