@@ -77,9 +77,9 @@ const trimErr = (r) => String(r.error || r.stderr || r.stdout || '').split(/\r?\
 // T-96 锁定指纹（当前发布候选）
 const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 920035, sha256: '14d54d94a3653b7bab6ee53d35a9b0baa2a086d2c457bc52d9ac70b56befc1ac' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 922422, sha256: 'f67a99842da69292eb49e7802be7fe2a77c20c90f320a115e5cbd5ecdeaca894' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 32634, sha256: 'f3cfc20c3567fa6d90eb78b82b20d7d8f29c56e511f1995e8a4c9c4cd4d88edc' }
+  site: { file: 'site/index.html', bytes: 32634, sha256: '1e024cecb8ea4267d4a56115bedab46a807be5c8c9eb3b04815bd4ffefc4abde' }
 };
 
 const chrome = findChrome();
@@ -248,11 +248,11 @@ function main() {
     g3LegacySha: g3Src.includes(EXPECT.legacy.sha256) && /bytes:\s*699675/.test(g3Src),
     g3CloudSha: g3Src.includes(EXPECT.cloud.sha256) && /bytes:\s*294813/.test(g3Src),
     g3SiteSha: g3Src.includes(EXPECT.site.sha256) && /bytes:\s*32634/.test(g3Src),
-    g3RawFacts: g3Src.includes('离线 920,035 B') && g3Src.includes('云端 294,813 B'),
-    siteHarnessSize: siteHtml.includes('920,035 B') && siteHtml.includes('14d54d94'),
+    g3RawFacts: g3Src.includes('离线 922,422 B') && g3Src.includes('云端 294,813 B'),
+    siteHarnessSize: siteHtml.includes('922,422 B') && siteHtml.includes('f67a9984'),
     siteCloudSize: siteHtml.includes('294,813 B') && siteHtml.includes('2e74c782'),
     siteLegacySize: siteHtml.includes('699,675 B') && siteHtml.includes('39c4d3fc'),
-    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('920,035'),
+    deployDocHarness: deployDoc.includes(EXPECT.harness.sha256) && deployDoc.includes('922,422'),
     deployDocCloud: deployDoc.includes(EXPECT.cloud.sha256) && deployDoc.includes('294,813'),
     deployDocLegacy: deployDoc.includes(EXPECT.legacy.sha256) && deployDoc.includes('699,675'),
     deployDocSite: deployDoc.includes(EXPECT.site.sha256) && deployDoc.includes('32,634'),

@@ -34,7 +34,7 @@ window.addEventListener('load', function () {
   o.after = { ready: Boolean(window.__harnessLazyReady), loads: window.__harnessLazyLoads || 0, paletteOpen: Boolean(pal && !pal.hidden) };
 }, true);`;
 
-const proc = spawn('/opt/google/chrome/chrome', ['--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--window-size=1440,900', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 't103-audit-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const proc = spawn(process.env.CHROME_BIN || '/opt/google/chrome/chrome', ['--headless=new', '--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu', '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking', '--window-size=1440,900', '--remote-debugging-port=0', `--user-data-dir=${mkdtempSync(join(tmpdir(), 't103-audit-'))}`, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 class CDP {
   constructor(url) { this.ws = new WebSocket(url); this.id = 1; this.pending = new Map(); this.handlers = new Map(); }
   async open() { await new Promise((res, rej) => { this.ws.addEventListener('open', res); this.ws.addEventListener('error', () => rej(new Error('ws'))); }); this.ws.addEventListener('message', (ev) => { let m; try { m = JSON.parse(ev.data); } catch { return; } if (m.id) { const p = this.pending.get(m.id); if (!p) return; this.pending.delete(m.id); clearTimeout(p.t); if (m.error) p.rej(new Error(p.method + ': ' + m.error.message)); else p.res(m.result); return; } for (const fn of this.handlers.get(m.method) || []) { try { fn(m.params); } catch { /* ignore */ } } }); }

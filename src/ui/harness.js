@@ -5227,6 +5227,7 @@
     document.documentElement.classList.add('embed');
     var D = document, R = D.documentElement, tm = 0, iv = 0, A = 0, K = 0, ON = 1, BAR = byId('tgBar'), PS = BAR.children;
     var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    for (var pi = 0; pi < 6; pi++) PS[pi].classList.add('tgp');
     function q(s) { return D.querySelector(s); }
     function setTour(s) { R.dataset.tour = s; }
     function clr() { clearTimeout(tm); clearInterval(iv); tm = iv = 0; }
@@ -5234,13 +5235,44 @@
     function click(el) { if (!el || el.disabled) return 0; A = 1; try { el.click(); } catch (e) {} A = 0; return 1; }
     function wb() { var w = byId('workbench'), b = byId('btnWbToggle'); return !!(w && (w.classList.contains('open') || (b && b.getAttribute('aria-expanded') === 'true'))); }
     function waiting() { var s = byId('statusChip'); return !!byId('blockerSummary') && /等待人工|等你拍板/.test(s ? s.textContent : ''); }
+    // T-114 到达闸门时把审稿卡「去人工闸门处理」CTA 让到吸顶阻断摘要下方可点（否则被吸顶摘要盖住）
+    function revealGateCta() {
+      if (innerWidth < 600) return;
+      var s = byId('stream'), cta = q('#reviewCard [data-goto-gate]'), bs = byId('blockerSummary');
+      if (!s || !cta || !bs) return;
+      var cr = cta.getBoundingClientRect(), sr = s.getBoundingClientRect(), br = bs.getBoundingClientRect();
+      if (cr.width < 10 || cr.height < 10) return;
+      // 只把 CTA 中心让到「吸顶摘要下沿 / 导览条下沿」之下 7px，最小上移（保留闸门卡可见高度 ≥380 给 t108 布局契约）
+      var base = Math.max(sr.top, br.bottom);
+      if (BAR && t93IsVisible(BAR)) { var wr = BAR.getBoundingClientRect(); if (wr.width > 0 && wr.height > 0) base = Math.max(base, wr.bottom + 2); }
+      var wantTop = base + 7 - cr.height / 2;
+      if (cr.top < wantTop) s.scrollTop -= wantTop - cr.top;
+    }
     function stop() { clr(); setTour('idle'); }
+    // T-114 停靠：优先顶栏标题槽（不压任何控件、零挤压）；标题槽不够宽时退到舞台顶缘安全带（不压决定列）
+    function place() {
+      if (K >= 2) { BAR.style.left = ''; BAR.style.top = ''; BAR.style.maxWidth = ''; return; }
+      if (wb()) { BAR.style.display = 'none'; return; }
+      BAR.style.display = '';
+      var tw = q('.title-wrap'), tb = q('.topbar');
+      var t = tw ? tw.getBoundingClientRect() : 0, b = tb ? tb.getBoundingClientRect() : 0;
+      if (t && b && t.width >= 300) {
+        BAR.style.left = t.left + 'px';
+        BAR.style.maxWidth = t.width + 'px';
+        var bh = BAR.getBoundingClientRect().height;
+        if (bh <= b.height - 2) { BAR.style.top = b.top + (b.height - bh) / 2 + 'px'; return; }
+      }
+      var sr = byId('stream').getBoundingClientRect();
+      BAR.style.left = '8px';
+      BAR.style.maxWidth = Math.max(120, innerWidth - 16) + 'px';
+      BAR.style.top = sr.top + 8 + 'px';
+    }
     function paint() {
       if (!ON) return;
       var inWb = K >= 2, i, host = inWb ? byId('workbench') : D.body;
       if (BAR.parentNode !== host) host.appendChild(BAR);
       BAR.style.display = '';
-      BAR.style.top = inWb ? '' : byId('stream').getBoundingClientRect().top + 4 + 'px';
+      place();
       for (i = 0; i < 6; i++) PS[i].style.display = i === K ? '' : 'none';
       R.dataset.hi = K === 0 ? 'r' : K === 1 ? (byId('finalizeCard') ? 'x' : 'g') : 'w';
     }
@@ -5272,7 +5304,7 @@
       iv = setInterval(function () {
         if (byId('gateCard') || byId('blockerSummary')) {
           clearInterval(iv); iv = 0;
-          if (waiting()) { setTour('gate'); tourAtGate(); } else stop();
+          if (waiting()) { setTour('gate'); revealGateCta(); tourAtGate(); } else stop();
         } else if (n++ > 7) { stop(); } else click(byId('btnStep'));
       }, 720);
     }
@@ -5285,14 +5317,34 @@
     function onUserTakeover(e) {
       var t = e.target && e.target.closest ? e.target : 0;
       if (A || (t && t.closest('#tgBar'))) return;
+      // T-114 闸门态点「去人工闸门处理」CTA 只是随导览定位闸门（不改运行状态），不视作接管
+      if (e.type === 'pointerdown' && waiting() && t && t.closest('[data-goto-gate]')) return;
       stop();
     }
     document.addEventListener('pointerdown', onUserTakeover, true);
+    function dialogOpen() {
+      var ds = qsa('.modal-backdrop,.hp-backdrop,#collabPanel,#agentDetail'), i;
+      for (i = 0; i < ds.length; i++) if (t93IsVisible(ds[i])) return 1;
+      return 0;
+    }
+    function rp() { if (ON) { if (!wb() && K >= 2) K = 1; paint(); } }
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && ON && t93IsVisible(BAR)) {
-        e.preventDefault(); BAR.querySelector('[data-a="s"]').click();
+      if (e.key === 'Escape') {
+        if (!ON || dialogOpen()) return;
+        if (wb()) {
+          if (R.dataset.tour !== 'idle') { stop(); at(200, rp); return; }
+          if (t93IsVisible(BAR)) { e.preventDefault(); BAR.querySelector('[data-a="s"]').click(); return; }
+          at(200, rp); return;
+        }
+        if (t93IsVisible(BAR)) { e.preventDefault(); BAR.querySelector('[data-a="s"]').click(); }
+        return;
       }
-    }, false);
+      if (!ON || A) return;
+      var t = e.target;
+      if (t && t.closest && t.closest('#tgBar')) return;
+      if (e.key === 'Tab' || e.key === 'Shift' || e.key === 'Control' || e.key === 'Alt' || e.key === 'Meta') return;
+      stop();
+    }, true);
     D.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target : 0;
       if (!t || A) return;
@@ -5321,7 +5373,7 @@
         return;
       }
       if (t.closest('#btnReset')) { restart(); return; }
-      if (t.closest('[data-gate-action],#btnSummaryToggle,#btnWbClose,#btnWbToggle')) { stop(); at(80, function () { if (waiting() || byId('finalizeCard')) { K = 1; paint(); } }); }
+      if (t.closest('[data-gate-action],#btnSummaryToggle,#btnWbClose,#btnWbToggle,#scrim')) { stop(); at(80, function () { if (waiting() || byId('finalizeCard')) { K = 1; paint(); } }); }
     }, true);
     BAR.classList.remove('tgOff');
     if (RM) { setTour('idle'); paint(); } else at(320, start);
