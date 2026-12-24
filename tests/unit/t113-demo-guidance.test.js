@@ -502,13 +502,17 @@ test('T-113 U2 导览源码契约：保留 t98/t108 钩子，无定时清场、�
   assert.equal(/https?:\/\//.test(fn) || /localStorage|sessionStorage|indexedDB/.test(fn), false, '导览无外链/storage 字样');
 });
 
-test('T-113 U5 CSS 追加规则：4px 圆角、:has 弹窗互斥、4 个 data-hi 2px 描边，零违禁视觉属性', () => {
+test('T-113/T-114 U5 CSS 追加规则：4px 圆角、单行紧凑停靠、:has 弹窗互斥（含 #agentDetail）、4 个 data-hi 2px 描边，零违禁视觉属性', () => {
   const css = read('src/ui/harness.css');
   for (const rule of [
-    '#tgBar{position:fixed;left:8px;right:8px;z-index:70;display:flex;flex-direction:column;gap:6px;max-width:680px;margin:0;border-radius:4px}',
-    '#workbench #tgBar{position:static;border-width:1px 0 0}',
-    '#tgBar>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}',
-    '#tgBar.tgOff,html:has(.modal-backdrop:not([hidden]),.hp-backdrop:not([hidden]),#collabPanel:not([hidden])) #tgBar{display:none}',
+    '#tgBar{position:fixed;left:8px;top:0;right:auto;z-index:70;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;max-width:680px;margin:0;padding:3px 8px;border-radius:4px}',
+    '#workbench #tgBar{position:static;flex-direction:column;align-items:stretch;border-width:1px 0 0;padding:8px 12px}',
+    '#tgBar>div{display:flex;flex-wrap:nowrap;align-items:center;gap:6px}',
+    '#workbench #tgBar>div{flex-wrap:wrap}',
+    '#tgBar>.tgp{display:block;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#tgBar>div:last-child{flex:0 0 auto}',
+    '#tgBar.tgOff,html:has(.modal-backdrop:not([hidden]),.hp-backdrop:not([hidden]),#collabPanel:not([hidden]),#agentDetail:not([hidden])) #tgBar{display:none}',
+    '@media (max-width:380px){html.embed #tgBar{flex-wrap:wrap;gap:3px;padding:2px 6px}html.embed #tgBar>div{gap:4px}html.embed #tgBar>.tgp{flex:1 1 100%;line-height:16px}}',
     'html[data-hi="r"] #stages,html[data-hi="g"] .gate-col-decision,html[data-hi="x"] #finalizeCard,html[data-hi="w"] #wbTabs{outline:2px solid #0B5E58;outline-offset:2px}'
   ]) assert.ok(css.includes(rule), `CSS 包含规则：${rule.slice(0, 40)}`);
   const tail = css.slice(css.lastIndexOf('#tgBar{'));
