@@ -15,8 +15,8 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
 const EXPECTED = {
-  site: { file: 'site/index.html', bytes: 32634, sha256: '1e024cecb8ea4267d4a56115bedab46a807be5c8c9eb3b04815bd4ffefc4abde' },
-  harness: { file: 'release/study-agent-harness.html', bytes: 922422, sha256: 'f67a99842da69292eb49e7802be7fe2a77c20c90f320a115e5cbd5ecdeaca894' },
+  site: { file: 'site/index.html', bytes: 32634, sha256: '1aac37d821059f0517754ace6b2dc78c5942d79a89c2c9ae98c53cfda751dc68' },
+  harness: { file: 'release/study-agent-harness.html', bytes: 925779, sha256: 'e455669ae42e8ad5c51a371a388e0b2f5bc81930cd50b63ab6945207c09a594c' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' }
 };

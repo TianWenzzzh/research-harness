@@ -5220,13 +5220,16 @@
     initRaf(function () { wrapAgents(); syncViewport(); });
   }
 
-  // T-113 非模态分步引导（在 initT108Embed 内替换 T-110 实现；仅 ?embed=1 生效，非 embed 零变化）
-  // 保留 t98/t108 真实点击节拍与 data-tour 接口；删除无人操作定时清场重演，自动段走完永久停驻人工闸门。
+  // T-115 分步引导视觉升级：聚光舞台（#tgSpot 挖孔遮罩）+ 步骤说明卡（#tgTip）+ 离线演示入口导览
+  // ?embed=1（落地页内嵌）与 /study-agent.html（离线演示）启用；裸 /harness 保持零导览、零新增监听。
   function initT108Embed() {
-    if (!/[?&]embed=1(?:&|$)/.test(location.search)) return;
-    document.documentElement.classList.add('embed');
-    var D = document, R = D.documentElement, tm = 0, iv = 0, A = 0, K = 0, ON = 1, BAR = byId('tgBar'), PS = BAR.children;
+    var E = /[?&]embed=1(?:&|$)/.test(location.search);
+    if (!E && !/\/study-agent\.html$/.test(location.pathname || '')) return;
+    if (E) document.documentElement.classList.add('embed');
+    var D = document, R = D.documentElement, tm = 0, iv = 0, A = 0, K = 0, ON = 1, GD = 0, BAR = byId('tgBar'), PS = BAR.children;
+    var SP = byId('tgSpot'), TP = byId('tgTip'), TT = byId('tgTipT'), TD = byId('tgTipD'), PIPS = qsa('#tgPips i');
     var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var TX = '6 个角色接力 7 个阶段，逐阶段留痕。|逐条处理阻断：接受修改、改写或覆盖。|产物按版本留存，可导出研究档案。|主张可追到证据卡与复算值。|阻断与人工决定一一对应，留痕可回看。|只读回放重算产物 hash，校验一致。'.split('|');
     for (var pi = 0; pi < 6; pi++) PS[pi].classList.add('tgp');
     function q(s) { return D.querySelector(s); }
     function setTour(s) { R.dataset.tour = s; }
@@ -5242,16 +5245,53 @@
       if (!s || !cta || !bs) return;
       var cr = cta.getBoundingClientRect(), sr = s.getBoundingClientRect(), br = bs.getBoundingClientRect();
       if (cr.width < 10 || cr.height < 10) return;
-      // 只把 CTA 中心让到「吸顶摘要下沿 / 导览条下沿」之下 7px，最小上移（保留闸门卡可见高度 ≥380 给 t108 布局契约）
+      // T-115 CTA 整颗让到「吸顶摘要下沿 / 导览条下沿」之下 5px（摘要条同步收高 6px，保住闸门可见区 ≥380）
       var base = Math.max(sr.top, br.bottom);
       if (BAR && t93IsVisible(BAR)) { var wr = BAR.getBoundingClientRect(); if (wr.width > 0 && wr.height > 0) base = Math.max(base, wr.bottom + 2); }
-      var wantTop = base + 7 - cr.height / 2;
+      var wantTop = base + 5;
       if (cr.top < wantTop) s.scrollTop -= wantTop - cr.top;
     }
-    function stop() { clr(); setTour('idle'); }
-    // T-114 停靠：优先顶栏标题槽（不压任何控件、零挤压）；标题槽不够宽时退到舞台顶缘安全带（不压决定列）
+    // T-115 聚光舞台与步骤说明卡：仅在导览展示态（ON && GD）出现，接管/跳过/弹窗即隐藏
+    function sync() {
+      if (!SP) return;
+      var on = !!(ON && GD), w = wb(), tg, r, sr, l, t, rt, bt, th, wr, br, n, i, tw, ok = 0;
+      if (on && K < 2 && !w) {
+        tg = K === 0 ? byId('stages') : (byId('finalizeCard') || q('.gate-col-decision'));
+        r = tg ? tg.getBoundingClientRect() : 0;
+        if (r) {
+          l = r.left; t = r.top; rt = r.right; bt = r.bottom;
+          if (K === 1 && byId('stream')) { sr = byId('stream').getBoundingClientRect(); l = Math.max(l, sr.left); t = Math.max(t, sr.top); rt = Math.min(rt, sr.right); bt = Math.min(bt, sr.bottom); }
+          l = Math.max(0, l - 4); t = Math.max(0, t - 4); rt = Math.min(innerWidth, rt + 4); bt = Math.min(window.innerHeight || 0, bt + 4);
+          if (rt - l > 12 && bt - t > 12) { SP.style.left = l + 'px'; SP.style.top = t + 'px'; SP.style.width = (rt - l) + 'px'; SP.style.height = (bt - t) + 'px'; ok = 1; }
+        }
+      }
+      SP.hidden = !ok;
+      if (!on || innerWidth < 600 || (K < 2 ? (!ok || w) : !w)) { TP.hidden = true; return; }
+      TT.textContent = PS[K].textContent.split(' · ')[1]; TD.textContent = TX[K];
+      n = K === 0 ? 1 : K === 1 ? 2 : 3;
+      for (i = 0; i < PIPS.length; i++) PIPS[i].style.background = i < n ? '#0B5E58' : '';
+      TP.hidden = false;
+      if (K < 2) {
+        tw = Math.min(340, innerWidth - 16);
+        TP.style.left = Math.max(8, Math.min(innerWidth - tw - 8, l)) + 'px';
+        TP.style.width = tw + 'px';
+        th = TP.offsetHeight || 0;
+        TP.style.top = (K === 0 ? bt + 6 : Math.max(48, t - th - 8)) + 'px';
+      } else {
+        wr = byId('workbench').getBoundingClientRect();
+        br = BAR.getBoundingClientRect();
+        tw = Math.max(180, Math.min(360, wr.width - 16));
+        TP.style.left = (wr.left + 8) + 'px';
+        TP.style.width = tw + 'px';
+        th = TP.offsetHeight || 0;
+        TP.style.top = Math.max(48, br.top - th - 6) + 'px';
+      }
+    }
+    function stop() { GD = 0; clr(); setTour('idle'); sync(); }
+    // T-114/115 停靠：优先顶栏标题槽并铺满整槽（不再露出标题残字）；不够宽时退到舞台顶缘安全带
     function place() {
-      if (K >= 2) { BAR.style.left = ''; BAR.style.top = ''; BAR.style.maxWidth = ''; return; }
+      R.classList.remove('tgDock');
+      if (K >= 2) { BAR.style.left = ''; BAR.style.top = ''; BAR.style.maxWidth = ''; BAR.style.width = ''; return; }
       if (wb()) { BAR.style.display = 'none'; return; }
       BAR.style.display = '';
       var tw = q('.title-wrap'), tb = q('.topbar');
@@ -5259,11 +5299,13 @@
       if (t && b && t.width >= 300) {
         BAR.style.left = t.left + 'px';
         BAR.style.maxWidth = t.width + 'px';
+        BAR.style.width = '';
         var bh = BAR.getBoundingClientRect().height;
-        if (bh <= b.height - 2) { BAR.style.top = b.top + (b.height - bh) / 2 + 'px'; return; }
+        if (bh <= b.height - 2) { R.classList.add('tgDock'); BAR.style.top = b.top + (b.height - bh) / 2 + 'px'; return; }
       }
       var sr = byId('stream').getBoundingClientRect();
       BAR.style.left = '8px';
+      BAR.style.width = '';
       BAR.style.maxWidth = Math.max(120, innerWidth - 16) + 'px';
       BAR.style.top = sr.top + 8 + 'px';
     }
@@ -5275,16 +5317,17 @@
       place();
       for (i = 0; i < 6; i++) PS[i].style.display = i === K ? '' : 'none';
       R.dataset.hi = K === 0 ? 'r' : K === 1 ? (byId('finalizeCard') ? 'x' : 'g') : 'w';
+      sync();
     }
     function tourAtGate() {
       if (!waiting()) { stop(); return; }
       var tabs = innerWidth < 600 ? [] : ['artifacts', 'evidence', 'gate', 'trace'], i = 0;
-      K = 1; paint();
+      GD = 1; K = 1; paint();
       function step() {
         if (!waiting()) { stop(); return; }
         if (i >= tabs.length) {
           if (wb()) click(byId('btnWbClose'));
-          stop(); K = 1; paint(); return;
+          stop(); K = 1; GD = 1; paint(); return;
         }
         if (!wb()) click(byId('btnWbToggle'));
         var t = tabs[i++];
@@ -5296,7 +5339,7 @@
       at(4200, step);
     }
     function start() {
-      clr(); K = 0; setTour('run'); paint();
+      clr(); K = 0; GD = 1; setTour('run'); paint();
       if (!click(byId('btnLoadDemo'))) { setTour('idle'); return; }
       click(byId('btnPause'));
       if (RM) return;
@@ -5353,7 +5396,7 @@
         var a = b.getAttribute('data-a');
         if (a === 's') {
           var f = BAR.contains(D.activeElement);
-          stop(); ON = 0; R.dataset.hi = ''; BAR.classList.add('tgOff');
+          stop(); ON = 0; R.dataset.hi = ''; R.classList.remove('tgDock'); BAR.classList.add('tgOff');
           if (f) t93FocusEl(byId(byId('center').hasAttribute('inert') ? 'btnWbClose' : 'btnWbToggle'));
           return;
         }
@@ -5373,10 +5416,13 @@
         return;
       }
       if (t.closest('#btnReset')) { restart(); return; }
-      if (t.closest('[data-gate-action],#btnSummaryToggle,#btnWbClose,#btnWbToggle,#scrim')) { stop(); at(80, function () { if (waiting() || byId('finalizeCard')) { K = 1; paint(); } }); }
+      if (t.closest('[data-gate-action],#btnSummaryToggle,#btnWbClose,#btnWbToggle,#scrim,#btnRun,#btnStep,#btnLoadDemo')) { stop(); at(80, function () { if (waiting() || byId('finalizeCard')) { K = 1; paint(); } }); }
     }, true);
+    if (window.addEventListener) window.addEventListener('resize', function () { if (ON) paint(); });
+    // T-115 接管后手动跑到闸门时同步导览条到 2/3（避免停在旧步骤）
+    if (!RM) setInterval(function () { if (ON && R.dataset.tour === 'idle' && K === 0 && waiting()) { K = 1; paint(); } }, 500);
     BAR.classList.remove('tgOff');
-    if (RM) { setTour('idle'); paint(); } else at(320, start);
+    if (RM) { GD = 1; setTour('idle'); paint(); } else at(320, start);
   }
   function boot() {
     init();
