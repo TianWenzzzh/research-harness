@@ -178,7 +178,7 @@ function createClock() {
   };
 }
 
-function createEnv({ width = 768, search = '?embed=1', rm = false } = {}) {
+function createEnv({ width = 768, search = '?embed=1', rm = false, pathname = '' } = {}) {
   const clock = createClock();
   const doc = new FakeElement('document');
   doc.ownerDocument = doc;
@@ -418,7 +418,7 @@ function createEnv({ width = 768, search = '?embed=1', rm = false } = {}) {
 
   const mm = (q) => ({ matches: rm && String(q).includes('reduce') });
   const win = { matchMedia: mm, innerWidth: width, getComputedStyle: (el) => ({ display: el.style.display || 'block' }) };
-  const location = { search };
+  const location = { search, pathname };
 
   const src = extractInitSource(read('src/ui/harness.js'));
   const factory = new Function(
@@ -761,4 +761,84 @@ test('T-113 行为：prefers-reduced-motion 零自动计时器，手动下一步
   assert.equal(env.workbench.classList.contains('open'), false, 'RM 手动到闸门后不自动开工作台');
   assert.equal(env.visiblePanel(), 1);
   assert.equal(env.state.resetClicks, 0);
+});
+
+test('T-115 U1 聚光舞台与步骤说明卡：静态 DOM/唯一样式/无禁令属性/标题槽整槽停靠契约', () => {
+  const tpl = read('src/ui/harness-template.html');
+  const css = read('src/ui/harness.css');
+  const js = read('src/ui/harness.js');
+  const mi = tpl.indexOf('<!--__APP_SCRIPT__-->');
+  const before = tpl.slice(0, mi);
+  const spotAt = before.indexOf('<div id="tgSpot" hidden></div>');
+  const tipAt = before.indexOf('<div id="tgTip" hidden>');
+  const barAt = before.lastIndexOf('<div class="replay-box" id="tgBar"');
+  assert.ok(spotAt > 0 && tipAt > spotAt && barAt > tipAt, '聚光舞台与步骤卡写在 #tgBar 之前且初始 hidden');
+  const tipHtml = before.slice(tipAt, barAt);
+  assert.equal((tipHtml.match(/<i><\/i>/g) || []).length, 3, '步骤进度 3 个圆点');
+  assert.ok(tipHtml.includes('id="tgTipT"') && tipHtml.includes('id="tgTipD"') && tipHtml.includes('id="tgTipH"'), '标题行/标题/说明节点齐全');
+  assert.ok(css.includes('#tgSpot{position:fixed;z-index:68;border:2px solid #0B5E58;border-radius:8px;outline:3000px solid rgba(24,24,27,.36);pointer-events:none}'), '#tgSpot 聚光镂空（outline 遮罩 + 不拦截指针）');
+  assert.ok(css.includes('#tgTip[hidden]{display:none}'), '#tgTip 初始隐藏');
+  assert.ok(css.includes('body>#tgBar>.tgp{flex:1 1 auto}'), '面板自适应铺满导览条（不重复旧选择器）');
+  assert.ok(css.includes('body>#tgBar>.tgp::before{'), '导览条前置状态圆点');
+  assert.ok(css.includes('html.tgDock .title-wrap{visibility:hidden}'), '停靠时隐藏底层标题残字');
+  const tail = css.slice(css.indexOf('#tgSpot{'));
+  assert.equal(/box-shadow|!important|linear-gradient|radial-gradient|backdrop-filter|font-weight:\s*(700|800|900|bold)|font-size:\s*(?:[0-9]|1[01])(?:\.[0-9]+)?px/.test(tail), false, '新增样式无禁令属性/小字/粗体');
+  for (const sel of ['#tgSpot', '#tgTip', '#tgTipH', '#tgPips', '#tgPips i', '#tgTipT', '#tgTipD', 'body>#tgBar>.tgp', 'body>#tgBar>.tgp::before', 'html.tgDock .title-wrap']) {
+    assert.equal(css.split(sel + '{').length - 1, 1, `新增选择器唯一（CSS 卫生零增量）：${sel}`);
+  }
+  const src = extractInitSource(js);
+  assert.ok(src.includes("if (!E && !/\\/study-agent\\.html$/.test(location.pathname || '')) return;"), '独立离线演示按路径开启导览，裸 /harness 保持零导览');
+  assert.ok(src.includes("var SP = byId('tgSpot'), TP = byId('tgTip'), TT = byId('tgTipT'), TD = byId('tgTipD'), PIPS = qsa('#tgPips i');"), '查找静态叠加层节点');
+  assert.ok(src.includes('function sync()'), '统一同步聚光舞台与步骤说明卡');
+  assert.ok(/function stop\(\) \{ GD = 0; clr\(\); setTour\('idle'\); sync\(\); \}/.test(src), '接管/停止即隐藏聚光舞台');
+  assert.ok(src.includes('stop(); K = 1; GD = 1; paint(); return;'), '自动段走完停驻人工闸门时保持导览展示');
+  assert.ok(src.includes("TT.textContent = PS[K].textContent.split(' · ')[1]"), '步骤卡标题复用导览条六条文案');
+  assert.equal(src.split('|').length >= 6, true, '6 段步骤说明文案');
+  assert.ok(src.includes('var wantTop = base + 5;'), 'CTA 整颗落在吸顶摘要/导览条下沿之下');
+  assert.ok(src.includes('html.tgDock') === false && css.includes('html.tgDock'), '停靠类由 JS 切换、由 CSS 隐藏标题残字');
+});
+
+test('T-115 U2 独立离线演示入口（/study-agent.html）自动导览并停驻闸门，接管后手动到闸门同步 2/3，裸 /harness 零导览', () => {
+  const plain = createEnv({ width: 1440, search: '', pathname: '/harness' });
+  plain.init();
+  plain.tick(3000);
+  assert.equal(plain.doc.documentElement.classList.contains('embed'), false);
+  assert.equal(plain.doc.documentElement.dataset.tour, undefined, '裸 /harness 不启动导览');
+  assert.equal(plain.state.loadDemoClicks, 0);
+  assert.equal(plain.bar.style.display, 'none');
+  assert.equal(plain.clock.pending(), 0, '裸 /harness 零新增计时器');
+  assert.equal((plain.doc._listeners['pointerdown:capture'] || []).length, 0, '裸 /harness 零新增 pointerdown 监听');
+  assert.equal((plain.doc._listeners['keydown:capture'] || []).length, 0, '裸 /harness 零新增 keydown 监听');
+  assert.equal((plain.doc._listeners['click:capture'] || []).length, 0, '裸 /harness 零新增 click 捕获监听');
+
+  const env = createEnv({ width: 1440, search: '', pathname: '/study-agent.html' });
+  env.init();
+  assert.equal(env.doc.documentElement.classList.contains('embed'), false, '独立入口不加 embed 紧凑类');
+  assert.ok(env.clock.pending() > 0, '独立入口排期自动导览');
+  env.tick(1200);
+  assert.equal(env.doc.documentElement.dataset.tour, 'run');
+  assert.equal(env.visiblePanel(), 0);
+  env.tick(6500);
+  assert.equal(env.doc.documentElement.dataset.tour, 'gate');
+  assert.equal(env.visiblePanel(), 1);
+  assert.equal(env.doc.documentElement.dataset.hi, 'g');
+  env.tick(4200 + 2600 * 4 + 3000);
+  assert.equal(env.doc.documentElement.dataset.tour, 'idle', '独立入口同样走完四页后停驻人工闸门');
+  assert.equal(env.visiblePanel(), 1);
+  assert.ok(env.bar.parentNode === env.body);
+
+  const env2 = createEnv({ width: 1440, search: '', pathname: '/study-agent.html' });
+  env2.init();
+  env2.tick(400);
+  assert.equal(env2.doc.documentElement.dataset.tour, 'run');
+  env2.pointerdown();
+  assert.equal(env2.doc.documentElement.dataset.tour, 'idle', '真实交互即交还控制');
+  assert.equal(env2.visiblePanel(), 0);
+  const step = env2.doc.getElementById('btnStep');
+  for (let i = 0; i < 6; i++) step.click();
+  env2.tick(120);
+  assert.equal(env2.doc.documentElement.dataset.tour, 'idle', '接管后手动推进不恢复自动轮播');
+  assert.equal(env2.visiblePanel(), 1, '接管后手动跑到闸门，导览条从 1/3 同步到 2/3');
+  assert.equal(env2.doc.documentElement.dataset.hi, 'g');
+  assert.equal(env2.workbench.classList.contains('open'), false);
 });
