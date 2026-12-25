@@ -84,7 +84,7 @@ const EXPECT = {
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' },
   harness: { file: 'release/study-agent-harness.html', bytes: 925829, sha256: 'fe57c77a962b2c33c5fdc15fe95bb64cf0326b7d6f2baf24c3e0043bc0948dad' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
-  site: { file: 'site/index.html', bytes: 32388, sha256: 'b323ca5cdabd8837a7c36c70f94e2132bbfaaf8d22f35f54c2e6bb888632d6ef' }
+  site: { file: 'site/index.html', bytes: 32924, sha256: 'f2ef20cdc01250d87eeb262c57fe6911ec23f6c619b07e37b5feb4bdcea17327' }
 };
 // 线上仍为 T-97 部署的 T-96 候选（只读核对用）
 const ONLINE_T96 = {
@@ -1060,7 +1060,7 @@ async function main() {
       const g3Checks = {
         offline: g3Src.includes('699675') && g3Src.includes(actual.legacy.sha256),
         cloud: g3Src.includes('294813') && g3Src.includes(actual.cloud.sha256),
-        site: g3Src.includes('32388') && g3Src.includes(actual.site.sha256),
+        site: g3Src.includes('32924') && g3Src.includes(actual.site.sha256),
         harnessRawFacts: g3Src.includes('离线 925,829 B') && g3Src.includes('云端 294,813 B'),
         note: 'g3_material_check 的 EXPECTED 锁定 offline/cloud/site 完整 sha；harness 以 RAW_FACTS 字节数 + 落地页短指纹校验，未在 EXPECTED 锁完整 sha（历史口径）'
       };
