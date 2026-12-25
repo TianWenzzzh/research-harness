@@ -33,8 +33,8 @@ const EXPECTED = {
     short: '2e74c782…ab09'
   },
   site: {
-    bytes: 32388,
-    sha256: 'b323ca5cdabd8837a7c36c70f94e2132bbfaaf8d22f35f54c2e6bb888632d6ef'
+    bytes: 32924,
+    sha256: 'f2ef20cdc01250d87eeb262c57fe6911ec23f6c619b07e37b5feb4bdcea17327'
   }
 };
 const GITHUB_REPO = 'https://github.com/TianWenzzzh/research-harness';
@@ -215,7 +215,7 @@ function main() {
     '边界与验证分级', 'L0–L2', '未做 L3/L4', '1 位用户自由反馈', '0/0', 'G1 Gate 未签核', '结构化 5 秒 / 60 秒 / T0–T1',
     '隐私与数据去向', '不写入公开仓库', '模型 Key 仅保存在服务端', 'HttpOnly Cookie', 'sa_anon', '不会写入公开仓库',
     '模型建议，非证据', '人工覆盖，不算系统通过',
-    '3 分钟演示视频（占位：待负责人录制/上传）', 'GitHub', '视频与提交材料',
+    '3 分 36 秒实机演示视频（已制作完成）', 'GitHub', '视频与提交材料',
     'L3 独立实现重跑', 'L4 外部专家复核'
   ];
   const missingRequired = requiredText.filter((s) => !text.includes(s));

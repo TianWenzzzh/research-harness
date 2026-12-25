@@ -52,7 +52,7 @@ Study Agent 把一次研究收进同一个工作台：
   - `node scripts/perf_budget.mjs` → `ok:true`，`problems:[]`
 - 发布产物指纹（SHA-256）：
   - 离线单文件 `release/study-agent-harness.html`：925,829 B，`fe57c77a962b2c33c5fdc15fe95bb64cf0326b7d6f2baf24c3e0043bc0948dad`
-  - 落地页 `site/index.html`：32,388 B，`b323ca5cdabd8837a7c36c70f94e2132bbfaaf8d22f35f54c2e6bb888632d6ef`
+  - 落地页 `site/index.html`：32,924 B，`f2ef20cdc01250d87eeb262c57fe6911ec23f6c619b07e37b5feb4bdcea17327`
   - 云端增强 `release/study-agent-cloud.html`：294,813 B，`2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09`
 - 已知边界：云端只读公开题录与摘要，**不替代全文阅读**；仅有题录无摘要列为缺口；工具辅助研究，不替代研究者，结论由人拍板。
 

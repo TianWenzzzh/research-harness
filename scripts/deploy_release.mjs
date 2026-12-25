@@ -15,14 +15,14 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (buf) => createHash('sha256').update(buf).digest('hex');
 
 const EXPECTED = {
-  site: { file: 'site/index.html', bytes: 32388, sha256: 'b323ca5cdabd8837a7c36c70f94e2132bbfaaf8d22f35f54c2e6bb888632d6ef' },
+  site: { file: 'site/index.html', bytes: 32924, sha256: 'f2ef20cdc01250d87eeb262c57fe6911ec23f6c619b07e37b5feb4bdcea17327' },
   harness: { file: 'release/study-agent-harness.html', bytes: 925829, sha256: 'fe57c77a962b2c33c5fdc15fe95bb64cf0326b7d6f2baf24c3e0043bc0948dad' },
   cloud: { file: 'release/study-agent-cloud.html', bytes: 294813, sha256: '2e74c78255d78e253a9437595afa5928ee19e7571a9e8cf37c5649c6ed65ab09' },
   legacy: { file: 'release/study-agent.html', bytes: 699675, sha256: '39c4d3fcf0ba255b06adc3c0ba7cbb762abd5d2a24e985e5d2f312d99cc213ba' }
 };
 
 function parseArgs(argv) {
-  const a = { execute: false, host: 'root@47.114.38.125', siteDir: '/opt/caddy/config/study-agent', cloudRelease: '/opt/study-agent/release/study-agent-cloud.html', service: 'study-agent-cloud', publicBase: 'https://study.47.114.38.125.sslip.io', stamp: '' };
+  const a = { execute: false, host: 'root@47.114.38.125', siteDir: '/opt/caddy/config/study-agent', cloudRelease: '/opt/study-agent/release/study-agent-cloud.html', service: 'study-agent-cloud', publicBase: 'http://47.114.38.125', landingPath: '/study/', stamp: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const k = argv[i];
     if (k === '--execute') a.execute = true;
@@ -31,6 +31,7 @@ function parseArgs(argv) {
     else if (k === '--cloud-release') a.cloudRelease = argv[++i];
     else if (k === '--service') a.service = argv[++i];
     else if (k === '--public-base') a.publicBase = argv[++i];
+    else if (k === '--landing-path') a.landingPath = argv[++i];
     else if (k === '--stamp') a.stamp = argv[++i];
     else if (k === '--help' || k === '-h') { console.log('用法见脚本头部注释'); process.exit(0); }
     else { console.error('未知参数：' + k); process.exit(2); }
@@ -118,10 +119,12 @@ async function main() {
   if (r.code !== 0) { console.error('应用/重启失败：' + (r.stderr || r.error)); console.error(`回滚：按 docs/qa/t-97-release-audit.md 使用 *.bak-${stamp}`); process.exit(5); }
   console.log(r.stdout);
   const base = args.publicBase.replace(/\/+$/, '');
+  const landingPath = args.landingPath.startsWith('/') ? args.landingPath : '/' + args.landingPath;
+  if (!/^\/[A-Za-z0-9_./-]*$/.test(landingPath)) { console.error(`landingPath 不合法：${landingPath}`); process.exit(2); }
   const exp = [EXPECTED.site, EXPECTED.harness, EXPECTED.harness, EXPECTED.cloud];
   // 重启后服务/Caddy 可能有短暂 502：逐个 URL 重试到指纹匹配或超时（约 15s），避免误报失败。
   const verify = await Promise.all([
-    fetchWithRetry(base + '/', exp[0]),
+    fetchWithRetry(base + landingPath, exp[0]),
     fetchWithRetry(base + '/harness', exp[1]),
     fetchWithRetry(base + '/study-agent.html', exp[2]),
     fetchWithRetry(base + '/cloud', exp[3])

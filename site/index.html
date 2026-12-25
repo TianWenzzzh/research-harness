@@ -128,10 +128,10 @@ small{font-size:12px}
 .def-row:first-child,.pr-row:first-child{border-top:0}
 dt{font-family:var(--mono);font-size:12px;font-weight:500;color:var(--muted);line-height:1.7}
 dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
-.video-slot{border:1px dashed var(--border-strong);border-radius:10px;padding:28px;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:#fff;min-width:0}
-.ph-icon{display:none}
+.video-slot{border:1px solid var(--border-strong);border-radius:10px;padding:28px;min-height:190px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;background:#fff;min-width:0}
 .ph-title{font-size:15px;font-weight:600;margin:0 0 6px;color:#18181b}
 .ph-sub{font-size:12px;color:var(--muted);margin:0;line-height:1.65}
+.video-slot .tag-row{margin:14px 0 0}
 .links-panel{padding:8px 22px}
 .links{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .links li{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;min-width:0;padding:12px 0;border-top:var(--bd)}
@@ -313,8 +313,8 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="def-row"><dt>未做级别</dt><dd>未做 L3 独立实现重跑；未做 L4 外部专家复核。</dd></div>
 <div class="def-row"><dt>用户验证</dt><dd>1 位用户自由反馈（非结构化）；结构化 5 秒 / 60 秒 / T0–T1 为 0/0。</dd></div>
 <div class="def-row"><dt>Gate 与人工验收</dt><dd>G1 Gate 未签核；未做真人测试与读屏器人工走查；不宣称已通过无障碍或读屏验收。</dd></div>
-<div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索源为公开元数据（OpenAlex / Crossref 等）；离线版仅内置演示与本地 CSV 快速画像；云端依赖联网与模型 Key，匿名会话限额（3 次/24h、20k tokens/24h，来自服务端）。</dd></div>
-<div class="def-row"><dt>部署边界</dt><dd>阿里云 ECS（2 vCPU / 4 GiB），临时域名 sslip.io；未做 2C4G 多并发压测、手机网络人工验收、自有域名 HTTPS 绑定。</dd></div>
+<div class="def-row"><dt>产品边界</dt><dd>科研辅助与证据整理工具，最终判断由使用者做出；模型建议不是证据；检索源为公开元数据（OpenAlex / Crossref / arXiv）；离线版仅内置演示与本地 CSV 快速画像；云端依赖联网与模型 Key，匿名会话限额 3 次/24h（服务端每日预算 200 次 / 200k tokens，超限自动降级为离线演示）。</dd></div>
+<div class="def-row"><dt>部署边界</dt><dd>阿里云 ECS（2 vCPU / 4 GiB），当前公开入口为裸 IP HTTP（未备案域名受 ICP 拦截，未绑定自有域名与 HTTPS）；云端仅用于公开文献检索与演示，请勿输入隐私或未发表数据；未做 2C4G 多并发压测与手机蜂窝网络人工验收。</dd></div>
 </dl>
 </div>
 </div>
@@ -332,7 +332,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="panel">
 <dl class="privacy-list">
 <div class="pr-row"><dt>匿名会话</dt><dd>云端使用匿名 HttpOnly Cookie（sa_anon；HttpOnly、SameSite=Lax、Path=/），不要求登录，不采集姓名/手机号/学号。</dd></div>
-<div class="pr-row"><dt>数据去向</dt><dd>云端提交的内容（研究问题、粘贴文本/CSV）会发送到云端服务端、检索源（OpenAlex / Crossref）与模型提供方（DeepSeek），用于本次运行；不会写入公开仓库。</dd></div>
+<div class="pr-row"><dt>数据去向</dt><dd>云端提交的内容（研究问题、粘贴文本/CSV）会发送到云端服务端、检索源（OpenAlex / Crossref / arXiv）与模型提供方（DeepSeek），用于本次运行；不会写入公开仓库。</dd></div>
 <div class="pr-row"><dt>模型 Key</dt><dd>模型 Key 仅保存在服务端（/etc/study-agent/cloud.env，权限 600）；不写入公开仓库、日志、导出或前端。</dd></div>
 <div class="pr-row"><dt>离线版</dt><dd>离线主站不联网、0 外部请求、不需要 Key；数据只在本地浏览器内存中处理。</dd></div>
 <div class="pr-row"><dt>导出与留痕</dt><dd>云端导出（research-dossier.md / run-bundle.json / cloud-supplement.json）含运行说明、模型建议标注与未解决缺口；不含 Key 或会话令牌全文。</dd></div>
@@ -347,20 +347,21 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 <div class="wrap">
 <p class="kicker">05 · 材料</p>
 <h2 id="submission-title">视频与提交材料</h2>
-<p class="lead">视频与完整 Session ID 由负责人本人提供；落地页不自动播放、不公开 Session ID、不嵌入截图。</p>
+<p class="lead">完整演示视频、最终参赛帖文、真实截图与 3 个完整 Session ID 均已按大赛要求备齐，由负责人本人在大赛平台发布与提交；落地页不自动播放、不嵌入视频或截图外链，也不公开 Session ID。</p>
 <div class="grid2">
-<div class="video-slot" role="img" aria-label="演示视频占位（待负责人提供）">
-<span class="ph-icon" aria-hidden="true"></span>
-<p class="ph-title">3 分钟演示视频（占位：待负责人录制/上传）</p>
-<p class="ph-sub">分镜与旁白见 design/g3-demo-script.md；由负责人本人录制上传，不自动播放或嵌入外链。</p>
+<div class="video-slot">
+<p class="ph-title">3 分 36 秒实机演示视频（已制作完成）</p>
+<p class="ph-sub">1920×1080 · 30fps · 清晰中文字幕与完整旁白；完整呈现离线打开、新建研究 / CSV 画像、6 Agent / 7 阶段、四视图、协作画布、命令面板、人工闸门、导出回放、手机 390px 与云端真实检索。完整成片随参赛帖文由负责人本人上传，落地页不自动播放或嵌入外链。</p>
+<div class="tag-row"><span class="tag ok">3:36 · 1–5 分钟内</span><span class="tag ok">1080p · 30fps</span><span class="tag ok">字幕 + 旁白</span><span class="tag ok">近黑帧 0 · 静音窗 0</span></div>
 </div>
 <div class="panel links-panel">
 <ul class="links">
-<li><span class="k">演示脚本</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-demo-script.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开演示脚本（外部链接，新窗口）">演示脚本与分镜（3 分钟）</a></li>
-<li><span class="k">提交帖文</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-post-draft.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开提交帖文草稿（外部链接，新窗口）">提交帖文草稿</a></li>
-<li><span class="k">截图清单</span><a href="https://github.com/TianWenzzzh/research-harness/blob/main/design/g3-screenshot-list.md" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开截图清单（外部链接，新窗口）">真实截图清单（8 张已有 + ≥3 张开发过程）</a></li>
-<li><span class="k">离线工作台</span><a href="/study-agent.html">打开离线演示（无需联网/Key）</a></li>
-<li><span class="k">Session ID</span><span class="v">完整 Session ID（≥3）：待负责人提供（由负责人本人在提交材料中填写；落地页不公开 Session ID）。</span></li>
+<li><span class="k">演示视频</span><span class="v">3 分 36 秒 · 1920×1080 · 30fps · 中文字幕 + 完整旁白；随参赛帖文由负责人本人上传（本页不内嵌外链、不自动播放）。</span></li>
+<li><span class="k">提交帖文</span><span class="v">最终版已备齐：产品简介、体验地址、视频说明、TRAE 实践过程、真实截图与 3 个完整 Session ID；由负责人本人在大赛平台发布。</span></li>
+<li><span class="k">截图清单</span><span class="v">9 张真实产品截图 + 8 张开发过程截图（含 PR / CI / 测试 / 终端与网页原图），随参赛帖文提交。</span></li>
+<li><span class="k">离线工作台</span><a href="/study-agent.html">打开离线演示（无需联网 / Key）</a></li>
+<li><span class="k">云端增强</span><a href="/cloud">打开云端增强（真实检索 + 模型建议隔离）</a></li>
+<li><span class="k">Session ID</span><span class="v">3 个完整 Session ID 已写入参赛帖文与提交材料（按官方要求提交；落地页不公开具体 ID）。</span></li>
 </ul>
 </div>
 </div>
@@ -376,7 +377,7 @@ dd{margin:0;font-size:14px;color:var(--text-2);line-height:1.65;min-width:0}
 </div>
 <div class="foot-col"><h3>产品</h3><a href="/study-agent.html">离线工作台（无需联网/Key）</a><a href="/cloud">云端增强（真实检索+模型建议）</a></div>
 
-<div class="foot-col"><h3>资料</h3><a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a><span>日期：2026-12-20</span></div>
+<div class="foot-col"><h3>资料</h3><a href="https://github.com/TianWenzzzh/research-harness" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 打开仓库（外部链接，新窗口）">GitHub 仓库</a><span>日期：2026-12-25</span></div>
 </div>
 <div class="foot-base"><small>G1 Gate 未签核 · 非真人测试 · 结构化 5 秒/60 秒/T0–T1 = 0/0 · 真实反馈 1 位（自由反馈）</small></div>
 </div>
